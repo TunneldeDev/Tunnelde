@@ -33,6 +33,15 @@ after closing, hiding or minimizing it. General settings can hide the Dock icon 
 window is closed; use the menu-bar tray icon or launch Tunnelde again in that mode. Quit
 terminates the application.
 
+## macOS Keychain asks again after an update
+
+Older ad-hoc signed builds acquire a new code identity on every update, so macOS cannot retain
+**Always Allow** for the new binary. Releases signed with the same persistent certificate and
+bundle identifier preserve that identity. The first transition from an ad-hoc build can still
+require authorization once for each existing credential entry. Replacing the signing certificate
+or revoking access also requires authorization again. This change does not grant other apps
+access to your credentials and does not replace Apple notarization.
+
 ## An AI plugin only offers Local, or reports a missing working directory
 
 Update the desktop and assistant plugin. Open the chat's Execution location menu and choose

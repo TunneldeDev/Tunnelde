@@ -623,6 +623,9 @@ jobs:
           echo "::group::55-lib"
           cargo test --manifest-path src-tauri/Cargo.toml --lib db::startup_tests
           echo "::endgroup::"
+      - name: Test persistent macOS signing and Keychain access across builds
+        run: node --test scripts/release/tests/macos-signing.test.mjs
+
       - name: Test immutable credential bindings in isolated macOS keychain
         timeout-minutes: 3
         run: TUNNELDE_TEST_APP_KEYRING=1 cargo test --locked --manifest-path src-tauri/Cargo.toml --lib services::credentials::native::tests::system::immutable_bindings_survive_restart_and_cleanup_preserves_other_services -- --ignored --exact
