@@ -60,7 +60,10 @@ export const useMonitor = create<MonitorStore>((set, get) => ({
           at: stats.sampledAt,
           cpu: stats.cpuPercent,
           memory: stats.memoryTotal > 0 ? (stats.memoryUsed / stats.memoryTotal) * 100 : 0,
-          disk: stats.diskTotal > 0 ? (stats.diskUsed / stats.diskTotal) * 100 : 0,
+          disk:
+            stats.diskTotal != null && stats.diskUsed != null && stats.diskTotal > 0
+              ? (stats.diskUsed / stats.diskTotal) * 100
+              : null,
           rx: stats.netRxRate,
           tx: stats.netTxRate,
           diskRead: stats.diskReadRate ?? null,

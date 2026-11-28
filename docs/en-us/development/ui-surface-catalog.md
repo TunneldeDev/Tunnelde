@@ -123,3 +123,5 @@ File-browser details draw one focus/drop frame on the fixed viewport, never an o
 Copy path uses the same editable spelling as the path field: remote Windows OpenSSH `/C:/…` loses the slash before the drive letter, while POSIX absolute paths stay intact. File operations retain canonical SFTP paths; never strip slashes globally from read, delete or rename targets.
 
 Floating windows and splitters share pointer ownership: preview at most once per frame, synchronously apply release coordinates, then commit once without depending on a prior move or animation frame. A final WebView move reporting the primary button released completes the gesture. Escape, blur, pointer cancellation, capture interruption, hiding and unmounting still cancel and roll back. Resizing preserves content and connections without remounting.
+
+System monitoring selects native remote collectors for Linux, Windows and macOS. Unknown or first-interval CPU/network/disk values render as unavailable with chart gaps; a failed core collector preserves the last successful dashboard and shows an error. Windows load average remains unavailable.

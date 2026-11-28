@@ -947,7 +947,7 @@
     "gpuTotal": "GPU 显存总量",
     "temperature": "温度",
     "driver": "驱动",
-    "linuxHint": "无特权 Linux 指标：文件句柄指系统已分配文件句柄，CPU 速度为报告的平均频率。磁盘统计叶子块设备，链路速率为报告的容量。权限、工具或驱动缺失时显示不可用。这些 Linux 数据源不提供 Windows 内核句柄、内存插槽和 GPU 引擎指标。"
+    "linuxHint": "无特权远端系统指标：Linux 使用 procfs/sysfs，macOS 使用原生系统统计，Windows 使用 CIM 性能计数器。文件句柄指 Linux 系统文件句柄，链路速率为报告的容量。此处不提供 Windows 负载均值及 macOS 每核 CPU 使用率和实时频率。权限、工具、驱动或有效采样间隔缺失时显示不可用。"
   },
   "processes": {
     "title": "进程",
@@ -1214,6 +1214,7 @@
     "live": "{{count}} 个采样",
     "average": "均值",
     "peak": "峰值",
+    "sampleUnavailable": "无法取得此主机的系统监控数据。",
     "diskIo": "磁盘读写",
     "read": "读取",
     "write": "写入",

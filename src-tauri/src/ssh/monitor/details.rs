@@ -1,5 +1,5 @@
 //! Bounded, unprivileged Linux performance details. Missing values remain null.
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 pub(super) const SCRIPT: &str = r#"
@@ -52,8 +52,8 @@ if command -v timeout >/dev/null 2>&1 && command -v nvidia-smi >/dev/null 2>&1; 
 fi
 "#;
 
-#[derive(Debug, Clone, Serialize, Default)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct PerformanceDetails {
     pub cpu_model: Option<String>,
     pub cpu_mhz: Option<f64>,
@@ -80,14 +80,14 @@ pub struct PerformanceDetails {
     pub networks: Vec<Network>,
     pub gpus: Vec<Gpu>,
 }
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct LogicalCpu {
     pub name: String,
     pub percent: Option<f64>,
 }
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Disk {
     pub name: String,
     pub model: String,
@@ -98,8 +98,8 @@ pub struct Disk {
     pub active_percent: Option<f64>,
     pub response_ms: Option<f64>,
 }
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Network {
     pub name: String,
     pub rx_rate: Option<f64>,
@@ -109,8 +109,8 @@ pub struct Network {
     pub state: String,
     pub addresses: Vec<String>,
 }
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Gpu {
     pub name: String,
     pub percent: Option<f64>,

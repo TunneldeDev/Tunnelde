@@ -70,6 +70,31 @@ pub(in crate::ssh) async fn detect(app: &AppHandle, session: &str) -> AppResult<
     Ok(platform)
 }
 
+pub(in crate::ssh) fn powershell_collector(script: &str) -> String {
+    use std::io::Write;
+    // OpenSSH often starts cmd.exe, whose command line is limited to 8191
+    // characters. Compress larger collectors before UTF-16/Base64 expansion.
+    let compressed;
+    let script = if script.len() > 2500 {
+        let mut gzip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+        gzip.write_all(script.as_bytes())
+            .expect("in-memory script compression");
+        let payload = base64::engine::general_purpose::STANDARD
+            .encode(gzip.finish().expect("in-memory script compression"));
+        compressed = format!(
+            "$b=[Convert]::FromBase64String('{payload}');\
+             $m=New-Object IO.MemoryStream(,$b);\
+             $z=New-Object IO.Compression.GZipStream($m,[IO.Compression.CompressionMode]::Decompress);\
+             $r=New-Object IO.StreamReader($z,[Text.Encoding]::UTF8);\
+             try{{& ([scriptblock]::Create($r.ReadToEnd()))}}finally{{$r.Dispose();$m.Dispose()}}"
+        );
+        &compressed
+    } else {
+        script
+    };
+    powershell(script)
+}
+
 pub(in crate::ssh) fn powershell(script: &str) -> String {
     let bytes: Vec<_> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
     let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);

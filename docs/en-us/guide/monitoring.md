@@ -43,3 +43,24 @@ Closing the dialog or switching servers invalidates a pending confirmation.
 Process tables offer 25/50/100/200 rows, first/last navigation, direct page jumps and internal scrolling. Right-click or Shift+F10 opens process-tree termination, remote executable location and details. Tree termination requires confirmation. Run new task submits a background command as the SSH user (`sh` on Linux/macOS, PowerShell on Windows) with an optional absolute working directory. Windows accepts drive paths, UNC paths and SFTP `/C:/` paths; command length is bounded by the default SSH shell. Its PID acknowledges submission; there is no interactive terminal and input/output are discarded.
 
 The monitor page and panel provide CPU, memory, disk, adapter and available NVIDIA GPU details. CPU includes speed, processes, threads, Linux file handles and logical CPU usage. Disks include activity, response time and rates. Values come from readable remote sources; missing tools/drivers and initial rates remain unavailable.
+
+## Windows and macOS system sampling
+
+The dashboard samples the remote SSH host's operating system. Windows uses PowerShell/CIM
+for CPU usage and logical CPUs, available physical memory, pagefile usage, system-drive space,
+uptime, physical-disk throughput and network-interface byte counters. Optional providers fail
+independently. The Unix load average has no Windows equivalent and remains unavailable.
+
+macOS uses `top` for a recent CPU interval, `vm_stat` with the actual VM page size for memory,
+`sysctl` for hardware, swap, load and uptime, `df` for the writable data volume (or `/` on older
+systems), `netstat` for unique link-layer interface counters, and I/O Registry storage byte
+counters. Available memory is free + inactive + speculative pages; this can differ from Activity
+Monitor's memory-pressure accounting. Real-time CPU frequency, per-core CPU, disk latency and
+GPU usage are unavailable from these unprivileged collectors. Windows GPU names/drivers may
+be reported without utilization or trustworthy video-memory counters.
+
+The first cumulative network/disk sample waits for a second observation before displaying a
+rate. Counter resets, disappeared/new devices and host reboots do not generate artificial
+spikes. Missing optional data is `—`, including chart gaps; a failed core collector reports an
+error and retains the last successful sample instead of returning an all-zero dashboard.
+Collection does not install software or request administrator/root permissions.
