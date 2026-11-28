@@ -111,7 +111,7 @@ Beta 和稳定版由不可变版本标签触发。手动运行 **Prepare Beta** 
 
 仓库令牌显式触发生成 PR 的 CI 并写入 PR 策略状态，不需要个人令牌或 App 凭据。具有较高权限的策略工作流仅执行受信任目标分支的代码。`main` 和 `dev` 受保护，不允许机器人绕过或直接提交发布内容。保护规则、源码核对和恢复操作见[发布运维说明](releases.md)。
 
-两个 macOS 桌面架构均在 `macos-15-intel` 上构建：Rust 与已安装的 Apple SDK 交叉编译 `aarch64-apple-darwin`，x64 构建目标为 `x86_64-apple-darwin`。发布前对每个应用进行 ad-hoc 签名，并检查 Mach-O 架构和代码签名；更新器签名是另一套签名。这减少了对托管 Apple Silicon runner 容量的依赖，但不能替代在 Apple Silicon 上测试。辅助程序仓库在 Intel macOS 上运行独立 CI，也会编译并检查 arm64 二进制。
+两个 macOS 桌面架构均在 `macos-15-intel` 上构建：Rust 与已安装的 Apple SDK 交叉编译 `aarch64-apple-darwin`，x64 构建目标为 `x86_64-apple-darwin`。发布前使用长期固定证书签名，并检查每个应用的 Mach-O 架构、应用标识、代码签名和证书指纹，以延续钥匙串授权；更新器签名是另一套签名。这减少了对托管 Apple Silicon runner 容量的依赖，但不能替代在 Apple Silicon 上测试。辅助程序仓库在 Intel macOS 上运行独立 CI，也会编译并检查 arm64 二进制。
 
 桌面库仅输出供应用可执行文件使用的 `rlib`，不构建未使用的 C 静态或动态库；完整 LTO 和体积优化仍保持启用。发布依赖缓存为每个目标使用稳定共享键，使 Build performance 工作流可从 `main` 恢复并刷新同一缓存，供后续标签发布使用。可复用发布工作流从 `main` 运行，避免缓存仅归属于单个标签。
 

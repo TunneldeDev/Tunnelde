@@ -234,7 +234,8 @@ See [release operations](releases.md) for protection, source checks and recovery
 
 Both macOS desktop architectures build on `macos-15-intel`. Rust and the installed Apple SDK
 cross compile `aarch64-apple-darwin`; the x64 build targets `x86_64-apple-darwin`. Each app is
-ad-hoc signed and checked for its expected Mach-O architecture and a valid code signature before
+signed with a persistent, pinned certificate and checked for its expected Mach-O architecture,
+bundle identifier and code signature before
 the release is published. Updater signatures remain separate. This avoids depending on the
 capacity of hosted Apple Silicon runners; it does not replace testing the app on Apple Silicon.
 The helper repository runs its own CI on Intel macOS and also compiles/checks an arm64 binary.

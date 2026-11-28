@@ -92,6 +92,15 @@ jobs:
           RELEASE_PLATFORM: ${{ inputs.platform }}
         run: node .release-tools/scripts/release/publishing/platforms.mjs
 
+      - name: Require persistent macOS signing identity
+        if: inputs.platform == 'all' || startsWith(inputs.platform, 'macos-')
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          MACOS_SIGNING_CERTIFICATE_SHA1: ${{ secrets.MACOS_SIGNING_CERTIFICATE_SHA1 }}
+        run: node .release-tools/scripts/release/publishing/macos-signing.mjs check-config
+
       - name: Verify immutable tag against manifests and channel history
         env:
           TAG: ${{ inputs.existing_tag }}
@@ -197,8 +206,6 @@ jobs:
         run: |
           rustup target add aarch64-apple-darwin
           rustup target add x86_64-apple-darwin
-          # Apple Silicon requires a valid code signature, including cross builds.
-          echo "APPLE_SIGNING_IDENTITY=-" >> "${GITHUB_ENV}"
 
       - name: Cache Rust build
         if: inputs.use_rust_cache
@@ -219,12 +226,22 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Import persistent macOS publisher certificate
+        if: startsWith(matrix.platform, 'macos')
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          MACOS_SIGNING_CERTIFICATE_SHA1: ${{ secrets.MACOS_SIGNING_CERTIFICATE_SHA1 }}
+        run: node .release-tools/scripts/release/publishing/macos-signing.mjs import
+
       - name: Build and publish
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ startsWith(matrix.platform, 'macos') && secrets.APPLE_SIGNING_IDENTITY || '' }}
         with:
           releaseId: ${{ needs.prepare.outputs.release_id }}
           # Retry transient bundler-tool downloads and asset uploads without
@@ -245,13 +262,21 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           EXPECTED_ARCH: ${{ matrix.arch }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          MACOS_SIGNING_CERTIFICATE_SHA1: ${{ secrets.MACOS_SIGNING_CERTIFICATE_SHA1 }}
         shell: bash
         run: |
           set -euo pipefail
           app="src-tauri/target/${TARGET}/release/bundle/macos/Tunnelde.app"
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "${app}/Contents/Info.plist")
           test "$(lipo -archs "${app}/Contents/MacOS/${executable}")" = "${EXPECTED_ARCH}"
-          codesign --verify --deep --strict --verbose=2 "${app}"
+          node .release-tools/scripts/release/publishing/macos-signing.mjs verify "${app}"
+
+      - name: Remove temporary macOS signing keychain
+        if: always() && startsWith(matrix.platform, 'macos')
+        run: node .release-tools/scripts/release/publishing/macos-signing.mjs cleanup
 
       - name: Upload compiler timings
         if: always()
