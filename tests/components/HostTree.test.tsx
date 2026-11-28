@@ -74,6 +74,35 @@ beforeEach(() => {
 });
 
 describe("HostTree keyboard navigation", () => {
+  it.each(["tree", "table"] as const)(
+    "connects on double click without starting native text selection in %s view",
+    (view) => {
+      useSettings.setState({
+        settings: {
+          ...DEFAULT_SETTINGS,
+          hostDirectConnect: false,
+          hostList: { ...defaultHostListPreferences(), view },
+        },
+      });
+      render(<HostTree />);
+      let name = screen.getByText("alpha");
+      expect(fireEvent.mouseDown(name, { button: 0, detail: 1 })).toBe(true);
+      fireEvent.click(name, { detail: 1 });
+      expect(useWorkspace.getState().tabs.some((tab) => tab.hostId === "a")).toBe(true);
+      name = screen.getByText("alpha");
+      expect(fireEvent.mouseDown(name, { button: 0, detail: 2 })).toBe(false);
+      fireEvent.doubleClick(name);
+      expect(useDialogs.getState().openConnect).toHaveBeenCalledTimes(1);
+      expect(useDialogs.getState().openConnect).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "a" }),
+        "terminal",
+      );
+      expect(fireEvent.mouseDown(name, { button: 2, detail: 2 })).toBe(true);
+      const button = name.closest(".host-row")!.querySelector("button")!;
+      expect(fireEvent.mouseDown(button, { button: 0, detail: 2 })).toBe(true);
+    },
+  );
+
   it("applies visible native/plugin columns and their order to every tree level", () => {
     useHosts.setState({
       groups: [group("Root")],
