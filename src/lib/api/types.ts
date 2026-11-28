@@ -437,18 +437,18 @@ export interface RemoteProcess {
 
 export interface RemoteStats {
   details?: PerformanceDetails | null;
-  cpuPercent: number;
+  cpuPercent: number | null;
   cpuCount: number;
   memoryUsed: number;
   memoryTotal: number;
-  swapUsed: number;
-  swapTotal: number;
-  diskUsed: number;
-  diskTotal: number;
-  load: [number, number, number];
-  uptime: number;
-  netRxRate: number;
-  netTxRate: number;
+  swapUsed: number | null;
+  swapTotal: number | null;
+  diskUsed: number | null;
+  diskTotal: number | null;
+  load: [number, number, number] | null;
+  uptime: number | null;
+  netRxRate: number | null;
+  netTxRate: number | null;
   diskReadRate: number | null;
   diskWriteRate: number | null;
   processes: RemoteProcess[];

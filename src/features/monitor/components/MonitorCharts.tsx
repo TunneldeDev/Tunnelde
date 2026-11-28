@@ -37,7 +37,9 @@ export function MonitorMetric({
   const last = samples[samples.length - 1];
   const cpu = samples.map((sample) => sample.cpu);
   const memory = samples.map((sample) => sample.memory);
-  const rates = samples.map((sample) => sample.rx + sample.tx);
+  const rates = samples.map((sample) =>
+    sample.rx != null && sample.tx != null ? sample.rx + sample.tx : null,
+  );
   const cpuSummary = summarize(cpu);
   const memorySummary = summarize(memory);
   const rateSummary = summarize(rates);
@@ -56,8 +58,8 @@ export function MonitorMetric({
   const metrics = {
     cpu: {
       label: t("panel.cpu"),
-      value: last ? formatPercent(last.cpu) : "—",
-      caption: percentCaption(cpuSummary),
+      value: last?.cpu != null ? formatPercent(last.cpu) : "—",
+      caption: cpu.some((v) => v != null) ? percentCaption(cpuSummary) : t("monitor.unavailable"),
     },
     memory: {
       label: t("panel.memory"),
@@ -66,8 +68,8 @@ export function MonitorMetric({
     },
     network: {
       label: t("panel.network"),
-      value: last ? `${formatBytes(last.rx + last.tx)}/s` : "—",
-      caption: rateCaption(rateSummary),
+      value: last?.rx != null && last.tx != null ? `${formatBytes(last.rx + last.tx)}/s` : "—",
+      caption: rates.some((v) => v != null) ? rateCaption(rateSummary) : t("monitor.unavailable"),
     },
     disk: {
       label: t("monitor.diskIo"),

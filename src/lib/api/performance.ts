@@ -1,4 +1,4 @@
-/** Linux performance details from unprivileged remote sampling; unavailable values are null. */
+/** Remote system performance details from unprivileged remote sampling; unavailable values are null. */
 export interface PerformanceDetails {
   cpuModel: string | null;
   cpuMhz: number | null;

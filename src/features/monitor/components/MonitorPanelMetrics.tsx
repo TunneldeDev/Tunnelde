@@ -63,16 +63,19 @@ export function MonitorPanelMetrics({
   samples: MonitorSample[];
 }) {
   const { t } = useTranslation();
-  const load = stats?.load ?? [0, 0, 0];
+  const load = stats?.load;
   const memoryPercent =
     stats && stats.memoryTotal > 0 ? (stats.memoryUsed / stats.memoryTotal) * 100 : 0;
-  const diskPercent = stats && stats.diskTotal > 0 ? (stats.diskUsed / stats.diskTotal) * 100 : 0;
+  const diskPercent =
+    stats?.diskTotal != null && stats.diskUsed != null && stats.diskTotal > 0
+      ? (stats.diskUsed / stats.diskTotal) * 100
+      : null;
   return (
     <div className="monitor-panel-metrics">
       <Card
         icon={<Cpu size={12} />}
         label={t("panel.cpu")}
-        value={stats ? formatPercent(stats.cpuPercent) : "—"}
+        value={stats?.cpuPercent != null ? formatPercent(stats.cpuPercent) : "—"}
         detail={
           stats && stats.cpuCount > 0 ? t("panel.cores", { count: stats.cpuCount }) : undefined
         }
@@ -94,18 +97,20 @@ export function MonitorPanelMetrics({
       <Card
         icon={<HardDrive size={12} />}
         label={t("panel.disk")}
-        value={stats ? formatPercent(diskPercent) : "—"}
-        meter={stats ? diskPercent : undefined}
+        value={diskPercent != null ? formatPercent(diskPercent) : "—"}
+        meter={diskPercent ?? undefined}
         detail={
-          stats ? `${formatBytes(stats.diskUsed)} / ${formatBytes(stats.diskTotal)}` : undefined
+          stats?.diskUsed != null && stats.diskTotal != null
+            ? `${formatBytes(stats.diskUsed)} / ${formatBytes(stats.diskTotal)}`
+            : undefined
         }
       />
 
       <Card
         icon={<Network size={12} />}
         label={t("panel.network")}
-        value={stats ? `↓ ${formatBytes(stats.netRxRate)}/s` : "—"}
-        detail={stats ? `↑ ${formatBytes(stats.netTxRate)}/s` : undefined}
+        value={stats?.netRxRate != null ? `↓ ${formatBytes(stats.netRxRate)}/s` : "—"}
+        detail={stats?.netTxRate != null ? `↑ ${formatBytes(stats.netTxRate)}/s` : undefined}
       >
         <MonitorChart samples={samples} kind="network" label={t("panel.network")} />
       </Card>
@@ -126,13 +131,13 @@ export function MonitorPanelMetrics({
         <Card
           icon={<Timer size={12} />}
           label={t("panel.uptime")}
-          value={stats ? formatUptime(stats.uptime) : "—"}
+          value={stats?.uptime != null ? formatUptime(stats.uptime) : "—"}
         />
         <Card
           icon={<Gauge size={12} />}
           label={t("panel.load")}
-          value={stats ? load[0].toFixed(2) : "—"}
-          detail={stats ? `${load[1].toFixed(2)}  ${load[2].toFixed(2)}` : undefined}
+          value={load ? load[0].toFixed(2) : "—"}
+          detail={load ? `${load[1].toFixed(2)}  ${load[2].toFixed(2)}` : undefined}
         />
       </div>
     </div>

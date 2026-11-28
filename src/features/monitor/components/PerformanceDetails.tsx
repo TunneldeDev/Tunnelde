@@ -59,7 +59,7 @@ export function PerformanceDetails({
               [label("threads"), count(d?.threads)],
               [label("handles"), count(d?.fileHandles)],
               [label("handleLimit"), count(d?.fileHandleLimit)],
-              [t("panel.uptime"), stats ? formatUptime(stats.uptime) : "—"],
+              [t("panel.uptime"), stats?.uptime != null ? formatUptime(stats.uptime) : "—"],
             ]}
           />
           {d?.logicalCpus.length ? (

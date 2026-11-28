@@ -18,6 +18,7 @@ const SAMPLE_TIMEOUT: Duration = Duration::from_secs(8);
 pub mod actions;
 pub mod details;
 mod execution;
+mod native;
 mod native_actions;
 
 const SCRIPT: &str = r#"LANG=C
@@ -82,18 +83,18 @@ pub struct RemoteProcess {
 #[derive(Debug, Clone, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct RemoteStats {
-    pub cpu_percent: f32,
+    pub cpu_percent: Option<f32>,
     pub cpu_count: u32,
     pub memory_used: u64,
     pub memory_total: u64,
-    pub swap_used: u64,
-    pub swap_total: u64,
-    pub disk_used: u64,
-    pub disk_total: u64,
-    pub load: [f32; 3],
-    pub uptime: u64,
-    pub net_rx_rate: f32,
-    pub net_tx_rate: f32,
+    pub swap_used: Option<u64>,
+    pub swap_total: Option<u64>,
+    pub disk_used: Option<u64>,
+    pub disk_total: Option<u64>,
+    pub load: Option<[f32; 3]>,
+    pub uptime: Option<u64>,
+    pub net_rx_rate: Option<f32>,
+    pub net_tx_rate: Option<f32>,
     pub disk_read_rate: Option<f32>,
     pub disk_write_rate: Option<f32>,
     pub processes: Vec<RemoteProcess>,
@@ -110,6 +111,7 @@ struct Counters {
     disks: HashMap<String, (u64, u64)>,
     at: Option<Instant>,
     details: details::DetailCounters,
+    native: native::NativeCounters,
 }
 
 #[derive(Default)]
@@ -160,12 +162,21 @@ impl MonitorCache {
 }
 
 pub(super) async fn exec(app: &AppHandle, session_id: &str, command: &str) -> AppResult<String> {
+    exec_with_timeout(app, session_id, command, SAMPLE_TIMEOUT).await
+}
+
+async fn exec_with_timeout(
+    app: &AppHandle,
+    session_id: &str,
+    command: &str,
+    timeout: Duration,
+) -> AppResult<String> {
     let handle = app.state::<AppState>().ssh.handle(session_id)?;
     static CAPACITY: std::sync::OnceLock<Arc<tokio::sync::Semaphore>> = std::sync::OnceLock::new();
     execution::run(
         handle,
         command.to_owned(),
-        SAMPLE_TIMEOUT,
+        timeout,
         CAPACITY
             .get_or_init(|| Arc::new(tokio::sync::Semaphore::new(64)))
             .clone(),
@@ -189,12 +200,23 @@ pub async fn sample(app: &AppHandle, session_id: &str) -> AppResult<RemoteStats>
     let script = if platform == Platform::Linux {
         format!("{SCRIPT}\n{process_script}\n{}", details::SCRIPT)
     } else {
-        process_script
+        native::script(platform)
     };
-    let raw = exec(app, session_id, &script).await?;
+    // Cold CIM providers can take several seconds each on Windows. Keep the
+    // bounded channel lifecycle, but allow the complete system snapshot to finish.
+    let timeout = if platform == Platform::Windows {
+        Duration::from_secs(20)
+    } else {
+        SAMPLE_TIMEOUT
+    };
+    let raw = exec_with_timeout(app, session_id, &script, timeout).await?;
     let cache = &app.state::<AppState>().monitor;
     let previous = cache.previous(session_id);
-    let (mut stats, counters) = parse_sample(&raw, &previous, Instant::now(), now_ms());
+    let (mut stats, counters) = if platform == Platform::Linux {
+        parse_sample(&raw, &previous, Instant::now(), now_ms())
+    } else {
+        native::parse(&raw, platform, &previous, Instant::now(), now_ms())?
+    };
     let processes = cache
         .processes
         .update(session_id, &raw, false)
@@ -252,17 +274,23 @@ fn parse_sample(
                 } else if let Some(value) = line.strip_prefix("MemAvailable:") {
                     stats.memory_used = parse_kb(value);
                 } else if let Some(value) = line.strip_prefix("SwapTotal:") {
-                    stats.swap_total = parse_kb(value);
+                    stats.swap_total = Some(parse_kb(value));
                 } else if let Some(value) = line.strip_prefix("SwapFree:") {
                     let free = parse_kb(value);
-                    stats.swap_used = stats.swap_total.saturating_sub(free);
+                    stats.swap_used = stats.swap_total.map(|total| total.saturating_sub(free));
                 }
             }
             "disk" => {
                 let fields: Vec<&str> = line.split_whitespace().collect();
                 if fields.len() >= 3 {
-                    stats.disk_total = fields[1].parse::<u64>().unwrap_or(0) * 1024;
-                    stats.disk_used = fields[2].parse::<u64>().unwrap_or(0) * 1024;
+                    stats.disk_total = fields[1]
+                        .parse::<u64>()
+                        .ok()
+                        .and_then(|v| v.checked_mul(1024));
+                    stats.disk_used = fields[2]
+                        .parse::<u64>()
+                        .ok()
+                        .and_then(|v| v.checked_mul(1024));
                 }
             }
             "net" => {
@@ -283,11 +311,7 @@ fn parse_sample(
                 }
             }
             "uptime" => {
-                stats.uptime = line
-                    .split('.')
-                    .next()
-                    .and_then(|value| value.parse().ok())
-                    .unwrap_or(0);
+                stats.uptime = line.split('.').next().and_then(|value| value.parse().ok());
             }
             "load" => {
                 let values: Vec<f32> = line
@@ -296,7 +320,7 @@ fn parse_sample(
                     .filter_map(|value| value.parse().ok())
                     .collect();
                 if values.len() == 3 {
-                    stats.load = [values[0], values[1], values[2]];
+                    stats.load = Some([values[0], values[1], values[2]]);
                 }
             }
             "ps" => {
@@ -317,13 +341,13 @@ fn parse_sample(
         let total_delta = counters.cpu_total - previous.cpu_total;
         let idle_delta = counters.cpu_idle.saturating_sub(previous.cpu_idle);
         let busy = total_delta.saturating_sub(idle_delta);
-        stats.cpu_percent = (busy as f32 / total_delta as f32) * 100.0;
+        stats.cpu_percent = Some((busy as f32 / total_delta as f32) * 100.0);
     }
 
     if let Some(previous_at) = previous.at {
         let seconds = now.duration_since(previous_at).as_secs_f32().max(0.2);
-        stats.net_rx_rate = counters.rx.saturating_sub(previous.rx) as f32 / seconds;
-        stats.net_tx_rate = counters.tx.saturating_sub(previous.tx) as f32 / seconds;
+        stats.net_rx_rate = Some(counters.rx.saturating_sub(previous.rx) as f32 / seconds);
+        stats.net_tx_rate = Some(counters.tx.saturating_sub(previous.tx) as f32 / seconds);
         let mut read_sectors = 0_u64;
         let mut written_sectors = 0_u64;
         let mut matched = false;
@@ -478,7 +502,7 @@ mod tests {
             start + Duration::from_secs(2),
             2,
         );
-        assert_eq!(stats.cpu_percent, 50.0);
+        assert_eq!(stats.cpu_percent, Some(50.0));
     }
 
     #[test]

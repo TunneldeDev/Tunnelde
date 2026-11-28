@@ -947,7 +947,7 @@
     "gpuTotal": "GPU memory total",
     "temperature": "Temperature",
     "driver": "Driver",
-    "linuxHint": "Unprivileged Linux metrics. File handles are allocated system file handles; CPU speed is the reported average. Disk metrics cover leaf block devices, and link speed is reported capacity. Missing permissions, tools or drivers show unavailable values. Windows kernel handles, memory slots and GPU engine metrics are not provided by these Linux sources."
+    "linuxHint": "Unprivileged remote system metrics. Linux uses procfs/sysfs, macOS uses native system statistics, and Windows uses CIM performance counters. File handles are Linux system file handles; link speed is reported capacity. Windows load averages and macOS per-core CPU/speed are unavailable here. Missing permissions, tools, drivers or interval samples show unavailable values."
   },
   "processes": {
     "title": "Processes",
@@ -1214,6 +1214,7 @@
     "live": "{{count}} samples",
     "average": "avg",
     "peak": "peak",
+    "sampleUnavailable": "System monitoring data is unavailable on this host.",
     "diskIo": "Disk I/O",
     "read": "Read",
     "write": "Write",
