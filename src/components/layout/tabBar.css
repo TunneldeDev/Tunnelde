@@ -1,3 +1,14 @@
+.tabbar-contributions,
+.tabbar-contribution {
+  /* Responsive overflow switches directly to its final geometry. */
+  transition: none;
+  animation: none;
+}
+
+.tabbar-contributions :is(button, .td-select__control) {
+  transition-property: background-color, border-color, color, box-shadow, opacity;
+}
+
 .tabbar-contributions {
   display: flex;
   flex: 0 0 auto;

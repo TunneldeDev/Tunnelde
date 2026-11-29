@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
 import { fitTabBarItems, tabBarBudget } from "@/lib/plugins/tabBarLayout";
@@ -57,9 +58,12 @@ export function TabBarToolbar({
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
+    // ResizeObserver runs before paint. Commit the width, inline controls and
+    // overflow menu together now, rather than showing the old layout for a frame.
+    const measureBeforePaint = () => flushSync(measure);
+    const observer = new ResizeObserver(measureBeforePaint);
     observer.observe(header);
-    const mutation = new MutationObserver(measure);
+    const mutation = new MutationObserver(measureBeforePaint);
     mutation.observe(header, { childList: true });
     element.querySelectorAll("[data-contribution-id]").forEach((entry) => observer.observe(entry));
     return () => {
