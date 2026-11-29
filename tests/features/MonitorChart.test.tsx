@@ -64,6 +64,23 @@ describe("monitor timeline", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
+  it("does not draw unavailable native CPU or network samples as zero", () => {
+    const samples = [
+      sample(1000, 10),
+      { ...sample(2000, 20), cpu: null, rx: null, tx: null },
+      sample(3000, 30),
+    ];
+    const view = render(<MonitorChart samples={samples} kind="cpu" label="CPU" />);
+    expect(view.container.querySelectorAll("polyline")).toHaveLength(0);
+    expect(view.container.querySelectorAll("circle")).toHaveLength(2);
+    fireEvent.focus(screen.getByRole("slider"));
+    fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
+    expect(screen.getByRole("tooltip").textContent).toContain("Unavailable");
+    view.rerender(<MonitorChart samples={samples} kind="network" label="Network" />);
+    expect(view.container.querySelectorAll("polyline")).toHaveLength(0);
+    expect(screen.getByRole("tooltip").textContent).toContain("Unavailable");
+  });
+
   it("shows separate read/write values and does not bridge missing disk measurements", () => {
     const samples = [
       sample(1000, 10),

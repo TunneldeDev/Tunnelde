@@ -16,6 +16,8 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
   primitives directly, but this is not the default integration burden.
 - Related actions belong together: creation beside creation; refresh and overflow
   follow. Distinguish headings, group labels, content rows and their actions.
+- Responsive toolbars switch to their final layout before paint; do not animate
+  control positions or sizes as windows/panels resize. Preserve controls and actions.
 - In space-constrained dialogs, place ordinary explanation behind a nearby help
   icon/tooltip. Spacious settings pages may show inline secondary text. Never hide
   security consent, destructive consequences, validation errors or recovery steps
@@ -93,3 +95,5 @@ replace native-window, real SSH, cross-platform or installer acceptance. Record 
 performed and their limits. Distinguish rolling-window transfer speed from average speed since the
 current observation baseline, with separate remaining-time estimates. Resume resets the rolling
 window but retains the observed average baseline; do not invent historical samples after restart.
+
+Use shared button styling for peer status entries. Explicit entry-point presentation takes precedence over history; only visible floating frames may persist floating geometry. Hidden or docked layouts must not pollute coordinates. Retiring a panel includes its navigation, settings and command entries while preserving frozen external contracts.

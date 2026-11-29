@@ -127,6 +127,39 @@ Stable preparation and publication do not require a published Beta or a separate
 Release acceptance marker. Review the generated promotion PR, its exact-head CI
 and final package/upgrade evidence before merging it to `main`.
 
+## macOS signing and Keychain continuity
+
+macOS releases require one persistent code signing certificate for both architectures and all
+channels. Ad-hoc signatures change the application's designated requirement with each build,
+so Keychain cannot carry **Always Allow** across an update. The updater's Minisign key does
+not establish a macOS application identity.
+
+Configure repository Actions secrets `APPLE_CERTIFICATE` (Base64 of the certificate and private
+key exported as password-protected PKCS#12), `APPLE_CERTIFICATE_PASSWORD`,
+`APPLE_SIGNING_IDENTITY` (the certificate's common name) and `MACOS_SIGNING_CERTIFICATE_SHA1`
+(the 40 hexadecimal digits of its SHA-1 certificate fingerprint). The fingerprint is used by
+macOS's native code requirement language to pin the certificate, not to hash update packages.
+Keep the same certificate and bundle identifier across stable and Beta builds. Back up the
+private key securely; never generate a new certificate in each release job.
+
+A persistent private self-signed code signing certificate supports Keychain continuity without
+a Developer ID account. It does not provide Apple notarization or Gatekeeper approval. Do not
+ask users to trust a certificate root or allow every application to read their Keychain. A
+Developer ID Application certificate can also be used with the same pinned-signer verification.
+The first transition from ad-hoc signing, a certificate replacement/expiry, or an explicit user
+revocation can still require authorization for existing credential entries.
+
+The release workflow fails before building if signing secrets are missing. The workflow imports the
+certificate into a temporary build Keychain and removes it even after a failed build. Both bundles must pass native strict integrity,
+architecture, bundle identifier and pinned-certificate checks before publication. Partial Linux
+or Windows draft recovery does not require the macOS credentials. Local development builds
+remain independent of release credentials.
+
+The macOS CI fixture uses only a random temporary Keychain and synthetic credentials. It rebuilds
+an executable, verifies that the same signer retains access with interaction disabled, then
+checks that an ad-hoc replacement loses access. It restores the original Keychain search list
+and deletes its own fixture; it never reads application or login-Keychain credentials.
+
 ## Credentials and protection
 
 Use the short-lived repository `GITHUB_TOKEN`. Enable **Settings → Actions → General → Workflow

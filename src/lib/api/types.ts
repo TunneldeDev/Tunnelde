@@ -1,3 +1,4 @@
+import type { PerformanceDetails } from "./performance";
 import type { FontSelections } from "@/lib/fonts/types";
 import type { HostSourceReference } from "@/lib/hosts/sources";
 import type { HostFieldsSchema } from "@/lib/hosts/fields";
@@ -435,18 +436,19 @@ export interface RemoteProcess {
 }
 
 export interface RemoteStats {
-  cpuPercent: number;
+  details?: PerformanceDetails | null;
+  cpuPercent: number | null;
   cpuCount: number;
   memoryUsed: number;
   memoryTotal: number;
-  swapUsed: number;
-  swapTotal: number;
-  diskUsed: number;
-  diskTotal: number;
-  load: [number, number, number];
-  uptime: number;
-  netRxRate: number;
-  netTxRate: number;
+  swapUsed: number | null;
+  swapTotal: number | null;
+  diskUsed: number | null;
+  diskTotal: number | null;
+  load: [number, number, number] | null;
+  uptime: number | null;
+  netRxRate: number | null;
+  netTxRate: number | null;
   diskReadRate: number | null;
   diskWriteRate: number | null;
   processes: RemoteProcess[];
