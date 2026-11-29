@@ -19,6 +19,11 @@ form save/cancel belongs at the bottom. Errors, consent and recovery information
 Pages scroll instead of shrinking cards until their contents overlap. Separate cards have complete
 borders.
 
+Terminal and other tab-header toolbars (`components/layout/TabBarToolbar.tsx`, `tabBar.css`)
+switch directly between inline controls and the overflow menu when resized. Commit reserved width,
+visible controls and the menu before paint; do not animate position, size or transforms. Retain
+control instances, menu actions, keyboard access and color/opacity feedback.
+
 Important information must remain visible in the current flow: blocking errors and import conflicts
 use error-colored borders/tints, an icon and a specific reason; generated passwords and security
 consequences use a prominent warning area. Pair color with text. Do not hide these in tooltips,

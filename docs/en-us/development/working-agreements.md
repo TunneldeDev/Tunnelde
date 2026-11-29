@@ -16,6 +16,8 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
   primitives directly, but this is not the default integration burden.
 - Related actions belong together: creation beside creation; refresh and overflow
   follow. Distinguish headings, group labels, content rows and their actions.
+- Responsive toolbars switch to their final layout before paint; do not animate
+  control positions or sizes as windows/panels resize. Preserve controls and actions.
 - In space-constrained dialogs, place ordinary explanation behind a nearby help
   icon/tooltip. Spacious settings pages may show inline secondary text. Never hide
   security consent, destructive consequences, validation errors or recovery steps
