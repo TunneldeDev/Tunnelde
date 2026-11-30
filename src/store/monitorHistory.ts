@@ -4,11 +4,11 @@ export const SAMPLE_LIMIT = 240;
 
 export interface MonitorSample {
   at: number;
-  cpu: number;
+  cpu: number | null;
   memory: number;
-  disk: number;
-  rx: number;
-  tx: number;
+  disk: number | null;
+  rx: number | null;
+  tx: number | null;
   diskRead: number | null;
   diskWrite: number | null;
 }
@@ -49,7 +49,8 @@ export interface Summary {
   average: number;
 }
 
-export function summarize(values: number[]): Summary {
+export function summarize(readings: (number | null)[]): Summary {
+  const values = readings.filter((v): v is number => v !== null && Number.isFinite(v));
   if (values.length === 0) {
     return { min: 0, max: 0, average: 0 };
   }

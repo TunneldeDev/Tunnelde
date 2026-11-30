@@ -44,7 +44,7 @@ export function MonitorSurface({
             diskUsed: entry.stats.diskUsed,
             diskTotal: entry.stats.diskTotal,
             uptime: entry.stats.uptime,
-            load: entry.stats.load,
+            load: entry.stats.load ?? ([null, null, null] as const),
           }
         : null,
       total: samples.length,

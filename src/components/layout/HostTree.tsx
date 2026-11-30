@@ -261,6 +261,14 @@ function HostRow({
           position: event.clientY < bounds.top + bounds.height / 2 ? "before" : "after",
         });
       }}
+      onMouseDown={(event) => {
+        if (event.button !== 0 || event.detail < 2) return;
+        if (event.target instanceof Element && event.target.closest("button, [role='menu']"))
+          return;
+        // The first click may replace the details DOM. Prevent the next click's
+        // native word/range selection before it can span the new page content.
+        event.preventDefault();
+      }}
       onClick={(event) => {
         if (event.target instanceof Element && event.target.closest("button, [role='menu']"))
           return;

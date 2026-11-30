@@ -32,6 +32,6 @@ describe("monitor history", () => {
 
   it("summarizes values", () => {
     expect(summarize([])).toEqual({ min: 0, max: 0, average: 0 });
-    expect(summarize([10, 20, 30])).toEqual({ min: 10, max: 30, average: 20 });
+    expect(summarize([null, 10, null, 20, 30])).toEqual({ min: 10, max: 30, average: 20 });
   });
 });
