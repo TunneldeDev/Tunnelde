@@ -50,9 +50,6 @@ updates:
       # sysinfo bumps its MSRV in minor releases; pinned until the toolchain moves.
       - dependency-name: sysinfo
         update-types: ["version-update:semver-minor"]
-      # pkcs1 0.8.0 drops the lifetime parameter that rsa 0.10.0-rc.18 expects, and the
-      # vendored russh pins that release. Revisit once vendor/russh moves to 0.65.2 or later.
-      - dependency-name: pkcs1
     groups:
       tauri:
         patterns:
