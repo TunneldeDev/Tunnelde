@@ -1,6 +1,3 @@
-import { useForwardingCaptureGuard } from "../runtime/useForwardingCaptureGuard";
-import { useState } from "react";
-import { presentError } from "@/lib/api/errors";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Menu } from "@/components/ui/overlay/Menu";
@@ -18,22 +15,6 @@ export function ForwardGroups({
   onEditGroup: (group: ForwardGroup) => void;
 }) {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
-  useForwardingCaptureGuard("groups-admission", () => busy);
-  const [error, setError] = useState<string | null>(null);
-  const run = async (operation: () => Promise<unknown>) => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await operation();
-    } catch (cause) {
-      setError(presentError(cause));
-    } finally {
-      setBusy(false);
-      controller.actions.refresh();
-    }
-  };
   const groups = [
     ...controller.groups,
     { id: "", name: t("forward.ungrouped"), hostId, revision: "" },
@@ -52,7 +33,7 @@ export function ForwardGroups({
                   <Button
                     size="sm"
                     aria-label={t("forward.startGroup", { name: group.name })}
-                    disabled={busy || controller.busy || !rules.some(controller.canStart)}
+                    disabled={controller.busy || !rules.some(controller.canStart)}
                     onClick={() =>
                       controller.start(rules.filter(controller.canStart).map((rule) => rule.id))
                     }
@@ -67,17 +48,14 @@ export function ForwardGroups({
                     items={[
                       {
                         label: t("menu.rename"),
-                        onSelect: () => {
-                          setError(null);
-                          onEditGroup(group);
-                        },
+                        onSelect: () => onEditGroup(group),
                       },
                       {
                         label: t("common.delete"),
                         danger: true,
                         disabled: !!rules.length,
                         description: rules.length ? t("forward.groupNotEmpty") : undefined,
-                        onSelect: () => void run(() => controller.actions.removeGroup(group)),
+                        onSelect: () => controller.requestRemoveGroup(group),
                       },
                     ]}
                   />
@@ -89,11 +67,6 @@ export function ForwardGroups({
         );
       })}
       {!controller.rules.length && <p className="forwarding__empty">{t("forward.noRules")}</p>}
-      {error && (
-        <p role="alert" className="td-field__error">
-          {error}
-        </p>
-      )}
     </div>
   );
 }
