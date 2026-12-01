@@ -1,7 +1,7 @@
 //! Bounded, optimistic editor saves. The original is never opened with TRUNCATE.
 //! SFTP v3 cannot make the last comparison and rename a compare-and-swap.
-use super::*;
 use crate::services::files::write;
+use crate::ssh::files::internal::*;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, Weak};

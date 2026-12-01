@@ -4,22 +4,14 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowDown,
-  Asterisk,
-  CheckCheck,
   ChevronDown,
-  CircleHelp,
-  Code2,
   History,
   Laptop,
   Plus,
   Send,
   Server,
   Settings2,
-  ShieldCheck,
-  ShieldOff,
-  Sparkles,
   Square,
-  Terminal,
 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Textarea } from "@/components/ui/form/Field";
@@ -27,7 +19,6 @@ import { Menu } from "@/components/ui/overlay/Menu";
 import { api, events, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import {
-  CHAT_MODES,
   applyChatEvent,
   chatRecord,
   chatSessionTitle,
@@ -50,6 +41,8 @@ import { PluginChatApprovalDetail } from "./PluginChatApprovalDetail";
 import { PluginChatConfigDialog } from "./PluginChatConfig";
 import { PluginExecutionDialog } from "./PluginExecutionDialog";
 import { PluginChatSessions } from "./PluginChatSessions";
+import { PluginChatModelPicker, PluginChatPermissionPicker } from "./PluginChatPickers";
+import { chatPresentation } from "./pluginChatPresentation";
 import "@/styles/pluginChat.css";
 import { useViewState, useBackgroundGuard } from "@/lib/session/viewState";
 import { renderPluginView } from "@/lib/plugins/views/render";
@@ -237,22 +230,7 @@ export function PluginChat({
     block.profilePolicy?.primaryProtocols.length === 1
       ? block.profilePolicy.primaryProtocols[0]
       : null;
-  const presentation =
-    primaryProtocol === "claude-code"
-      ? "claude"
-      : primaryProtocol === "codex"
-        ? "codex"
-        : primaryProtocol === "pi"
-          ? "pi"
-          : "copilot";
-  const BrandIcon =
-    presentation === "claude"
-      ? Asterisk
-      : presentation === "codex"
-        ? Code2
-        : presentation === "pi"
-          ? Terminal
-          : Sparkles;
+  const { presentation, BrandIcon } = chatPresentation(primaryProtocol);
   const configureLabel = block.title
     ? t("pluginChat.configureNamed", { name: block.title })
     : t("pluginChat.configure");
@@ -292,12 +270,6 @@ export function PluginChat({
     (remoteSession
       ? [remoteSession, profile?.remote?.directory || profile?.cwd].filter(Boolean).join(" · ")
       : profile?.cwd);
-  const modeIcons = {
-    ask: <CircleHelp size={13} />,
-    approve: <CheckCheck size={13} />,
-    full: <ShieldOff size={13} />,
-    readOnly: <ShieldCheck size={13} />,
-  };
   const openConfig = () => {
     setError(null);
     setConfigOpen(true);
@@ -448,63 +420,6 @@ export function PluginChat({
   const chooseSession = (sessionId: string) => {
     void command(block.commands.session, { action: "select", sessionId });
   };
-  const modelPicker = (
-    <Menu
-      label={t("pluginChat.model")}
-      className="plugin-chat__model"
-      menuClassName="plugin-chat__model-menu"
-      disabled={!!busy || active || preparing || !block.models.length}
-      trigger={
-        <>
-          <Sparkles size={13} aria-hidden="true" />
-          <span className="plugin-chat__control-label">
-            {block.models.find((item) => item.id === block.modelId)?.label ||
-              t("pluginChat.chooseProfile")}
-          </span>
-          <ChevronDown size={11} aria-hidden="true" />
-        </>
-      }
-      items={block.models.map((item) => ({
-        label: item.label,
-        checked: item.id === block.modelId,
-        disabled:
-          block.mode === "readOnly" &&
-          unsupportedReadOnly(
-            block.config?.profiles.find((entry) => entry.id === item.id)?.protocol,
-          ),
-        onSelect: () => update((previous) => ({ ...previous, modelId: item.id })),
-      }))}
-    />
-  );
-  const permissionPicker = (
-    <Menu
-      label={t("pluginChat.mode")}
-      className={`plugin-chat__mode${block.mode === "full" ? " is-full" : ""}`}
-      menuClassName="plugin-chat__permissions-menu"
-      disabled={!!busy || active || preparing}
-      trigger={
-        <>
-          {modeIcons[block.mode]}
-          <span className="plugin-chat__control-label">{t(`pluginChat.modes.${block.mode}`)}</span>
-          <ChevronDown size={11} aria-hidden="true" />
-        </>
-      }
-      items={CHAT_MODES.map((mode) => ({
-        label: t(`pluginChat.modes.${mode}`),
-        description:
-          mode === "readOnly" &&
-          unsupportedReadOnly(profile?.protocol || primaryProtocol || undefined)
-            ? t("pluginChat.readOnlyUnavailable")
-            : t(`pluginChat.modeHints.${mode}`),
-        disabled:
-          mode === "readOnly" &&
-          unsupportedReadOnly(profile?.protocol || primaryProtocol || undefined),
-        checked: mode === block.mode,
-        icon: modeIcons[mode],
-        onSelect: () => setMode(mode),
-      }))}
-    />
-  );
   const locationControl = (
     <Menu
       className="plugin-chat__location"
@@ -935,10 +850,48 @@ export function PluginChat({
             }}
           />
           <div className="plugin-chat__composer-foot">
-            {presentation === "codex" ? permissionPicker : modelPicker}
+            {presentation === "codex" ? (
+              <PluginChatPermissionPicker
+                active={active}
+                block={block}
+                busy={!!busy}
+                preparing={preparing}
+                protocol={profile?.protocol || primaryProtocol || undefined}
+                setMode={setMode}
+                unsupportedReadOnly={unsupportedReadOnly}
+              />
+            ) : (
+              <PluginChatModelPicker
+                active={active}
+                block={block}
+                busy={!!busy}
+                preparing={preparing}
+                unsupportedReadOnly={unsupportedReadOnly}
+                update={update}
+              />
+            )}
             {presentation === "copilot" || presentation === "pi" ? locationControl : null}
-            {presentation === "claude" ? permissionPicker : null}
-            {presentation === "codex" ? modelPicker : null}
+            {presentation === "claude" ? (
+              <PluginChatPermissionPicker
+                active={active}
+                block={block}
+                busy={!!busy}
+                preparing={preparing}
+                protocol={profile?.protocol || primaryProtocol || undefined}
+                setMode={setMode}
+                unsupportedReadOnly={unsupportedReadOnly}
+              />
+            ) : null}
+            {presentation === "codex" ? (
+              <PluginChatModelPicker
+                active={active}
+                block={block}
+                busy={!!busy}
+                preparing={preparing}
+                unsupportedReadOnly={unsupportedReadOnly}
+                update={update}
+              />
+            ) : null}
             {active || preparing ? (
               <IconButton
                 className="plugin-chat__send is-stopping"
@@ -984,7 +937,15 @@ export function PluginChat({
                 <span>{title}</span>
               </span>
               <span className="plugin-chat__meta-divider" aria-hidden="true" />
-              {permissionPicker}
+              <PluginChatPermissionPicker
+                active={active}
+                block={block}
+                busy={!!busy}
+                preparing={preparing}
+                protocol={profile?.protocol || primaryProtocol || undefined}
+                setMode={setMode}
+                unsupportedReadOnly={unsupportedReadOnly}
+              />
             </>
           ) : null}
           {presentation === "claude" ? locationControl : null}
