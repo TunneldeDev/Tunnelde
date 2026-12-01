@@ -9,6 +9,7 @@ import { HelpHint } from "@/components/ui/form/HelpHint";
 import { Select } from "@/components/ui/form/Select";
 import { Menu } from "@/components/ui/overlay/Menu";
 import { presentError } from "@/lib/api/errors";
+import { useDialogs } from "@/store/dialogs";
 import { useForwardingCaptureGuard } from "../runtime/useForwardingCaptureGuard";
 import { useForwardingReadModel } from "../data/readScope";
 import { proxyApi } from "../data/proxy";
@@ -152,15 +153,41 @@ export function ProxySection({
       setRouteDraft(null);
     });
   };
+  const requestRemoveGroup = (group: ProxyGroup) => {
+    if (busyRef.current) return;
+    const target = { ...group };
+    useDialogs.getState().confirm({
+      title: t("proxy.deleteGroupTitle"),
+      body: t("proxy.deleteGroupBody", { name: target.name }),
+      confirmLabel: t("common.delete"),
+      danger: true,
+      onConfirm: async () => {
+        await run(() => proxyApi.removeGroup(target.id, target.revision));
+      },
+    });
+  };
+  const requestRemoveRoute = (route: ProxyRoute) => {
+    if (busyRef.current) return;
+    const target = { ...route };
+    useDialogs.getState().confirm({
+      title: t("proxy.deleteRouteTitle"),
+      body: t("proxy.deleteRouteBody", { name: target.name || target.matchHost }),
+      confirmLabel: t("common.delete"),
+      danger: true,
+      onConfirm: async () => {
+        await run(() => proxyApi.removeRoute(target.id, target.revision));
+      },
+    });
+  };
   return (
-    <section className={`proxy-section ${embedded ? "" : "card"}`} aria-busy={busy}>
-      <header className="proxy-section__head">
+    <section className={`forwarding proxy-section ${embedded ? "" : "card"}`} aria-busy={busy}>
+      <header className="forwarding__head">
         <div>
           <h2 className="card__title">{t("proxy.title")}</h2>
-          <p>{t("proxy.subtitle", { host: hostName })}</p>
+          <p className="forwarding__subtitle">{hostName}</p>
         </div>
         {groupDraft || routeDraft ? null : (
-          <div className="proxy-section__tools">
+          <div className="forwarding__tools">
             <Button
               size="sm"
               variant="secondary"
@@ -182,157 +209,163 @@ export function ProxySection({
           {error}
         </p>
       ) : null}
-      {groups.length === 0 && !groupDraft ? (
-        <p className="proxy-section__empty">{t("proxy.empty")}</p>
-      ) : null}
-      {groups.map((group) => {
-        const live = runtime.find((item) => item.groupId === group.id);
-        const ownRoutes = routes[group.id] ?? [];
-        const ownConnections = connections.filter((item) => item.groupId === group.id);
-        return (
-          <div className="proxy-group" key={group.id}>
-            <div className="proxy-group__head">
-              <div className="proxy-group__identity">
-                <strong>{group.name}</strong>
-                <code>{live?.socksEndpoint ?? `${group.listenHost}:${group.listenPort}`}</code>
-              </div>
-              <span className={`proxy-group__status ${live ? "is-running" : ""}`} role="status">
-                {t(live ? "proxy.running" : "proxy.stopped")}
-              </span>
-              <div className="proxy-group__actions">
-                <IconButton
-                  size="sm"
-                  label={t(live ? "proxy.stop" : "proxy.start")}
-                  disabled={busy}
-                  onClick={() =>
-                    void run(() =>
-                      live
-                        ? proxyApi.stop(group.id, group.revision, live.sessionId)
-                        : proxyApi.start(group.id, group.revision),
-                    )
-                  }
-                >
-                  {live ? <Square size={14} /> : <Play size={14} />}
-                </IconButton>
-                <Menu
-                  label={t("common.more")}
-                  disabled={busy}
-                  items={[
-                    {
-                      label: t("common.edit"),
-                      disabled: !!live,
-                      description: live ? t("proxy.stopBeforeEdit") : undefined,
-                      onSelect: () =>
-                        setGroupDraft({
-                          id: group.id,
-                          hostId: group.hostId,
-                          name: group.name,
-                          listenHost: group.listenHost,
-                          listenPort: group.listenPort,
-                          authMode: group.authMode,
-                          authUsername: group.authUsername,
-                          authPassword: null,
-                          missPolicy: group.missPolicy,
-                          autoStart: group.autoStart,
-                          autoRetry: group.autoRetry,
-                        }),
-                    },
-                    {
-                      label: t("common.delete"),
-                      danger: true,
-                      disabled: !!live || ownRoutes.length > 0,
-                      description: ownRoutes.length > 0 ? t("proxy.groupNotEmpty") : undefined,
-                      onSelect: () =>
-                        void run(() => proxyApi.removeGroup(group.id, group.revision)),
-                    },
-                  ]}
-                />
-              </div>
-            </div>
-            {live?.exposureWarning ? (
-              <p className="proxy-group__warning">{t("proxy.exposure")}</p>
-            ) : null}
-            <div className="proxy-group__meta">
-              <span>{t(`proxy.miss.${group.missPolicy}`)}</span>
-              <span>{t("proxy.routeCount", { count: ownRoutes.length })}</span>
-              {group.autoStart ? <span>{t("proxy.autoStart")}</span> : null}
-            </div>
-            {live ? (
-              <p className="proxy-group__listener">
-                {t("proxy.noListeners", { endpoint: live.socksEndpoint })}
-              </p>
-            ) : null}
-            <ul className="proxy-routes">
-              {ownRoutes.map((route) => (
-                <li key={route.id} className="proxy-route">
-                  <div className="proxy-route__identity">
-                    <strong>{route.name || route.matchHost}</strong>
-                    <code>
-                      {route.matchHost}
-                      {route.matchPort ? `:${route.matchPort}` : ""} → {route.targetHost}:
-                      {route.targetPort}
-                    </code>
+      <div className="forward-groups proxy-groups">
+        {groups.length === 0 && !groupDraft ? (
+          <p className="forwarding__empty">{t("proxy.empty")}</p>
+        ) : null}
+        {groups.map((group) => {
+          const live = runtime.find((item) => item.groupId === group.id);
+          const ownRoutes = routes[group.id] ?? [];
+          const ownConnections = connections.filter((item) => item.groupId === group.id);
+          return (
+            <section className="forward-group proxy-group" key={group.id} aria-label={group.name}>
+              <header className="forward-group__head">
+                <div className="proxy-group__identity">
+                  <h3 className="forward-group__title">{group.name}</h3>
+                  <code>{live?.socksEndpoint ?? `${group.listenHost}:${group.listenPort}`}</code>
+                </div>
+                <div className="forwarding__tools">
+                  <span className={`proxy-group__status ${live ? "is-running" : ""}`} role="status">
+                    {t(live ? "proxy.running" : "proxy.stopped")}
+                  </span>
+                  <div className="proxy-group__actions">
+                    <IconButton
+                      size="sm"
+                      label={t(live ? "proxy.stop" : "proxy.start")}
+                      disabled={busy}
+                      onClick={() =>
+                        void run(() =>
+                          live
+                            ? proxyApi.stop(group.id, group.revision, live.sessionId)
+                            : proxyApi.start(group.id, group.revision),
+                        )
+                      }
+                    >
+                      {live ? <Square size={14} /> : <Play size={14} />}
+                    </IconButton>
+                    <Menu
+                      label={t("common.more")}
+                      disabled={busy}
+                      items={[
+                        {
+                          label: t("common.edit"),
+                          disabled: !!live,
+                          description: live ? t("proxy.stopBeforeEdit") : undefined,
+                          onSelect: () =>
+                            setGroupDraft({
+                              id: group.id,
+                              hostId: group.hostId,
+                              name: group.name,
+                              listenHost: group.listenHost,
+                              listenPort: group.listenPort,
+                              authMode: group.authMode,
+                              authUsername: group.authUsername,
+                              authPassword: null,
+                              missPolicy: group.missPolicy,
+                              autoStart: group.autoStart,
+                              autoRetry: group.autoRetry,
+                            }),
+                        },
+                        {
+                          label: t("common.delete"),
+                          danger: true,
+                          disabled: !!live || ownRoutes.length > 0,
+                          description: ownRoutes.length > 0 ? t("proxy.groupNotEmpty") : undefined,
+                          onSelect: () => requestRemoveGroup(group),
+                        },
+                      ]}
+                    />
                   </div>
-                  <span className="proxy-route__mode">{t(`proxy.mode.${route.mode}`)}</span>
-                  <Menu
-                    label={t("proxy.routeActions", { name: route.name || route.matchHost })}
-                    disabled={busy}
-                    items={[
-                      {
-                        label: t("common.edit"),
-                        disabled: !!live,
-                        description: live ? t("proxy.stopBeforeEdit") : undefined,
-                        onSelect: () => setRouteDraft({ ...route }),
-                      },
-                      {
-                        label: t("common.delete"),
-                        danger: true,
-                        disabled: !!live,
-                        description: live ? t("proxy.stopBeforeEdit") : undefined,
-                        onSelect: () =>
-                          void run(() => proxyApi.removeRoute(route.id, route.revision)),
-                      },
-                    ]}
-                  />
-                </li>
-              ))}
-            </ul>
-            <Button
-              size="sm"
-              variant="ghost"
-              leading={<Plus size={13} />}
-              disabled={busy || !!live}
-              onClick={() => setRouteDraft(emptyRoute(group.id))}
-            >
-              {t("proxy.addRoute")}
-            </Button>
-            {ownConnections.length ? (
-              <details className="proxy-connections">
-                <summary>{t("proxy.connections", { count: ownConnections.length })}</summary>
-                <ul>
-                  {ownConnections.map((connection) => (
-                    <li key={connection.id}>
-                      <code>
-                        {connection.source} → {connection.target}
-                      </code>
-                      <span>
-                        ↑{connection.bytesUp} ↓{connection.bytesDown}
-                      </span>
-                      <IconButton
-                        size="sm"
-                        label={t("proxy.closeConnection")}
-                        onClick={() => void run(() => proxyApi.closeConnection(connection.id))}
-                      >
-                        <X size={12} />
-                      </IconButton>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : null}
-          </div>
-        );
-      })}
+                </div>
+              </header>
+              {live?.exposureWarning ? (
+                <p className="proxy-group__warning">{t("proxy.exposure")}</p>
+              ) : null}
+              <div className="proxy-group__meta">
+                <span>{t(`proxy.miss.${group.missPolicy}`)}</span>
+                <span>{t("proxy.routeCount", { count: ownRoutes.length })}</span>
+                {group.autoStart ? <span>{t("proxy.autoStart")}</span> : null}
+              </div>
+              {live ? (
+                <p className="proxy-group__listener">
+                  {t("proxy.noListeners", { endpoint: live.socksEndpoint })}
+                </p>
+              ) : null}
+              <ul className="forward-rules proxy-routes" aria-label={t("proxy.title")}>
+                {ownRoutes.map((route) => (
+                  <li key={route.id} className="forward-rule proxy-route">
+                    <div className="forward-rule__head">
+                      <div className="proxy-route__identity">
+                        <strong>{route.name || route.matchHost}</strong>
+                        <code>
+                          {route.matchHost}
+                          {route.matchPort ? `:${route.matchPort}` : ""} → {route.targetHost}:
+                          {route.targetPort}
+                        </code>
+                      </div>
+                      <div className="forward-rule__controls">
+                        <span className="proxy-route__mode">{t(`proxy.mode.${route.mode}`)}</span>
+                        <Menu
+                          label={t("proxy.routeActions", { name: route.name || route.matchHost })}
+                          disabled={busy}
+                          items={[
+                            {
+                              label: t("common.edit"),
+                              disabled: !!live,
+                              description: live ? t("proxy.stopBeforeEdit") : undefined,
+                              onSelect: () => setRouteDraft({ ...route }),
+                            },
+                            {
+                              label: t("common.delete"),
+                              danger: true,
+                              disabled: !!live,
+                              description: live ? t("proxy.stopBeforeEdit") : undefined,
+                              onSelect: () => requestRemoveRoute(route),
+                            },
+                          ]}
+                        />
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <Button
+                size="sm"
+                variant="ghost"
+                leading={<Plus size={13} />}
+                disabled={busy || !!live}
+                onClick={() => setRouteDraft(emptyRoute(group.id))}
+              >
+                {t("proxy.addRoute")}
+              </Button>
+              {ownConnections.length ? (
+                <details className="proxy-connections">
+                  <summary>{t("proxy.connections", { count: ownConnections.length })}</summary>
+                  <ul>
+                    {ownConnections.map((connection) => (
+                      <li key={connection.id}>
+                        <code>
+                          {connection.source} → {connection.target}
+                        </code>
+                        <span>
+                          ↑{connection.bytesUp} ↓{connection.bytesDown}
+                        </span>
+                        <IconButton
+                          size="sm"
+                          label={t("proxy.closeConnection")}
+                          onClick={() => void run(() => proxyApi.closeConnection(connection.id))}
+                        >
+                          <X size={12} />
+                        </IconButton>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+            </section>
+          );
+        })}
+      </div>
       {groupDraft ? (
         <form
           className="proxy-editor proxy-editor--group"

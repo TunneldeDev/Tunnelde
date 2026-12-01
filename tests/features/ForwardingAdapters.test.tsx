@@ -152,6 +152,11 @@ it("routes group create, rename and removal through scoped services including pa
   vi.mocked(actions.removeGroup).mockRejectedValue(new Error("partially failed"));
   fireEvent.click(within(region).getByRole("button", { name: "More" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+  expect(actions.removeGroup).not.toHaveBeenCalled();
+  const confirmation = useDialogs.getState().dialog;
+  expect(confirmation.kind).toBe("confirm");
+  if (confirmation.kind !== "confirm") throw new Error("missing confirmation");
+  await act(async () => confirmation.onConfirm());
   await waitFor(() => expect(actions.removeGroup).toHaveBeenCalledWith(group));
   expect(await screen.findByRole("alert")).toHaveProperty("textContent", "partially failed");
   expect(actions.refresh).toHaveBeenCalledTimes(3);

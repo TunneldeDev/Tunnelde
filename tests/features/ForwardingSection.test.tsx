@@ -49,6 +49,7 @@ import { translateError } from "@/lib/api/errors";
 import "@/i18n/i18n";
 import { ForwardingSection } from "@/features/forwarding/ForwardingSection";
 import type { ForwardInfo } from "@/features/forwarding/model/contract";
+import type { ProxyGroup, ProxyRoute } from "@/features/forwarding/model/proxy";
 import type { Host } from "@/lib/api/types";
 import { useSsh } from "@/store/ssh";
 import { useDialogs } from "@/store/dialogs";
@@ -823,6 +824,139 @@ it("keeps Add forwarding and New group adjacent and preserves group creation/rev
     id: "created",
     name: "Databases",
     expectedRevision: "g2",
+  });
+});
+
+it("shows only the host name and uses the same centered empty state in both forwarding sections", async () => {
+  const displayHost = {
+    id: "host",
+    name: "Production",
+    username: "alice",
+    host: "example.com",
+    port: 2222,
+  } as Host;
+  render(<ForwardingSection host={displayHost} />);
+  const portSection = (await screen.findByRole("heading", { name: "Port forwarding" })).closest(
+    "section",
+  )!;
+  const socksSection = (
+    await screen.findByRole("heading", { name: "SOCKS5 domain routes" })
+  ).closest("section")!;
+  expect(within(portSection).getByText("Production")).toBeTruthy();
+  expect(within(socksSection).getByText("Production")).toBeTruthy();
+  expect(screen.queryByText("alice@example.com:2222")).toBeNull();
+
+  const portEmpty = within(portSection).getByText("No forwarding rules yet");
+  const socksEmpty = within(socksSection).getByText("No SOCKS5 group yet");
+  expect(portEmpty.className).toBe("forwarding__empty");
+  expect(socksEmpty.className).toBe("forwarding__empty");
+  expect(socksEmpty.textContent).not.toContain(".");
+});
+
+it("confirms before deleting an empty forwarding group and captures its revision", async () => {
+  let groups = [{ id: "empty-group", hostId: "host", name: "Empty group", revision: "g1" }];
+  const implementation = invokeMock.getMockImplementation()!;
+  invokeMock.mockImplementation(async (command, args) => {
+    if (command === "forwarding_groups_list") return groups;
+    if (command === "forwarding_group_remove") {
+      groups = groups.filter((group) => group.id !== args.id);
+      return;
+    }
+    return implementation(command, args);
+  });
+  render(<ForwardingSection host={host} />);
+  const region = await screen.findByRole("region", { name: "Empty group" });
+  fireEvent.click(within(region).getByRole("button", { name: "More" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+
+  expect(invokeMock).not.toHaveBeenCalledWith("forwarding_group_remove", expect.anything());
+  const confirmation = vi.mocked(useDialogs.getState().confirm).mock.calls.at(-1)![0];
+  expect(confirmation.title).toBe("Delete forwarding group?");
+  expect(confirmation.body).toContain("Empty group");
+  await act(async () => confirmation.onConfirm());
+  expect(invokeMock).toHaveBeenCalledWith("forwarding_group_remove", {
+    id: "empty-group",
+    expectedRevision: "g1",
+  });
+});
+
+it("confirms before deleting SOCKS5 groups and routes", async () => {
+  const emptyGroup: ProxyGroup = {
+    id: "empty-proxy",
+    hostId: "host",
+    name: "Empty proxy",
+    listenHost: "127.0.0.1",
+    listenPort: 1080,
+    authMode: "none",
+    authUsername: "",
+    missPolicy: "direct",
+    autoStart: false,
+    autoRetry: false,
+    revision: "pg1",
+  };
+  const routeGroup: ProxyGroup = {
+    ...emptyGroup,
+    id: "route-proxy",
+    name: "Route proxy",
+    listenPort: 1081,
+    revision: "pg2",
+  };
+  const route: ProxyRoute = {
+    id: "route",
+    groupId: routeGroup.id,
+    name: "Example route",
+    mode: "group",
+    matchHost: "api.example.com",
+    matchPort: 443,
+    targetHost: "internal.example.com",
+    targetPort: 8443,
+    bindHost: null,
+    bindPort: null,
+    revision: "pr1",
+  };
+  let groups = [emptyGroup, routeGroup];
+  let routes = [route];
+  const implementation = invokeMock.getMockImplementation()!;
+  invokeMock.mockImplementation(async (command, args) => {
+    if (command === "proxy_groups_list") return groups;
+    if (command === "proxy_routes_list")
+      return routes.filter((item) => item.groupId === args.groupId);
+    if (command === "proxy_group_remove") {
+      groups = groups.filter((group) => group.id !== args.id);
+      return;
+    }
+    if (command === "proxy_route_remove") {
+      routes = routes.filter((item) => item.id !== args.id);
+      return;
+    }
+    return implementation(command, args);
+  });
+  render(<ForwardingSection host={host} />);
+
+  const emptyRegion = await screen.findByRole("region", { name: "Empty proxy" });
+  fireEvent.click(within(emptyRegion).getByRole("button", { name: "More" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+  expect(invokeMock).not.toHaveBeenCalledWith("proxy_group_remove", expect.anything());
+  const groupConfirmation = vi.mocked(useDialogs.getState().confirm).mock.calls.at(-1)![0];
+  expect(groupConfirmation.title).toBe("Delete SOCKS5 group?");
+  expect(groupConfirmation.body).toContain("Empty proxy");
+  await act(async () => groupConfirmation.onConfirm());
+  expect(invokeMock).toHaveBeenCalledWith("proxy_group_remove", {
+    id: emptyGroup.id,
+    expectedRevision: emptyGroup.revision,
+  });
+
+  const routeRegion = await screen.findByRole("region", { name: "Route proxy" });
+  fireEvent.click(within(routeRegion).getByRole("button", { name: "Actions for “Example route”" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+  expect(invokeMock).not.toHaveBeenCalledWith("proxy_route_remove", expect.anything());
+  const routeConfirmation = vi.mocked(useDialogs.getState().confirm).mock.calls.at(-1)![0];
+  expect(routeConfirmation.title).toBe("Delete SOCKS5 route?");
+  expect(routeConfirmation.body).toContain("Example route");
+  await act(async () => routeConfirmation.onConfirm());
+  expect(invokeMock).toHaveBeenCalledWith("proxy_route_remove", {
+    id: route.id,
+    expectedRevision: route.revision,
   });
 });
 
