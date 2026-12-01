@@ -1,5 +1,7 @@
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import type { PanelLease } from "@/lib/panels/windowProtocol";
+import { callScopedRequest } from "@/lib/extensions/runtime/requests/frontend";
+import type { SshSession } from "@/lib/api/types";
 
 export interface NativeDeclarativeDescriptor {
   panelId: string;
@@ -12,6 +14,13 @@ export interface NativeDeclarativeDescriptor {
   allowFloating: boolean;
   renderer: "json";
 }
+export interface NativeDeclarativeCapabilities {
+  hostsRead: boolean;
+  mountsRead: boolean;
+  mountsWrite: boolean;
+  mountsHostDetails: boolean;
+  uiTrusted: boolean;
+}
 export interface NativeDeclarativeSession {
   token: string;
   pluginId: string;
@@ -20,6 +29,7 @@ export interface NativeDeclarativeSession {
   viewId: string;
   title: string;
   renderer: "json";
+  capabilities?: NativeDeclarativeCapabilities;
 }
 type Target = { kind: "owned"; lease: PanelLease } | { kind: "staged"; id: string };
 type Request =
@@ -50,6 +60,16 @@ type Request =
   | { action: "modelDeclarative"; target: Target }
   | { action: "readDeclarativeSecret"; target: Target; key: string }
   | { action: "writeDeclarativeSecret"; target: Target; key: string; value: string }
+  | { action: "chatConnect"; token: string; hostId: string }
+  | { action: "prepareCall" | "close"; token: string }
+  | { action: "cancelCall"; token: string; requestId: string }
+  | {
+      action: "call";
+      token: string;
+      requestId: string;
+      method: string;
+      params: Record<string, unknown>;
+    }
   | { action: "closeDeclarative"; token: string };
 type NativeInvoke = <T>(
   command: "panel_window_plugin_view",
@@ -70,14 +90,16 @@ export function createNativeDeclarativeClient(
 ) {
   let disposed = false;
   const tokens = new Set<string>();
+  const calls = new Set<AbortController>();
   const native = options.invoke ?? (invoke as NativeInvoke);
   const request = <T>(request: Request) =>
     native<T>("panel_window_plugin_view", {
       document: identity.document,
       request: structuredClone(request),
     });
-  const check = () => {
-    if (disposed) throw new Error("panel.window.disposed");
+  const check = (token?: string) => {
+    if (disposed || (token !== undefined && !tokens.has(token)))
+      throw new Error("panel.window.disposed");
   };
   const target = (record: NativeDeclarativeRecord): Target => {
     if (record.staged) return { kind: "staged", id: record.key };
@@ -153,6 +175,54 @@ export function createNativeDeclarativeClient(
       check();
       return value;
     },
+    async connect(token: string, hostId: string, signal?: AbortSignal) {
+      check(token);
+      signal?.throwIfAborted();
+      const value = await request<SshSession | null>({ action: "chatConnect", token, hostId });
+      signal?.throwIfAborted();
+      check(token);
+      return value;
+    },
+    async call<T = unknown>(
+      token: string,
+      method: string,
+      params: Record<string, unknown> = {},
+      signal?: AbortSignal,
+    ) {
+      check(token);
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      if (signal?.aborted) abort();
+      signal?.addEventListener("abort", abort, { once: true });
+      calls.add(controller);
+      try {
+        const value = await callScopedRequest<T>(
+          {
+            prepare: (token) => request<string>({ action: "prepareCall", token }),
+            cancel: (token, requestId) =>
+              tokens.has(token)
+                ? request({ action: "cancelCall", token, requestId })
+                : Promise.resolve(false),
+            call: <R>(
+              token: string,
+              requestId: string,
+              method: string,
+              params: Record<string, unknown>,
+            ) => request<R>({ action: "call", token, requestId, method, params }),
+          },
+          options.report,
+          token,
+          method,
+          params,
+          controller.signal,
+        );
+        check(token);
+        return value;
+      } finally {
+        calls.delete(controller);
+        signal?.removeEventListener("abort", abort);
+      }
+    },
     async snapshot(record: NativeDeclarativeRecord) {
       check();
       return request<unknown>({ action: "snapshotDeclarative", target: target(record) });
@@ -192,6 +262,7 @@ export function createNativeDeclarativeClient(
     dispose() {
       if (disposed) return;
       disposed = true;
+      for (const controller of calls) controller.abort();
       for (const token of tokens)
         void request({ action: "closeDeclarative", token }).catch((error) => {
           try {

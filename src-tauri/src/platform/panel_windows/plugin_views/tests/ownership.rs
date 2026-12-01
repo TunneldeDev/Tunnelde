@@ -40,6 +40,36 @@ fn staged_calls_keep_their_class_on_later_policy_rechecks() {
 }
 
 #[test]
+fn staged_resource_reads_are_admitted_but_release_requires_commit() {
+    let mut f = Fixture::new();
+    f.owned("source");
+    let id = f.offer();
+    f.staged(&id, "destination");
+
+    for method in ["resources.identify", "resources.snapshot"] {
+        let policy = crate::plugins::frontend::native::call_policy(method).unwrap();
+        assert_eq!(policy, CallPolicy::StagedData, "{method}");
+        let (_, call) =
+            f.r.native_view_call("target", &f.target, "destination", policy, f.now)
+                .unwrap();
+        f.r.settle_native_view_call(&call);
+    }
+
+    let release = crate::plugins::frontend::native::call_policy("resources.release").unwrap();
+    assert_eq!(release, CallPolicy::OwnedData);
+    assert!(f
+        .r
+        .native_view_call("target", &f.target, "destination", release, f.now)
+        .is_err());
+
+    f.commit(&id);
+    let (_, call) =
+        f.r.native_view_call("target", &f.target, "destination", release, f.now)
+            .unwrap();
+    f.r.settle_native_view_call(&call);
+}
+
+#[test]
 fn native_view_requires_exact_document_panel_and_contribution_not_token_possession() {
     let mut f = Fixture::new();
     f.owned("owner");
@@ -325,6 +355,12 @@ fn native_view_and_actual_call_limits_are_bounded_and_recover_only_on_real_settl
 #[test]
 fn gateway_and_target_dtos_reject_rogue_fields_and_raw_application_commands() {
     use super::gateway::Request;
+    assert!(serde_json::from_value::<Request>(json!({
+        "action":"chatConnect",
+        "token":"view",
+        "hostId":"host"
+    }))
+    .is_ok());
     for value in [
         json!({"action":"close","token":"x","window":"main"}),
         json!({"action":"call","token":"x","method":"api.describe","params":{},"requestId":"r","document":"forged"}),

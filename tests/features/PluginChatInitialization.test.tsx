@@ -222,3 +222,29 @@ describe("agent preparation", () => {
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
   });
 });
+
+describe("native chat services", () => {
+  it("uses injected render/run/target services instead of main-window stores", async () => {
+    const ready = block("ready");
+    const services = {
+      render: vi.fn(async () => ({})),
+      run: vi.fn(async () => ({ block: ready })),
+      loadTargets: vi.fn(async () => ({ sessions: [], hosts: [] })),
+      confirm: vi.fn(async () => true),
+      connect: vi.fn(async () => null),
+    };
+    render(<PluginChat pluginId="assistant" viewId="chat" block={ready} services={services} />);
+    await waitFor(() => expect(services.loadTargets).toHaveBeenCalledOnce());
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Native message" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() =>
+      expect(services.run).toHaveBeenCalledWith(
+        "ai.send",
+        expect.objectContaining({ message: "Native message", _locale: "en-US" }),
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(mock.run).not.toHaveBeenCalled();
+    expect(mock.authorize).not.toHaveBeenCalled();
+  });
+});
