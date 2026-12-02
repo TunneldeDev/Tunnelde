@@ -7,7 +7,7 @@ import { NativePluginPanel } from "@/components/layout/NativePluginPanel";
 import { createWindowViews, installWindowViews, useWindowViews } from "@/lib/panels/windowViews";
 import type { PanelWindowClient } from "@/lib/panels/windowClient";
 import type { NativePanelSnapshot, NativePluginViewDescriptor } from "@/lib/panels/windowProtocol";
-import type { FrontendViewContext } from "@/lib/extensions/uiSdk";
+import type { FrontendContext, FrontendViewContext } from "@/lib/extensions/uiSdk";
 import { usePanelWindows } from "@/store/panelWindows";
 const descriptor: NativePluginViewDescriptor = {
   panelId: "plugin:sample:files",
@@ -109,6 +109,56 @@ it("mounts the main source through the scoped native factory and captures its ac
   await vi.waitFor(() => expect(f.transport.close).toHaveBeenCalledExactlyOnceWith("exact-child"));
   expect(f.dispose).toHaveBeenCalledOnce();
 });
+it("renders an explicitly opted-in legacy registration through the isolated path", async () => {
+  const legacyDescriptor = { ...descriptor, legacyActivation: true };
+  const activate = vi.fn((context: FrontendContext) => {
+    context.views.register("files", () => <div>legacy native view</div>);
+  });
+  const open = vi.fn(async () => ({ ...legacyDescriptor, token: "legacy-child" }));
+  const transport = {
+    load: vi.fn(async () => ({ activate })),
+    close: vi.fn(async () => {}),
+    call: vi.fn(async () => null as never),
+  };
+  const client = {
+    windowId: "main",
+    control: vi.fn(async () => null),
+    pluginViews: vi.fn(() => ({ open, transport })),
+  } as unknown as PanelWindowClient;
+  const views = createWindowViews(client);
+  stops.push(installWindowViews(views));
+  usePanelWindows.setState({
+    available: true,
+    windowId: "main",
+    snapshot: {
+      windows: [],
+      transfers: [],
+      panels: [lease],
+      pluginViews: [legacyDescriptor],
+    },
+  });
+  await views.reconcile({
+    windows: [],
+    transfers: [],
+    panels: [lease],
+    pluginViews: [legacyDescriptor],
+  });
+  render(
+    <NativePanelView panelId={legacyDescriptor.panelId}>
+      <NativePluginPanel panelId={legacyDescriptor.panelId} />
+    </NativePanelView>,
+  );
+  expect(await screen.findByText("legacy native view")).toBeTruthy();
+  expect(open).toHaveBeenCalledExactlyOnceWith(
+    { kind: "owned", lease },
+    "sample",
+    "r1",
+    "files",
+    true,
+  );
+  expect(activate).toHaveBeenCalledOnce();
+});
+
 it("waits for real staged restoration and promotes the same component, DOM node and attachment without reactivation", async () => {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {

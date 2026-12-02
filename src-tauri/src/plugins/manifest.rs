@@ -294,6 +294,17 @@ impl PluginManifest {
             {
                 return Err(AppError::validation("plugin.frontend.invalid"));
             }
+            if frontend.legacy_view_activation
+                && !self.views.iter().any(|view| {
+                    view.kind.as_deref() == Some("component")
+                        && view.location.as_deref() == Some("sidebar")
+                        && view.provider.is_none()
+                })
+            {
+                return Err(AppError::validation(
+                    "plugin.frontend.legacyViewActivationInvalid",
+                ));
+            }
         }
         if self.remote_runner.is_some()
             && (matches!(self.runtime.as_deref(), Some("theme" | "declarative"))

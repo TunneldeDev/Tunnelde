@@ -102,6 +102,8 @@ pub(crate) enum Request {
         plugin_id: String,
         runtime_id: String,
         view_id: String,
+        #[serde(default)]
+        legacy_activation: bool,
     },
     RegisterDeclarativeAdapter {
         plugin_id: String,
@@ -152,6 +154,8 @@ pub(crate) enum Request {
         plugin_id: String,
         runtime_id: String,
         view_id: String,
+        #[serde(default)]
+        legacy_activation: bool,
     },
     ChatConnect {
         token: String,
@@ -419,6 +423,7 @@ pub(crate) async fn panel_window_plugin_view(
             plugin_id,
             runtime_id,
             view_id,
+            legacy_activation,
         } => {
             // A satellite cannot manufacture an adapter or make other plugins
             // transferable, even if it knows their public contribution IDs.
@@ -427,7 +432,7 @@ pub(crate) async fn panel_window_plugin_view(
                 .map_err(native::invalid)?;
             let source = tokio::time::timeout(
                 std::time::Duration::from_secs(15),
-                frontend::source(app, &plugin_id, &runtime_id, &view_id),
+                frontend::source(app, &plugin_id, &runtime_id, &view_id, legacy_activation),
             )
             .await
             .map_err(|_| AppError::validation("plugin.timeout"))??;
@@ -602,6 +607,7 @@ pub(crate) async fn panel_window_plugin_view(
             plugin_id,
             runtime_id,
             view_id,
+            legacy_activation,
         } => {
             native::lock(&registry)
                 .native_view_target(
@@ -615,7 +621,7 @@ pub(crate) async fn panel_window_plugin_view(
                 .map_err(native::invalid)?;
             let source = tokio::time::timeout(
                 std::time::Duration::from_secs(15),
-                frontend::source(app, &plugin_id, &runtime_id, &view_id),
+                frontend::source(app, &plugin_id, &runtime_id, &view_id, legacy_activation),
             )
             .await
             .map_err(|_| AppError::validation("plugin.timeout"))??;

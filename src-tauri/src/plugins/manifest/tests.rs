@@ -71,6 +71,31 @@ fn host_menu_requires_read_permission_and_one_bounded_context() {
 }
 
 #[test]
+fn legacy_view_activation_requires_an_explicit_sidebar_component_view() {
+    let root = temp_dir("legacy-view-activation");
+    std::fs::create_dir(root.join("ui")).unwrap();
+    std::fs::write(root.join("ui/index.mjs"), "export function activate(){}").unwrap();
+    let mut value = serde_json::json!({
+        "id":"legacy-ui","name":"Legacy UI","version":"1.0.0","apiVersion":1,
+        "runtime":"frontend",
+        "frontend":{"entry":"ui/index.mjs","sdk":"^0.1.0","legacyViewActivation":true},
+        "permissions":["ui.trusted"],
+        "views":[{"id":"main","title":"Main","kind":"component","location":"sidebar"}]
+    });
+    let save = |value: &serde_json::Value| {
+        std::fs::write(root.join(MANIFEST_FILE), serde_json::to_vec(value).unwrap()).unwrap();
+        load(&root)
+    };
+    assert!(save(&value).is_ok());
+    value["views"][0]["location"] = "workspace".into();
+    assert!(save(&value).is_err());
+    value["views"][0]["location"] = "sidebar".into();
+    value["views"][0]["provider"] = "workbench".into();
+    assert!(save(&value).is_err());
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn frontend_entry_requires_explicit_trust_and_supports_pure_and_combined_runtimes() {
     let root = temp_dir("trusted-frontend");
     std::fs::create_dir(root.join("ui")).unwrap();
