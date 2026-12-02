@@ -157,6 +157,10 @@ pub(crate) enum Request {
         token: String,
         host_id: String,
     },
+    ChatDialog {
+        token: String,
+        dialog: crate::plugins::chat_dialog::Dialog,
+    },
     ListUi {},
     ReplyUi {
         id: String,
@@ -578,6 +582,20 @@ pub(crate) async fn panel_window_plugin_view(
                 owner,
             );
             crate::plugins::chat_dialog::connect(app.clone(), origin, host_id).await
+        }
+        Request::ChatDialog { token, dialog } => {
+            let owner = {
+                let ownership = native::lock(&registry);
+                current(app, &ownership, window.label(), &document, &token)?
+            };
+            let origin = super::origin::Origin::new(
+                app.clone(),
+                window.label().to_owned(),
+                document.clone(),
+                token,
+                owner,
+            );
+            crate::plugins::chat_dialog::open_dialog(app.clone(), origin, dialog).await
         }
         Request::Open {
             target,

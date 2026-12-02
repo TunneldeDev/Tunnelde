@@ -247,4 +247,54 @@ describe("native chat services", () => {
     expect(mock.run).not.toHaveBeenCalled();
     expect(mock.authorize).not.toHaveBeenCalled();
   });
+
+  it("requests main-owned configuration and execution dialogs without mounting satellite editors", async () => {
+    const ready = block("ready");
+    const openDialog = vi.fn(async (_dialog: unknown) => ({ blocks: [ready] }));
+    const services = {
+      render: vi.fn(async () => ({ blocks: [ready] })),
+      run: vi.fn(async () => ({ block: ready })),
+      loadTargets: vi.fn(async () => ({ sessions: [], hosts: [] })),
+      confirm: vi.fn(async () => true),
+      openDialog,
+    };
+    render(<PluginChat pluginId="assistant" viewId="chat" block={ready} services={services} />);
+    await waitFor(() => expect(services.loadTargets).toHaveBeenCalledOnce());
+
+    fireEvent.click(screen.getByRole("button", { name: "Configure assistant" }));
+    await waitFor(() => expect(openDialog).toHaveBeenCalledOnce());
+    expect(openDialog.mock.calls[0]![0]).toMatchObject({
+      kind: "config",
+      pluginId: "assistant",
+      viewId: "chat",
+      command: "ai.configure",
+      commandInput: {
+        sessionId: "session-1",
+        runId: null,
+        _locale: "en-US",
+      },
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Execution location" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Workspace and execution settings" }));
+    await waitFor(() => expect(openDialog).toHaveBeenCalledTimes(2));
+    expect(openDialog.mock.calls[1]![0]).toMatchObject({
+      kind: "execution",
+      targetId: "ssh",
+      targetName: "Build machine",
+      apiAssistant: true,
+      command: "ai.target",
+      commandInput: {
+        sessionId: "session-1",
+        runId: null,
+        mode: "ask",
+        targetId: "ssh",
+        modelId: "provider-1",
+        _locale: "en-US",
+      },
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mock.run).not.toHaveBeenCalled();
+  });
 });

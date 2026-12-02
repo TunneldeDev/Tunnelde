@@ -361,6 +361,21 @@ fn gateway_and_target_dtos_reject_rogue_fields_and_raw_application_commands() {
         "hostId":"host"
     }))
     .is_ok());
+    assert!(serde_json::from_value::<Request>(json!({
+        "action":"chatDialog",
+        "token":"view",
+        "dialog":{
+            "kind":"execution",
+            "pluginId":"sample",
+            "viewId":"chat",
+            "targetId":"local",
+            "targetName":"Local",
+            "apiAssistant":true,
+            "command":"chat.target",
+            "commandInput":{"sessionId":"session"}
+        }
+    }))
+    .is_ok());
     for value in [
         json!({"action":"close","token":"x","window":"main"}),
         json!({"action":"call","token":"x","method":"api.describe","params":{},"requestId":"r","document":"forged"}),
@@ -372,6 +387,7 @@ fn gateway_and_target_dtos_reject_rogue_fields_and_raw_application_commands() {
         json!({"action":"openDeclarative","target":{"kind":"staged","id":"offer"},"pluginId":"sample","runtimeId":"r","viewId":"files","activation":"forged"}),
         json!({"action":"runDeclarative","target":{"kind":"staged","id":"offer"},"command":"run","input":{},"permissions":["ui.trusted"]}),
         json!({"action":"unregisterAdapter","panelId":"plugin:sample:files","runtimeId":"r","generation":1,"revision":"approval","windowId":"main"}),
+        json!({"action":"chatDialog","token":"view","dialog":{"kind":"execution","pluginId":"sample","viewId":"chat","targetId":"local","targetName":"Local","apiAssistant":true,"command":"chat.target","commandInput":{},"activation":"forged"}}),
     ] {
         assert!(serde_json::from_value::<Request>(value).is_err());
     }

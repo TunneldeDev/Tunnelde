@@ -114,6 +114,12 @@ export function DeclarativeNativeView({
         if (!session) return Promise.reject(new Error("panel.window.viewNotReady"));
         return native.connect(session.token, host.id, signal);
       },
+      openDialog: async (dialog) => {
+        if (!session) throw new Error("panel.window.viewNotReady");
+        const applied = await native.chatDialog(session.token, dialog);
+        if (!applied) return null;
+        return native.render(record, i18n.resolvedLanguage ?? i18n.language);
+      },
       pickFolder: (title) => invoke<string | null>("plugin_pick_folder", { title }),
       pickExecutable: (title) => invoke<string | null>("plugin_pick_executable", { title }),
     };

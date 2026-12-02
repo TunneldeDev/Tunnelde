@@ -4,14 +4,22 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { useTranslation } from "react-i18next";
 import {
   ArrowDown,
+  Asterisk,
+  CheckCheck,
   ChevronDown,
+  CircleHelp,
+  Code2,
   History,
   Laptop,
   Plus,
   Send,
   Server,
   Settings2,
+  ShieldCheck,
+  ShieldOff,
+  Sparkles,
   Square,
+  Terminal,
 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Textarea } from "@/components/ui/form/Field";
@@ -19,6 +27,7 @@ import { Menu } from "@/components/ui/overlay/Menu";
 import { api, events, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import {
+  CHAT_MODES,
   applyChatEvent,
   chatRecord,
   chatSessionTitle,
@@ -41,11 +50,10 @@ import { PluginChatApprovalDetail } from "./PluginChatApprovalDetail";
 import { PluginChatConfigDialog } from "./PluginChatConfig";
 import { PluginExecutionDialog } from "./PluginExecutionDialog";
 import { PluginChatSessions } from "./PluginChatSessions";
-import { PluginChatModelPicker, PluginChatPermissionPicker } from "./PluginChatPickers";
-import { chatPresentation } from "./pluginChatPresentation";
 import "@/styles/pluginChat.css";
 import { useViewState, useBackgroundGuard } from "@/lib/session/viewState";
 import { renderPluginView } from "@/lib/plugins/views/render";
+import type { PluginChatDialog } from "@/lib/plugins/chatDialog";
 
 export type ChatConfirmOptions = Omit<ConfirmOptions, "onConfirm">;
 export interface ChatServices {
@@ -60,6 +68,7 @@ export interface ChatServices {
   connect?(host: Host, signal?: AbortSignal): Promise<SshSession | null>;
   pickFolder?(title: string): Promise<string | null>;
   pickExecutable?(title: string): Promise<string | null>;
+  openDialog?(dialog: PluginChatDialog): Promise<unknown | null>;
 }
 
 export function PluginChat({
@@ -288,7 +297,22 @@ export function PluginChat({
     block.profilePolicy?.primaryProtocols.length === 1
       ? block.profilePolicy.primaryProtocols[0]
       : null;
-  const { presentation, BrandIcon } = chatPresentation(primaryProtocol);
+  const presentation =
+    primaryProtocol === "claude-code"
+      ? "claude"
+      : primaryProtocol === "codex"
+        ? "codex"
+        : primaryProtocol === "pi"
+          ? "pi"
+          : "copilot";
+  const BrandIcon =
+    presentation === "claude"
+      ? Asterisk
+      : presentation === "codex"
+        ? Code2
+        : presentation === "pi"
+          ? Terminal
+          : Sparkles;
   const configureLabel = block.title
     ? t("pluginChat.configureNamed", { name: block.title })
     : t("pluginChat.configure");
@@ -328,9 +352,133 @@ export function PluginChat({
     (remoteSession
       ? [remoteSession, profile?.remote?.directory || profile?.cwd].filter(Boolean).join(" · ")
       : profile?.cwd);
+  const modeIcons = {
+    ask: <CircleHelp size={13} />,
+    approve: <CheckCheck size={13} />,
+    full: <ShieldOff size={13} />,
+    readOnly: <ShieldCheck size={13} />,
+  };
+  const commandInput = (name: string, input: Record<string, unknown>) => ({
+    sessionId: current.current.activeSessionId,
+    runId: current.current.run?.id ?? null,
+    ...([
+      current.current.commands.target,
+      current.current.commands.prepare,
+      current.current.commands.install,
+    ].includes(name)
+      ? { mode: current.current.mode }
+      : {}),
+    ...input,
+    _locale: i18n.resolvedLanguage ?? i18n.language,
+  });
+  const applyResult = (
+    result: Record<string, unknown>,
+    name: string | undefined,
+    input: Record<string, unknown>,
+  ) => {
+    const next = normalizeChatBlock(result.block ?? (result.type === "chat" ? result : null));
+    if (!next) return;
+    const previous = current.current;
+    if (name === previous.commands.target && previous.activeSessionId !== next.activeSessionId) {
+      setDrafts((saved) => ({
+        ...saved,
+        [next.activeSessionId]: saved[previous.activeSessionId] || "",
+      }));
+    }
+    if (
+      previous.activeSessionId !== next.activeSessionId ||
+      previous.run?.id !== next.run?.id ||
+      (next.run?.seq ?? 0) >= (previous.run?.seq ?? 0)
+    )
+      update(
+        name === previous.commands.session &&
+          ["rename", "delete"].includes(String(input.action)) &&
+          previous.activeSessionId === next.activeSessionId
+          ? { ...next, modelId: previous.modelId, mode: previous.mode }
+          : next,
+      );
+  };
+  const runDialog = async (dialog: PluginChatDialog): Promise<boolean> => {
+    if (!services?.openDialog || pending.current) return false;
+    pending.current = true;
+    const controller = new AbortController();
+    invocation.current = controller;
+    const token = lifetime.current;
+    setBusy(dialog.command);
+    setError(null);
+    try {
+      await subscription.current;
+      if (lifetime.current !== token) return false;
+      const payload = await services.openDialog(dialog);
+      if (!payload || lifetime.current !== token) return false;
+      applyResult(chatRecord(payload), dialog.command, dialog.commandInput);
+      return true;
+    } catch (cause) {
+      if (
+        isPluginInvocationCancelled(cause) ||
+        (cause instanceof Error &&
+          ["plugin.permissionDenied", "plugin.invocation.cancelled"].includes(cause.message))
+      )
+        return false;
+      reportPluginExecutionFailure(cause);
+      if (lifetime.current === token) setError(presentError(cause));
+      return false;
+    } finally {
+      if (invocation.current === controller) {
+        invocation.current = null;
+        pending.current = false;
+        setBusy(null);
+      }
+    }
+  };
   const openConfig = () => {
     setError(null);
+    if (services?.openDialog && block.commands.configure) {
+      void runDialog({
+        kind: "config",
+        pluginId,
+        viewId,
+        title: block.title,
+        config: block.config,
+        profilePolicy: block.profilePolicy,
+        managedTargets: !!block.commands.target,
+        command: block.commands.configure,
+        commandInput: commandInput(block.commands.configure, {}),
+      });
+      return;
+    }
     setConfigOpen(true);
+  };
+  const openExecution = (targetId: string) => {
+    setError(null);
+    const targetName =
+      targets.find((item) => item.id === targetId)?.title ||
+      (targetId !== "local" ? block.execution?.title : null) ||
+      (targetId !== "local" ? t("pluginChat.remoteExecution") : null) ||
+      t("pluginChat.localExecution");
+    const execution =
+      block.execution?.sessionId === targetId ||
+      (targetId === "local" && block.execution?.kind === "local")
+        ? block.execution
+        : undefined;
+    if (services?.openDialog && block.commands.target) {
+      void runDialog({
+        kind: "execution",
+        pluginId,
+        viewId,
+        targetId,
+        targetName,
+        execution,
+        apiAssistant: presentation === "copilot",
+        command: block.commands.target,
+        commandInput: commandInput(block.commands.target, {
+          targetId,
+          modelId: block.modelId,
+        }),
+      });
+      return;
+    }
+    setExecutionOpen(targetId);
   };
   const command = async (
     name: string | undefined,
@@ -347,19 +495,7 @@ export function PluginChat({
     try {
       if (new TextEncoder().encode(JSON.stringify(input)).length > PLUGIN_INPUT_MAX_BYTES)
         throw new Error(t("pluginView.inputTooLarge"));
-      const payload = {
-        sessionId: current.current.activeSessionId,
-        runId: current.current.run?.id ?? null,
-        ...([
-          current.current.commands.target,
-          current.current.commands.prepare,
-          current.current.commands.install,
-        ].includes(name)
-          ? { mode: current.current.mode }
-          : {}),
-        ...input,
-        _locale: i18n.resolvedLanguage ?? i18n.language,
-      };
+      const payload = commandInput(name, input);
       if (services) {
         await subscription.current;
         if (lifetime.current !== token) return false;
@@ -385,31 +521,7 @@ export function PluginChat({
             ),
       );
       if (lifetime.current !== token) return false;
-      const next = normalizeChatBlock(result.block ?? (result.type === "chat" ? result : null));
-      if (next) {
-        const previous = current.current;
-        if (
-          name === previous.commands.target &&
-          previous.activeSessionId !== next.activeSessionId
-        ) {
-          setDrafts((saved) => ({
-            ...saved,
-            [next.activeSessionId]: saved[previous.activeSessionId] || "",
-          }));
-        }
-        if (
-          previous.activeSessionId !== next.activeSessionId ||
-          previous.run?.id !== next.run?.id ||
-          (next.run?.seq ?? 0) >= (previous.run?.seq ?? 0)
-        )
-          update(
-            name === previous.commands.session &&
-              ["rename", "delete"].includes(String(input.action)) &&
-              previous.activeSessionId === next.activeSessionId
-              ? { ...next, modelId: previous.modelId, mode: previous.mode }
-              : next,
-          );
-      }
+      applyResult(result, name, input);
       return true;
     } catch (cause) {
       if (
@@ -511,6 +623,63 @@ export function PluginChat({
   const chooseSession = (sessionId: string) => {
     void command(block.commands.session, { action: "select", sessionId });
   };
+  const modelPicker = (
+    <Menu
+      label={t("pluginChat.model")}
+      className="plugin-chat__model"
+      menuClassName="plugin-chat__model-menu"
+      disabled={!!busy || active || preparing || !block.models.length}
+      trigger={
+        <>
+          <Sparkles size={13} aria-hidden="true" />
+          <span className="plugin-chat__control-label">
+            {block.models.find((item) => item.id === block.modelId)?.label ||
+              t("pluginChat.chooseProfile")}
+          </span>
+          <ChevronDown size={11} aria-hidden="true" />
+        </>
+      }
+      items={block.models.map((item) => ({
+        label: item.label,
+        checked: item.id === block.modelId,
+        disabled:
+          block.mode === "readOnly" &&
+          unsupportedReadOnly(
+            block.config?.profiles.find((entry) => entry.id === item.id)?.protocol,
+          ),
+        onSelect: () => update((previous) => ({ ...previous, modelId: item.id })),
+      }))}
+    />
+  );
+  const permissionPicker = (
+    <Menu
+      label={t("pluginChat.mode")}
+      className={`plugin-chat__mode${block.mode === "full" ? " is-full" : ""}`}
+      menuClassName="plugin-chat__permissions-menu"
+      disabled={!!busy || active || preparing}
+      trigger={
+        <>
+          {modeIcons[block.mode]}
+          <span className="plugin-chat__control-label">{t(`pluginChat.modes.${block.mode}`)}</span>
+          <ChevronDown size={11} aria-hidden="true" />
+        </>
+      }
+      items={CHAT_MODES.map((mode) => ({
+        label: t(`pluginChat.modes.${mode}`),
+        description:
+          mode === "readOnly" &&
+          unsupportedReadOnly(profile?.protocol || primaryProtocol || undefined)
+            ? t("pluginChat.readOnlyUnavailable")
+            : t(`pluginChat.modeHints.${mode}`),
+        disabled:
+          mode === "readOnly" &&
+          unsupportedReadOnly(profile?.protocol || primaryProtocol || undefined),
+        checked: mode === block.mode,
+        icon: modeIcons[mode],
+        onSelect: () => setMode(mode),
+      }))}
+    />
+  );
   const locationControl = (
     <Menu
       className="plugin-chat__location"
@@ -576,7 +745,7 @@ export function PluginChat({
                 label: t("pluginChat.executionSettings"),
                 separatorBefore: true,
                 icon: <Settings2 size={13} />,
-                onSelect: () => setExecutionOpen(remoteSession || "local"),
+                onSelect: () => openExecution(remoteSession || "local"),
               },
             ]
           : executionProfiles.map((item) => {
@@ -939,48 +1108,10 @@ export function PluginChat({
             }}
           />
           <div className="plugin-chat__composer-foot">
-            {presentation === "codex" ? (
-              <PluginChatPermissionPicker
-                active={active}
-                block={block}
-                busy={!!busy}
-                preparing={preparing}
-                protocol={profile?.protocol || primaryProtocol || undefined}
-                setMode={setMode}
-                unsupportedReadOnly={unsupportedReadOnly}
-              />
-            ) : (
-              <PluginChatModelPicker
-                active={active}
-                block={block}
-                busy={!!busy}
-                preparing={preparing}
-                unsupportedReadOnly={unsupportedReadOnly}
-                update={update}
-              />
-            )}
+            {presentation === "codex" ? permissionPicker : modelPicker}
             {presentation === "copilot" || presentation === "pi" ? locationControl : null}
-            {presentation === "claude" ? (
-              <PluginChatPermissionPicker
-                active={active}
-                block={block}
-                busy={!!busy}
-                preparing={preparing}
-                protocol={profile?.protocol || primaryProtocol || undefined}
-                setMode={setMode}
-                unsupportedReadOnly={unsupportedReadOnly}
-              />
-            ) : null}
-            {presentation === "codex" ? (
-              <PluginChatModelPicker
-                active={active}
-                block={block}
-                busy={!!busy}
-                preparing={preparing}
-                unsupportedReadOnly={unsupportedReadOnly}
-                update={update}
-              />
-            ) : null}
+            {presentation === "claude" ? permissionPicker : null}
+            {presentation === "codex" ? modelPicker : null}
             {active || preparing ? (
               <IconButton
                 className="plugin-chat__send is-stopping"
@@ -1026,15 +1157,7 @@ export function PluginChat({
                 <span>{title}</span>
               </span>
               <span className="plugin-chat__meta-divider" aria-hidden="true" />
-              <PluginChatPermissionPicker
-                active={active}
-                block={block}
-                busy={!!busy}
-                preparing={preparing}
-                protocol={profile?.protocol || primaryProtocol || undefined}
-                setMode={setMode}
-                unsupportedReadOnly={unsupportedReadOnly}
-              />
+              {permissionPicker}
             </>
           ) : null}
           {presentation === "claude" ? locationControl : null}
