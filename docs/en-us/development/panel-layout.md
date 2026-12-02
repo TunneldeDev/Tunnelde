@@ -1746,6 +1746,19 @@ rejects late dialog, render and run replies; already-admitted cleanup keeps its
 effect fence. This does not claim complete legacy renderer or cross-platform
 input acceptance.
 
+### Native chat lifecycle ownership
+
+Native declarative chat render/run and target discovery use the exact view token
+and a closed native call gateway. Chat configuration, execution-target editing
+and connection prompts stay in the main document. The satellite submits only a
+bounded display/command context and receives an applied marker plus a fresh
+render; edited API keys, picker results and session choices never return to it.
+Rust reauthorizes the original native origin before merging the main-owned edit
+into the exact plugin command and again before acknowledging success. Closing or
+retiring the view rejects late dialog, render and run replies. This does not make
+factoryless/legacy renderers movable or close the remaining platform acceptance
+items.
+
 ## Panel entry points and floating tab-strip dragging
 
 When the main window releases its WebView in the background, startup must check both the native

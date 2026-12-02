@@ -2,6 +2,7 @@ import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import type { PanelLease } from "@/lib/panels/windowProtocol";
 import { callScopedRequest } from "@/lib/extensions/runtime/requests/frontend";
 import type { SshSession } from "@/lib/api/types";
+import type { PluginChatDialog } from "@/lib/plugins/chatDialog";
 
 export interface NativeDeclarativeDescriptor {
   panelId: string;
@@ -61,6 +62,7 @@ type Request =
   | { action: "readDeclarativeSecret"; target: Target; key: string }
   | { action: "writeDeclarativeSecret"; target: Target; key: string; value: string }
   | { action: "chatConnect"; token: string; hostId: string }
+  | { action: "chatDialog"; token: string; dialog: PluginChatDialog }
   | { action: "prepareCall" | "close"; token: string }
   | { action: "cancelCall"; token: string; requestId: string }
   | {
@@ -182,6 +184,12 @@ export function createNativeDeclarativeClient(
       signal?.throwIfAborted();
       check(token);
       return value;
+    },
+    async chatDialog(token: string, dialog: PluginChatDialog) {
+      check(token);
+      const applied = await request<boolean>({ action: "chatDialog", token, dialog });
+      check(token);
+      return applied;
     },
     async call<T = unknown>(
       token: string,

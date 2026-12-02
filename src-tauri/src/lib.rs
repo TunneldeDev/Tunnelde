@@ -207,6 +207,7 @@ pub fn run() {
             window::main_window_ready,
             platform::panel_windows::plugin_views::gateway::panel_window_plugin_view,
             plugins::chat_dialog::plugin_chat_connect_reply,
+            plugins::chat_dialog::plugin_chat_dialog_reply,
             platform::panel_windows::native::panel_window_initialize,
             platform::panel_windows::native::panel_window_control,
             platform::panel_windows::native::panel_window_create,

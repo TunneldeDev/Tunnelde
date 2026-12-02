@@ -1260,6 +1260,15 @@ gateway。连接提示保留在主文档中，凭据与 host-key 审核不会进
 dialog、render 和 run 回复；已准入的清理仍保留 effect fence。这不声称完成 legacy
 renderer 或跨平台输入验收。
 
+### 原生 chat 生命周期所有权
+
+Native declarative chat 的 render/run 与目标发现使用精确 view token 和闭合 native
+call gateway。chat 配置、执行目标编辑和连接提示均保留在主文档中。satellite 只提交
+有界的展示与命令上下文，成功后仅收到 applied 标记并重新 render；编辑后的 API Key、
+文件选择结果和会话选择不会回传。Rust 在把主窗编辑合并进精确插件命令前复核原始
+native origin，并在确认成功前再次复核。关闭或退役 view 会拒绝迟到的 dialog、render
+和 run 回复。这不使 factoryless／legacy renderer 可移动，也不关闭其余平台验收项。
+
 ## 面板入口与小窗拖动约定
 
 主窗口关闭到后台并释放 WebView 后，恢复启动必须分别核对原生租约与当前文档的

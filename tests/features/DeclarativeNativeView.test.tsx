@@ -92,6 +92,7 @@ function fixture() {
       return null;
     }),
     connect: vi.fn(async () => ({ id: "session", hostId: "host", title: "Host" })),
+    chatDialog: vi.fn(async () => true),
   };
   const client = { declarativeViews: () => native };
   const record = {
@@ -134,5 +135,30 @@ it("passes exact native services to chat and mount blocks without main-window co
 
   expect(f.native.call).toHaveBeenCalledWith("attachment", "sessions.list", {}, undefined);
   expect(f.native.connect).toHaveBeenCalledWith("attachment", "host", undefined);
+  expect(invoke).not.toHaveBeenCalled();
+});
+
+it("routes main-owned chat dialogs through the exact native token and re-renders only after apply", async () => {
+  const f = fixture();
+  render(<DeclarativeNativeView client={f.client as never} record={f.record as never} />);
+  await waitFor(() => expect(captured.chat).toBeDefined());
+  const dialog = {
+    kind: "config" as const,
+    pluginId: "sample",
+    viewId: "main",
+    managedTargets: false,
+    command: "chat.configure",
+    commandInput: { sessionId: "session", runId: null, _locale: "en-US" },
+    config: {
+      profiles: [],
+      activeProfileId: "",
+      approverProfileId: "",
+      mode: "ask" as const,
+      scope: { localRoots: [], sessionIds: [], remoteRoots: [] },
+    },
+  };
+  expect(await captured.chat!.openDialog!(dialog)).toMatchObject({ title: "Sample" });
+  expect(f.native.chatDialog).toHaveBeenCalledWith("attachment", dialog);
+  expect(f.native.render).toHaveBeenCalledTimes(2);
   expect(invoke).not.toHaveBeenCalled();
 });
