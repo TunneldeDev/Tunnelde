@@ -31,7 +31,8 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "build:local": "node scripts/build-local.mjs",
-    "docs:check": "node scripts/ci/check-docs.mjs"
+    "docs:check": "node scripts/ci/check-docs.mjs",
+    "qa:panel-diagnostics": "node scripts/qa/validate-panel-diagnostics.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",
