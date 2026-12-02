@@ -1,6 +1,5 @@
 use std::path::{Path, PathBuf};
 
-
 pub(super) fn temp_root(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("tunnelde-sftp-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
