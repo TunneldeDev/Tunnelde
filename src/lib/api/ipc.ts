@@ -133,6 +133,7 @@ export const api = {
     invoke<FilePreviewInfo>("file_preview_open", { id, providerId, path, sessionId }),
   filePreviewClose: (id: string) => invoke<void>("file_preview_close", { id }),
   mainWindowReady: () => invoke<void>("main_window_ready"),
+  panelWindowDiagnostics: () => invoke<unknown>("panel_window_diagnostics"),
   mainWindowSnapshot: () => invoke<string | null>("main_window_snapshot"),
   mainWindowSuspend: (token: number, snapshot: string | null) =>
     invoke<boolean>("main_window_suspend", { token, snapshot }),
