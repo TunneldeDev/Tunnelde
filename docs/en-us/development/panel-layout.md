@@ -1759,6 +1759,24 @@ retiring the view rejects late dialog, render and run replies. This does not mak
 factoryless/legacy renderers movable or close the remaining platform acceptance
 items.
 
+### Installed-build lifecycle diagnostics
+
+Startup logs include the package version, exact Git commit (`build_sha`) and a
+tracked-file dirty marker (`build_dirty`). Panel move logs correlate
+`move_id`, `offer_id`, panel ID, source/target window, previous/committed
+generation and cancellation reason. Pointer-drag logs use a separate
+non-authoritative `drag_trace_id`; the native drag token is never logged.
+Native drop resolution records the cursor coordinate space, cursor position,
+resolved target and registered window scale factors. The About page can copy a
+redacted native snapshot containing the same build, window, panel, monitor,
+pending-move and drag-trace fields for an acceptance report.
+
+These fields make installed-build recurrence reports attributable to one source
+snapshot and one move/drag attempt. Documents, panel contents, credentials,
+activation tokens and pointer grants remain outside the trace. Automated tests
+still do not replace physical Windows/Linux, multi-display or mixed-DPI
+acceptance.
+
 ## Panel entry points and floating tab-strip dragging
 
 When the main window releases its WebView in the background, startup must check both the native

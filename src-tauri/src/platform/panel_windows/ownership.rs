@@ -1,5 +1,6 @@
 //! In-memory view ownership, independent of SSH/plugin resource lifetimes.
 //! Callers derive window labels from native IPC; never accept a label as identity.
+use super::trace;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -87,6 +88,7 @@ pub(super) struct Transfer {
     ready: bool,
 }
 struct DragGrant {
+    trace_id: String,
     lease: Lease,
     document: String,
     deadline: Instant,
@@ -168,8 +170,14 @@ impl Ownership {
                 closing: false,
             },
         );
-        self.drags
-            .retain(|_, grant| grant.lease.window_id != window);
+        self.drags.retain(|_, grant| {
+            if grant.lease.window_id == window {
+                trace::drag_cancelled(&grant.trace_id, &grant.lease, "window closing");
+                false
+            } else {
+                true
+            }
+        });
         for panel in self
             .panels
             .values_mut()
@@ -224,6 +232,23 @@ impl Ownership {
             .map(|panel| panel.lease.clone())
             .collect();
         list.sort_by(|a, b| a.panel_id.cmp(&b.panel_id));
+        list
+    }
+    pub(super) fn diagnostic_drags(&self, now: Instant) -> Vec<Value> {
+        let mut list: Vec<_> = self
+            .drags
+            .values()
+            .map(|grant| {
+                serde_json::json!({
+                    "dragTraceId": grant.trace_id,
+                    "panelId": grant.lease.panel_id,
+                    "sourceWindow": grant.lease.window_id,
+                    "generation": grant.lease.generation,
+                    "expiresInMs": grant.deadline.saturating_duration_since(now).as_millis() as u64,
+                })
+            })
+            .collect();
+        list.sort_by(|a, b| a["dragTraceId"].as_str().cmp(&b["dragTraceId"].as_str()));
         list
     }
     pub fn offers(&self, window: &str, document: &str) -> Result<Vec<TransferInfo>> {
@@ -745,7 +770,14 @@ impl Ownership {
         for id in &expired {
             self.transfers.remove(id);
         }
-        self.drags.retain(|_, grant| grant.deadline > now);
+        self.drags.retain(|_, grant| {
+            if grant.deadline > now {
+                true
+            } else {
+                trace::drag_expired(&grant.trace_id, &grant.lease);
+                false
+            }
+        });
         expired.extend(
             presentation_ids
                 .into_iter()
@@ -783,9 +815,12 @@ impl Ownership {
         self.drags
             .retain(|_, grant| grant.lease.panel_id != lease.panel_id);
         let id = token();
+        let trace_id = token();
+        trace::drag_issued(&trace_id, lease);
         self.drags.insert(
             id.clone(),
             DragGrant {
+                trace_id,
                 lease: lease.clone(),
                 document: document.into(),
                 deadline: now + DRAG_TTL,
@@ -814,8 +849,10 @@ impl Ownership {
             .filter(|grant| grant.deadline > now)
             .ok_or("drag expired")?;
         self.authorize_creation(&grant.lease.window_id, &grant.document, Some(&grant.lease))?;
+        let trace_id = grant.trace_id.clone();
         let lease = grant.lease.clone();
         self.drags.remove(id);
+        trace::drag_accepted(&trace_id, &lease, window);
         Ok(lease)
     }
     /// Keep the already-issued, single-use grant alive while the source still
@@ -829,11 +866,11 @@ impl Ownership {
         now: Instant,
     ) -> Result<()> {
         self.authorize(window, document)?;
-        let lease = self
+        let (lease, trace_id) = self
             .drags
             .get(id)
             .filter(|grant| grant.deadline > now)
-            .map(|grant| grant.lease.clone())
+            .map(|grant| (grant.lease.clone(), grant.trace_id.clone()))
             .ok_or("drag expired")?;
         if lease.window_id != window {
             return Err("invalid drag source");
@@ -844,6 +881,7 @@ impl Ownership {
             return Err("invalid drag source");
         }
         grant.deadline = now + DRAG_TTL;
+        trace::drag_renewed(&trace_id, &lease);
         Ok(())
     }
     /// Only the exact originating document can resolve/cancel a pointer drag.
@@ -865,8 +903,10 @@ impl Ownership {
             return Err("invalid drag source");
         }
         self.authorize_creation(window, document, Some(&grant.lease))?;
+        let trace_id = grant.trace_id.clone();
         let lease = grant.lease.clone();
         self.drags.remove(id);
+        trace::drag_released(&trace_id, &lease, None);
         Ok(lease)
     }
     pub fn cancel_drag(&mut self, window: &str, document: &str, id: &str) -> Result<()> {
@@ -875,7 +915,10 @@ impl Ownership {
             if grant.lease.window_id != window || grant.document != document {
                 return Err("invalid drag source");
             }
+            let trace_id = grant.trace_id.clone();
+            let lease = grant.lease.clone();
             self.drags.remove(id);
+            trace::drag_cancelled(&trace_id, &lease, "explicit");
         }
         Ok(())
     }

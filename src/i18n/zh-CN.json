@@ -554,7 +554,9 @@
     "copyright": "版权",
     "source": "源代码",
     "warranty": "本程序不提供任何担保。",
-    "thirdParty": "第三方声明"
+    "thirdParty": "第三方声明",
+    "copyDiagnostics": "复制面板诊断",
+    "diagnosticsCopied": "面板诊断已复制"
   },
   "status": {
     "ready": "就绪",

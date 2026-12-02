@@ -554,7 +554,9 @@
     "copyright": "Copyright",
     "source": "Source code",
     "warranty": "This program comes with absolutely no warranty.",
-    "thirdParty": "Third-party notices"
+    "thirdParty": "Third-party notices",
+    "copyDiagnostics": "Copy panel diagnostics",
+    "diagnosticsCopied": "Panel diagnostics copied"
   },
   "status": {
     "ready": "Ready",

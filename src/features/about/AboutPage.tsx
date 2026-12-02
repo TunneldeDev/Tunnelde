@@ -4,6 +4,7 @@ import { api } from "@/lib/api/ipc";
 import { toast } from "@/store/toasts";
 import { useSettings } from "@/store/settings";
 import { useViewState } from "@/lib/session/viewState";
+import { useTranslation } from "react-i18next";
 const REPOSITORY = "https://github.com/TunneldeDev/Tunnelde";
 const links: Record<AboutLink, string> = {
   source: REPOSITORY,
@@ -15,12 +16,23 @@ function openLink(link: AboutLink) {
 }
 export function AboutPage({ embedded = false }: { embedded?: boolean }) {
   const info = useSettings((state) => state.info);
+  const { t } = useTranslation();
+  const copyDiagnostics = async () => {
+    try {
+      const snapshot = await api.panelWindowDiagnostics();
+      await api.clipboardWriteText(JSON.stringify(snapshot, null, 2));
+      toast(t("about.diagnosticsCopied"), "success");
+    } catch (error) {
+      toast(presentError(error), "error");
+    }
+  };
   return (
     <AboutPageView
       embedded={embedded}
       info={info}
       useViewState={useViewState}
       openLink={openLink}
+      copyDiagnostics={copyDiagnostics}
     />
   );
 }
