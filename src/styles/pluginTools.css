@@ -100,3 +100,39 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.plugin-multiselect {
+  display: grid;
+  gap: 2px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--td-border);
+  border-radius: 6px;
+  background: var(--td-bg);
+}
+.plugin-multiselect__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 6px;
+  border-radius: 4px;
+  color: var(--td-text);
+  cursor: pointer;
+}
+.plugin-multiselect__option:hover {
+  background: var(--td-hover);
+}
+.plugin-multiselect__option input {
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--td-accent);
+}
+.plugin-multiselect__option input:focus-visible {
+  outline: 2px solid var(--td-accent);
+  outline-offset: 2px;
+}
+.plugin-multiselect__option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
