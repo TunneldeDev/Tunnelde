@@ -1,5 +1,5 @@
 //! Existing native recovery fences for legacy remote mutations.
-use super::*;
+use crate::ssh::files::internal::*;
 
 /// Caller cancellation affects delivery; the actual admitted mutation worker
 /// owns its durable checkpoint and response until settlement or timeout.

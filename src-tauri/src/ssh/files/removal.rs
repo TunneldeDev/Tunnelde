@@ -1,6 +1,6 @@
 //! Recursive removal uses the same typed mutation replies for explicit deletes
 //! and transfer source removal. Every descendant keeps its original admission.
-use super::*;
+use crate::ssh::files::internal::*;
 use std::future::Future;
 
 #[derive(Clone, Copy)]
