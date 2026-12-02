@@ -447,7 +447,7 @@ pub(super) async fn run(
         let raw = match store.get("manifest")? {
             Some(raw) => raw,
             None if row.directory_move_manifest.is_none() && !row.deleting_source => {
-                super::check_local_destination(
+                super::listing::check_local_destination(
                     Path::new(&from.path),
                     Path::new(&to.path),
                     overwrite,
