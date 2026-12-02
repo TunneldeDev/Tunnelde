@@ -24,6 +24,10 @@ pub const UI_SDK_VERSION: &str = "0.1.0";
 pub struct FrontendManifest {
     pub entry: String,
     pub sdk: String,
+    /// Explicit opt-in to isolated legacy view registration. This never
+    /// authorizes singleton activation replay or native provider handles.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub legacy_view_activation: bool,
 }
 
 impl FrontendManifest {

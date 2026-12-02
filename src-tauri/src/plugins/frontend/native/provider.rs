@@ -144,6 +144,7 @@ async fn resolve(app: &AppHandle, target: &'static str) -> AppResult<Option<Sour
         &runtime,
         &selection.view_id,
         Some(provider),
+        false,
     )
     .await?;
     source.with_current(app, || Ok(()))?;

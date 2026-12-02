@@ -255,6 +255,7 @@ async fn unsupported_ui_sdk_is_checked_without_activation_and_retains_its_detail
     f.instance.manifest.frontend = Some(crate::plugins::frontend::FrontendManifest {
         entry: "ui/main.mjs".into(),
         sdk: ">=999.0.0".into(),
+        legacy_view_activation: false,
     });
     std::fs::write(
         f.directory.join(manifest::MANIFEST_FILE),

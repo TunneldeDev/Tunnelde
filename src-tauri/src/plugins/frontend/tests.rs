@@ -101,6 +101,7 @@ fn incompatible_sdk_error_retains_required_and_available_versions() {
     let manifest = FrontendManifest {
         entry: "ui/index.mjs".into(),
         sdk: "^2.0.0".into(),
+        legacy_view_activation: false,
     };
     let error = serde_json::to_value(manifest.require_sdk().unwrap_err()).unwrap();
     assert_eq!(error["code"], "validation");
