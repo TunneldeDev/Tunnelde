@@ -1,6 +1,5 @@
 use std::path::{Path, PathBuf};
 
-use crate::ssh::files::internal::*;
 
 pub(super) fn temp_root(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("tunnelde-sftp-{name}-{}", std::process::id()));

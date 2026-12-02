@@ -1,21 +1,10 @@
-use serde::Serialize;
-use serde_json::Value;
-use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_clipboard_manager::ClipboardExt;
-use tauri_plugin_dialog::DialogExt;
-use tauri_plugin_opener::OpenerExt;
+use tauri::{AppHandle, Manager, State};
 
-use crate::db;
 use crate::error::{AppError, AppResult};
-use crate::models::{Group, GroupInput, Host, HostInput, TabRecord};
-use crate::platform::system::{self, SystemStats};
-use crate::plugins;
-use crate::settings::{Settings, ACCENTS, DENSITIES, LANGUAGES, THEMES};
 use crate::ssh::files::{self as sftp, Listing};
 use crate::ssh::monitor;
 use crate::ssh::{self, HostKeyInfo, SessionInfo, SshConnectRequest};
 use crate::state::AppState;
-use crate::update::{self, UpdateState};
 #[tauri::command]
 pub fn ssh_sessions(state: State<'_, AppState>) -> Vec<SessionInfo> {
     state.ssh.list()

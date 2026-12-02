@@ -1,12 +1,11 @@
-use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use russh_sftp::client::SftpSession;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::ssh::files::internal::*;
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn copy_entry(
     from: &Endpoint,
     to: &Endpoint,

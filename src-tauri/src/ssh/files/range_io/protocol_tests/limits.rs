@@ -1,6 +1,4 @@
-use super::super::*;
 use super::*;
-use crate::ssh::files::internal::*;
 
 #[tokio::test]
 async fn upload_uses_advertised_write_limit_and_keeps_a_bounded_pipeline() {

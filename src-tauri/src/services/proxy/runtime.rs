@@ -1,17 +1,12 @@
 //! Proxy-group lifecycle. One SSH transport per active group, all local
 //! listeners and live connections fenced by an epoch token.
 use super::{
-    contract::{
-        MissPolicy, ProxyConnection, ProxyGroup, ProxyRoute, ProxyRuntime, RevisionedGroup,
-        RevisionedRoute, RouteMode, TunAttach,
-    },
-    repository,
+    contract::{MissPolicy, ProxyConnection, ProxyGroup, ProxyRuntime, RouteMode, TunAttach},
     socks::{self, Decision, Destination},
 };
 use crate::{
     error::{AppError, AppResult},
     models::now_ms,
-    ssh::SshConnectRequest,
     state::AppState,
 };
 use std::{
@@ -21,16 +16,15 @@ use std::{
         atomic::{AtomicU64, Ordering},
         Arc, Mutex, RwLock,
     },
-    time::Duration,
 };
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 mod state;
 pub(crate) use state::*;
 
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
-    sync::{watch, Semaphore},
+    sync::watch,
 };
 
 async fn connect_ssh(

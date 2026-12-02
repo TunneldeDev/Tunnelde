@@ -4,9 +4,7 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use crate::error::{AppError, AppResult};
-use crate::ssh::files::internal::{
-    bandwidth, native_save, scheduler, transfer_ownership, CANCELLED, CHUNK, PROGRESS_STEP,
-};
+use crate::ssh::files::internal::{bandwidth, native_save, scheduler, transfer_ownership};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -59,7 +57,7 @@ pub struct TransferRegistry {
     pub(crate) inner: std::sync::Mutex<TransferState>,
     pub(crate) released: tokio::sync::Notify,
     pub bandwidth: Arc<bandwidth::Controller>,
-    pub(crate) scheduler: scheduler::Scheduler,
+    pub(in crate::ssh::files) scheduler: scheduler::Scheduler,
 }
 
 pub(crate) struct CleanupReservation<'a> {
@@ -91,7 +89,7 @@ pub(crate) struct ActiveTransfer {
     pub(crate) owner: Option<TransferOwner>,
     pub(crate) lease: Option<crate::plugins::security::Lease>,
     pub(crate) cleanup_started: bool,
-    pub(crate) cleanup: Option<transfer_ownership::Cleanup>,
+    pub(in crate::ssh::files) cleanup: Option<transfer_ownership::Cleanup>,
     pub(crate) event: TransferEvent,
 }
 

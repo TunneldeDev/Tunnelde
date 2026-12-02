@@ -1,6 +1,4 @@
-use super::super::*;
 use super::*;
-use crate::ssh::files::internal::*;
 
 #[test]
 fn cleanup_after_interrupted_save_checks_saved_identity_and_marker() {

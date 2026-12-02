@@ -35,8 +35,8 @@ pub(crate) use cleanup::{DetachedSession, SessionDisposal};
 pub(crate) use identity::SessionIdentity;
 pub(super) use probe::ProbeTarget;
 pub(crate) use types::{
-    close_transports, default_cols, default_rows, ClosedPayload, DataPayload, ObservedKey,
-    PendingRoute, CONNECT_TIMEOUT, MAX_EARLY_OUTPUT, TERM,
+    close_transports, ClosedPayload, DataPayload, ObservedKey, PendingRoute, CONNECT_TIMEOUT,
+    MAX_EARLY_OUTPUT, TERM,
 };
 pub use types::{HopCredential, HostKeyInfo, HostKeyStatus, SessionInfo, SshConnectRequest};
 

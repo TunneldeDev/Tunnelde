@@ -3,7 +3,6 @@ use std::time::SystemTime;
 
 use russh_sftp::client::SftpSession;
 use russh_sftp::protocol::StatusCode;
-use serde::Serialize;
 use tauri::AppHandle;
 
 use crate::ssh::files::internal::*;

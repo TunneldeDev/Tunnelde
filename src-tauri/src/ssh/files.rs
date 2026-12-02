@@ -1,16 +1,12 @@
-use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use russh_sftp::client::SftpSession;
-use russh_sftp::protocol::{OpenFlags, StatusCode};
-use serde::Serialize;
+use russh_sftp::protocol::OpenFlags;
 use tauri::{AppHandle, Emitter, Manager};
-use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 
 use crate::error::{AppError, AppResult};
-use crate::services::files::text_encoding::{self, TextEncoding, TextSaveMode};
 use crate::state::AppState;
 
 pub(crate) mod admission;
@@ -61,7 +57,7 @@ mod internal {
     pub(crate) use std::path::{Path, PathBuf};
     pub(crate) use std::sync::atomic::{AtomicBool, Ordering};
     pub(crate) use std::sync::Arc;
-    pub(crate) use std::time::{SystemTime, UNIX_EPOCH};
+    pub(crate) use std::time::UNIX_EPOCH;
 
     pub(crate) use russh_sftp::client::SftpSession;
     pub(crate) use russh_sftp::protocol::{OpenFlags, StatusCode};
@@ -75,19 +71,16 @@ mod internal {
 
     pub(crate) use super::listing::*;
     pub(crate) use super::model::*;
-    pub(crate) use super::model::{
-        ActiveTransfer, CleanupReservation, CompletedTransfer, TransferOwner, TransferState,
-    };
+    pub(crate) use super::model::{TransferOwner, TransferState};
     pub(crate) use super::outcome::Outcome;
     pub(crate) use super::text::*;
     pub(crate) use super::transfer::*;
     pub(crate) use super::verification::{fingerprint_file, verify_prefix};
     pub(crate) use super::{
-        admission, archive, artifacts, bandwidth, batch, compressed, directory, durable, lifecycle,
-        local_editor, metadata, move_verification, mutations, native_save, outcome, publication,
-        range_io, remote_commit, remote_editor, remote_merge, remote_writer, removal, rename, scan,
-        scheduler, search, segments, task_observation, transfer_ownership, verification, CANCELLED,
-        CHUNK, PROGRESS_STEP, TRANSFER_EVENT,
+        admission, archive, artifacts, bandwidth, batch, compressed, durable, local_editor,
+        metadata, move_verification, mutations, native_save, outcome, publication, range_io,
+        remote_commit, remote_editor, remote_writer, removal, rename, scan, scheduler, segments,
+        transfer_ownership, CANCELLED, CHUNK, PROGRESS_STEP, TRANSFER_EVENT,
     };
     #[cfg(windows)]
     pub(crate) use super::{local_directory_move, local_move};
@@ -96,31 +89,26 @@ mod internal {
 pub use listing::Endpoint;
 pub(crate) use listing::{
     check_remote_destination, display_path, file_name_of, map_sftp, remote_exists,
-    remote_list_checked, remote_resolve_directory_checked, requested_directory, session,
-    session_with_config,
+    remote_list_checked, remote_resolve_directory_checked, session,
 };
 pub use listing::{
     home_dir, local_create_file, local_delete, local_list, local_mkdir, local_rename,
     remote_create_file, remote_delete, remote_list, remote_mkdir, remote_rename,
 };
 pub(crate) use model::TransferState;
-pub use model::{FileEntry, Listing, TransferEvent, TransferRegistry, TransferStatus};
+pub use model::{Listing, TransferRegistry};
+#[cfg(test)]
 pub(crate) use outcome::Outcome;
 pub(crate) use text::TextWriteRequest;
 pub use text::{local_read_text, read_text, write_text, TextFile};
 pub(crate) use text::{read_plugin_text_checked, write_text_checked};
+#[cfg(test)]
+pub(crate) use transfer::source_stamp;
 #[cfg(windows)]
 pub(crate) use transfer::start_local_move;
 pub(crate) use transfer::{
-    copy_directory_batch, copy_entry, durable_copy_file, finish, guard_plugin_transfer,
-    interrupted_move_error, interruptible, make_dir, measure, notify_transfer_files, open_reader,
-    open_writer, parallel_copy_file, remove_endpoint, remove_transfer_file, rename_endpoint, run,
-    source_stamp, staging_endpoint, transfer_changed_sessions, validate_move_source, Reader,
-    TransferOptions, Writer,
-};
-pub(crate) use transfer::{
     resume_transfer, spawn_plugin_transfer_checked, spawn_transfer, start_copy, start_copy_checked,
-    start_panel_transfer, TransferTask,
+    start_panel_transfer,
 };
 pub const TRANSFER_EVENT: &str = "sftp://transfer";
 

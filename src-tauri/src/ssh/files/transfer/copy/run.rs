@@ -2,8 +2,6 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use russh_sftp::client::SftpSession;
-
 use crate::ssh::files::internal::*;
 
 pub(crate) struct TransferOptions {
