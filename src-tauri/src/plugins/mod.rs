@@ -1,5 +1,6 @@
 pub mod api;
 mod bus;
+pub(crate) mod chat_dialog;
 pub mod config;
 pub mod configuration;
 mod contributions;

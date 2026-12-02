@@ -1246,9 +1246,19 @@ SFTP 列表／路径解析／读取及传输工作线程改为接收显式检查
 profile 写入在串行写入器和数据库准入中重复检查。配置与插件存储在有限工作线程前后
 均复核来源，注册表类贡献则在发布后复核，不能从已退役视图返回结果。
 
-这些改动保持冻结的 public v1 请求／响应与既有权限，不开放任意 invoke，也不让
-factoryless／legacy 插件视图变为可移动；物理指针、Windows／Linux、混合 DPI、真实
-SSH／FUSE 与最终验收仍由 rollout issue 跟踪。
+这些改动保持冻结的 public v1 请求／响应与既有权限。`resources.identify` 与
+`resources.snapshot` 共用 staging-safe 策略，`resources.release` 仍为
+committed-only。它们不开放任意 invoke，也不让 factoryless／legacy 插件视图变为
+可移动；物理指针、Windows／Linux、混合 DPI、真实 SSH／FUSE 与最终验收仍由
+rollout issue 跟踪。
+
+Native declarative 的 chat/mount block 与其 renderer 使用同一精确 view token 和
+target。staged view 可以读取 session/host 投影，但不能执行 mount 或 chat 副作用；
+commit 后 mount 走闭合 native call gateway，chat render/run 走 declarative owner
+gateway。连接提示保留在主文档中，凭据与 host-key 审核不会进入 satellite；主窗口
+对话框在返回 session 摘要前重新校验原始 native origin。关闭或退役 view 会拒绝迟到的
+dialog、render 和 run 回复；已准入的清理仍保留 effect fence。这不声称完成 legacy
+renderer 或跨平台输入验收。
 
 ## 面板入口与小窗拖动约定
 

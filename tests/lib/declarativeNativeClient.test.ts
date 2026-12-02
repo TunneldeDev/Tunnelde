@@ -128,3 +128,30 @@ it("keeps declarative form secrets on the exact native target and out of capsule
   ]);
   f.client.dispose();
 });
+
+it("routes declarative mount calls and chat connection prompts through the exact native token", async () => {
+  const f = fixture();
+  const opened = await f.client.open(record, descriptor);
+  f.invoke.mockImplementation((async (_command: string, args: unknown) => {
+    const request = (args as { request: { action: string } }).request;
+    if (request.action === "prepareCall") return "request-1";
+    if (request.action === "call") return { items: [] };
+    if (request.action === "cancelCall") return true;
+    if (request.action === "chatConnect") return { id: "session-1", hostId: "host" };
+    return null;
+  }) as never);
+  expect(await f.client.call(opened.token, "mounts.list")).toEqual({ items: [] });
+  expect(await f.client.connect(opened.token, "host")).toMatchObject({ id: "session-1" });
+  const actions = f.invoke.mock.calls.map(
+    ([, args]) => (args as { request: { action: string } }).request.action,
+  );
+  expect(actions).toContain("prepareCall");
+  expect(actions).toContain("call");
+  expect(actions).toContain("cancelCall");
+  expect(actions).toContain("chatConnect");
+  for (const [, args] of f.invoke.mock.calls.slice(-4)) {
+    const request = (args as { request: Record<string, unknown> }).request;
+    expect(request.token).toBe("attachment");
+  }
+  f.client.dispose();
+});

@@ -1729,10 +1729,22 @@ before and after their bounded workers. Registry-style contributions recheck
 after publication rather than emitting a result from a retired view.
 
 These changes preserve frozen public v1 request/response shapes and the
-existing permissions. They do not admit raw arbitrary invoke, do not make
-factoryless/legacy plugin presentation movable, and do not replace the remaining
-physical pointer, Windows/Linux, mixed-DPI, real SSH/FUSE or final acceptance
-work tracked by the rollout issue.
+existing permissions. `resources.identify` and `resources.snapshot` share the
+staging-safe policy; `resources.release` remains committed-only. They do not
+admit raw arbitrary invoke, do not make factoryless/legacy plugin presentation
+movable, and do not replace the remaining physical pointer, Windows/Linux,
+mixed-DPI, real SSH/FUSE or final acceptance work tracked by the rollout issue.
+
+Native declarative chat and mount blocks use the same exact view token and
+target as their renderer. Staged views may read their session/host projections
+but cannot run mount or chat effects. After commit, mount calls use the closed
+native call gateway; chat render/run use the declarative owner gateway. The
+connection prompt stays in the main document so credentials and host-key review
+never enter the satellite. The main-owned dialog reauthorizes the original
+native origin before returning a session summary. Closing or retiring the view
+rejects late dialog, render and run replies; already-admitted cleanup keeps its
+effect fence. This does not claim complete legacy renderer or cross-platform
+input acceptance.
 
 ## Panel entry points and floating tab-strip dragging
 

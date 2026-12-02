@@ -153,6 +153,10 @@ pub(crate) enum Request {
         runtime_id: String,
         view_id: String,
     },
+    ChatConnect {
+        token: String,
+        host_id: String,
+    },
     ListUi {},
     ReplyUi {
         id: String,
@@ -560,6 +564,20 @@ pub(crate) async fn panel_window_plugin_view(
                 .write_declarative_secret(window.label(), &document, &target, &key, value)
                 .map_err(native::invalid)?;
             Ok(Value::Null)
+        }
+        Request::ChatConnect { token, host_id } => {
+            let owner = {
+                let ownership = native::lock(&registry);
+                current(app, &ownership, window.label(), &document, &token)?
+            };
+            let origin = super::origin::Origin::new(
+                app.clone(),
+                window.label().to_owned(),
+                document.clone(),
+                token,
+                owner,
+            );
+            crate::plugins::chat_dialog::connect(app.clone(), origin, host_id).await
         }
         Request::Open {
             target,
