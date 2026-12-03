@@ -47,13 +47,19 @@ jobs:
       - name: Test release automation
         run: node --test scripts/release/tests/*.test.mjs
 
-      - name: Test plugin catalogue parity check
-        run: node --test scripts/ci/*.test.mjs
+      - name: Test CI checks
+        run: pnpm test:ci
 
       - name: Check translation catalogues
         run: pnpm i18n:check
       - name: Check documentation
         run: pnpm docs:check
+
+      - name: Check development rules
+        run: pnpm check:dev-rules
+
+      - name: Check source file size
+        run: pnpm check:file-size
 
       - name: Check public preference contracts
         run: node scripts/contracts/preferences/generate.mjs --check
