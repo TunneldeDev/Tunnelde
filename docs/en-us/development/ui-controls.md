@@ -31,6 +31,28 @@ shared component, feature-specific arrangement in feature CSS, and preserve
 native keyboard, focus, disabled and label behavior. Host file import/export use
 `FileInput`/`FileOutput`; download arrows are reserved for download actions.
 
+## Form width and responsive constraints
+
+A form or business grid owns its width; fields fill the grid column they occupy by
+default. Do not stack fixed limits such as `max-width: 300px/320px/480px/640px`
+on sibling fields to tune their visual alignment. Those limits create several
+different field widths as a window or panel grows and hide real shrinking problems
+in narrow layouts.
+
+- Prefer `width: 100%`, `min-width: 0`, `min-inline-size: 0` and
+  `grid-template-columns: repeat(2, minmax(0, 1fr))` so content follows its container.
+- If reading width needs a limit, constrain the whole form or content block rather
+  than individual fields in the same group. State the concrete readability or content
+  reason beside the business style; do not use an unexplained fixed-pixel constant.
+- Inputs, selects, switch descriptions and two-column endpoint cards must share the
+  same parent width and spacing. Do not compensate for intrinsic control size with
+  different `max-width` values.
+- Check sibling field edges, wrapping and action placement in wide windows, narrow
+  panels and container-query breakpoints. Prefer a single column in narrow spaces
+  instead of shrinking another fixed cap.
+- When historical styles introduced groups of field-level `max-width` values, fix
+  the container and grid constraints rather than adding more width exceptions.
+
 ## Help and passwords in compact surfaces
 
 `overlay/Tooltip` provides delayed hover, focus and touch/click help, Escape-first
