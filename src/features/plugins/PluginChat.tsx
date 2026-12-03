@@ -1,33 +1,22 @@
 import { withPluginInvocation, isPluginInvocationCancelled } from "@/lib/plugins/commands/runtime";
 import { usePlugins } from "@/store/plugins";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowDown,
   Asterisk,
-  CheckCheck,
   ChevronDown,
-  CircleHelp,
   Code2,
   History,
-  Laptop,
   Plus,
-  Send,
-  Server,
   Settings2,
-  ShieldCheck,
-  ShieldOff,
   Sparkles,
-  Square,
   Terminal,
 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/form/Button";
-import { Textarea } from "@/components/ui/form/Field";
-import { Menu } from "@/components/ui/overlay/Menu";
 import { api, events, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import {
-  CHAT_MODES,
   applyChatEvent,
   chatRecord,
   chatSessionTitle,
@@ -42,8 +31,8 @@ import { useSsh } from "@/store/ssh";
 import { useHosts } from "@/store/hosts";
 import { chatConnectableHosts, chatTargets } from "@/lib/plugins/chatTargets";
 import type { Host, SshSession } from "@/lib/api/types";
-import { hostSubtitle } from "@/lib/text/format";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
+import { PluginChatComposer, unsupportedReadOnly } from "./PluginChatComposer";
 import { PluginChatMessages } from "./PluginChatMessages";
 import { PluginChatTasks } from "./PluginChatTasks";
 import { PluginChatApprovalDetail } from "./PluginChatApprovalDetail";
@@ -145,7 +134,6 @@ export function PluginChat({
   const lifetime = useRef(0);
   const generation = useRef(-1);
   const subscription = useRef<Promise<void>>(Promise.resolve());
-  const inputId = useId();
   const appDialogOpen = useDialogs((state) => state.dialog.kind !== "none");
   const confirmAction = useCallback(
     (options: ChatConfirmOptions, action: () => void | Promise<void>) => {
@@ -325,13 +313,6 @@ export function PluginChat({
       block.readiness.profileId === block.modelId &&
       block.readiness.mode === block.mode &&
       block.readiness.targetKey === chatExecutionKey(block.execution));
-  const executionProfiles =
-    block.config?.profiles.filter(
-      (item) =>
-        !block.profilePolicy || block.profilePolicy.primaryProtocols.includes(item.protocol),
-    ) ?? [];
-  const unsupportedReadOnly = (protocol: string | undefined) =>
-    protocol === "claude-code" || protocol === "pi";
   const readOnlyUnavailable =
     block.mode === "readOnly" &&
     unsupportedReadOnly(profile?.protocol || primaryProtocol || undefined);
@@ -352,12 +333,6 @@ export function PluginChat({
     (remoteSession
       ? [remoteSession, profile?.remote?.directory || profile?.cwd].filter(Boolean).join(" · ")
       : profile?.cwd);
-  const modeIcons = {
-    ask: <CircleHelp size={13} />,
-    approve: <CheckCheck size={13} />,
-    full: <ShieldOff size={13} />,
-    readOnly: <ShieldCheck size={13} />,
-  };
   const commandInput = (name: string, input: Record<string, unknown>) => ({
     sessionId: current.current.activeSessionId,
     runId: current.current.run?.id ?? null,
@@ -623,157 +598,6 @@ export function PluginChat({
   const chooseSession = (sessionId: string) => {
     void command(block.commands.session, { action: "select", sessionId });
   };
-  const modelPicker = (
-    <Menu
-      label={t("pluginChat.model")}
-      className="plugin-chat__model"
-      menuClassName="plugin-chat__model-menu"
-      disabled={!!busy || active || preparing || !block.models.length}
-      trigger={
-        <>
-          <Sparkles size={13} aria-hidden="true" />
-          <span className="plugin-chat__control-label">
-            {block.models.find((item) => item.id === block.modelId)?.label ||
-              t("pluginChat.chooseProfile")}
-          </span>
-          <ChevronDown size={11} aria-hidden="true" />
-        </>
-      }
-      items={block.models.map((item) => ({
-        label: item.label,
-        checked: item.id === block.modelId,
-        disabled:
-          block.mode === "readOnly" &&
-          unsupportedReadOnly(
-            block.config?.profiles.find((entry) => entry.id === item.id)?.protocol,
-          ),
-        onSelect: () => update((previous) => ({ ...previous, modelId: item.id })),
-      }))}
-    />
-  );
-  const permissionPicker = (
-    <Menu
-      label={t("pluginChat.mode")}
-      className={`plugin-chat__mode${block.mode === "full" ? " is-full" : ""}`}
-      menuClassName="plugin-chat__permissions-menu"
-      disabled={!!busy || active || preparing}
-      trigger={
-        <>
-          {modeIcons[block.mode]}
-          <span className="plugin-chat__control-label">{t(`pluginChat.modes.${block.mode}`)}</span>
-          <ChevronDown size={11} aria-hidden="true" />
-        </>
-      }
-      items={CHAT_MODES.map((mode) => ({
-        label: t(`pluginChat.modes.${mode}`),
-        description:
-          mode === "readOnly" &&
-          unsupportedReadOnly(profile?.protocol || primaryProtocol || undefined)
-            ? t("pluginChat.readOnlyUnavailable")
-            : t(`pluginChat.modeHints.${mode}`),
-        disabled:
-          mode === "readOnly" &&
-          unsupportedReadOnly(profile?.protocol || primaryProtocol || undefined),
-        checked: mode === block.mode,
-        icon: modeIcons[mode],
-        onSelect: () => setMode(mode),
-      }))}
-    />
-  );
-  const locationControl = (
-    <Menu
-      className="plugin-chat__location"
-      menuClassName="plugin-chat__location-menu"
-      label={t("pluginChat.executionLocation")}
-      disabled={
-        !!busy || active || preparing || (!executionProfiles.length && !block.commands.configure)
-      }
-      trigger={
-        <>
-          {remoteSession ? <Server size={13} /> : <Laptop size={13} />}
-          <span className="plugin-chat__control-label">{location}</span>
-          <ChevronDown size={11} aria-hidden="true" />
-        </>
-      }
-      items={[
-        ...(block.commands.target
-          ? [
-              {
-                label: t("pluginChat.localExecution"),
-                icon: <Laptop size={13} />,
-                checked: !remoteSession,
-                onSelect: () => {
-                  if (block.execution?.kind === "local") return;
-                  void command(block.commands.target, {
-                    targetId: "local",
-                    modelId: block.modelId,
-                  });
-                },
-              },
-              ...targets.map((item) => ({
-                label: item.title || item.address,
-                description: item.address,
-                icon: <Server size={13} />,
-                checked: remoteSession === item.id,
-                onSelect: () => {
-                  if (remoteSession === item.id) return;
-                  void command(block.commands.target, {
-                    targetId: item.id,
-                    modelId: block.modelId,
-                  });
-                },
-              })),
-              ...connectableHosts.map((host, index) => ({
-                label: t("pluginChat.connectHost", { name: host.name }),
-                description: hostSubtitle(host.username, host.host, host.port),
-                icon: <Server size={13} />,
-                separatorBefore: index === 0,
-                disabled: !block.modelId,
-                onSelect: () => void connectHost(host),
-              })),
-              ...(!services || services.openHost
-                ? [
-                    {
-                      label: t("sidebar.newHost"),
-                      icon: <Plus size={13} />,
-                      separatorBefore: true,
-                      onSelect: openHost,
-                    },
-                  ]
-                : []),
-              {
-                label: t("pluginChat.executionSettings"),
-                separatorBefore: true,
-                icon: <Settings2 size={13} />,
-                onSelect: () => openExecution(remoteSession || "local"),
-              },
-            ]
-          : executionProfiles.map((item) => {
-              const remote = item.remote?.sessionId || item.sessionId;
-              return {
-                label: `${t(remote ? "pluginChat.remoteExecution" : "pluginChat.localExecution")} · ${item.name || item.model || item.id}`,
-                description: remote
-                  ? [remote, item.remote?.directory || item.cwd].filter(Boolean).join(" · ")
-                  : item.cwd || undefined,
-                checked: item.id === block.modelId,
-                disabled: block.mode === "readOnly" && unsupportedReadOnly(item.protocol),
-                icon: remote ? <Server size={13} /> : <Laptop size={13} />,
-                onSelect: () => update((previous) => ({ ...previous, modelId: item.id })),
-              };
-            })),
-        ...(!block.commands.target && !executionProfiles.length && block.commands.configure
-          ? [
-              {
-                label: configureLabel,
-                icon: <Settings2 size={13} />,
-                separatorBefore: !!block.commands.target || executionProfiles.length > 0,
-                onSelect: openConfig,
-              },
-            ]
-          : []),
-      ]}
-    />
-  );
   return (
     <section className={`plugin-chat plugin-chat--${presentation}`} aria-label={title}>
       {connecting ? (
@@ -1066,108 +890,37 @@ export function PluginChat({
           ) : null}
         </section>
       ) : null}
-      <form
-        className="plugin-chat__composer"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void send();
-        }}
-      >
-        <label className="sr-only" htmlFor={inputId}>
-          {t("pluginChat.message")}
-        </label>
-        {presentation === "codex" ? (
-          <div className="plugin-chat__location-bar">
-            {locationControl}
-            <span title={locationDetail}>{locationDetail}</span>
-          </div>
-        ) : null}
-        <div className="plugin-chat__input-card">
-          <Textarea
-            id={inputId}
-            aria-label={t("pluginChat.message")}
-            placeholder={
-              block.title
-                ? t("pluginChat.placeholderNamed", { name: block.title })
-                : t("pluginChat.placeholder")
-            }
-            value={draft}
-            rows={3}
-            disabled={!block.configured}
-            onChange={(event) =>
-              setDrafts((previous) => ({
-                ...previous,
-                [block.activeSessionId]: event.target.value,
-              }))
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                if (!active && !busy) void send();
-              }
-            }}
-          />
-          <div className="plugin-chat__composer-foot">
-            {presentation === "codex" ? permissionPicker : modelPicker}
-            {presentation === "copilot" || presentation === "pi" ? locationControl : null}
-            {presentation === "claude" ? permissionPicker : null}
-            {presentation === "codex" ? modelPicker : null}
-            {active || preparing ? (
-              <IconButton
-                className="plugin-chat__send is-stopping"
-                label={preparing ? t("pluginChat.cancelInitialization") : t("pluginChat.stop")}
-                disabled={!!busy}
-                onClick={() => void command(block.commands.stop, {})}
-              >
-                <Square size={13} fill="currentColor" />
-              </IconButton>
-            ) : !block.configured || !agentReady ? (
-              <Button
-                className="plugin-chat__initialize"
-                size="sm"
-                disabled={!!busy || preparing}
-                onClick={() => {
-                  if (!block.configured) openConfig();
-                  else void command(block.commands.prepare, { modelId: block.modelId });
-                }}
-              >
-                {preparing
-                  ? t("pluginChat.initializing")
-                  : block.configured
-                    ? t("pluginChat.initialize")
-                    : t("pluginChat.configure")}
-              </Button>
-            ) : (
-              <IconButton
-                className="plugin-chat__send"
-                label={t("pluginChat.send")}
-                type="submit"
-                disabled={!!busy || !draft.trim() || !block.configured || readOnlyUnavailable}
-              >
-                <Send size={14} />
-              </IconButton>
-            )}
-          </div>
-        </div>
-        <div className="plugin-chat__composer-meta">
-          {presentation === "copilot" || presentation === "pi" ? (
-            <>
-              <span className="plugin-chat__identity" title={title}>
-                <BrandIcon size={12} aria-hidden="true" />
-                <span>{title}</span>
-              </span>
-              <span className="plugin-chat__meta-divider" aria-hidden="true" />
-              {permissionPicker}
-            </>
-          ) : null}
-          {presentation === "claude" ? locationControl : null}
-          <span className="sr-only" role="status" aria-live="polite">
-            {active
-              ? t(block.run?.status === "waiting" ? "pluginChat.waiting" : "pluginChat.streaming")
-              : t("pluginChat.enterHint")}
-          </span>
-        </div>
-      </form>
+      <PluginChatComposer
+        block={block}
+        title={title}
+        presentation={presentation}
+        BrandIcon={BrandIcon}
+        location={location}
+        locationDetail={locationDetail}
+        remoteSession={remoteSession}
+        targets={targets}
+        connectableHosts={connectableHosts}
+        canOpenHost={!services || !!services.openHost}
+        active={active}
+        preparing={preparing}
+        busy={!!busy}
+        agentReady={agentReady}
+        readOnlyUnavailable={readOnlyUnavailable}
+        selectedProtocol={profile?.protocol || primaryProtocol || undefined}
+        configureLabel={configureLabel}
+        draft={draft}
+        updateDraft={(value) =>
+          setDrafts((previous) => ({ ...previous, [block.activeSessionId]: value }))
+        }
+        selectModel={(modelId) => update((previous) => ({ ...previous, modelId }))}
+        setMode={setMode}
+        command={command}
+        connectHost={connectHost}
+        openHost={openHost}
+        openExecution={openExecution}
+        openConfig={openConfig}
+        send={send}
+      />
       {historyOpen ? (
         <PluginChatSessions
           sessions={block.sessions}
