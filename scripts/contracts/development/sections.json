@@ -1,0 +1,866 @@
+{
+  "CONTRIBUTING.md": {
+    "Contributing": {"digest": "ed4c7dd051c58c767a821b0e4b83c40a9349f04d87d810a0f8f779b19a4bfb63", "rules": ["development-rule-enforcement", "release-pr-policy", "release-promotion"]},
+    "Contributing › PR titles and commits": {"digest": "a1f439e4a4ede288dfb37f371dbf4986331b038578cf50638446e8f2a2bbfca9", "rules": ["release-pr-policy", "release-promotion"]},
+    "Contributing › Checks": {"digest": "1f55318ff0379ea4a54f80fcaab53c86532c27c284161da149db46b2ada5c95f", "rules": ["development-rule-enforcement", "release-promotion", "native-panel-acceptance"]},
+    "Contributing › Releases": {"digest": "d33a6d5935bee6f0f25bc1a6663aab70e66b2eb1ac5e9e760ff4f16d945321c9", "rules": ["release-promotion", "beta-publication", "release-pr-policy", "verify-release-versions"]},
+    "Contributing › Documentation structure / 文档结构": {"digest": "cf764b86cc9d651188b9543cfad1aca2d889f723d861fb0078571cf300aa8209", "rules": ["bilingual-docs"]}
+  },
+  "docs/en-us/development/README.md": {
+    "Development": {"digest": "c205b273896d8ff34281247681d8d802999350ddfe64117322ae260837bf8a3a", "info": "Developer navigation and synopsis; normative rules live in the linked conventions."}
+  },
+  "docs/en-us/development/architecture.md": {
+    "Architecture": {"digest": "75e932738cd0cab4521382fe168a2714077d601af452c5e6e4320046731e74f9", "info": "System orientation and links to the controlling contracts."},
+    "Architecture › Layers": {"digest": "dd0cb28ef5756244b1fce5cde7c62bc287775246afae3607ba436fcf699dcc26", "rules": ["ui-sdk-imports", "core-api-compatibility"]},
+    "Architecture › Startup and window presentation": {"digest": "b09106295e519da93f022bc9abbbda8d79f3eb1ef382c38ad8d25d7e8897418f", "rules": ["panel-lease-fence", "presentation-ownership", "public-window-boundary"]},
+    "Architecture › Panel visibility and placement": {"digest": "44018898ea0a0c961d3d09aa4c19954a5280c0f4ba2b6b32360326b8e41e3fce", "rules": ["panel-lease-fence", "presentation-ownership", "public-window-boundary"]},
+    "Architecture › Host groups and search": {"digest": "93a61fc4c006950b30e415cf680dfef7c421ead6a5c5697290898bf5fb33c5f1", "rules": ["host-list", "host-navigator-natively-retained"]},
+    "Architecture › Data": {"digest": "0d114f769952cb5717fbd568bb50d57fad751ea4a71fcd58c38c304a7a77cded", "rules": ["user-habits", "host-fields", "native-settings-draft"]},
+    "Architecture › Assistant execution": {"digest": "1aca8ca96d4c63251a85965acd4fc9422ec5ba57ac9ba6267a65df12b890a730", "rules": ["native-chat-mode", "native-chat-owner"]},
+    "Architecture › Network and resource lifecycle": {"digest": "431e03aa117b415eafcbf0c02cb96ae4ab2fd4e5764785bf23975b58722fa7ac", "rules": ["async-task-ownership", "file-read-lifetime", "forwarding-domain", "file-preview-lifetime"]},
+    "Architecture › Events": {"digest": "10302d2ba7ebb2b6d0b018cb494f6f3befcf3ee4b62b84021a39327415ce91cc", "rules": ["frontend-plugin-trust", "status-contribution", "rpc-cancellation"]},
+    "Architecture › Release flow": {"digest": "6b3bc77e8481b248ed1e69fcdb2bde334e2219328d578e28de71d1c8dba6f7bf", "rules": ["release-promotion", "beta-publication"]}
+  },
+  "docs/en-us/development/background-tasks.md": {
+    "Background tasks": {"digest": "ff1b9422a891e5a55b5bbfb5561384f70a6029c3bfb6b7c01c3bb1466c022a72", "rules": ["async-task-ownership", "presentation-ownership"]},
+    "Background tasks › Wrap asynchronous work": {"digest": "c2db13f7ff4b85e5cd44fd7bac607235b62fcd77c066ce99d09bdec37b7146e5", "rules": ["async-task-ownership", "presentation-ownership"]},
+    "Background tasks › Connect an existing task service": {"digest": "70443b708973e3bf735966ab8ed4346297c1fa4cc27a605ca0d0722bd59d60ee", "rules": ["async-task-ownership", "presentation-ownership"]}
+  },
+  "docs/en-us/development/core-contracts.md": {
+    "Core contract closure for 1.0": {"digest": "70bef87c7a4dbf7f5c1d44719a9ec561167742cdd0a36ec7f4828293d318bb8a", "rules": ["core-api-compatibility", "local-api-stability", "native-settings-actions", "release-promotion"]},
+    "Core contract closure for 1.0 › Credential ownership": {"digest": "8a9a2ddadffcdd998416eb910f4ba830df6780ec6368ee8945c037e5d23b8cde", "rules": ["native-settings-draft", "native-settings-actions", "scope-consent", "diagnostic-privacy", "credential-owner-cas"]},
+    "Core contract closure for 1.0 › Compatibility rules": {"digest": "feef78f18af0c77401b3797ad7ba3ad65aebf2e5b6952ba0b9b1b412f2017cba", "rules": ["core-api-compatibility", "local-api-stability", "ui-sdk-imports"]},
+    "Core contract closure for 1.0 › Domain ownership and release gates": {"digest": "934b2aa331d2a9f77ed23c682b5ce60b00774d632cedf66213f06e447cb9636c", "rules": ["core-api-compatibility", "local-api-stability", "native-settings-actions", "release-promotion"]},
+    "Core contract closure for 1.0 › Automated evidence": {"digest": "610ce53c01d6caf72d2cce090e9e8c6f7e82c9b349118807e9640af26432cafe", "rules": ["core-api-compatibility", "local-api-stability", "native-settings-actions", "release-promotion"]}
+  },
+  "docs/en-us/development/debugger.md": {
+    "Development debugger adapter": {"digest": "14a9981ec2fdd3d8c3b6602e5a3b10563531e628f78369db25a59c28cfe1e4ea", "rules": ["debugger-admission", "real-platform-cache-and-helper"]}
+  },
+  "docs/en-us/development/errors-and-diagnostics.md": {
+    "Errors and diagnostics": {"digest": "ad7685c10ec6602cdc63371afd78a51be30436a79cb5344d05551f524a6dc5da", "rules": ["diagnostic-privacy"]},
+    "Errors and diagnostics › Frontend boundaries": {"digest": "012b7bbb575a9b9475e500db0cd2ed4a7903708b05232ff17e84472054d14026", "rules": ["diagnostic-privacy"]},
+    "Errors and diagnostics › Native boundaries": {"digest": "dd929ac9428d3b422d134f7be81c5ff11e27a7920746b0de324b3e7af8a15ed0", "rules": ["diagnostic-privacy"]},
+    "Errors and diagnostics › Sinks and privacy": {"digest": "602bfbf2f8416d1a18926a103a406f2bd27d3463436d2b80bd94df1124e0d67a", "rules": ["diagnostic-privacy"]},
+    "Errors and diagnostics › IPC diagnostic context": {"digest": "e91f2fa7e2d4c88d649088125948f53ac036e10012f0fb061e55ef718fd58632", "rules": ["diagnostic-privacy"]}
+  },
+  "docs/en-us/development/file-resources.md": {
+    "File read and preview lifetimes": {"digest": "a1a96dcbd6bdb33e55e5449b428089ffe3b793a4c080dac0e700f095f52dc669", "rules": ["file-read-lifetime"]},
+    "File read and preview lifetimes › Preview ownership": {"digest": "7734a215c5884626756c7f518d8a2e82e08a20d94aeee9cbb2fae9f9fd4e4d48", "rules": ["file-preview-lifetime", "preview-native-handle"]},
+    "File read and preview lifetimes › Editor requests": {"digest": "b6d1895a21a78633c2126009f9661940bbce063d54771a10cd216fed78b93f38", "rules": ["editor-buffer-fence", "native-file-save-recovery", "native-save-transport"]},
+    "File read and preview lifetimes › Public read-only content resources (experimental)": {"digest": "e82e514047da7f5cbf9a81a7ab7eb0465d5164728d8047fc6039ad8bb4937a6f", "rules": ["public-file-content"]},
+    "File read and preview lifetimes › Private native file-page resource boundary": {"digest": "8d0e8713a712337a25fa45252381be8cee6730f584c37255e86ae66ed783308c", "rules": ["native-file-page"]}
+  },
+  "docs/en-us/development/file-save-transport.md": {
+    "Native file-save transport (experimental)": {"digest": "3847ce2bd899c2199271ee1ae8ba82d96ac5cfaf06d8fc5c64db8d5e38afcd1a", "rules": ["native-save-transport", "helper-negotiation"]}
+  },
+  "docs/en-us/development/installer-acceptance.md": {
+    "Public installer upgrade acceptance": {"digest": "0179cb659649763f776d0b564f90c8565785e78bf919e0b7f8d98670ea19f605", "rules": ["release-acceptance", "signed-release-build"]},
+    "Public installer upgrade acceptance › Public macOS and Linux CLI packages": {"digest": "abda61115fe71b8494af97a9b6b9ba2309dcc6a238718c587f90cb9fd034829c", "rules": ["release-acceptance", "signed-release-build"]},
+    "Public installer upgrade acceptance › Application-initiated Windows updates": {"digest": "af321496fe8906331f96b771f25b14f4d3830bb256a50a6bd91285caf3e29654", "rules": ["release-acceptance", "signed-release-build"]},
+    "Public installer upgrade acceptance › Disposable macOS OTA environment probe": {"digest": "7dd9baee26406ad942183e9f4dd3aaaa5ba4451cd3247314a01602736758450f", "rules": ["release-acceptance", "signed-release-build"]},
+    "Public installer upgrade acceptance › Disposable macOS OTA environment probe › Original public app GUI inspection": {"digest": "3c5e6b853c36c5693cba3b99163b452bf9f30f794f4d52262586e8012265fdbc", "rules": ["release-acceptance", "signed-release-build"]},
+    "Public installer upgrade acceptance › Disposable macOS OTA environment probe › Public-package OTA acceptance checklist": {"digest": "923358f234e3a359a70f47f340047c0c0d566144f8844fa65b00221a6575f3e7", "rules": ["release-acceptance", "signed-release-build"]}
+  },
+  "docs/en-us/development/linux-upgrade-acceptance.md": {
+    "Public Linux update acceptance": {"digest": "daf8092cb77dad49c31d6f1363a7d241f7e40f27c465da9932f05e3d2231a314", "rules": ["release-acceptance"]}
+  },
+  "docs/en-us/development/local-api-compatibility.md": {
+    "Local API compatibility": {"digest": "39e92a638570c40e3e0d2d0dd558647692bc137749da44c36d522fb6e8d11f2d", "rules": ["local-api-stability", "local-api-contract"]},
+    "Local API compatibility › Data and lifetime": {"digest": "2b5e7fd02ee89e35cca44da9be685a6535213e5636e458430f4f7220ed04c8f9", "rules": ["local-api-stability", "local-api-contract"]},
+    "Local API compatibility › Stable declaration rules": {"digest": "b9f556e0583ba4a2687bde3f45ffbbfdca1d28155ac0b0dbf94acf115da5cafa", "rules": ["local-api-stability", "local-api-contract"]},
+    "Local API compatibility › Release evidence": {"digest": "e834c60af474daab8aae7b9e77c239340d97b89bd5bb8acd78fe1d9be9faf3c2", "rules": ["local-api-stability", "local-api-contract"]}
+  },
+  "docs/en-us/development/local-api.md": {
+    "Local API and CLI": {"digest": "ef79857938c621bc059ab1e017fd97d7ab5b47fdacae926307ed8f394642b6d0", "rules": ["local-api-contract", "local-api-stability"]},
+    "Local API and CLI › Forwarding status (experimental)": {"digest": "aa307d16a6352e76beaf90fc1823e708bf3db5d41602387c69040e0c87c720e2", "rules": ["local-api-forwarding"]},
+    "Local API and CLI › Confirmed forwarding changes (experimental)": {"digest": "a3a29cb5ca786b26e021bdd25219cae5cd3620dc63ae47b8accc959effaf863e", "rules": ["local-api-forwarding", "forwarding-origin-consent"]},
+    "Local API and CLI › Forwarding startup receipts (experimental)": {"digest": "b4c749e7d10a30c4ec86d724e0a21ebe79088f90177526327390ed50b7defb70", "rules": ["forwarding-start-receipt"]},
+    "Local API and CLI › Structured log reading (experimental)": {"digest": "5ffac58fd5a8b3c6be0013ba0e8960856e15885c1cd9c6506e41556077cb4f60", "rules": ["persisted-log-notes", "diagnostic-privacy"]},
+    "Local API and CLI › Ownership and compatibility": {"digest": "0b6023a82d85f31f6be4510ae3fa20a7c3139929af4f199eea6e462fa9c264ae", "rules": ["local-api-contract", "local-api-stability"]}
+  },
+  "docs/en-us/development/native-file-saves.md": {
+    "Native file save installation and recovery": {"digest": "c5c20c1fe5130164dd6643f895641b206fdcca8aed108563c5e505a734eb1a08", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "Native file save installation and recovery › Enabling a folder": {"digest": "f1f091b3938daa76914464738725bb3052703597e5a71bca7d0919a5dec59c53", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "Native file save installation and recovery › Ownership and storage": {"digest": "ca12c3ca1dbcbc0b28a2d5b52f031a35cc5e8549b73ffcc578a442154b204bdd", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "Native file save installation and recovery › Installation boundaries": {"digest": "abba8c4051754c0b0d8938b0fbbf7f5abce3a946ab3d67d97c7db13a2cd6a4c9", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "Native file save installation and recovery › Format and limits": {"digest": "18134927252583bee2c056532c3af8c739cffcd25f3d41080f6e8d4b0ffa6447", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "Native file save installation and recovery › Saving and retiring backups": {"digest": "63f95038b2d2f6fd171b7a16f480694b2bb371f1ec7f646b1c85a8a1bb1f48c9", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "Native file save installation and recovery › Cancelling an active editor save": {"digest": "6bd54c4934e864651545619e7c8168bf7439e433d483de6c598c84db12f9c4a4", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]}
+  },
+  "docs/en-us/development/native-helper.md": {
+    "Optional native helper": {"digest": "4932f3e66d6076b7ddaac4623ad1048801a401135c4504dfe095754df8cd23cf", "rules": ["helper-negotiation", "real-platform-cache-and-helper"]}
+  },
+  "docs/en-us/development/native-panel-acceptance.md": {
+    "Native panel acceptance snapshot": {"digest": "37d84c7846a7aac3a51afe6037006a7c0af1a5208f685992a78aca49d998481c", "rules": ["native-panel-acceptance", "panel-diagnostics"]},
+    "Native panel acceptance snapshot › Physical input matrix": {"digest": "17402f863d62d240cc5867d54e55719bc7ffc8c39127ab6c0a7ffb95b9340bb6", "rules": ["native-panel-acceptance"]},
+    "Native panel acceptance snapshot › SSH/FUSE and detached panels": {"digest": "dd41b97ad7d2251326933bac8a1b276bf1f268a553c1b57bb55f5048067dcc49", "rules": ["native-panel-acceptance"]}
+  },
+  "docs/en-us/development/panel-layout.md": {
+    "Shared panel layouts": {"digest": "ef6aeb72c89954a71033bd728db2f6744e892a8310614897007f63af31135133", "rules": ["shared-layout"]},
+    "Shared panel layouts › Integrated workbench panels": {"digest": "512f52e399aab919547a10e5cf183197cc684bbec809a73276d6504be1cdda38", "rules": ["shared-layout", "presentation-ownership"]},
+    "Shared panel layouts › Integrated workbench panels › Experimental plugin control": {"digest": "9036ca5182e1e6da12d861381f81ffab7627c355f3ed04e3b85a676b7b0044a3", "rules": ["public-window-boundary"]},
+    "Shared panel layouts › Intersecting separators": {"digest": "cc418fc7674142fcda6d0935c7f85ae5ce2f2f7188524a6c83ffa69200918aac", "rules": ["shared-layout", "async-split-resize"]},
+    "Shared panel layouts › Native view handoff": {"digest": "3c2bcccb6e38bffb261b5ad59cdc8eabd6e825afeab4f1c15344cd15c951116e", "rules": ["panel-lease-fence"]},
+    "Shared panel layouts › Native view handoff › Preview resources and window handles": {"digest": "dfefa59bbf865fbf269779c0e8958cd0cfa1afe345f74e7c98ebc46428ca26ad", "rules": ["preview-native-handle"]},
+    "Shared panel layouts › Native view handoff › Background-task interface providers": {"digest": "219e1bb8eb3ecea369c26f9e73709a3e1fc0f1dbf7c00aaf94bbdb4153180a3f", "rules": ["async-task-ownership", "presentation-ownership"]},
+    "Shared panel layouts › Native view handoff › Interrupted coordinator and bounded view state": {"digest": "8a464a5d23c86b9d86ba0335c85ce4202cb0890c2c4e89cd2e8ff1f08adc079b", "rules": ["panel-lease-fence"]},
+    "Shared panel layouts › Native view handoff › Native drag bridge": {"digest": "92282ee536c4f0c1ede3252e150672b063e3a1e63c05013343c724e4f699135a", "rules": ["native-drag-grant"]},
+    "Shared panel layouts › Native view handoff › Output adapter and singleton readers": {"digest": "26b44af523a4c262b121872c1cdd1d7dcd35b9b0785f2c253e7b0235e18bf3fd", "rules": ["output-and-keys-scope"]},
+    "Shared panel layouts › Native view handoff › Trusted-key adapter and document-local consent": {"digest": "9f5087d249978a809ebba79e8e3fa452245116456c424239207f78e7ebffa581", "rules": ["output-and-keys-scope", "scope-consent"]},
+    "Shared panel layouts › Native view handoff › Window-ready transfer and connection presentation boundaries": {"digest": "05555c70c629a2575d6029bf9dbc2baec451b83cdaccaa60afca5d69b0315c7d", "rules": ["panel-lease-fence", "panel-model-projection"]},
+    "Shared panel layouts › Native view handoff › Independent plugin view transports": {"digest": "46aab6d308dc70c3c13287b7e40c2e49336b628e752e2d0d721af5b317001b03", "rules": ["native-resource-rpc", "natively-staged-plugin-view"]},
+    "Shared panel layouts › Native view handoff › Public native-window metadata and lifecycle APIs": {"digest": "f1ed10ae26168fb8972e69e1f089f5d555ce987be9d476c798b703a0720c47e0", "rules": ["public-window-boundary"]},
+    "Shared panel layouts › Native view handoff › Public moves execute in the source document": {"digest": "8bbd94b7033d650f3e9bb852bca2e0ddbaf0866d42e97db741d1f67da3deb5c1", "rules": ["public-source-move"]},
+    "Shared panel layouts › Native view handoff › Source-document presentation adapters": {"digest": "a6a904afc931ec4cf376d54df8826695171a8c511188d9387d6eb10d010ffef3", "rules": ["panel-presentation-effects"]},
+    "Shared panel layouts › Native view handoff › Public panel metadata and admitted presentation effects": {"digest": "8c1a8e98522fb232d66d5cc8742b7e96b619db97bfd1fe36e997721661e19706", "rules": ["panel-presentation-effects", "panel-model-projection"]},
+    "Shared panel layouts › Native view handoff › Asynchronous ephemeral view capture": {"digest": "436bde9473941ab34fab02f4485445de0ef0d014fa4b29d3ba675b86a21fc9f1", "rules": ["panel-lease-fence", "public-source-move"]},
+    "Shared panel layouts › Native view handoff › Origin-scoped plugin consent (internal gateway)": {"digest": "e88a10d4c01941d981fc1ca8225af8ace82b81190350d0c3c03c6f5b11a55847", "rules": ["scope-consent"]},
+    "Shared panel layouts › Ordinary pages and empty groups": {"digest": "bdf987fd49e139133400572353d2c4402663a5ea67f81c2d69057c4cf7d6a1fc", "rules": ["titlebar-controls", "presentation-ownership"]},
+    "Shared panel layouts › Closing connection consumers": {"digest": "6bce00b2680cf0a8a3b4ba2965eedb1e334235ea01293992e58006c35112dccb", "rules": ["presentation-ownership"]},
+    "Shared panel layouts › Closing connection consumers › Forwarding view-state adapter": {"digest": "1b6d866a06d02e585ea74d5c9242b00fe2e95552335b07e350745890979be9fd", "rules": ["forwarding-scope-state"]},
+    "Shared panel layouts › Closing connection consumers › Forwarding shared read sources": {"digest": "e698185ca128df26d6c71792433925952a6d8d3079a24e6b9a2deee9ec476b3b", "rules": ["forwarding-reader-owner", "panel-model-projection"]},
+    "Shared panel layouts › Closing connection consumers › Host-owned mount maintenance and legacy documentation": {"digest": "15d31a5a41d53e1309ef3b6ebf86ec9eb5417e2a9284ad52c49a20e4c03a7437", "rules": ["shared-mount-rules"]},
+    "Shared panel layouts › Closing connection consumers › Forwarding model and service boundaries": {"digest": "e7838d794b6958998218f3305b6a939d22ebb0b719af250cbfe6d696531b82b9", "rules": ["forwarding-domain"]},
+    "Shared panel layouts › Closing connection consumers › Builtin forwarding native mutation ingress": {"digest": "95fbe9912151a4d608bd83c77fc7b4501f7400adc0c1c29f3dc234c7998eb5f6", "rules": ["forwarding-origin-consent", "forwarding-domain"]},
+    "Shared panel layouts › Closing connection consumers › Reviewed builtin forwarding starts (private gateway)": {"digest": "bf946ade59c1856ea701b18852d30b2f2bdc5c7a4da0b6c0f2c6952f0ee2e0f6", "rules": ["host-forwarding-start", "forwarding-start-receipt"]},
+    "Shared panel layouts › Closing connection consumers › Reviewed builtin forwarding credentials (private gateway)": {"digest": "46b9475ddc4d4707a9207b2d569f2afccabeb2b2f961bfca7cdb9e2055302151", "rules": ["forwarding-origin-consent", "native-settings-actions"]},
+    "Shared panel layouts › Closing connection consumers › Reviewed builtin forwarding connection tests (private gateway)": {"digest": "f480ecadffcd90eda9c762356f537f224e5f37ef6bace6281b1d821a38d946a5", "rules": ["host-forwarding-start", "forwarding-origin-consent"]},
+    "Shared panel layouts › Closing connection consumers › Reviewed builtin forwarding key installation (private gateway)": {"digest": "5d7c0290a7e909caa2a3bd3afa3a2fbac48acdb8d5c4acff228f44359137f442", "rules": ["forwarding-origin-consent", "output-and-keys-scope"]},
+    "Shared panel layouts › Closing connection consumers › Origin-window builtin forwarding prompts": {"digest": "a6da8f3f92d774d28b789aeda574a701bde9c1d14e8994a490d4ab9a1805531a", "rules": ["scope-consent", "forwarding-origin-consent"]},
+    "Shared panel layouts › Closing connection consumers › Original forwarding confirmations": {"digest": "9130cedd56214f47ba63f16ba8f1f4a776e2b06bcb9b14d7e37fa19a0e389093", "rules": ["forwarding-origin-consent"]},
+    "Shared panel layouts › Closing connection consumers › Exact forwarding-session disconnect": {"digest": "a6806436509f712d31a562b086a1c80d601b84c0c35fb18851a6a61502694ab3", "rules": ["forwarding-origin-consent", "forwarding-domain"]},
+    "Shared panel layouts › Closing connection consumers › Selected forwarding-provider attachments": {"digest": "c90e4c55789d1824f091cb4fb8bccd88990bb0eb5ed29195acdf5d8c5e4b2601", "rules": ["forwarding-provider-fence"]},
+    "Shared panel layouts › Closing connection consumers › Native forwarding-provider mutation ingress": {"digest": "4cc88c51266ed84730eb90a4c8c914ddb303824c097b35a372e24edbffaa0abe", "rules": ["forwarding-provider-fence", "forwarding-origin-consent"]},
+    "Shared panel layouts › Closing connection consumers › Original-window provider connection prompts": {"digest": "59909b60a90777a54185b35a2af63783cd60fd6d417e7b56e325d8d1eb933e9a", "rules": ["scope-consent", "forwarding-provider-fence"]},
+    "Shared panel layouts › Closing connection consumers › Shared native forwarding-provider surface": {"digest": "aef15ad3d9339df11b4e63b9618a80b04f7e226d78393e4b87d72c283142541a", "rules": ["forwarding-provider-fence", "forwarding-reader-owner"]},
+    "Shared panel layouts › Closing connection consumers › Forwarding renderer integration and native handoff checks": {"digest": "b2bf4fd231176a699fb3e9842136eac5074e38e82ab3ec57c97b97f26f191fdb", "rules": ["forwarding-provider-fence", "native-panel-acceptance"]},
+    "Shared panel layouts › Closing connection consumers › One-off mount snapshots and resource controls": {"digest": "9d08b26f2146bbb61ad9c9c306e688f93efe3aa355ec70da783c1e44377c6123", "rules": ["shared-mount-rules", "panel-model-projection"]},
+    "Shared panel layouts › Closing connection consumers › One-off mount directory browsing": {"digest": "13e6f2349374bd6e7aac5bc0c0922987368f6fd808bdf97e46538d922b59b61e", "rules": ["shared-mount-rules", "native-file-page"]},
+    "Shared panel layouts › Closing connection consumers › Forwarding native-window delivery": {"digest": "5fc815d08735903c05b581ab06c5f3c384b4d3c3ca341082b1f492be6c7d5fa5", "rules": ["forwarding-provider-fence", "native-panel-acceptance"]},
+    "Shared panel layouts › Closing connection consumers › Native one-off mount acquisition": {"digest": "10d7f3add0459964979d8917cc28efc346ded6be21c2cc3e5ccd8ed056d8e1c1", "rules": ["shared-mount-rules", "forwarding-origin-consent"]},
+    "Shared panel layouts › Closing connection consumers › Preview coordinator and view state": {"digest": "72ab4e787ade9531cd98e28ce6a1d9789e1262050004964a28447da67246c445", "rules": ["file-preview-lifetime", "preview-native-handle"]},
+    "Shared panel layouts › Closing connection consumers › Native preview presentation": {"digest": "5edff1670bbe054251fa1bd5af00fbff88da1473dc26ec7b90b3578cb32dbc6e", "rules": ["preview-native-handle"]},
+    "Shared panel layouts › Closing connection consumers › Native host-list presentation": {"digest": "a149b3d8190b1047860716c2a7d7a06931f213737797f573d7285c70e246d9f2", "rules": ["host-navigator-natively-retained", "panel-model-projection"]},
+    "Shared panel layouts › Closing connection consumers › Native plugin-list presentation": {"digest": "44798935d9f5f23b9ab3bfcda3713e399ef99561cfb98833c07013fafd5c1482", "rules": ["native-plugin-list-actions", "panel-model-projection"]},
+    "Shared panel layouts › Closing connection consumers › Native host metadata reads": {"digest": "e25c82179df6ce7c0fadea1aa076c6f405383901908366767a03e6a7b2f9c53b", "rules": ["host-window-actions", "panel-model-projection"]},
+    "Shared panel layouts › Closing connection consumers › Terminal session handoff foundation": {"digest": "a00a496244cf8fd7e3045c1e65a91b04a607484bfd350e19c77e853bc41e5bcf", "rules": ["native-terminal-admission", "terminal-window-stream"]},
+    "Shared panel layouts › Closing connection consumers › Native terminal stream endpoint": {"digest": "28de8096f0b4ef00483f5751f446bc52fb07b4575112266baf54bc59a050579a", "rules": ["native-terminal-admission", "terminal-window-stream"]},
+    "Shared panel layouts › Closing connection consumers › Terminal renderer services and close replay": {"digest": "9f677522d5a8f45324a34b19ce7d28e390b60ec5f6a627cf1c4a7639c6ec0f67", "rules": ["terminal-window-stream", "terminal-provider"]},
+    "Shared panel layouts › Closing connection consumers › Production terminal native-window adapter": {"digest": "16c3f22372e033da6c9f2fa0586481d8c1bba6223bae429e1f6a678321164857", "rules": ["native-terminal-admission", "terminal-window-stream", "native-panel-acceptance"]},
+    "Shared panel layouts › Closing connection consumers › File-page resource boundary": {"digest": "b444ff20948bb38e4993755a008c1aac0459f9ecc8efaaca25a5e9274a192929", "rules": ["native-file-page"]},
+    "Shared panel layouts › Closing connection consumers › Native file-page renderer": {"digest": "0a6f1b9f054df1a69d49fd10034a820952acf0e002dfeef4a8854db51a53059e", "rules": ["native-file-page", "live-file-browser"]},
+    "Shared panel layouts › Closing connection consumers › Native text-editor renderer": {"digest": "ae516cb09a4323e7588d540f044bebbcc16a55a734f683baff10f5b4602bb768", "rules": ["native-editor-admission", "editor-buffer-fence"]},
+    "Shared panel layouts › Closing connection consumers › Native host-detail pages": {"digest": "47c9935f30ac21c090803291927e0c74f9bde1041516792ece7a8961fef20f53", "rules": ["native-host-actions", "host-details"]},
+    "Shared panel layouts › Closing connection consumers › Settings renderer boundary": {"digest": "83dcfd4c73a77ca0da582314acd11bbd06d0546f58f15b96f96d5cf3a376b7fe", "rules": ["native-settings-actions", "native-settings-draft"]},
+    "Shared panel layouts › Closing connection consumers › Settings native document contract": {"digest": "76fd20078ea49473c0ddf234e321eda4985fc31b4d64f2dad8168a533921b77a", "rules": ["native-settings-actions", "native-settings-draft"]},
+    "Shared panel layouts › Closing connection consumers › Native host metadata mutations": {"digest": "629ac86a7a86d8c5d12b87b33417efbe36013f7e1438b124b8c3965f3f9e0bd3", "rules": ["host-window-actions", "native-host-actions"]},
+    "Shared panel layouts › Closing connection consumers › Native plugin host and group management": {"digest": "393fed0917f2da647be633661b772abe9dda099bd781fbcae23d0b90d4efb293", "rules": ["host-fields", "host-list", "native-host-actions"]},
+    "Shared panel layouts › Closing connection consumers › Durable native preference commit and publication": {"digest": "329f7204f2eccf4cbe300d4a1514f57a4106d5ce00fbc67daf0b7c019437d099", "rules": ["public-preference-contract", "native-settings-actions"]},
+    "Shared panel layouts › Closing connection consumers › Native resource RPC admission": {"digest": "7ca669def66c49f868f775131fca32c379f4328463bf390eb265018fa287aa0f", "rules": ["native-resource-rpc"]},
+    "Shared panel layouts › Closing connection consumers › Native chat lifecycle ownership": {"digest": "44ee1d2e5f82ac01a1b701b478f8e40cf8ff4b748a232e220535376413bc27fa", "rules": ["native-chat-owner", "native-chat-mode"]},
+    "Shared panel layouts › Closing connection consumers › Installed-build lifecycle diagnostics": {"digest": "289aeb6d6d3b2d425f390956312f8c84bb58e9b01f41dad4754943564c261bc1", "rules": ["panel-diagnostics", "native-panel-acceptance"]},
+    "Shared panel layouts › Panel entry points and floating tab-strip dragging": {"digest": "0dc8f82b3e35d6309a5d15623f9b9cad42a2159ff84287ac1a99b39087a2abe2", "rules": ["titlebar-controls", "native-drag-grant", "user-habits", "presentation-ownership", "retained-panel-drag"]}
+  },
+  "docs/en-us/development/plugins/README.md": {
+    "Plugins": {"digest": "6c026e3942ead11e6f3cae0f2240d36500a3121ec8570fdcd73dd2e42b238a1b", "rules": ["frontend-plugin-trust", "core-api-compatibility", "plugin-permission-prompts"]},
+    "Plugins › Quick access and command results": {"digest": "bdb267613d8711a2b774d7fe0069506c27aa90dc7f1979512fa5353447f88923", "rules": ["quick-access"]},
+    "Plugins › SSHFS and data-only plugins (0.27.0+)": {"digest": "015aa9e4c1ebf08b4965845cf1801ce0ab085677472e4b75f038a4c41510add2", "rules": ["shared-mount-rules", "plugin-marketplace"]},
+    "Plugins › Layout": {"digest": "faebdc440e928a4b07ad6080a01c69780cb4b7d68f6f26ce4edb9e604bf271ca", "rules": ["frontend-plugin-trust"]},
+    "Plugins › Theme packs": {"digest": "71c8c37e082de8730d19d99e93dc17a42e2a8760ad199657b50b5e695ca82366", "rules": ["plugin-marketplace", "theme-contributions"]},
+    "Plugins › File icon themes": {"digest": "89342d87fcedab43ca6f4c58b4e68ddfdca4fa6161eabcb8da73bb90c8fd1297", "rules": ["theme-contributions"]},
+    "Plugins › Protocol": {"digest": "8230a6bbae1f6b17a2263b646210615c77f7ab7353faa23ba88802548a06c3b0", "rules": ["core-api-compatibility", "rpc-cancellation"]},
+    "Plugins › Host API and SDK": {"digest": "3501f7b4892a3e6fc58af1143673e346de1095567a1b4604508ca4fb0cc2135f", "rules": ["core-api-compatibility", "ui-sdk-imports"]},
+    "Plugins › Approval and restricted mode": {"digest": "9ff186520db6a4c0d99372c26b51e02ebe29247142415e01b94f24dd1d92d3be", "rules": ["plugin-permission-prompts"]},
+    "Plugins › WASM plugins": {"digest": "ee6ac061884d1383092bbaf13aad6f364c28970ba173cb187960868f5dfdc7e4", "rules": ["plugin-permission-prompts", "core-api-compatibility"]},
+    "Plugins › Views": {"digest": "6c68a1cfc2a469223a5f36cabbd2ee42353b5b0c7d124fdbe5e6b3bfb5b3b35f", "rules": ["natively-staged-plugin-view", "plugin-view-cancellation"]},
+    "Plugins › Marketplace": {"digest": "70dab570904b06ad0b2590c0e9878892efb7950770b8a7b238428a7511372dda", "rules": ["plugin-marketplace"]},
+    "Plugins › Installing": {"digest": "a6dd8b9ccf54d56e141897fb3e066ba6971b81fd7b6b046a998bc4780f9a9ea7", "rules": ["plugin-marketplace", "plugin-permission-prompts"]},
+    "Plugins › File preview providers": {"digest": "c5c36c49610320fd4fa0d0ff26acb7d2584c7592dbaa361dc4c2ff48772e68fb", "rules": ["live-preview-reader", "file-preview-lifetime"]},
+    "Plugins › OpenSSH import (experimental)": {"digest": "b598fac0f559eb4be96aa17be691dca9b9491dc5b67c49de75bbd2136bf50408", "rules": ["openssh-import"]},
+    "Plugins › Saved host routes (experimental)": {"digest": "71c319de5faae7889252508dc7eb71874950bcba22dc1ece8021ea9276b1c77d", "rules": ["forwarding-domain"]},
+    "Plugins › Dynamic host sources (experimental)": {"digest": "8bd8fdb43849c34d0bd795c013efb1a3fc7ba21bca83c3894f05d1188d46ee08", "rules": ["host-list", "host-window-actions"]}
+  },
+  "docs/en-us/development/plugins/activation.md": {
+    "Plugin dependencies and activation": {"digest": "7b8d19faf3ae50bad9092c0d2b5c847146d79fc3d9f28c292f73006f016e2548", "rules": ["frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin dependencies and activation › Review and execution": {"digest": "6b3aba02c407d00c57e78f3dce45784bf5dbba90bbdfa4862efab95ffd66c04c", "rules": ["frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin dependencies and activation › Bounds and discovery": {"digest": "23850007b091f72269c733a39ff98c5b41af5b909d6e8d0099040107f43e35c5", "rules": ["frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]}
+  },
+  "docs/en-us/development/plugins/api-coverage.md": {
+    "Native panel API coverage": {"digest": "2944f86a98701b62a91c58202bf4cd7bc2a33ad6375e34e4e644e0004e28d686", "rules": ["core-api-compatibility", "local-api-stability"]}
+  },
+  "docs/en-us/development/plugins/api.md": {
+    "Plugin API compatibility and security": {"digest": "d2b782c48a4b2a65617bbf390c163519864dc6d03489c677f04e9ef8df3d0a1d", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › Discovering capabilities": {"digest": "6004ee93941726a54cc416aad0ced255d7c821f1077d4879619dbeaf810fe5c1", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › Stable core behavior": {"digest": "bf01f7f0449510e69e86ec74a99a2c2f0abbce31460992582ccd3e6c72819c77", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › Stable workspace snapshot": {"digest": "b923f5467c704c169bc70f78900c7436baf97f275022ff1e8c40ccfb931a24e4", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › Stable editor buffers": {"digest": "4c4a1bd59f9bff2eed780fbcabe6aefce8d1a4a836182d8b647268d5249cfb06", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › Stable notifications and confirmations": {"digest": "920273bf0814c40311029b7c95f93d244c52b270fc04a4d3f8d42366bf30d123", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › Compatibility testing": {"digest": "6848cdc619df45552994304f14c9adcb8b97d07dfab254c963ce631b095f621c", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › 1.0 release gate": {"digest": "af26ba7908f660474bdb473092586fb2d7a44bd74fedac18de96a38d8edf30e0", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › Approval and runtime boundaries": {"digest": "5dcead8d332b9abee5ca637588dc9dde2267c3d09ddb2641ce8b269a12423f12", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › Database admission and cancellation": {"digest": "34ea55f36cc20bbbbb9dfe0b89cea76a3935e23672684fc6b9bd5610aa1e7856", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › Extension points": {"digest": "ec0b087f7a10246351121830ff4ea9ad34eed9ec353124ece841f39f6e4a60f0", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "Plugin API compatibility and security › Versioned preferences": {"digest": "87f805db1a597401e89e6ac6e4a5546021060561f252e3c46ea8ac3840d6f5ca", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]}
+  },
+  "docs/en-us/development/plugins/background-tasks.md": {
+    "Background task extensions": {"digest": "014bfc69ce3f1cb55899cd31d11538b79689d68f3f74737149abef046ec21de8", "rules": ["async-task-ownership", "presentation-ownership"]}
+  },
+  "docs/en-us/development/plugins/configuration.md": {
+    "Plugin configuration": {"digest": "0b116a1369f293d0d14ef8cfde4519e09f4e32ad5c0e6546e03ec70ee02500c8", "rules": ["plugin-configuration"]},
+    "Plugin configuration › Manifest and schema": {"digest": "900dbd8d55bdd64f52c9a1cacad38fcc2f304321aeed8449f54ab466ba2a6723", "rules": ["plugin-configuration"]},
+    "Plugin configuration › Owned API and concurrency": {"digest": "c99dd15928e39807307235aadb8565ef36587510939f8286cbfaf1cad6e4f511", "rules": ["plugin-configuration"]},
+    "Plugin configuration › Explicit upgrades and recovery": {"digest": "62a039e6d60d96957480a41a8dfcd757b0814dda82bce7ba32879abae90f206f", "rules": ["plugin-configuration"]},
+    "Plugin configuration › Implementation boundaries": {"digest": "230552af1a0dfc194a0c1135268e406b820559f9d4f801889bd844d4caad6a63", "rules": ["plugin-configuration"]}
+  },
+  "docs/en-us/development/plugins/editor-buffers.md": {
+    "Loaded editor buffer data": {"digest": "eeca30a31283888e3e3db3c27dc8bc2c5498df7bf1a6dcb96a5fcc51781b2b1b", "rules": ["editor-buffer-fence", "sdk-adopter-lifecycle"]},
+    "Loaded editor buffer data › Observation and lifetime": {"digest": "034a319d7f1396fd73c16a700010cc7da7590df126036686a4e8d2612dcadd84", "rules": ["editor-buffer-fence", "sdk-adopter-lifecycle"]},
+    "Loaded editor buffer data › Bounded reads and atomic edits": {"digest": "00f02c957d102a8fb22cfca1b0f886861c6e8526584e09d09af956959b7c73c5", "rules": ["editor-buffer-fence", "sdk-adopter-lifecycle"]},
+    "Loaded editor buffer data › SDK lifecycle": {"digest": "03e31802282662d5b6055f9e49a809ba44f9017778bb68767c954f6e7112a3ba", "rules": ["editor-buffer-fence", "sdk-adopter-lifecycle"]}
+  },
+  "docs/en-us/development/plugins/editor-plugins.md": {
+    "Editor commands and formatters": {"digest": "1d140c587f174d1fd65aa4f506817a6e8850270e5f76e2d8d19439929fa1dd9d", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
+    "Editor commands and formatters › Local document saves": {"digest": "d6c39f60447416f19a434c5f8edaf621dfd256febedd34893275a2712988d6ab", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
+    "Editor commands and formatters › Remote document saves": {"digest": "70386c19026bb0026b8cad3a8e375a8854a41882f5b8b1d5b72cdafbde62d366", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
+    "Editor commands and formatters › Contributions (Tunnelde 0.29.0-beta.2 and later)": {"digest": "1fd56a0d7e171cb5bbccebd9c12ab282da6281bd1842b8bd5d9e8b92f3f929a6", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
+    "Editor commands and formatters › Host API": {"digest": "6c45f3c9bc12b814e9da50c50ced83335fb2ffd6ed77922aa7ed578f9144b5a1", "rules": ["editor-buffer-fence", "core-api-compatibility"]}
+  },
+  "docs/en-us/development/plugins/editor-syntax.md": {
+    "Editor syntax highlighting": {"digest": "12715a26556342e7e0da2a59ad03d6ddd644cca22a4faed692b53945705ef16d", "rules": ["editor-buffer-fence", "editor-syntax-lifetime"]},
+    "Editor syntax highlighting › Manifest contribution": {"digest": "ba1e30cb64d6bf04cb3a37e3e5fd45029dbdd5a359bded551d7f15800f4b2928", "rules": ["editor-buffer-fence", "editor-syntax-lifetime"]},
+    "Editor syntax highlighting › Command contract": {"digest": "2c4bc5ecea07363386185f0677b047b5e424a4e38ff49e3cbaf664870b52d6ef", "rules": ["editor-buffer-fence", "editor-syntax-lifetime"]},
+    "Editor syntax highlighting › Source file previews": {"digest": "9410e4e69834031e52b28849fd836c11a21dc4e1d7f3a8cf151879427fc7d64a", "rules": ["editor-buffer-fence", "editor-syntax-lifetime"]},
+    "Editor syntax highlighting › Rendering and editing guarantees": {"digest": "979c3e834f917058400c00c1be99859f1409b309e95a5ad21c9b71c5d1334594", "rules": ["editor-buffer-fence", "editor-syntax-lifetime"]}
+  },
+  "docs/en-us/development/plugins/events.md": {
+    "Plugin events": {"digest": "a9dbd5947b8d799dae15a58a72e541de8ef42c594f7b982a1ca2c9164a47cbd2", "rules": ["core-api-compatibility", "plugin-bus-transport"]},
+    "Plugin events › Inter-plugin bus": {"digest": "53d98bee76a29ab0babd3b9ffa871785e00886f8f411a3220407bae9fe474cab", "rules": ["core-api-compatibility", "plugin-bus-transport"]}
+  },
+  "docs/en-us/development/plugins/extension-architecture.md": {
+    "Extension architecture": {"digest": "cba71de3dbde199c6299a858b25413c391c2d8ffec0a83ebc6425729215ea11c", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "Extension architecture › Interface source organization": {"digest": "710d14597d7269f351bda3b4020e4a7df58af730e8db8164c28f1bf1dadf32ba", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "Extension architecture › Discover implemented capabilities": {"digest": "91b9cff0b63c5dac23b5f88cffd58ec5b3610cb5f6895df2aad134d27bf19ae2", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "Extension architecture › Runtime resource ownership": {"digest": "f007e8b27c4ab2d32a6013608407b26ea1b278eb58d9ba8e0a19c1e82173e280", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "Extension architecture › Domain boundaries": {"digest": "00470cfae54511621aaa05aa53ab03a82e3af397a21aa961ac68157e659bb323", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "Extension architecture › Trusted frontend components": {"digest": "698bbb8881bfc2ef85fc6c520650b47ee8eb9b94f31c279487adafe31364fe8f", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "Extension architecture › Domain file boundaries": {"digest": "8613e592e0a87e340dd41f79194cc217114e6e615ee61fa91871ab44f3693e4c", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]}
+  },
+  "docs/en-us/development/plugins/file-browser-data.md": {
+    "Live file-browser data and actions": {"digest": "78c44909bf63745e0fd5bc7a3cd40ab0df3fd4c9c6fc50295fd0ee727596824a", "rules": ["live-file-browser", "native-file-page"]}
+  },
+  "docs/en-us/development/plugins/file-browser.md": {
+    "File browser providers": {"digest": "3043224fd6dee71f44353ac87b21b9dc10894cfab22bebb46a1403dd25697f67", "rules": ["file-browser-provider-fence", "live-file-browser"]}
+  },
+  "docs/en-us/development/plugins/file-highlights.md": {
+    "File-list highlights": {"digest": "78f8a3b0a08f865cc9d7557528cb0741f56e0079ac59f4b3cecc4a1da2d19317", "rules": ["file-highlights"]}
+  },
+  "docs/en-us/development/plugins/file-preview.md": {
+    "Host file-preview observation and presentation": {"digest": "be22e52eeee8134f18889e766a394db472c2d092d45a51ebf7a20e2964f9d9b6", "rules": ["live-preview-reader", "file-preview-lifetime"]},
+    "Host file-preview observation and presentation › Docking and lifetime": {"digest": "ddc0f42fbe2c6e405f8dd7472d3e63368ac3fc529e16865f7e3901ffdd74f790", "rules": ["live-preview-reader", "file-preview-lifetime"]}
+  },
+  "docs/en-us/development/plugins/forwarding-groups.md": {
+    "Forwarding groups and host migration": {"digest": "64b387997c3810edc76e3da8a81b578a576244716f1d6cd5be87dcb6799a9bf6", "rules": ["forwarding-domain"]},
+    "Forwarding groups and host migration › Host-owned forwarding transports": {"digest": "cd00f83edb8f358a61996f1a14c48e855f50c8541551089e1a025fd3a0961a94", "rules": ["forwarding-domain"]},
+    "Forwarding groups and host migration › Portable hosts": {"digest": "7571d4f3f1e90c10d7da711035fd861b96703686c47a19889d679abceeb3ac6b", "rules": ["forwarding-domain"]}
+  },
+  "docs/en-us/development/plugins/history.md": {
+    "Command-history provider (experimental)": {"digest": "563f788853a4b53b9c6da0b341b1b3f7f7ede5d1270259b3acae1f9aa742be49", "rules": ["history-provider"]}
+  },
+  "docs/en-us/development/plugins/host-columns.md": {
+    "Host table columns": {"digest": "daf48bd5cfe11f715018f6f5555867065444129c031de485047de7925ca6f1ba", "rules": ["host-columns"]}
+  },
+  "docs/en-us/development/plugins/host-details.md": {
+    "Host details": {"digest": "46f76f6c9f9642db9179653ea549d31aecb35d55b4a09b3c39592e53034741cb", "rules": ["host-details"]}
+  },
+  "docs/en-us/development/plugins/host-fields.md": {
+    "Plugin host fields": {"digest": "52be7bca5765ec235f3ea4808e6d75e5ee9f65054fbc9ebd601fac93bd4db3c1", "rules": ["host-fields"]}
+  },
+  "docs/en-us/development/plugins/host-list.md": {
+    "Host-list extensions": {"digest": "5b0eca3f27e35bc73311251896631edf9642200f6374eb455eccd5669d218c14", "rules": ["host-list"]}
+  },
+  "docs/en-us/development/plugins/host-menu.md": {
+    "Host menu commands": {"digest": "08a37759c27fd814e6b7323f787b635f7ea9f0a373b4e0fa36f78ef9d0f92fbd", "rules": ["host-menu"]}
+  },
+  "docs/en-us/development/plugins/logging.md": {
+    "Persisted log reading": {"digest": "1ce3a2ffcb71d0d04ea84185158198daf075c8f2eba373538c1813aaaaff18ed", "rules": ["persisted-log-notes", "diagnostic-privacy", "sdk-adopter-lifecycle"]},
+    "Persisted log reading › Query and projection": {"digest": "ac76b6c4252d8f4fa22aa2ae06e2d59e283e3a302d4b1755637d755085b038cf", "rules": ["persisted-log-notes", "diagnostic-privacy", "sdk-adopter-lifecycle"]},
+    "Persisted log reading › Cursor and lifetime": {"digest": "5089e466c6d2ef05f5d727ca87bd123bfdc1aa88ed2a46729951c498152db568", "rules": ["persisted-log-notes", "diagnostic-privacy", "sdk-adopter-lifecycle"]}
+  },
+  "docs/en-us/development/plugins/monitor-ui.md": {
+    "Monitoring providers": {"digest": "8d6fb25472fe543e9b5398000c8661d750aad285562a0932f05d1fb5b533eecf", "rules": ["monitor-provider"]},
+    "Monitoring providers › Sampling transport lifetime": {"digest": "283902525b2e2db3ee4ab627ddaf4754da1f491db1d64255d59e9238dc70bb25", "rules": ["monitor-provider"]},
+    "Monitoring providers › Detailed performance metrics": {"digest": "2e5523ed9dba932451ead323d75a91e3af0d733b5e9cb9a4e3bd8a6b2906c345", "rules": ["monitor-provider"]}
+  },
+  "docs/en-us/development/plugins/mounts.md": {
+    "Shared mount rules and dedicated connections": {"digest": "9fe7eeab319ac8c4bdc7264a278e16fbea9f396b1319f7909cfdff6ab50916ba", "rules": ["shared-mount-rules"]},
+    "Shared mount rules and dedicated connections › Migrating one-off views": {"digest": "02912228fee36c326337e046594d07f1180aa1b52fb2d2737d8e94909d9d2fc1", "rules": ["shared-mount-rules"]}
+  },
+  "docs/en-us/development/plugins/preferences.md": {
+    "Public preferences": {"digest": "277d9941f5002fa8140801c79489c4a8849e4d0697daaaf7f6c2f4af94e1a397", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "Public preferences › Structure and ownership": {"digest": "5bf4af66ec04e16c735f2424315ecf1db2d49b28398d05806acff62642f66f79", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "Public preferences › Updating a snapshot": {"digest": "c0a360777d918b7c82fe1e5a4579cca8477ba0fe02abb7caf5a31ef4dcfcaa2f", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "Public preferences › Observing changes without a settings page": {"digest": "904567d261ad4d0aaae4e16a735bcade16451f348fe23516f020039be92a6b1a", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "Public preferences › Contract maintenance": {"digest": "7deff72368532af1173bc3138fbf219f7021ce96e248f1513a525c0587259248", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "Public preferences › Preference form provider": {"digest": "625542552d61d727840e20e373244a5403682d11ab69b93f129b79bf96843d19", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "Public preferences › Font choices and catalogue": {"digest": "64f86a589739dab2ae4bb41aa5c5ec5c2d9b83e4de113f95a15a5ec93c565b11", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]}
+  },
+  "docs/en-us/development/plugins/processes-ui.md": {
+    "Process manager providers": {"digest": "199e2b1fe8de5bc3554fdff8f6901fa17953fd1099099f34d0bc4c917658e225", "rules": ["process-provider"]},
+    "Process manager providers › Native process actions": {"digest": "00e8d30a0b38179826ed98e89f3bf0c3c4f7232cefb17ca5e43825a86686be8d", "rules": ["process-provider"]}
+  },
+  "docs/en-us/development/plugins/profile-content.md": {
+    "Public profile contents": {"digest": "618fde131c3da2949c26e5f001a7798998fa97838eb3128c52c4593fcf3b9e9f", "rules": ["profile-content"]}
+  },
+  "docs/en-us/development/plugins/profile-mutations.md": {
+    "Public profile writes and activation": {"digest": "bfb091e4b3bd64b3c843b1a5830f92434d555188bc3fb5c0a80fe424dc3ae417", "rules": ["profile-mutations", "profile-metadata"]},
+    "Public profile writes and activation › Save, rename and delete": {"digest": "2558f5a3c730b4782cde584b6743c84c3faf55d67bf210ae3903ce606cb14d37", "rules": ["profile-mutations", "profile-metadata"]},
+    "Public profile writes and activation › Runtime ownership and cancellation": {"digest": "ce81e701a256742892d3120f7872b1ddd3432ab4810bd27147ed47dd48142587", "rules": ["profile-mutations", "profile-metadata"]},
+    "Public profile writes and activation › Activation": {"digest": "bda960054907e84648e468ab330e395c698eb2366a76578030317e4d1a98c578", "rules": ["profile-mutations", "profile-metadata"]},
+    "Public profile writes and activation › SDK": {"digest": "ebd3ca5bc7bda114aa711f85c73b975d8ff70198f9b70d647b961813e9decc0d", "rules": ["profile-mutations", "profile-metadata"]}
+  },
+  "docs/en-us/development/plugins/profiles.md": {
+    "Profile metadata observation": {"digest": "3a92bd4ec15c106eb4b95ea8e3ce170a5eee821a9b6f472163283362d5715f45", "rules": ["profile-metadata", "sdk-adopter-lifecycle"]},
+    "Profile metadata observation › SDK lifecycle": {"digest": "149918bb3d8a4c1c0c3e5039bbaf69f2d40d9401e7c15885e400236ab5ca4fdf", "rules": ["profile-metadata", "sdk-adopter-lifecycle"]}
+  },
+  "docs/en-us/development/plugins/quick-access-ui.md": {
+    "Quick-access result providers": {"digest": "a321cd8ccbb685fdba17402b8034548a31732247715812e94df3ec120c59d6dc", "rules": ["quick-access"]}
+  },
+  "docs/en-us/development/plugins/request-cancellation.md": {
+    "Cancelling plugin calls": {"digest": "0399fb1bd643a4fd8101fb60b12ec3267a29750253d1edb4797e277de25bbb86", "rules": ["rpc-cancellation"]}
+  },
+  "docs/en-us/development/plugins/runners.md": {
+    "Durable remote runners": {"digest": "7b6a4914e8ab089598a7c977d21b9d790f5dab21b31c854c55e7561e9dc05b4d", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "Durable remote runners › Interrupted deployment": {"digest": "00776d280a720dd0e292a6e8f8330287683af8a0b689959887c789c993091a3f", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "Durable remote runners › Initialized configuration": {"digest": "bff15377aa9f5ced7320a23df8bc38923b131796dfede7d8a851805344692faa", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "Durable remote runners › Closing admission after an uncertain launch": {"digest": "59c2b91e2aff81448232ecceaa7d29103282ff7e28de92bd145096066f6a6a94", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "Durable remote runners › Interrupted file configuration writes": {"digest": "8e9f32efa4c2aa51a9611e012530ed077353b02b503e5f08e7f76fe350f85edf", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "Durable remote runners › Recovery and package changes": {"digest": "4d10fcd96a25636ac05ffa7d049a184930359d33bbc20f6fb1f1c2d2e81fa6eb", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "Durable remote runners › Helper capability discovery": {"digest": "1deed57d16f5b940b8a13b5819e29319fe8bcab02bc5bb99b49000f350e63dc2", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "Durable remote runners › Native artifact metadata observation": {"digest": "5f2fc0fdb05192897e58c7f3f72f37f120b2aac85205368365b0ba9eded8e066", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]}
+  },
+  "docs/en-us/development/plugins/runtime-resources.md": {
+    "Runtime resource lifecycle": {"digest": "9dc4fb44970a3a4ed73ba335697fe6434051a9f6ddc37841a08e860a663e7dd0", "rules": ["native-resource-rpc", "async-task-ownership", "view-resource-disposal", "sdk-adopter-lifecycle"]},
+    "Runtime resource lifecycle › Identify a resource explicitly": {"digest": "b1805be10a3df80e39388649d3b5381fa249e5d6d05957a6e217ef30980f620e", "rules": ["native-resource-rpc", "async-task-ownership", "view-resource-disposal", "sdk-adopter-lifecycle"]},
+    "Runtime resource lifecycle › Compose with a view lifetime": {"digest": "d5013b3caa9aab1d2b72fed8da995f7a0c8c335f9fc6dcf21886ec1da0840a43", "rules": ["native-resource-rpc", "async-task-ownership", "view-resource-disposal", "sdk-adopter-lifecycle"]}
+  },
+  "docs/en-us/development/plugins/status-bar.md": {
+    "Plugin status bar API": {"digest": "6ac54acf371d5a094b1dd097dfe1d2c374713ed3d403334bbe1f3642046b767f", "rules": ["status-contribution", "status-presentation"]}
+  },
+  "docs/en-us/development/plugins/storage-locations.md": {
+    "Host storage locations": {"digest": "5a9e1da06f17fcf1263e00719bf7be2511c7d04b510e6939b340013622e731e6", "rules": ["host-storage-location"]}
+  },
+  "docs/en-us/development/plugins/storage-observation.md": {
+    "Plugin-owned storage observation": {"digest": "71130ca264d7c5f3ac1c97eba235db5b577074e4730685a6698ab304a435a1b8", "rules": ["plugin-storage-observation", "sdk-adopter-lifecycle"]},
+    "Plugin-owned storage observation › SDK lifecycle": {"digest": "988b0c9617ead464950e0331ece1ebe72e458cb2662c19f175c7819eec8bd1c6", "rules": ["plugin-storage-observation", "sdk-adopter-lifecycle"]}
+  },
+  "docs/en-us/development/plugins/storage-recovery.md": {
+    "Host storage recovery": {"digest": "506cc4bfa66948400707b050330ceb182d5277f5c187d1f21ab0cfd3e1c8a2af", "rules": ["host-storage-recovery"]}
+  },
+  "docs/en-us/development/plugins/tab-bar.md": {
+    "Tab bar contributions": {"digest": "ba7c90bc9473abdac94f712e24f9418475c7ca1d00e884c84c54b6c4708cae64", "rules": ["tab-contribution", "responsive-toolbar"]}
+  },
+  "docs/en-us/development/plugins/terminal.md": {
+    "Terminal provider (experimental)": {"digest": "4051dae02e17a9ad6383f5ec51f57947cb11bf96134ef881a728876670abbee0", "rules": ["terminal-provider", "terminal-window-stream"]}
+  },
+  "docs/en-us/development/plugins/ui-providers.md": {
+    "Interface providers": {"digest": "00a0ed3395a1027c24c8297bf67334884e7537157dc0b0b072fc94a58d908359", "rules": ["plugin-view-provider", "frontend-plugin-trust"]}
+  },
+  "docs/en-us/development/plugins/ui.md": {
+    "Trusted frontend plugins": {"digest": "e14754f237815c641d67500890b25e4f1c243b4ac227e6b155a11b0662288571", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Contract organization": {"digest": "e3485c3c526e852cf2b89fcbfe3ccd1c40f9d90b22d7523e53e44b0f7a391420", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Manifest and module": {"digest": "4eb8a8ce770d7b7a6e39d0aff0869c93964db525456c4479e8b8b81a71834b98", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Trust and lifetime": {"digest": "9db9726c56a8683d7c29788cf06142d3414f1c6e87741d816e0a5a9a7a3ebdaa", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Forwarding presentation providers": {"digest": "980ce8dfeed7cd1ce72ab663bd045e3baa225283dc13992745b3e00fb8bda107", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Composing UI resource lifetimes": {"digest": "be7568d238ffd96fa36d093229ab8185c3dac561e492fa920a81162ae06be79e", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Host-owned view resources": {"digest": "ce1c66be749b0f868c07a7a8d3e2a9011fc6fd43743798cecda0eeb01ef17fb6", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Independent view factories (experimental)": {"digest": "ac7a498a79afc3f8cd33dba48be5c3d83d341eaa6165729db1a23bd7bffcdc7e", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Independent view factories (experimental) › Legacy isolated registration (opt-in)": {"digest": "1fee99d7220c4cbc22134d51136a584f5e332560def387c679ca6f92dbbf212a", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Independent view factories (experimental) › Native document binding (host-internal)": {"digest": "184170f1d183ee2bc60a3c7e10508fe0ecade4a7cadb13ad34677f0116a8fca4", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Independent view factories (experimental) › Host-rendered JSON view ownership": {"digest": "64a861fe8ee97a6de2a4742cd7e4ead346d765a02ab822105d245d97a2ca1f1f", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]}
+  },
+  "docs/en-us/development/releases.md": {
+    "Release operations": {"digest": "3f40e171d2c19ec985e04fe4d5a022e9c732fa47221ebfcab6d970f535c3c3b1", "rules": ["release-promotion", "release-pr-policy", "beta-publication"]},
+    "Release operations › Branches and normal workflow": {"digest": "47feeac4c48e868cde7d21fe0d70a864c3abea6587a91b264df5035a661fc8ab", "rules": ["release-promotion", "release-pr-policy", "beta-publication"]},
+    "Release operations › Local development builds": {"digest": "a7444fdb98c29b916724f8f53e517e486ce5e33ae3c8489fe9009c6ed751ad24", "rules": ["beta-publication"]},
+    "Release operations › Versions and changelog": {"digest": "2a20515b21538a9b013f34d235b52a4a95b71d996b063ec6c6a0aae71d4dda84", "rules": ["verify-release-versions", "release-pr-policy"]},
+    "Release operations › Explicit release targets": {"digest": "4b7700533692bd48e966ed0b595dca737552ac848907557cc9295ded60ab3d20", "rules": ["release-promotion", "release-pr-policy", "beta-publication"]},
+    "Release operations › macOS signing and Keychain continuity": {"digest": "b8560e00f003322540530752b73685363185af55af1cf7204e053723cd8feef4", "rules": ["signed-release-build", "release-acceptance"]},
+    "Release operations › Credentials and protection": {"digest": "37ed08c684c0ad966fa0661fa6f601e04a0fed77394130a9196568286e100c00", "rules": ["repository-hygiene", "release-pr-policy"]},
+    "Release operations › Failed builds and recovery": {"digest": "8986279e69d5f057e8581a0d71f9a91badd6a602e0e79aa31b08bc982d9dc86a", "rules": ["beta-publication", "release-promotion", "release-recovery-authorization"]},
+    "Release operations › In-app channels, sources and OTA": {"digest": "74bb78eb68b3be9304647e4e3846ea3f634d330df4c6e1aab1d314c9dcdfbd41", "rules": ["updater-channel", "release-promotion", "release-acceptance"]}
+  },
+  "docs/en-us/development/socks-tun.md": {
+    "SOCKS5 domain routes and TUN adapters": {"digest": "79f5f00d587a6cd773f0651ab4154839f29a6edc3bf73b6bcfe56fd53a78dd2e", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 domain routes and TUN adapters › Protocol boundary": {"digest": "ecdf13a854c1e6fdeff940dd49b6d3dde03b86389b20a8b26081d2baf4c7a524", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 domain routes and TUN adapters › Route matching": {"digest": "469bd2a125cd23227f5faa99d6c1907fb7eef0c72b956be238831c3988db4751", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 domain routes and TUN adapters › Runtime and observation": {"digest": "12e3c663888929f0e2cb92e7cadefe73dcf590fecdf27d9014174950b5b70b71", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 domain routes and TUN adapters › TUN adapters": {"digest": "5ae5d435fa5aa7a9cf03d222d020884c16bd2d06fad4157ea2e46d8c9051c849", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 domain routes and TUN adapters › Permissions and API": {"digest": "216fdf305bef3d70cf5f541eb5c2649717c7d220963cede7626b4ccd4d761ef8", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 domain routes and TUN adapters › Import and export": {"digest": "c1db07699b0301bd113ec5fbd4d7d55fb844a31e77790d49b53707fdfba0684e", "rules": ["socks-route-matching", "helper-negotiation"]}
+  },
+  "docs/en-us/development/ui-controls.md": {
+    "Shared UI controls": {"digest": "568fdf347116320103ba93cd1b025da9c68afa64e5c782aa9104a366fc337cc7", "rules": ["design-review", "shared-layout", "responsive-toolbar"]},
+    "Shared UI controls › Help and passwords in compact surfaces": {"digest": "abb44c81ffc78ec4c75cc31f509ef4a97ed2feeba789b0a2f03569501ac61492", "rules": ["design-review", "dialog-focus", "shared-layout"]},
+    "Shared UI controls › VS Code workbench reference": {"digest": "4b5c4b6d063698d03d3742baa54a075a6dad2de53fad854cdf94da1ce94848ff", "info": "External design references; normative Tunnelde rules are classified in the surrounding sections."},
+    "Shared UI controls › Layout and interaction conventions after acceptance fixes": {"digest": "2f7c151f6cfcb8833c3da83c7660cf7d45ceb492dc3f4b36df9f0d2caadadbde", "rules": ["design-review", "responsive-toolbar", "presentation-ownership", "updater-channel", "status-presentation"]}
+  },
+  "docs/en-us/development/ui-surface-catalog.md": {
+    "UI/UX surface catalog": {"digest": "fdf60336e50f52b3a2c9a032b23eb1c7a4db20f2aab404d229d279749135f437", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "UI/UX surface catalog › Shared rules": {"digest": "8f8d746e7c9ea9542299326d7f01dae1fcce80eaa067c49d1809990221a6edab", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "UI/UX surface catalog › Surface registry": {"digest": "53b9fb48b4178d8aa676f7fde028437eda79df529d4fc3fd889d21abb55b4278", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "UI/UX surface catalog › Change and acceptance record": {"digest": "a3c23d8903e0328a37913b7aee4e3e5e5fa7c9fbefb34ccbe403b05707f34ddc", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "UI/UX surface catalog › Usage habit management": {"digest": "6ac0fd18b60ea7c3544dd72b896f083885d22d2488c167731ba4249c69a5c0f4", "rules": ["user-habits"]},
+    "UI/UX surface catalog › 2026-11-27 acceptance fix conventions": {"digest": "c0c19b790e45b3abedd1be12fe8ccf9cb646674d45dbcd2189e8184dddda8372", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "UI/UX surface catalog › 2026-11-27 acceptance fix conventions › Process pagination and height": {"digest": "74688de43d6aa7a5a66881dd7b70ca4a8f389f90e02c80f35d9e18b40e1d03a7", "rules": ["process-provider", "design-review"]},
+    "UI/UX surface catalog › 2026-11-27 acceptance fix conventions › Process actions and performance details": {"digest": "4dc41c4a05be6d1d98017ee219c972cdb9521bee5b19b5c87498331a944ab2c5", "rules": ["process-provider", "design-review"]},
+    "UI/UX surface catalog › Network connection test timings": {"digest": "3043f04128c457cdd976cde59ecc41c2e76bad6317aaed2111b019128fbeef3b", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]}
+  },
+  "docs/en-us/development/user-habits.md": {
+    "User habit persistence and management": {"digest": "b05c65b271f491db6038dc4b5f39a2ecae548282850c22f7ff87a450efc2927e", "rules": ["user-habits"]}
+  },
+  "docs/en-us/development/versioning.md": {
+    "Version and release policy": {"digest": "7ac8265af9756b0e57d2ef55cc7451161e0dd8c833383e5935ccb4faaaf5a01d", "rules": ["release-promotion", "beta-publication", "verify-release-versions", "release-recovery-authorization"]},
+    "Version and release policy › Public Beta milestones": {"digest": "06b732a7bd53faac8e8b74ec4dec6ad6c27d4d21ce1621652860e4181b6f4ded", "rules": ["release-promotion", "beta-publication", "verify-release-versions", "release-recovery-authorization"]},
+    "Version and release policy › Local testing and stable publication": {"digest": "0d7515b85ce1b5b95768bcbe4dec80e42fd87540b60e3369ff46dd2d3156a1f1", "rules": ["release-promotion", "beta-publication", "verify-release-versions", "release-recovery-authorization"]}
+  },
+  "docs/en-us/development/working-agreements.md": {
+    "Development and UX conventions": {"digest": "6b18e453e4bd8f0a830106d0a8aff1cb2a054321fcf5cb7f488e61122fc7cbb5", "info": "Scope and routing for these conventions, not a product contract."},
+    "Development and UX conventions › First rule: enforce development rules in code": {"digest": "b8dc369513615dbc4ef10a1c956210536709500335d2d41e219cc834843006dc", "rules": ["development-rule-enforcement", "source-line-limit", "bilingual-docs"]},
+    "Development and UX conventions › Product and presentation": {"digest": "1a82b3ae34ffe9b4b7eb19e9f26c24d8c475b83e9dd45d57ff1f9bc6e711b5e8", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout"]},
+    "Development and UX conventions › Ownership, resources and API coverage": {"digest": "afb5a05c63bb79ff8959973fca3a8b560055f0538f3799fd7223eaefa5f6100c", "rules": ["presentation-ownership", "shared-layout", "async-split-resize", "core-api-compatibility", "panel-lease-fence", "native-settings-draft", "plugin-bus-transport", "diagnostic-privacy"]},
+    "Development and UX conventions › Delivery and collaboration": {"digest": "7df0d98d5976cffffe2aba73fc04ec707dc20c4a371e46ea6f18eec5e50f86bf", "rules": ["review-and-isolation", "release-pr-policy", "beta-publication", "release-promotion", "release-acceptance", "bilingual-docs", "collaborator-model-policy", "presentation-ownership", "design-review", "dialog-focus", "host-transfer-consent"]},
+    "Development and UX conventions › Fix commits and verification": {"digest": "2ae2bb741e74d72851f77e85f63bdc9f4ff430b03752c269d7be05e461f97d11", "rules": ["review-and-isolation", "development-rule-enforcement", "design-review", "native-panel-acceptance", "transfer-throughput", "status-presentation", "user-habits"]}
+  },
+  "docs/zh-cn/development/README.md": {
+    "开发文档": {"digest": "a09547862e0bf27609b92f208ec33b6144c959fc4ad2910a8ef9ab998d91fc64", "info": "Developer navigation and synopsis; normative rules live in the linked conventions."}
+  },
+  "docs/zh-cn/development/architecture.md": {
+    "架构": {"digest": "258bb18b2c2c98cbcfb16c99d28c7eda276db4f559e077dda9e110fa380f0bed", "info": "System orientation and links to the controlling contracts."},
+    "架构 › 分层": {"digest": "b24adc1144332d3991a99236c12e3d8adeeb068c2fbd78bbf319da75fd8fdc4b", "rules": ["ui-sdk-imports", "core-api-compatibility"]},
+    "架构 › 启动与窗口显示": {"digest": "8e954d4af5faa2d8bff0a2aa2cb461e660361d2b2e633c2980f244f30e6043fc", "rules": ["panel-lease-fence", "presentation-ownership", "public-window-boundary"]},
+    "架构 › 面板显示与位置": {"digest": "261717fb6f624066a4edcc630a337e9a8adedb2c4af53a68c12d51e4000898c1", "rules": ["panel-lease-fence", "presentation-ownership", "public-window-boundary"]},
+    "架构 › 主机分组与搜索": {"digest": "556cf1ccaf1c8695e0782b42600f7513236f66f7b62a245a096c4d45ef809b12", "rules": ["host-list", "host-navigator-natively-retained"]},
+    "架构 › 数据": {"digest": "b658ba9fa5a9acdf0de8fa5c3d934bd1d2fbf55fac6c872263e9705e8d54f7d9", "rules": ["user-habits", "host-fields", "native-settings-draft"]},
+    "架构 › 助手执行": {"digest": "26368d9fafdd245a6c8cb1f2d57491f82b1bbc9ad1dd6b3ebf868748d0926f6a", "rules": ["native-chat-mode", "native-chat-owner"]},
+    "架构 › 网络与资源生命周期": {"digest": "2295147f713bc7ce94705bd76afd6714b6434265afe97129bca679e2469c7130", "rules": ["async-task-ownership", "file-read-lifetime", "forwarding-domain", "file-preview-lifetime"]},
+    "架构 › 事件": {"digest": "3d6b2da28e9967940214e21375f1be515ea760bc8c3bdef52d92cce6ed35fec4", "rules": ["frontend-plugin-trust", "status-contribution", "rpc-cancellation"]},
+    "架构 › 发布流程": {"digest": "37728465f1015a28ee2dcf062c174976abbe01128a29c37f491f6eecc8ba5e65", "rules": ["release-promotion", "beta-publication"]}
+  },
+  "docs/zh-cn/development/background-tasks.md": {
+    "后台任务": {"digest": "6c2546275d91947344939d4d99d708fe583361e32cb0a4686abc8e7cd3c3c4f2", "rules": ["async-task-ownership", "presentation-ownership"]},
+    "后台任务 › 包装异步操作": {"digest": "ba427034ac0a0d366d09ea3d6a0038062ac3744dd11979900b693543651d3567", "rules": ["async-task-ownership", "presentation-ownership"]},
+    "后台任务 › 接入已有任务服务": {"digest": "9b495a25b6642e360828d20c44941f8fe1bceaad98093c0349a9777a24132e42", "rules": ["async-task-ownership", "presentation-ownership"]}
+  },
+  "docs/zh-cn/development/core-contracts.md": {
+    "面向 1.0 的核心契约收口": {"digest": "6c1cc61f272cfe7f80562e517614eca37ab238cbc3a914b068d6e2d9c2a83d4c", "rules": ["core-api-compatibility", "local-api-stability", "native-settings-actions", "release-promotion"]},
+    "面向 1.0 的核心契约收口 › 凭据归属": {"digest": "75e7ff5b664a4b6800f072eedfff83cee66cd630b2923c1a2dafab1d9e55009d", "rules": ["native-settings-draft", "native-settings-actions", "scope-consent", "diagnostic-privacy", "credential-owner-cas"]},
+    "面向 1.0 的核心契约收口 › 兼容规则": {"digest": "b0201a16c982c3b5efabce5b25876f6a7eeac283e2ab3688807906d1a9ab018b", "rules": ["core-api-compatibility", "local-api-stability", "ui-sdk-imports"]},
+    "面向 1.0 的核心契约收口 › 领域归属及发布门槛": {"digest": "3b62e8e230f26f797f5e67a976b1ec20c2cb99287e60d2009384edf0c152e164", "rules": ["core-api-compatibility", "local-api-stability", "native-settings-actions", "release-promotion"]},
+    "面向 1.0 的核心契约收口 › 自动化证据": {"digest": "2110a5f022e9859739ec0d04f7366698124c4dea1e180f120eb1b2d68afad961", "rules": ["core-api-compatibility", "local-api-stability", "native-settings-actions", "release-promotion"]}
+  },
+  "docs/zh-cn/development/debugger.md": {
+    "开发调试器适配": {"digest": "09ba5b641ba1a6f5b5d8a23428ea4801bcde7afb883df790c6f72f2e927f36d0", "rules": ["debugger-admission", "real-platform-cache-and-helper"]}
+  },
+  "docs/zh-cn/development/errors-and-diagnostics.md": {
+    "错误与诊断": {"digest": "be7cbcb17acf8562aabad38903bb1d0beed05a7b63bec82d3f6ee599da9b9f1a", "rules": ["diagnostic-privacy"]},
+    "错误与诊断 › 前端边界": {"digest": "6f9555304ce574a2c8e03d36060cafd7962593a6084031c95fc526f73a6bd3c1", "rules": ["diagnostic-privacy"]},
+    "错误与诊断 › 原生边界": {"digest": "d98894393a870e935ec2ba6f6d63e2d309d64456401a301a244b481910f83093", "rules": ["diagnostic-privacy"]},
+    "错误与诊断 › 输出与隐私": {"digest": "8c91b73906c2ab7c33dfae419ad786e2a33bdc252b2a7d830ba43211bed3d404", "rules": ["diagnostic-privacy"]},
+    "错误与诊断 › IPC 诊断定位字段": {"digest": "d435cb16f42e598950a4da929353687bbeb496b38a9ad4b911f3719b363d2b37", "rules": ["diagnostic-privacy"]}
+  },
+  "docs/zh-cn/development/file-resources.md": {
+    "文件读取与预览生命周期": {"digest": "dd125ef960cf0b7701e24f14d07e973f8fd66311b14d0280deaa6d8eb75cf470", "rules": ["file-read-lifetime"]},
+    "文件读取与预览生命周期 › 预览所有权": {"digest": "c9dbba000606352f05c78ac5dbeb499d93545fd0e6b4dacd6a0ec8791263b559", "rules": ["file-preview-lifetime", "preview-native-handle"]},
+    "文件读取与预览生命周期 › 原生本地读取": {"digest": "8b2f29652087119d372df32422b96352b254ed57281712c05463007b182ef4df", "rules": ["file-read-lifetime"]},
+    "文件读取与预览生命周期 › 编辑器请求": {"digest": "32380cfa981b0db06cbfc5cbe66009fa54c20665346acb3250485f2888fad83e", "rules": ["editor-buffer-fence", "native-file-save-recovery", "native-save-transport"]},
+    "文件读取与预览生命周期 › 公共只读内容资源（实验性）": {"digest": "f8256b01a9a78e32d348b82acaae3bcd85047d790e2d6852793e6090c3901f2b", "rules": ["public-file-content"]},
+    "文件读取与预览生命周期 › 原生文件页面的私有资源边界": {"digest": "0b3f9517268133013f3205f3992da3405d817cd4236a006cd22a7ce7bcda5318", "rules": ["native-file-page"]}
+  },
+  "docs/zh-cn/development/file-save-transport.md": {
+    "原生文件保存传输（实验性）": {"digest": "8e34474fa323f7f16d98678782bc06428f938c3b33134d09420e86d1cc993736", "rules": ["native-save-transport", "helper-negotiation"]}
+  },
+  "docs/zh-cn/development/installer-acceptance.md": {
+    "公开安装器升级验收": {"digest": "50ddeea82a3abb397ddd330f6a8d115af7d515bff3e489e42587e4cfb17aab17", "rules": ["release-acceptance", "signed-release-build"]},
+    "公开安装器升级验收 › macOS 与 Linux 公开 CLI 包": {"digest": "35c9cffa7751cfb943e5578f2f7f47caeac43ec2c3e884860f328fbc23048bf8", "rules": ["release-acceptance", "signed-release-build"]},
+    "公开安装器升级验收 › Windows 应用内更新": {"digest": "663f95451d1907f009e99ab9741153f328f44b771eea5bdea3f10cc61db9c84b", "rules": ["release-acceptance", "signed-release-build"]},
+    "公开安装器升级验收 › 一次性 macOS OTA 环境探针": {"digest": "c9d921a049c84d4250e9c3047ba1b4b653f6c92aed384a1f82dbda796739bbdd", "rules": ["release-acceptance", "signed-release-build"]},
+    "公开安装器升级验收 › 一次性 macOS OTA 环境探针 › 原始公开应用 GUI 检查": {"digest": "7dd55f468c0d4b2eefb221db487e00ef3d234380973f1b7081367a7ea17d207a", "rules": ["release-acceptance", "signed-release-build"]},
+    "公开安装器升级验收 › 一次性 macOS OTA 环境探针 › 公开包 OTA 验收清单": {"digest": "0de472bbe3f970f9c527c1a2944e758321531870f3d604cf1ceaca7180805e74", "rules": ["release-acceptance", "signed-release-build"]}
+  },
+  "docs/zh-cn/development/linux-upgrade-acceptance.md": {
+    "Linux 公开包更新验收": {"digest": "f4f1d5769d873afc828a7868c45f298564bc31db125a24f548d3213977bb6c5a", "rules": ["release-acceptance"]}
+  },
+  "docs/zh-cn/development/local-api-compatibility.md": {
+    "本地 API 兼容规则": {"digest": "ba2286bd7a47a933e177f9fa2108d30853aa145f53b617420cd4a694ebabc782", "rules": ["local-api-stability", "local-api-contract"]},
+    "本地 API 兼容规则 › 数据与生命周期": {"digest": "50aaf9f6660951736a4c791395b18ca35e66617c118f966c927045f1190694a8", "rules": ["local-api-stability", "local-api-contract"]},
+    "本地 API 兼容规则 › 稳定声明规则": {"digest": "3ce6d35326ddc7edabac1470c76a0ace8424a2dbc68e91d4f53f877210c0ca4c", "rules": ["local-api-stability", "local-api-contract"]},
+    "本地 API 兼容规则 › 发布证据": {"digest": "0107d648b6bc591f0da026c38605218c010f45a40d0680646a1eae665f4b570e", "rules": ["local-api-stability", "local-api-contract"]}
+  },
+  "docs/zh-cn/development/local-api.md": {
+    "本地 API 与 CLI": {"digest": "b94b80d5b570429eac3370cbaaef4db49060adcc3be6d5040f05bf66ed243c48", "rules": ["local-api-contract", "local-api-stability"]},
+    "本地 API 与 CLI › 端口转发状态（实验）": {"digest": "ebbcb2d0d23eb4d90a74fa431b12d95cc0ba0a780315c70f08c84fc15fe14c3a", "rules": ["local-api-forwarding"]},
+    "本地 API 与 CLI › 确认后修改转发（实验）": {"digest": "61e8765ab1eb4ca99de05c870354a543d6b3143a61c63da554bc89ffeadc5041", "rules": ["local-api-forwarding", "forwarding-origin-consent"]},
+    "本地 API 与 CLI › 转发启动回执（实验）": {"digest": "f1997650904058575015b02edf01a0e86cd446c76924f1b7362bc361aa8e89be", "rules": ["forwarding-start-receipt"]},
+    "本地 API 与 CLI › 结构化日志读取（实验）": {"digest": "4f2d31dd1a14fd934b8815e56e1f8037fdb25f3bb1784f617f71851d7ade7382", "rules": ["persisted-log-notes", "diagnostic-privacy"]},
+    "本地 API 与 CLI › 归属与兼容": {"digest": "2f4976a05cbb335a1a796c13ea59fab8e4a8eb61029790cc60df31ccf0873ca0", "rules": ["local-api-contract", "local-api-stability"]}
+  },
+  "docs/zh-cn/development/native-file-saves.md": {
+    "原生文件保存的安装与恢复": {"digest": "a400c761ad190c6276732f41076d309a0e9a8875ebbedc016f8fba0a9484573e", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "原生文件保存的安装与恢复 › 为目录启用": {"digest": "6385d211f48239d69cc0bb427fcaad13e41033baae0865150903541459ebf60a", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "原生文件保存的安装与恢复 › 归属与存储": {"digest": "4ba71abeca678e1396582df852f75c1a2209a416b9801d1e98b99e3f0aad83cd", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "原生文件保存的安装与恢复 › 安装边界": {"digest": "3171f2895f397a2b6ae44d59ea326cb88f9c91c6f598a26d9d456ad5f23e7e0f", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "原生文件保存的安装与恢复 › 格式与限制": {"digest": "bd7468460510504aa23766a01308ff8445380ccd1c4fb927a35491202c3f5948", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "原生文件保存的安装与恢复 › 保存与备份清理": {"digest": "d4e29a8608b5474d0beec4a185305c7a142bb777dae21adc2ebb2446d2a40e9c", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]},
+    "原生文件保存的安装与恢复 › 取消正在执行的编辑器保存": {"digest": "0a3b46dd6cd58490678ec20e935d9766f1ba08cbff726943633fcfeebe524c30", "rules": ["native-save-transport", "native-file-save-recovery", "real-platform-cache-and-helper"]}
+  },
+  "docs/zh-cn/development/native-helper.md": {
+    "可选原生辅助程序": {"digest": "4ee9c731c1baf32edff73fb7d579f2bbcc2aa85282572d67fa71c42b4fdc1140", "rules": ["helper-negotiation", "real-platform-cache-and-helper"]}
+  },
+  "docs/zh-cn/development/native-panel-acceptance.md": {
+    "原生面板验收快照": {"digest": "f72121108f636639ff0518b3bfc7d46b5ed225361426edd70360c7eeb22c86cd", "rules": ["native-panel-acceptance", "panel-diagnostics"]},
+    "原生面板验收快照 › 物理输入矩阵": {"digest": "c96b706d0ac3085ade41668907993db044ec5631900dfd567a35e543ae5082b1", "rules": ["native-panel-acceptance"]},
+    "原生面板验收快照 › SSH/FUSE 与 detached panel": {"digest": "15a4a3162b354adb44233933108f7fbffb7ebcb719d5f08ea904745366c0e7f2", "rules": ["native-panel-acceptance"]}
+  },
+  "docs/zh-cn/development/panel-layout.md": {
+    "公共面板布局": {"digest": "dbb0c51be06715d8df1ab7512237896347c9c48bc642086cfb0dabd38c2d42f7", "rules": ["shared-layout"]},
+    "公共面板布局 › 综合工作台面板": {"digest": "a97723efa2bf1ddc086d1750b5b885ef5b96e195b548f144d787354cd9b37eae", "rules": ["shared-layout", "presentation-ownership"]},
+    "公共面板布局 › 综合工作台面板 › 实验性插件控制": {"digest": "2ec9748e30b911dca97868169cb5444e1891524a77e5f8cbea5f7cf768d9a6b3", "rules": ["public-window-boundary"]},
+    "公共面板布局 › 分隔线交点": {"digest": "fc348800f77215391cd6228ee555bafbfbfddd013e86185bae3582ef59af9b60", "rules": ["shared-layout", "async-split-resize"]},
+    "公共面板布局 › 原生视图交接": {"digest": "b72e71067ad577f57337659d67c814af6957a8a78449258dd3fc3738423cc090", "rules": ["panel-lease-fence"]},
+    "公共面板布局 › 原生视图交接 › 文件预览资源与窗口句柄": {"digest": "547356c1435a9cab86fb486b24faa840220497bd2ccab5f53d2d140bf155ba87", "rules": ["preview-native-handle"]},
+    "公共面板布局 › 原生视图交接 › 后台任务插件提供者": {"digest": "ad33cd443b3f17343319928115fc2b1301ece7ab532382f707d72fb576ab1e26", "rules": ["async-task-ownership", "presentation-ownership"]},
+    "公共面板布局 › 原生视图交接 › 协调器中断与有界视图状态": {"digest": "33be78e5598326bedc332a5e75c618029ad917b0351a264e5e65cac56ede2a92", "rules": ["panel-lease-fence"]},
+    "公共面板布局 › 原生视图交接 › 原生拖拽桥接": {"digest": "c5735894e578104daa4b4a40386dfda5d2e6f2ed1ce50cfcffdf331f12a2e0bb", "rules": ["native-drag-grant"]},
+    "公共面板布局 › 原生视图交接 › 输出适配与单例读取": {"digest": "b514021b3f6a2e5a7e6b56d6db470d7afd7e637183fbae1c9d23616676e98c72", "rules": ["output-and-keys-scope"]},
+    "公共面板布局 › 原生视图交接 › 可信密钥面板与文档级确认保护": {"digest": "ff6317e9112817b7d19adccbe07dfaa41991de41bd0bc4c261fab78d4294b655", "rules": ["output-and-keys-scope", "scope-consent"]},
+    "公共面板布局 › 原生视图交接 › 可跨窗口复用的传输与连接展示边界": {"digest": "42299138b72c5166c227c6ec1313a9c036adf24f2c492b90478d54223093d41a", "rules": ["panel-lease-fence", "panel-model-projection"]},
+    "公共面板布局 › 原生视图交接 › 独立插件视图传输": {"digest": "3a6c6d9aa974b911fe783cba1f8612654f6983fc0e35e9e0a9d3af89d7f279a3", "rules": ["native-resource-rpc", "natively-staged-plugin-view"]},
+    "公共面板布局 › 原生视图交接 › 公开原生窗口元数据与生命周期 API": {"digest": "aaba9b443d3f784ff2ec5e34df0d3ce000804ca11e295f4429224b9f39235e55", "rules": ["public-window-boundary"]},
+    "公共面板布局 › 原生视图交接 › 公开移动请求必须在源文档执行": {"digest": "6f0db0dbf40ee591da187a5d4156bb67a22c6d33aa66a265d1429be353e0709a", "rules": ["public-source-move"]},
+    "公共面板布局 › 原生视图交接 › 源文档展示适配器": {"digest": "405d1ea63968c30eb93b256139e05165c32745a4f19dad8c97a1769f969d1e91", "rules": ["panel-presentation-effects"]},
+    "公共面板布局 › 原生视图交接 › 公开面板元数据与已接受展示操作": {"digest": "738656b7235d99b1c0111b4ef7c2b85335975e10f33643757bff81e798e2699d", "rules": ["panel-presentation-effects", "panel-model-projection"]},
+    "公共面板布局 › 原生视图交接 › 异步临时视图状态捕获": {"digest": "d597f363929ffe255ba5b493eac85047894a4906ef0ebe094dbf659caec592b4", "rules": ["panel-lease-fence", "public-source-move"]},
+    "公共面板布局 › 原生视图交接 › 原窗口插件确认（内部网关）": {"digest": "4436e3aee3327862ba33827b80652b4c6d988814097d2bd6ae1fc8b244c3779f", "rules": ["scope-consent"]},
+    "公共面板布局 › 普通页面与空分组": {"digest": "264845d341bdc720e719e6d74be480a7b688900ce498fd8bdc12a998cbaed592", "rules": ["titlebar-controls", "presentation-ownership"]},
+    "公共面板布局 › 关闭连接消费者": {"digest": "308049876ef83f044ac4060ac330533ba7d5115986f22583f961f112433afaff", "rules": ["presentation-ownership"]},
+    "公共面板布局 › 关闭连接消费者 › 转发面板视图状态适配": {"digest": "1e1f60818e27cd122fd55008e3c895adc2e371319965a1204b25bd8b340686ea", "rules": ["forwarding-scope-state"]},
+    "公共面板布局 › 关闭连接消费者 › 转发共享读取源": {"digest": "8efdb3c171b5c56015ac38fa957be23e9ecafd7d543830945c509350c66b6f6a", "rules": ["forwarding-reader-owner", "panel-model-projection"]},
+    "公共面板布局 › 关闭连接消费者 › 宿主持有挂载维护与旧安装说明入口": {"digest": "94d79f8246502bbd88bb9ffce799c63e5c41953e8f8187276b4a713f3eee40ec", "rules": ["shared-mount-rules"]},
+    "公共面板布局 › 关闭连接消费者 › 转发模型与服务边界": {"digest": "5f55938330927a258733a0f599c4751b5429f94d8a36235642832dd22f077eda", "rules": ["forwarding-domain"]},
+    "公共面板布局 › 关闭连接消费者 › 内置转发的原生修改入口": {"digest": "fa0e19a327735d36f7e2d5d7b688f624751fd104542e010ed88b8eeac7a6f0d7", "rules": ["forwarding-origin-consent", "forwarding-domain"]},
+    "公共面板布局 › 关闭连接消费者 › 内置转发的审查后启动（私有入口）": {"digest": "477678fc09cf0fb45868342cf2b5c3f2b30c760299976c267380edd957a10fdd", "rules": ["host-forwarding-start", "forwarding-start-receipt"]},
+    "公共面板布局 › 关闭连接消费者 › 内置转发的已审查凭据（私有入口）": {"digest": "66a6151b884f5e75e508e5b522182834e9c62159a75926dc931a3f4e24928a84", "rules": ["forwarding-origin-consent", "native-settings-actions"]},
+    "公共面板布局 › 关闭连接消费者 › 内置转发的审查后连接测试（私有入口）": {"digest": "9e37d22259beecec02b433c1ed00866f611d56e259bd9130e173624aed694cc1", "rules": ["host-forwarding-start", "forwarding-origin-consent"]},
+    "公共面板布局 › 关闭连接消费者 › 内置转发的审查后密钥安装（私有入口）": {"digest": "c8ff5d5e68aabf2652b8f797ac6c7d7fc8b4c149b0a3a33af12600dcc21e77ae", "rules": ["forwarding-origin-consent", "output-and-keys-scope"]},
+    "公共面板布局 › 关闭连接消费者 › 原窗体中的内置转发连接提示": {"digest": "67c3921459a745260e4c4e8c6abade67ac68f6cab1b2815647871a2948edfb67", "rules": ["scope-consent", "forwarding-origin-consent"]},
+    "公共面板布局 › 关闭连接消费者 › 原窗口转发确认": {"digest": "727d3319c2ed3f978aaa429dd5d6639e3acbc16bd23bcf3cb1cc0040abde50f3", "rules": ["forwarding-origin-consent"]},
+    "公共面板布局 › 关闭连接消费者 › 准确转发会话断开": {"digest": "8d415ce8eec37b40e2977375ab574f2c217f25775afe3cbf8c0acccf9e01ac71", "rules": ["forwarding-origin-consent", "forwarding-domain"]},
+    "公共面板布局 › 关闭连接消费者 › 当前转发界面提供者的视图附着": {"digest": "75ddde2d37f3b3b74f650ca5c0adcb50349af84c930af3366fdedef57689dc65", "rules": ["forwarding-provider-fence"]},
+    "公共面板布局 › 关闭连接消费者 › 原生转发提供者变更入口": {"digest": "27e2765dcc2db30c634b6e1b85c6b243670c427e4476f1fe3c683bdcc49378a3", "rules": ["forwarding-provider-fence", "forwarding-origin-consent"]},
+    "公共面板布局 › 关闭连接消费者 › 原窗口提供者连接提示": {"digest": "5062313aa3b9fd558789f5d835e25e4a3fe272f95b6cbc83ad6fa040c63d51a8", "rules": ["scope-consent", "forwarding-provider-fence"]},
+    "公共面板布局 › 关闭连接消费者 › 共享原生转发提供者界面": {"digest": "567cdda02ed06d0e7e571122672002dd4f1c37b08cfb149b3c632774db3cbf55", "rules": ["forwarding-provider-fence", "forwarding-reader-owner"]},
+    "公共面板布局 › 关闭连接消费者 › 转发渲染器整合与原生交接检查": {"digest": "14a7e2c2a3705dafc75d865d14047b1e4b4fc8db503eac88f2a70a7533f83886", "rules": ["forwarding-provider-fence", "native-panel-acceptance"]},
+    "公共面板布局 › 关闭连接消费者 › 一次性挂载快照与资源控制": {"digest": "133c8db8fa4692634ab74114f12e897d19a8ec5db2233ebed10fc55a4e69b3bf", "rules": ["shared-mount-rules", "panel-model-projection"]},
+    "公共面板布局 › 关闭连接消费者 › 一次性挂载目录浏览": {"digest": "c5e703d9a73d7edffd4f7e855d0612ce5f9ef2671d960bbc02a464b269ea2d6a", "rules": ["shared-mount-rules", "native-file-page"]},
+    "公共面板布局 › 关闭连接消费者 › 端口转发独立窗口交付": {"digest": "f80da9107e926d7a20218def8d8ba98f739f8b80d7a78a0f5d69256b85d9b092", "rules": ["forwarding-provider-fence", "native-panel-acceptance"]},
+    "公共面板布局 › 关闭连接消费者 › 独立窗口中的一次性挂载创建": {"digest": "ddf117adde4de7f87d0365122009451b7530562061656f4013318e61d4d7f3c8", "rules": ["shared-mount-rules", "forwarding-origin-consent"]},
+    "公共面板布局 › 关闭连接消费者 › 预览协调器与视图状态": {"digest": "4a0103024a70b4b671a4a7f45e4159e3df948ae107b0104827df542b015777b9", "rules": ["file-preview-lifetime", "preview-native-handle"]},
+    "公共面板布局 › 关闭连接消费者 › 原生预览展示": {"digest": "151ab46510ecaa283796a5f56de5408493e80d0fd2ffe93cee146eba417ab02f", "rules": ["preview-native-handle"]},
+    "公共面板布局 › 关闭连接消费者 › 原生主机列表展示": {"digest": "151e6f165d64a233fa4cb1ac6ac40fd280b527cd84b38ab7382d79b51cd6e6e9", "rules": ["host-navigator-natively-retained", "panel-model-projection"]},
+    "公共面板布局 › 关闭连接消费者 › 原生插件列表展示": {"digest": "31be864557ab610bdf1bc08a7414c6358d9bb6359ea12b36c69aeaab9626f493", "rules": ["native-plugin-list-actions", "panel-model-projection"]},
+    "公共面板布局 › 关闭连接消费者 › 原生主机元数据读取": {"digest": "1242c35941b1034f993a11d2a18502b6bb631e09d2050f2336d695c26f7a6a9e", "rules": ["host-window-actions", "panel-model-projection"]},
+    "公共面板布局 › 关闭连接消费者 › 终端会话交接基础": {"digest": "71cd6ce1c85cca0bfddffcf647885cbaa889c2d9f2ed471de7a5c9aecaa62583", "rules": ["native-terminal-admission", "terminal-window-stream"]},
+    "公共面板布局 › 关闭连接消费者 › 原生终端流端点": {"digest": "91f614fc17ec337fb0697b8530f4c5e189f333feafbf8a998437b3bca92cb04b", "rules": ["native-terminal-admission", "terminal-window-stream"]},
+    "公共面板布局 › 关闭连接消费者 › 终端渲染服务与关闭回放": {"digest": "1a064e92370f54f1be907fff9add32f47e432bced8e6ce820bf2099d3c01bb17", "rules": ["terminal-window-stream", "terminal-provider"]},
+    "公共面板布局 › 关闭连接消费者 › 生产终端独立窗口适配": {"digest": "d8fd377ddc223818cb3b44528e7b876c03e7c570f7f0919cd63843d7263ef277", "rules": ["native-terminal-admission", "terminal-window-stream", "native-panel-acceptance"]},
+    "公共面板布局 › 关闭连接消费者 › 文件页面资源边界": {"digest": "9f15154aa69670d2452c197d30c27c652bbf515bfd03b64ddbac82c23f21a46a", "rules": ["native-file-page"]},
+    "公共面板布局 › 关闭连接消费者 › 原生文件页面渲染器": {"digest": "2def765d97f2d3f278f0684cadedd0347828297abdeb07b66538035734e59bcb", "rules": ["native-file-page", "live-file-browser"]},
+    "公共面板布局 › 关闭连接消费者 › 原生窗口文本编辑器": {"digest": "59024ea6f99497855a081a11942358e47afda51e379bac2322c8450476d6d208", "rules": ["native-editor-admission", "editor-buffer-fence"]},
+    "公共面板布局 › 关闭连接消费者 › 原生窗口主机详情": {"digest": "186407d6774ebe249c5214204b27b67803cdfe244605b97d671262c400e0685f", "rules": ["native-host-actions", "host-details"]},
+    "公共面板布局 › 关闭连接消费者 › 设置渲染器边界": {"digest": "dbe5518412b7f4979fc1affa82de7c64ffa53b518121ced96a8d56cf0f0634e2", "rules": ["native-settings-actions", "native-settings-draft"]},
+    "公共面板布局 › 关闭连接消费者 › 设置原生文档契约": {"digest": "28f636f32c316418028de983049997f5eefaf5402ccc14c0846647c6d7ec0870", "rules": ["native-settings-actions", "native-settings-draft"]},
+    "公共面板布局 › 关闭连接消费者 › 原生插件主机元数据写入": {"digest": "2806646049cdfbc579560a9b8633e6060f408c0a2ce4214d7fc2c9516f9fdde5", "rules": ["host-window-actions", "native-host-actions"]},
+    "公共面板布局 › 关闭连接消费者 › 原生插件主机与分组管理": {"digest": "8d3e221ad5c8d1472e74b9a69ebe0e9f9aee154633ae1f8aab1774633cf9a0c1", "rules": ["host-fields", "host-list", "native-host-actions"]},
+    "公共面板布局 › 关闭连接消费者 › 原生偏好更新的持久化与发布": {"digest": "092e4433bc2790298e5e14b24acdcf5a6e80e149643be1df307b3efd7bb29421", "rules": ["public-preference-contract", "native-settings-actions"]},
+    "公共面板布局 › 关闭连接消费者 › 原生资源 RPC 准入": {"digest": "2b4f71c965e6941d6ce99fb9f1b0edc62c340a29cd0d8474173523d5debfacf6", "rules": ["native-resource-rpc"]},
+    "公共面板布局 › 关闭连接消费者 › 原生 chat 生命周期所有权": {"digest": "3f2fe5f78af3886810d3fc1dae47c2bb59e2b3c54cd44b7b94c7f62dc1d08067", "rules": ["native-chat-owner", "native-chat-mode"]},
+    "公共面板布局 › 关闭连接消费者 › 安装版生命周期诊断": {"digest": "00610197398a4271c5b84f727cb4d60ec0ad2a7d700f8ff4633f6d530694c721", "rules": ["panel-diagnostics", "native-panel-acceptance"]},
+    "公共面板布局 › 面板入口与小窗拖动约定": {"digest": "99d93f2183aeca03cc645a606c138669569e0947d845fc62fb4e21be749b5963", "rules": ["titlebar-controls", "native-drag-grant", "user-habits", "presentation-ownership", "retained-panel-drag"]}
+  },
+  "docs/zh-cn/development/plugins/README.md": {
+    "插件": {"digest": "0bb3045dceba4bc267655ad12ca44c1653f16bf52deca32dd13746102b70b02d", "rules": ["frontend-plugin-trust", "core-api-compatibility", "plugin-permission-prompts"]},
+    "插件 › 快速访问与命令结果": {"digest": "b54f63548f2c4bb5410b7357ec8876c46610c01c1e61b07eea47de1368c1e1df", "rules": ["quick-access"]},
+    "插件 › SSHFS 与声明式插件（0.27.0 起）": {"digest": "e03357207e2b759b6d4dfc1d43821fa4244b4248cbc55734952e594dd62d713b", "rules": ["shared-mount-rules", "plugin-marketplace"]},
+    "插件 › 目录与清单": {"digest": "c63f04f5fd0317938a8c6b199b3b455bb0f3e6074bd0838912ad075872818cbe", "rules": ["frontend-plugin-trust"]},
+    "插件 › 主题包": {"digest": "9e730ced9690f2faa0d3083b987fb6c4f35892a41fe36e01141f44f3dfabf2b7", "rules": ["plugin-marketplace", "theme-contributions"]},
+    "插件 › 文件图标主题": {"digest": "127135dca390a3acdefc32a73f621e7b0dad5d5779d2cf5563af631a33c8ae92", "rules": ["theme-contributions"]},
+    "插件 › 协议": {"digest": "b08ca0816a605ec56e3ddb1df4ef6b762aa05e2e98fd3e7636e1f48e0d31ea54", "rules": ["core-api-compatibility", "rpc-cancellation"]},
+    "插件 › 宿主 API 与 SDK": {"digest": "6f497249a4cef2177d371c0b7973938554e63ac320cfe48821b60fd6ba1ae4ee", "rules": ["core-api-compatibility", "ui-sdk-imports"]},
+    "插件 › 审批与受限模式": {"digest": "b7f44c7542822ac5d7af73e954c245a75ff6e88e7ded385b69715aa0d3827e52", "rules": ["plugin-permission-prompts"]},
+    "插件 › WASM 插件": {"digest": "802d095c9d0d94ae6aefbc26f979dea3d8c3987848a0041c6bfe1b15c9b37111", "rules": ["plugin-permission-prompts", "core-api-compatibility"]},
+    "插件 › 视图": {"digest": "1f27255602f0f79e50736f6a54168032e04e6e4f025d632df405055773e80b44", "rules": ["natively-staged-plugin-view", "plugin-view-cancellation"]},
+    "插件 › 插件市场": {"digest": "112ee15e738ff3738a0fecb07c51f3d6010e8d1293fce0a0ba14897796179e7a", "rules": ["plugin-marketplace"]},
+    "插件 › 安装": {"digest": "b47068a445e4d5695a53f278f9a00695e257148caa18fbec697710818ae105f9", "rules": ["plugin-marketplace", "plugin-permission-prompts"]},
+    "插件 › 文件预览提供者": {"digest": "21587e1e695749ea9a3265f9b76ff319757999f2258c7db7a2b06c36d0109710", "rules": ["live-preview-reader", "file-preview-lifetime"]},
+    "插件 › OpenSSH 导入（实验性）": {"digest": "1ee12105d79cbba99aca4d7e4d3ddc6b652f0c7b9cca9afdfcaf5d5b6e24f3a7", "rules": ["openssh-import"]},
+    "插件 › 主机连接路由（实验性）": {"digest": "bff98e56393bf0fd1c0e9916300bff2e5aa1c8da423b5e6271fbd45d3bffd400", "rules": ["forwarding-domain"]},
+    "插件 › 动态主机来源（实验性）": {"digest": "961cfced13579f7e689f90ba71cf02412de25f1f26b5e6c73d9a8a1298b2a15c", "rules": ["host-list", "host-window-actions"]}
+  },
+  "docs/zh-cn/development/plugins/activation.md": {
+    "插件依赖与激活": {"digest": "48811af6b2b538340bfdf4cee4201694ea61f61a27a5e3b68d05701943a83c3b", "rules": ["frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件依赖与激活 › 审阅与执行": {"digest": "95c8f9f496f2841adfbc53c147138129cc9a6f222010aeee8ef7c213e5ec2745", "rules": ["frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件依赖与激活 › 边界与发现": {"digest": "1cb5d6f0634ff7fd75398cac829010b533f61390db954facdfde914ffac2f453", "rules": ["frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]}
+  },
+  "docs/zh-cn/development/plugins/api-coverage.md": {
+    "原生板块 API 覆盖": {"digest": "082095bd8a803f3bd2db50ac655efc247bbba1de1e87a5e02ef03b9517008bc1", "rules": ["core-api-compatibility", "local-api-stability"]}
+  },
+  "docs/zh-cn/development/plugins/api.md": {
+    "插件 API 兼容性与安全": {"digest": "66904fa147622c6483f5289fc99121ca1da4bdde02077832f12a03aa3b0e5634", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 发现可用能力": {"digest": "36e1295d190fe2729f04ffbf3c9cbf88a2d0ed2f58d15a15f76aa03da10a2cab", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 稳定核心的行为": {"digest": "f72a558cbe2d66c650c34598c356aa553eb7e5ce3e08c7bb7e8162c6d053d888", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 稳定的工作区快照": {"digest": "d237b82eff112b684230fa6197ec004f2ee4dec63a46051f580a263f52e43ac5", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 稳定的编辑器缓冲区接口": {"digest": "c932317308eae352ac77a45bb9e1cb5967e893f6b2447784c257fa09773c604d", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 稳定的通知与确认接口": {"digest": "c456a2875dd395a8a3ff12f545ca2ffcdab183db7cf30bedcb94c1fedb181756", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 兼容性测试": {"digest": "557a65a37453cbaf9d78adbcc4af106e3f5165c42d0699e270a4daa54e1009f9", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 1.0 发布门槛": {"digest": "1a918a04c9de2c2b3855d389ea3139e7814af415cfb8b4caa3208f41cd79a09c", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 授权与运行时边界": {"digest": "df237f68ef887ac0eadbbb9df534a34345f3c1bbd0c59d92ca3a1f9853f06ba7", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 数据库准入与取消": {"digest": "2e6f2e0ecb97514c9c9e6f09252b04a05baadb02b89ccce3449d910ff3dea5dc", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 扩展点": {"digest": "0d6a269ceb94931a7437a4978dc758c7903c7f440e1a549e9162f82443fae72c", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
+    "插件 API 兼容性与安全 › 版本化偏好设置": {"digest": "2ec7c2224761c9c6f0ae1c2de6a3db921663ba2534976f0da47bfa5db32dcba9", "rules": ["core-api-compatibility", "frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]}
+  },
+  "docs/zh-cn/development/plugins/background-tasks.md": {
+    "后台任务扩展": {"digest": "36bd60679512474e933687a09cf6f2b930efcfc26a695752ea4fcf5123c0f72a", "rules": ["async-task-ownership", "presentation-ownership"]}
+  },
+  "docs/zh-cn/development/plugins/configuration.md": {
+    "插件配置": {"digest": "3dabe27284a6641809b58f87bc3b08a0cff1ecb4a901b101ee6c820503118068", "rules": ["plugin-configuration"]},
+    "插件配置 › Manifest 与 Schema": {"digest": "e0f71ecff36396ae7c136f7364df78e5dff4932ff0d19318cb0a3c80e938775a", "rules": ["plugin-configuration"]},
+    "插件配置 › 自有 API 与并发": {"digest": "02fbc4ec71079783b1a9fc9ede94989e78b72db51250894331074cf4a38b580e", "rules": ["plugin-configuration"]},
+    "插件配置 › 明确升级与恢复": {"digest": "0815d7d44341b05fd442c0256541357964ed6b099b3316b7a3024d2991c2804c", "rules": ["plugin-configuration"]},
+    "插件配置 › 实现边界": {"digest": "55dc4f8d8ad0b34b8e72a1bcf27302d24ef7db387ba8d08bbcae7f77e9d96d4f", "rules": ["plugin-configuration"]}
+  },
+  "docs/zh-cn/development/plugins/editor-buffers.md": {
+    "已加载编辑器缓冲区数据": {"digest": "90e89a8105b305bed5132436cbc51e16844923e09e433fc35bc829d0f651b10f", "rules": ["editor-buffer-fence", "sdk-adopter-lifecycle"]},
+    "已加载编辑器缓冲区数据 › 观察和生命周期": {"digest": "7aef0d5b73c044ade0142edb3c93a23f8a0cb33084825992fcb47dcd38de3229", "rules": ["editor-buffer-fence", "sdk-adopter-lifecycle"]},
+    "已加载编辑器缓冲区数据 › 分段读取和原子编辑": {"digest": "c6449a7fc92da028a22a2b3b7b1c1d920573af2f3aec3aa4e323a9afabddcae7", "rules": ["editor-buffer-fence", "sdk-adopter-lifecycle"]},
+    "已加载编辑器缓冲区数据 › SDK 生命周期": {"digest": "6e3c35dfa57b76ee0a5f725a10acd5de640521da620e683fa6fbae2b73043a83", "rules": ["editor-buffer-fence", "sdk-adopter-lifecycle"]}
+  },
+  "docs/zh-cn/development/plugins/editor-plugins.md": {
+    "编辑器命令与格式化插件": {"digest": "211e096320fe37e9b34fff867dfbc5a70b59010059bb9413e4a5635a5b64d270", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
+    "编辑器命令与格式化插件 › 本地文档保存": {"digest": "6f7c8da1ae8e51a46fed4b813a5efba66b4e64ac5646c1c51b3dd82ec160db0b", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
+    "编辑器命令与格式化插件 › 远端文档保存": {"digest": "a59219877c9c7c57218d98405e583b5f93f12f9aa0643ef2c9332b9994c4fbc2", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
+    "编辑器命令与格式化插件 › 声明方式（Tunnelde 0.29.0-beta.2 起）": {"digest": "64337f0a1b554d3ea62aa23cba566911f2a0f2d01f7676cd1bfaca352dece4d2", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
+    "编辑器命令与格式化插件 › 宿主 API": {"digest": "a46e66b67506379a8f608511d10cd0d24b87e980ddca27681f8f2c36d0ceeabe", "rules": ["editor-buffer-fence", "core-api-compatibility"]}
+  },
+  "docs/zh-cn/development/plugins/editor-syntax.md": {
+    "编辑器语法高亮": {"digest": "addfa7b278d42156af5aa59cb660bedc186c20a3b36b7fab22c37d5aee91a50f", "rules": ["editor-buffer-fence", "editor-syntax-lifetime"]},
+    "编辑器语法高亮 › Manifest 声明": {"digest": "8c4ce847856feb1554112fdd5adc4c79b6d85e97f47d2cf6181aa3fd0e071547", "rules": ["editor-buffer-fence", "editor-syntax-lifetime"]},
+    "编辑器语法高亮 › 命令协议": {"digest": "ce9b992d8bebd5b2726156505ada8009a8810dac2d88439f9518da53bfde0cca", "rules": ["editor-buffer-fence", "editor-syntax-lifetime"]},
+    "编辑器语法高亮 › 文件源码预览": {"digest": "569cda45199ab6a8586b6fa7c478dd3ce33d1395e8e887cc0a480882455c545e", "rules": ["editor-buffer-fence", "editor-syntax-lifetime"]},
+    "编辑器语法高亮 › 渲染与编辑保证": {"digest": "2e4477aff72ccf9567395659b3172730f0796a41c6c3979236a6cc4a7fa691aa", "rules": ["editor-buffer-fence", "editor-syntax-lifetime"]}
+  },
+  "docs/zh-cn/development/plugins/events.md": {
+    "插件事件": {"digest": "3d07f1cf8c836d20d0dfa68c0e2384e315f5e142fe9bc0dfafada925db1dc948", "rules": ["core-api-compatibility", "plugin-bus-transport"]},
+    "插件事件 › 插件间 Bus": {"digest": "d6cf67e6a8864925f66f20c660362e88c5a12c00008f0bbb965879aba4f45cd8", "rules": ["core-api-compatibility", "plugin-bus-transport"]}
+  },
+  "docs/zh-cn/development/plugins/extension-architecture.md": {
+    "插件扩展架构": {"digest": "62529341eb4f78e14d9f81f5582e1a937bf54303e13fc9d7856713813b2daab9", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "插件扩展架构 › 接口代码组织": {"digest": "0f2e2b40dae9f9332cfc8b822b012d7be89672754cd7daadbb329bad1822fc61", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "插件扩展架构 › 发现已实现能力": {"digest": "b9f78321bc46b22d4b86a25b731b9231bc2ac0c4599a914805094a95f2e77209", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "插件扩展架构 › 运行时资源所有权": {"digest": "64d70818d6688953b02cc1bd0198bbcb6fca9b90a202bcaa2c5e7038a4f9553d", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "插件扩展架构 › 领域边界": {"digest": "5fa99b8527f8bf23461fa51b669c35db4d3fcdc4a798870435f35e60d5e03b32", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "插件扩展架构 › 可信前端组件": {"digest": "09e39d313716b940ecd53c16348cf0f33b7b27c564abc6714a2f4c204efef92a", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]},
+    "插件扩展架构 › 领域文件边界": {"digest": "0af51aabb0c49ec3be687e54765c383eb29bbfdd17c1a7e98b08728914484d43", "rules": ["core-api-compatibility", "frontend-plugin-trust", "ui-sdk-imports", "native-resource-rpc"]}
+  },
+  "docs/zh-cn/development/plugins/file-browser-data.md": {
+    "文件浏览器实时数据与操作": {"digest": "5c814cff283a8f191409e61bc5b29fc0c4f688bb7f8f95722cd948fbc6cc30f1", "rules": ["live-file-browser", "native-file-page"]}
+  },
+  "docs/zh-cn/development/plugins/file-browser.md": {
+    "文件浏览器提供者": {"digest": "c47d010e73becf0f4c005be79c7440114ba1c218edfd75c159f5271ad71faeb2", "rules": ["file-browser-provider-fence", "live-file-browser"]}
+  },
+  "docs/zh-cn/development/plugins/file-highlights.md": {
+    "文件列表高亮": {"digest": "d20d508f61e62108f66fe30e484f45e568b4b0b4b0c804f44fdcd7c25a1b3161", "rules": ["file-highlights"]}
+  },
+  "docs/zh-cn/development/plugins/file-preview.md": {
+    "宿主文件预览观察与界面组合": {"digest": "11747684ab1db874106d121c6df066caa8c242ad829266125e55ff3e52fd9a75", "rules": ["live-preview-reader", "file-preview-lifetime"]},
+    "宿主文件预览观察与界面组合 › 停靠与生命周期": {"digest": "177c5194be876231163dd8888ce89a534bcc1f0f162abfcb67d4f6f5401c7c9e", "rules": ["live-preview-reader", "file-preview-lifetime"]}
+  },
+  "docs/zh-cn/development/plugins/forwarding-groups.md": {
+    "转发组与主机迁移 API": {"digest": "bde2150594aaaa1dc26ac68b22c0c7986ff26a2e4174f4b7680f5b8517ceff67", "rules": ["forwarding-domain"]},
+    "转发组与主机迁移 API › 转发组和专用连接": {"digest": "a8832075b5b6cfcaa4129ed0c04284de604c25165f1aaea3e2c6e6b8423f08e0", "rules": ["forwarding-domain"]},
+    "转发组与主机迁移 API › 主机配置迁移": {"digest": "58d25cc0ffcaaf16b7a5f498dc1104d5beca80c69fb4eb7f1b9a79d4a897ae03", "rules": ["forwarding-domain"]}
+  },
+  "docs/zh-cn/development/plugins/history.md": {
+    "命令历史提供者（实验性）": {"digest": "a68c19e5153065e32261b3bfff43417c165c394d03505f4155449d0f881d4d4a", "rules": ["history-provider"]}
+  },
+  "docs/zh-cn/development/plugins/host-columns.md": {
+    "主机表格列": {"digest": "5509af81eae29915a7d748a895a690a1404b0a862a9d66246b0b04e644792415", "rules": ["host-columns"]}
+  },
+  "docs/zh-cn/development/plugins/host-details.md": {
+    "主机详情扩展": {"digest": "e37f0932ed7b91ad66ff983789b0a043df2d01dcae6cacc5e24533276f41a34c", "rules": ["host-details"]},
+    "主机详情扩展 › 宿主渲染的挂载视图": {"digest": "8105dc17751a9d1cba617eaed078ece9992fcb2a9f5fd125238bddcf5975f151", "rules": ["host-details"]},
+    "板块操作与 API": {"digest": "bb314705c602c926213849eb7aa981e45baa13738c3e0117a423d76c5b26cd95", "rules": ["host-details"]}
+  },
+  "docs/zh-cn/development/plugins/host-fields.md": {
+    "插件主机字段": {"digest": "2e19fee924edde8632ce392dfb3b65e0b40f0c68ebf597be8b3054b2b6c5b6de", "rules": ["host-fields"]}
+  },
+  "docs/zh-cn/development/plugins/host-list.md": {
+    "主机列表扩展": {"digest": "a98a6e8f596f863ad0f295ee63ba564d3d3348a0eaff034ae446e48809a3c4b0", "rules": ["host-list"]}
+  },
+  "docs/zh-cn/development/plugins/host-menu.md": {
+    "主机菜单命令": {"digest": "1cf2fa1b609603ed203764bdeaf03a004723843061494ecc256e3ce5b581ec36", "rules": ["host-menu"]}
+  },
+  "docs/zh-cn/development/plugins/logging.md": {
+    "持久化日志读取": {"digest": "84de0883baff2dfe5e031888cd7348c2d7d92b797a3f38ee53e787ca7cd7e9bf", "rules": ["persisted-log-notes", "diagnostic-privacy", "sdk-adopter-lifecycle"]},
+    "持久化日志读取 › 查询与投影": {"digest": "48320abbc1363bdc6a8de18ea17d55cc2cd520de1ff6ad5c1959a9dc26b0d19c", "rules": ["persisted-log-notes", "diagnostic-privacy", "sdk-adopter-lifecycle"]},
+    "持久化日志读取 › 游标与生命周期": {"digest": "cde36dc18c7021f3956447be3049f87216208124c4cc1375adcfd94f56a7291a", "rules": ["persisted-log-notes", "diagnostic-privacy", "sdk-adopter-lifecycle"]}
+  },
+  "docs/zh-cn/development/plugins/monitor-ui.md": {
+    "监控界面提供者": {"digest": "24b7fec2921dd5ea3861d5d88c39ec3e279ca7d84aa963f6cfb79b0716c18aad", "rules": ["monitor-provider"]},
+    "监控界面提供者 › 采样传输生命周期": {"digest": "154d496facb6c7dca88cb72c1dcabf140626009c5d0a05a9a768867a1f064c5a", "rules": ["monitor-provider"]},
+    "监控界面提供者 › 详细性能指标": {"digest": "2b1788ecbc417d20035913d6915975800e9b4b594b28e7b25a1860302e5a7e8b", "rules": ["monitor-provider"]}
+  },
+  "docs/zh-cn/development/plugins/mounts.md": {
+    "共享挂载规则与专用连接": {"digest": "9433a85c4852fd7929509d503a77eb8d587d3da4caccd1671adc50a3d4b2e9e1", "rules": ["shared-mount-rules"]},
+    "共享挂载规则与专用连接 › 从一次性挂载迁移": {"digest": "b2870f60e9616eb0ad28946e285bf8ddd714f484631db5f98935ca24bdd0112d", "rules": ["shared-mount-rules"]},
+    "共享挂载规则与专用连接 › 配置": {"digest": "3fd8cc659e4026b6b4e63e49e340492178adaf54bbe3450079821c30d5f48dd5", "rules": ["shared-mount-rules"]},
+    "共享挂载规则与专用连接 › 连接、运行与进度": {"digest": "15f70189282448b745ac85dd8b1ffdb48762f3e91ea5404e9ebc5e4867697c33", "rules": ["shared-mount-rules"]},
+    "共享挂载规则与专用连接 › 路径、依赖与迁移": {"digest": "fd945e1c007f52fc3c8c36a4329c0d9467f30fece167317042c17b3797f0a687", "rules": ["shared-mount-rules"]}
+  },
+  "docs/zh-cn/development/plugins/preferences.md": {
+    "公开偏好设置": {"digest": "96799961940c630a2bf0ad5acf789b25ef527907caf763cc29922b0622bc967b", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "公开偏好设置 › 结构与归属": {"digest": "9ae954888b7fbe859d083f6bf98e40ac6b60a5ab258d48b7e0815be687941da6", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "公开偏好设置 › 修改快照": {"digest": "105e773bb38a6538401f2f68a07775cc2a2a1b947951ca5cb6f44463c3994af1", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "公开偏好设置 › 无需设置页面的变更观察": {"digest": "59f57f62014899eae49f31c174fe4732855031a26b2ebb1bd6eefd55a04d8bf2", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "公开偏好设置 › 契约维护": {"digest": "a81201166bc6481d15c9c1cfe3d96ae04aa0aedfaac186fee5c57fce50a82c8c", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "公开偏好设置 › 设置表单提供者": {"digest": "178b78b75609160f9722a713a708cb9336da95e3c4e7fc3b42122123bebc531a", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]},
+    "公开偏好设置 › 字体选择与目录": {"digest": "191dfddd4f7d2be372a3fa38849ff6c20f7b523165a99c2aaa18f488968358fa", "rules": ["public-preference-contract", "native-settings-actions", "sdk-adopter-lifecycle"]}
+  },
+  "docs/zh-cn/development/plugins/processes-ui.md": {
+    "进程管理提供者": {"digest": "7ced73f8d4fd6975b7a3d1a54bf0552af5c8bbc935dff2b43873fd35511d9eb4", "rules": ["process-provider"]},
+    "进程管理提供者 › 原生进程操作": {"digest": "0e2d7629c850b56a6ca1d565380cec077c25d7eeb851b11c00cf9a339d1f70c9", "rules": ["process-provider"]}
+  },
+  "docs/zh-cn/development/plugins/profile-content.md": {
+    "公共 Profile 正文": {"digest": "8cac5f098234fa207bd358968e1ede969ac6789093e963303463db55b8ffb766", "rules": ["profile-content"]}
+  },
+  "docs/zh-cn/development/plugins/profile-mutations.md": {
+    "公共 Profile 写入与启用": {"digest": "8478fdb774a21e0bf6f403e593743da384c1149d54f8c358952c78520433e927", "rules": ["profile-mutations", "profile-metadata"]},
+    "公共 Profile 写入与启用 › 保存、改名和删除": {"digest": "96cb56904907b21c163530a7492f274f1fcfa2f9f4fa34f8978b3ae4b7eb6e52", "rules": ["profile-mutations", "profile-metadata"]},
+    "公共 Profile 写入与启用 › 运行归属和取消": {"digest": "b3a6616c9c57a8b862a22854325222176f59d63c18eee2967655fc3269848804", "rules": ["profile-mutations", "profile-metadata"]},
+    "公共 Profile 写入与启用 › 启用": {"digest": "ba9ef99dfd4b1ff12aef43d5b96a0873bf484910934fbf9772aec5e3e0a46770", "rules": ["profile-mutations", "profile-metadata"]},
+    "公共 Profile 写入与启用 › SDK": {"digest": "2b3338121ef6d42e6afaede986cadb43bf29a974e46c58e9d53ec4b9eed822aa", "rules": ["profile-mutations", "profile-metadata"]}
+  },
+  "docs/zh-cn/development/plugins/profiles.md": {
+    "Profile 元数据观察": {"digest": "b42d1a0476b2d9bfe1136f9dd61bc9c3e28345134b9e5d40e34b303ecbf52802", "rules": ["profile-metadata", "sdk-adopter-lifecycle"]},
+    "Profile 元数据观察 › SDK 生命周期": {"digest": "3eeeda648b311e5e6db15d55057e59c6a249912f85dedcbab808ea90c9e54b02", "rules": ["profile-metadata", "sdk-adopter-lifecycle"]}
+  },
+  "docs/zh-cn/development/plugins/quick-access-ui.md": {
+    "快捷搜索结果提供者": {"digest": "910666596dec900066778e0cf3d25049f5be35f2bace235d797fa92393d82a25", "rules": ["quick-access"]}
+  },
+  "docs/zh-cn/development/plugins/request-cancellation.md": {
+    "取消插件调用": {"digest": "5919882f2b4a1fa2e3701b591a7674754a6bea96d94f41c4784450457a895e21", "rules": ["rpc-cancellation"]}
+  },
+  "docs/zh-cn/development/plugins/runners.md": {
+    "持久远端运行器": {"digest": "3167701d9c0ceae53df3f3064d425e4ab262d3a7d35910ba5a5f4d464682f4bd", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "持久远端运行器 › 部署中断": {"digest": "46e9e7d089079c41df22e64b287397fdc2532a54caa1fa8f365cd918282ccde3", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "持久远端运行器 › 初始化配置": {"digest": "2e322828272a9f6edffcbacd08eeadcd6aa3a99f53776215859c5f3faf2272a7", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "持久远端运行器 › 启动结果未知时关闭启动许可": {"digest": "2a1de157e4be7345038bd1bfe26e3ddbc8a82772047a7c1695e515aee4eb17d1", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "持久远端运行器 › 文件配置写入中断": {"digest": "31cc2f63a183a03c0ba06328f71dd7749a59d6683f0d3f6d397a05f4ad94359a", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "持久远端运行器 › 恢复与插件版本变化": {"digest": "366931508ca8a872629b5b620e2d13c202308bcc15b2fa0281f15a3cac67ca45", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "持久远端运行器 › 辅助程序能力查询": {"digest": "056a92215562e4e4ddbbe7e3bb056eee30c5f5afeb5b45fbe7d502343b3b20fe", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]},
+    "持久远端运行器 › 原生残留元数据观察": {"digest": "741519f7343886941085eb67684d700240fd76cb3f26dfc79900013ccea15c9b", "rules": ["runner-identity", "helper-negotiation", "sdk-adopter-lifecycle"]}
+  },
+  "docs/zh-cn/development/plugins/runtime-resources.md": {
+    "运行资源生命周期": {"digest": "04dd00546eae905d7fa7809dafd5428a16e93d6731f108d3c1e7292df896d322", "rules": ["native-resource-rpc", "async-task-ownership", "view-resource-disposal", "sdk-adopter-lifecycle"]},
+    "运行资源生命周期 › 显式识别资源": {"digest": "cc37c49880820d4b02115f9e68a739188d6ccbe312d42b0646f4978deda0b35d", "rules": ["native-resource-rpc", "async-task-ownership", "view-resource-disposal", "sdk-adopter-lifecycle"]},
+    "运行资源生命周期 › 与视图生命周期组合": {"digest": "4774a30838817935f34c56027e310f80bccb68b8df38e6962bf1507e970aee6d", "rules": ["native-resource-rpc", "async-task-ownership", "view-resource-disposal", "sdk-adopter-lifecycle"]}
+  },
+  "docs/zh-cn/development/plugins/status-bar.md": {
+    "插件底栏 API": {"digest": "b93a9fed908d32f715ea9f4827f41a22e7789cc7ddd20c82af2b3b6d348a6489", "rules": ["status-contribution", "status-presentation"]}
+  },
+  "docs/zh-cn/development/plugins/storage-locations.md": {
+    "宿主存储位置": {"digest": "7d89db31f91a7ed2da11aae6db8f03714d4cf709eaa3a1597e2828675fa287cb", "rules": ["host-storage-location"]}
+  },
+  "docs/zh-cn/development/plugins/storage-observation.md": {
+    "插件自有存储观察": {"digest": "cf3626795e9f73134b5ca5a21afb9544a6710c781034b24892d744d7378c0cf2", "rules": ["plugin-storage-observation", "sdk-adopter-lifecycle"]},
+    "插件自有存储观察 › SDK 生命周期": {"digest": "656e820b4787a8614026de200eaaac92bfbc51520a558130f3f00b7ebab8f344", "rules": ["plugin-storage-observation", "sdk-adopter-lifecycle"]}
+  },
+  "docs/zh-cn/development/plugins/storage-recovery.md": {
+    "宿主存储恢复": {"digest": "0ff96ce005de8714b9cf037ba113929cc957056b3cf5f85ff259ec36e2ec94f9", "rules": ["host-storage-recovery"]}
+  },
+  "docs/zh-cn/development/plugins/tab-bar.md": {
+    "标签栏扩展": {"digest": "4878beaa97b92e3a1837a83e82feaa7b6513da6a2ec28eb3497039a4346d9af4", "rules": ["tab-contribution", "responsive-toolbar"]}
+  },
+  "docs/zh-cn/development/plugins/terminal.md": {
+    "终端提供者（实验性）": {"digest": "b6d4f3f98a17de796f08fa0405e6a8584690635e4c006a1084cb8dd27c2a10c4", "rules": ["terminal-provider", "terminal-window-stream"]}
+  },
+  "docs/zh-cn/development/plugins/ui-providers.md": {
+    "界面提供者": {"digest": "5f3248706d5421fa4f291d82e59276597eb320692d86acb0222f6f32c0b87767", "rules": ["plugin-view-provider", "frontend-plugin-trust"]}
+  },
+  "docs/zh-cn/development/plugins/ui.md": {
+    "可信前端插件": {"digest": "9c8616abc1cde21500ed9b6e1d0634f0552da84bd641fd790227f541adcfdc44", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 契约文件分类": {"digest": "e2c9552ae87a82a5dc96663d51e6a32c927b82c2a6d8f5d3eafc2e9ba08a7629", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 清单和模块": {"digest": "d37c54a059ef980cb3bf3591f5c158aec3cb974c1e20e4be2de1bc3dfbc24548", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 信任与生命周期": {"digest": "be71e935345f609c8c420b6173a783381d18cd7dc4736a9cbe1e6ccd114ea25d", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 端口转发表现提供者": {"digest": "2f00575fcc071bcbb24dd25a56eb68071ced759f3e70ef0b5256b54770e723d7", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 组合 UI 资源生命周期": {"digest": "d364a10a964eea2dcecf4b20e312b010e2f5df9878f2489176df1c30e7f9d181", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 宿主管理的视图资源": {"digest": "48d7301388f19f2e46c398b7c159abeaa3039d2e4bea65cb9fe47f4744c0dabd", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 独立视图工厂（实验性）": {"digest": "c94422986cb54e54ce028c5f39463233995ed5a901dbc13b3ad9180f00525507", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 独立视图工厂（实验性） › 旧注册渲染器的隔离注册（显式 opt-in）": {"digest": "37565e1c3f3d2eade9990ae613134366121f169d236cb1bf48c22bb194c6d650", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 独立视图工厂（实验性） › 原生文档绑定（宿主内部）": {"digest": "e704cff7c6a80cbf5dee67763059bc2ec36f23431b4c272bc29acad0492e6a21", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 独立视图工厂（实验性） › 原生视图的远端挂载目录查询": {"digest": "55c64e6e26d72aca4a892c2d8e88a0b6db3539c6e9630e52d14bc786f77e944b", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 独立视图工厂（实验性） › 宿主渲染的 JSON 视图所有权": {"digest": "34565c7d730d117519ae5da9cca885fc4826a5b5865f497cd00827c8811a7343", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]}
+  },
+  "docs/zh-cn/development/releases.md": {
+    "发布运维": {"digest": "8fc9973c460cf169c875b87535165d197eda8f0ff92b7ac8b4cecd47c2f5a7fd", "rules": ["release-promotion", "release-pr-policy", "beta-publication"]},
+    "发布运维 › 分支与常规流程": {"digest": "f16fde76fc6c2d169be30346a4e9730e0bef751cc2b8961f384523c52277a241", "rules": ["release-promotion", "release-pr-policy", "beta-publication"]},
+    "发布运维 › macOS 签名与钥匙串授权延续": {"digest": "65a46efe346a7a5a197de827f836342e51a865eee6ff64b92a4617ce54a06960", "rules": ["signed-release-build", "release-acceptance"]},
+    "发布运维 › 本地开发构建": {"digest": "d0394dd892a1d802cb9630291c550fba58764665a424f7edf1f209e1480d6708", "rules": ["beta-publication"]},
+    "发布运维 › 版本与 CHANGELOG": {"digest": "73ace5f3818b626d40520dd49b0924a8eaf85b0c1dfe73e1e8961feb1d48d9ce", "rules": ["verify-release-versions", "release-pr-policy"]},
+    "发布运维 › 显式发布目标": {"digest": "56b07c6029ba53d3aaf96cdc9ba0cdda7cb05514dde090474bbcbe5d00aaa5f0", "rules": ["release-promotion", "release-pr-policy", "beta-publication"]},
+    "发布运维 › 凭据与保护": {"digest": "b20c517ae61631e76b9246d7c344782662f90de0d0d8dd67bb4ebf4a07d6f30e", "rules": ["repository-hygiene", "release-pr-policy"]},
+    "发布运维 › 构建失败与恢复": {"digest": "990c36f69a87625611510d014e00129c4b685db43b363b52f6ee2fec4532a6d6", "rules": ["beta-publication", "release-promotion", "release-recovery-authorization"]},
+    "发布运维 › 应用内渠道、来源与 OTA": {"digest": "5fe99b5e7be594b7433149d5c1977f14c18c187c89bddf0e9db9ffeca78da566", "rules": ["updater-channel", "release-promotion", "release-acceptance"]}
+  },
+  "docs/zh-cn/development/socks-tun.md": {
+    "SOCKS5 域名转发与 TUN 插件": {"digest": "4590f59e06f3649e6810f2c6a5fbb3c9322d8dc44944c260eb84821f9cfe1c24", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 域名转发与 TUN 插件 › 协议边界": {"digest": "b888fa3a39ee224c37b8066ab79c20179f0793ae89aff533a40f381f6a51829e", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 域名转发与 TUN 插件 › 规则匹配": {"digest": "1d2e93b5df7b01147c01c9ca78c741f292576b11a007ce63b8f22a3b4b91a606", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 域名转发与 TUN 插件 › 运行时与观测": {"digest": "708f22350d53b5e4260a63038b951d93c6a45891618e725f4a89045aa8672811", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 域名转发与 TUN 插件 › TUN 插件": {"digest": "e7aa30b58aa41132d7b3aae3450985997152be0ed07b6b1e356f69bc80cbe7ad", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 域名转发与 TUN 插件 › 权限与 API": {"digest": "47b0ceb27f7539106d18116b4aef5eefecbf9ac1768a9ca5ff483026d8d20576", "rules": ["socks-route-matching", "helper-negotiation"]},
+    "SOCKS5 域名转发与 TUN 插件 › 导入导出": {"digest": "af09dc78ea82973cf0295c79401f48890851968cff102c8c5b335a67bf725474", "rules": ["socks-route-matching", "helper-negotiation"]}
+  },
+  "docs/zh-cn/development/ui-controls.md": {
+    "公共 UI 控件": {"digest": "44bf2f2ef0cbe0f787c68184354b5e7fb6b5ec3131a800c6476034b90cf5d3f3", "rules": ["design-review", "shared-layout", "responsive-toolbar"]},
+    "公共 UI 控件 › 紧凑空间的说明与密码": {"digest": "e94703b2af868cf606b961fb1fc38c653d7a4a23b23a98b97d40fe402c5aa524", "rules": ["design-review", "dialog-focus", "shared-layout"]},
+    "公共 UI 控件 › VS Code 工作台设计参照": {"digest": "643563d49e8e56e7ca720520085440098f4f5fca624e89d20d01ddfd0dbce814", "info": "External design references; normative Tunnelde rules are classified in the surrounding sections."},
+    "公共 UI 控件 › 验收后的布局与交互约定": {"digest": "e0278b33931e47f380505d037fd2927ba0306b974369dd7ed59db1872eca4224", "rules": ["design-review", "responsive-toolbar", "presentation-ownership", "updater-channel", "status-presentation"]}
+  },
+  "docs/zh-cn/development/ui-surface-catalog.md": {
+    "功能界面与 UI/UX 风格台账": {"digest": "f500473b372132bdb0048e97d0bc6347b41f7f4a20747fa2c9e16454a0a7d41c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "功能界面与 UI/UX 风格台账 › 全局规则": {"digest": "f7082d4afa8bb2a73e4c4f72e84cca1bbdcc30c073090ad5a3df9c8bad15a126", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "035cc67c1de14abf1a0673b427d8386c910c16eac622476da44a5c65bc8e642f", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "功能界面与 UI/UX 风格台账 › 修改与验收记录": {"digest": "4f6640f0d2dd83095c539bde2110056c96ef39fa4fdc6c7811f8419da05f697f", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "功能界面与 UI/UX 风格台账 › 使用习惯管理": {"digest": "c16352292ed61daf57e9a810d2711379acdb1cde28f936a1ea34f2b1a7850c6e", "rules": ["user-habits"]},
+    "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定": {"digest": "4e7fe3d9d75203b24d7450ff3cb8d4887c845f00d0c44192ac316f5765458d8d", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定 › 进程分页与高度": {"digest": "932db37e30d8b5f8038614d70b5d2c16861ace03d21e2db5ecaa1d84441b553e", "rules": ["process-provider", "design-review"]},
+    "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定 › 进程操作和性能明细": {"digest": "32687459c75b73970ba551d06dc15db125a77429f0a352bba1915c5b721f02dc", "rules": ["process-provider", "design-review"]},
+    "功能界面与 UI/UX 风格台账 › 网络连接测试数值": {"digest": "6959a561f6203bbeadbe9bd51d18d690dc778e05d9c6963c6fe4fbc8d310b27c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]}
+  },
+  "docs/zh-cn/development/user-habits.md": {
+    "使用习惯持久化与管理": {"digest": "77a223edb0ff6db2f7e2c9655eedefb59fef0a3a97922d53015fa2fe79959250", "rules": ["user-habits"]}
+  },
+  "docs/zh-cn/development/versioning.md": {
+    "版本与发布规则": {"digest": "fb86e482d8d0f3afc5bde6155ec38bff0d47a77f16692766a2f29b47ab8c501e", "rules": ["release-promotion", "beta-publication", "verify-release-versions", "release-recovery-authorization"]},
+    "版本与发布规则 › 公测版本": {"digest": "e55d6b45dd493b77259eeac2b9ecc9e9115ba5a32850e838f6b28ffd6880dfb5", "rules": ["release-promotion", "beta-publication", "verify-release-versions", "release-recovery-authorization"]},
+    "版本与发布规则 › 本地测试与正式发布": {"digest": "bfb9354002f0c1fdeff9357a2408705caadd2bc3ab055c17be2c99a9a5133714", "rules": ["release-promotion", "beta-publication", "verify-release-versions", "release-recovery-authorization"]}
+  },
+  "docs/zh-cn/development/working-agreements.md": {
+    "开发与交互规范": {"digest": "9de7942bb3c82a36c48ca01115826475799835ffa3fa106620e8809d335cefe3", "info": "Scope and routing for these conventions, not a product contract."},
+    "开发与交互规范 › 首要规则：把开发规范落实为工程约束": {"digest": "e19c375c1cfe3f70bf637d688d4d6dcf4180d7d29d1bbdd7e07365e6721c3b19", "rules": ["development-rule-enforcement", "source-line-limit", "bilingual-docs"]},
+    "开发与交互规范 › 产品与展示": {"digest": "a51aae028d40bc4f1ff2f1c6fb0d63e768982adab2949113b656c4f990b909be", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout"]},
+    "开发与交互规范 › 所有权、资源与 API 覆盖": {"digest": "5754d7b8c335a6e16170070497e7b42ed0930d81ef1104a34d36f071b4081019", "rules": ["presentation-ownership", "shared-layout", "async-split-resize", "core-api-compatibility", "panel-lease-fence", "native-settings-draft", "plugin-bus-transport", "diagnostic-privacy"]},
+    "开发与交互规范 › 交付与协作": {"digest": "67466b8deadb5465387979473abb09a8509137bc01fe095cdd962769646b25c5", "rules": ["review-and-isolation", "release-pr-policy", "beta-publication", "release-promotion", "release-acceptance", "bilingual-docs", "collaborator-model-policy", "presentation-ownership", "design-review", "dialog-focus", "host-transfer-consent"]},
+    "开发与交互规范 › 修复提交与验证": {"digest": "3920a6bc150122d702aaf60b47defc9fb37b8dccb1f852e49142b3711dfd153c", "rules": ["review-and-isolation", "development-rule-enforcement", "design-review", "native-panel-acceptance", "transfer-throughput", "status-presentation", "user-habits"]}
+  }
+}
