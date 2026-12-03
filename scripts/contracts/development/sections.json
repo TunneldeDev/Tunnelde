@@ -400,6 +400,7 @@
   },
   "docs/en-us/development/ui-controls.md": {
     "Shared UI controls": {"digest": "568fdf347116320103ba93cd1b025da9c68afa64e5c782aa9104a366fc337cc7", "rules": ["design-review", "shared-layout", "responsive-toolbar"]},
+    "Shared UI controls › Form width and responsive constraints": {"digest": "b20f6379be34158714d5a4b34e4bd6722416f70f192db506ddf8bf04c2528c8c", "rules": ["design-review"]},
     "Shared UI controls › Help and passwords in compact surfaces": {"digest": "abb44c81ffc78ec4c75cc31f509ef4a97ed2feeba789b0a2f03569501ac61492", "rules": ["design-review", "dialog-focus", "shared-layout"]},
     "Shared UI controls › VS Code workbench reference": {"digest": "4b5c4b6d063698d03d3742baa54a075a6dad2de53fad854cdf94da1ce94848ff", "info": "External design references; normative Tunnelde rules are classified in the surrounding sections."},
     "Shared UI controls › Layout and interaction conventions after acceptance fixes": {"digest": "2f7c151f6cfcb8833c3da83c7660cf7d45ceb492dc3f4b36df9f0d2caadadbde", "rules": ["design-review", "responsive-toolbar", "presentation-ownership", "updater-channel", "status-presentation"]}
@@ -407,9 +408,9 @@
   "docs/en-us/development/ui-surface-catalog.md": {
     "UI/UX surface catalog": {"digest": "fdf60336e50f52b3a2c9a032b23eb1c7a4db20f2aab404d229d279749135f437", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "UI/UX surface catalog › Shared rules": {"digest": "8f8d746e7c9ea9542299326d7f01dae1fcce80eaa067c49d1809990221a6edab", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "UI/UX surface catalog › Surface registry": {"digest": "53b9fb48b4178d8aa676f7fde028437eda79df529d4fc3fd889d21abb55b4278", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "UI/UX surface catalog › Change and acceptance record": {"digest": "a3c23d8903e0328a37913b7aee4e3e5e5fa7c9fbefb34ccbe403b05707f34ddc", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "UI/UX surface catalog › Usage habit management": {"digest": "6ac0fd18b60ea7c3544dd72b896f083885d22d2488c167731ba4249c69a5c0f4", "rules": ["user-habits"]},
+    "UI/UX surface catalog › Surface registry": {"digest": "9736beaff1e3af30a4408421a129941fdc6fc8f79b232c378767376aff1dce86", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "UI/UX surface catalog › Change and acceptance record": {"digest": "5824518f3c6a5a9c449ab6c1c9a6622a0dec37b21afbaf493b8237dbe461c224", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "UI/UX surface catalog › Usage habit management": {"digest": "51eb7e1d8b4485efd85db8c47262d4ec156d03cd064f429cd8f26d0bb03d4640", "rules": ["design-review", "user-habits"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions": {"digest": "c0c19b790e45b3abedd1be12fe8ccf9cb646674d45dbcd2189e8184dddda8372", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions › Process pagination and height": {"digest": "74688de43d6aa7a5a66881dd7b70ca4a8f389f90e02c80f35d9e18b40e1d03a7", "rules": ["process-provider", "design-review"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions › Process actions and performance details": {"digest": "4dc41c4a05be6d1d98017ee219c972cdb9521bee5b19b5c87498331a944ab2c5", "rules": ["process-provider", "design-review"]},
@@ -426,7 +427,7 @@
   "docs/en-us/development/working-agreements.md": {
     "Development and UX conventions": {"digest": "6b18e453e4bd8f0a830106d0a8aff1cb2a054321fcf5cb7f488e61122fc7cbb5", "info": "Scope and routing for these conventions, not a product contract."},
     "Development and UX conventions › First rule: enforce development rules in code": {"digest": "b8dc369513615dbc4ef10a1c956210536709500335d2d41e219cc834843006dc", "rules": ["development-rule-enforcement", "source-line-limit", "bilingual-docs"]},
-    "Development and UX conventions › Product and presentation": {"digest": "1a82b3ae34ffe9b4b7eb19e9f26c24d8c475b83e9dd45d57ff1f9bc6e711b5e8", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout"]},
+    "Development and UX conventions › Product and presentation": {"digest": "4356a6b2355081e1eb4a70316d83885a86f850e0cee73a2e8064ee53ff3ad8c5", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout"]},
     "Development and UX conventions › Ownership, resources and API coverage": {"digest": "afb5a05c63bb79ff8959973fca3a8b560055f0538f3799fd7223eaefa5f6100c", "rules": ["presentation-ownership", "shared-layout", "async-split-resize", "core-api-compatibility", "panel-lease-fence", "native-settings-draft", "plugin-bus-transport", "diagnostic-privacy"]},
     "Development and UX conventions › Delivery and collaboration": {"digest": "7df0d98d5976cffffe2aba73fc04ec707dc20c4a371e46ea6f18eec5e50f86bf", "rules": ["review-and-isolation", "release-pr-policy", "beta-publication", "release-promotion", "release-acceptance", "bilingual-docs", "collaborator-model-policy", "presentation-ownership", "design-review", "dialog-focus", "host-transfer-consent"]},
     "Development and UX conventions › Fix commits and verification": {"digest": "2ae2bb741e74d72851f77e85f63bdc9f4ff430b03752c269d7be05e461f97d11", "rules": ["review-and-isolation", "development-rule-enforcement", "design-review", "native-panel-acceptance", "transfer-throughput", "status-presentation", "user-habits"]}
@@ -832,6 +833,7 @@
   },
   "docs/zh-cn/development/ui-controls.md": {
     "公共 UI 控件": {"digest": "44bf2f2ef0cbe0f787c68184354b5e7fb6b5ec3131a800c6476034b90cf5d3f3", "rules": ["design-review", "shared-layout", "responsive-toolbar"]},
+    "公共 UI 控件 › 表单宽度与响应式约束": {"digest": "3048165d52ba1c2506ed47c69202ef3a74eac3325f1a2f6c9a06208c2f4d222a", "rules": ["design-review"]},
     "公共 UI 控件 › 紧凑空间的说明与密码": {"digest": "e94703b2af868cf606b961fb1fc38c653d7a4a23b23a98b97d40fe402c5aa524", "rules": ["design-review", "dialog-focus", "shared-layout"]},
     "公共 UI 控件 › VS Code 工作台设计参照": {"digest": "643563d49e8e56e7ca720520085440098f4f5fca624e89d20d01ddfd0dbce814", "info": "External design references; normative Tunnelde rules are classified in the surrounding sections."},
     "公共 UI 控件 › 验收后的布局与交互约定": {"digest": "e0278b33931e47f380505d037fd2927ba0306b974369dd7ed59db1872eca4224", "rules": ["design-review", "responsive-toolbar", "presentation-ownership", "updater-channel", "status-presentation"]}
@@ -839,9 +841,9 @@
   "docs/zh-cn/development/ui-surface-catalog.md": {
     "功能界面与 UI/UX 风格台账": {"digest": "f500473b372132bdb0048e97d0bc6347b41f7f4a20747fa2c9e16454a0a7d41c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "功能界面与 UI/UX 风格台账 › 全局规则": {"digest": "f7082d4afa8bb2a73e4c4f72e84cca1bbdcc30c073090ad5a3df9c8bad15a126", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "035cc67c1de14abf1a0673b427d8386c910c16eac622476da44a5c65bc8e642f", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "功能界面与 UI/UX 风格台账 › 修改与验收记录": {"digest": "4f6640f0d2dd83095c539bde2110056c96ef39fa4fdc6c7811f8419da05f697f", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "功能界面与 UI/UX 风格台账 › 使用习惯管理": {"digest": "c16352292ed61daf57e9a810d2711379acdb1cde28f936a1ea34f2b1a7850c6e", "rules": ["user-habits"]},
+    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "2daf58e63b1eefbfe3edb2bb2115e46e8f5505bcd33325fc9ffcc047f6ff64e4", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "功能界面与 UI/UX 风格台账 › 修改与验收记录": {"digest": "7d21fd8207ff97a5631b6b947af56eadd9c26b68e413470da386b12f874f408b", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "功能界面与 UI/UX 风格台账 › 使用习惯管理": {"digest": "c175f307a835ed2ef4a31cc3809e417951518bbe6aeafdf96da2adf0032dd0e1", "rules": ["design-review", "user-habits"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定": {"digest": "4e7fe3d9d75203b24d7450ff3cb8d4887c845f00d0c44192ac316f5765458d8d", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定 › 进程分页与高度": {"digest": "932db37e30d8b5f8038614d70b5d2c16861ace03d21e2db5ecaa1d84441b553e", "rules": ["process-provider", "design-review"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定 › 进程操作和性能明细": {"digest": "32687459c75b73970ba551d06dc15db125a77429f0a352bba1915c5b721f02dc", "rules": ["process-provider", "design-review"]},
@@ -858,7 +860,7 @@
   "docs/zh-cn/development/working-agreements.md": {
     "开发与交互规范": {"digest": "9de7942bb3c82a36c48ca01115826475799835ffa3fa106620e8809d335cefe3", "info": "Scope and routing for these conventions, not a product contract."},
     "开发与交互规范 › 首要规则：把开发规范落实为工程约束": {"digest": "e19c375c1cfe3f70bf637d688d4d6dcf4180d7d29d1bbdd7e07365e6721c3b19", "rules": ["development-rule-enforcement", "source-line-limit", "bilingual-docs"]},
-    "开发与交互规范 › 产品与展示": {"digest": "a51aae028d40bc4f1ff2f1c6fb0d63e768982adab2949113b656c4f990b909be", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout"]},
+    "开发与交互规范 › 产品与展示": {"digest": "535d9821467085280af0397867dd4333375d78678e28ef84a1973060ead6e21a", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout"]},
     "开发与交互规范 › 所有权、资源与 API 覆盖": {"digest": "5754d7b8c335a6e16170070497e7b42ed0930d81ef1104a34d36f071b4081019", "rules": ["presentation-ownership", "shared-layout", "async-split-resize", "core-api-compatibility", "panel-lease-fence", "native-settings-draft", "plugin-bus-transport", "diagnostic-privacy"]},
     "开发与交互规范 › 交付与协作": {"digest": "67466b8deadb5465387979473abb09a8509137bc01fe095cdd962769646b25c5", "rules": ["review-and-isolation", "release-pr-policy", "beta-publication", "release-promotion", "release-acceptance", "bilingual-docs", "collaborator-model-policy", "presentation-ownership", "design-review", "dialog-focus", "host-transfer-consent"]},
     "开发与交互规范 › 修复提交与验证": {"digest": "3920a6bc150122d702aaf60b47defc9fb37b8dccb1f852e49142b3711dfd153c", "rules": ["review-and-isolation", "development-rule-enforcement", "design-review", "native-panel-acceptance", "transfer-throughput", "status-presentation", "user-habits"]}
