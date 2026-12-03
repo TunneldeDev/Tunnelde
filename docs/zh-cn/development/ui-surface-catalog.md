@@ -44,7 +44,7 @@
 | 输出与诊断：`features/output/OutputPanel.tsx`、`output.css`、`components/ui/overlay/DiagnosticNotice.tsx`                          | 工具条与筛选固定，日志内容独立滚动；错误摘要→展开详情→复制诊断                      | 保留事件ID、具体操作、安全错误原因、IPC子动作／面板类型／代次／耗时；不把请求正文、文件内容或凭据放入日志                                                                               |
 | 历史：`features/history/HistoryPage.tsx`                                                                                           | 搜索、历史条目与次要元数据分层                                                      | 操作跟随条目；保留空态、加载和错误；复用共享菜单与筛选                                                                                                                                  |
 | 监控／进程：`features/monitor/MonitorPage.tsx`、`ProcessesPage.tsx`、`processes.css`                                               | 监控与进程为平级会话面板；各自复用既有正文；数值对齐                                | 刷新位于标题工具栏；危险进程操作有明确确认；断线不伪装为零数据                                                                                                                          |
-| 设置：`features/settings/SettingsPage.tsx`、`fontSettings.css`、`settingsProfiles.css`、`storageSettings.css`                      | 分组标题→字段→说明；宽页面内联帮助，窄对话框使用提示                                | 使用统一 Field／SwitchRow／Select；解释与验证关联字段；字体、profile、存储子页复用相同尺寸与操作层级                                                                                    |
+| 设置：`features/settings/SettingsPage.tsx`、`fontSettings.css`、`settingsProfiles.css`、`storageSettings.css`                      | 分组标题→字段→说明；宽页面内联帮助，窄对话框使用提示                                | 使用统一 Field／SwitchRow／Select；解释与验证关联字段；分区、搜索与表单填满可用正文宽度，不设页面级固定上限；字体、profile、存储子页复用相同尺寸与操作层级                              |
 | 已知主机：`features/settings/KnownHostsPage.tsx`、`KnownHostsList.tsx`                                                             | 指纹与主机身份清晰分组；身份信息可选择复制                                          | 刷新靠近标题；删除／忘记是明确的危险操作；空态和加载分开                                                                                                                                |
 | 插件列表、详情与配置：`features/plugins/PluginsSection.tsx`、`PluginDetailPage.tsx`、`configuration/components/configuration.css`  | 列表→插件详情→配置分组；运行与权限状态显式展示                                      | 安装／启停／授权与配置保存分离；复用共享按钮、菜单和表单；配置输入填满表单网格，不设字段级固定宽度；失败带诊断入口；不隐藏授权风险说明                                                  |
 | 插件视图与恢复：`features/plugins/PluginViewPage.tsx`、`recovery/components/recovery.css`、`components/layout/ProviderSurface.tsx` | 提供者复用宿主面板层级；恢复项有状态摘要和详情                                      | 加载、不可用、退役、恢复失败分开；不因切换呈现重启插件或丢弃草稿                                                                                                                        |
@@ -53,7 +53,7 @@
 
 ## 修改与验收记录
 
-2026-12-03：移除端口转发、SOCKS5 和插件配置表单的字段级固定宽度，统一由容器网格控制；新增开发规范，禁止用相邻字段的不同 max-width 调齐布局。
+2026-12-03：移除端口转发、SOCKS5、插件配置和设置页的固定宽度上限，统一由容器网格与正文区域控制；新增开发规范，禁止用相邻字段的不同 max-width 调齐布局。
 2026-11-25：统一主机详情两种转发卡片的标题工具栏与边框，取消详情页子卡片收缩；
 主机表格采用默认自适应列，保留显式列宽，移除名称列遮挡；编辑窗口迁移读取复核原生归属。
 同时将自动生成导出密码改为独立保存确认对话框，突出导入冲突及受影响的依赖条目。
