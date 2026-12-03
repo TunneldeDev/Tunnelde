@@ -17,7 +17,8 @@ function walk(directory) {
     if (!entry.isFile() || !extensions.has(extname(entry.name))) continue;
 
     const path = join(directory, entry.name);
-    const lines = readFileSync(path, "utf8").split("\n").length - 1;
+    const source = readFileSync(path, "utf8");
+    const lines = source ? source.split("\n").length - Number(source.endsWith("\n")) : 0;
     if (lines > MAX_LINES) offenders.push({ path: relative(root, path), lines });
   }
 }
