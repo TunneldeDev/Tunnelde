@@ -1,5 +1,6 @@
 use super::*;
 use russh::server::{self, Server as _, Session};
+use std::collections::HashSet;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     task::JoinHandle,
@@ -22,6 +23,7 @@ struct TestServer {
     listeners: HashMap<(String, u16), JoinHandle<()>>,
     gate: Option<Arc<Gate>>,
     cancel_gate: Option<Arc<Gate>>,
+    rejected_forwards: HashSet<String>,
 }
 impl server::Server for TestServer {
     type Handler = Self;
@@ -29,6 +31,7 @@ impl server::Server for TestServer {
         Self {
             gate: self.gate.clone(),
             cancel_gate: self.cancel_gate.clone(),
+            rejected_forwards: self.rejected_forwards.clone(),
             listeners: HashMap::new(),
         }
     }
@@ -72,6 +75,14 @@ impl server::Handler for TestServer {
         port: &mut u32,
         session: &mut Session,
     ) -> Result<bool, Self::Error> {
+        if self.rejected_forwards.contains(address) {
+            return Ok(false);
+        }
+        let bind_address = if address == "localhost" {
+            "127.0.0.1"
+        } else {
+            address
+        };
         let reserved = self
             .gate
             .as_ref()
@@ -82,7 +93,7 @@ impl server::Handler for TestServer {
             assert_eq!(u32::from(local.port()), *port);
             listener
         } else {
-            match TcpListener::bind((address, *port as u16)).await {
+            match TcpListener::bind((bind_address, *port as u16)).await {
                 Ok(listener) => listener,
                 Err(error) => {
                     eprintln!("Fixture remote listener {address}:{port} was rejected: {error}");
@@ -167,6 +178,28 @@ async fn server_with_gates(
     gate: Option<Arc<Gate>>,
     cancel_gate: Option<Arc<Gate>>,
 ) -> (std::net::SocketAddr, String, JoinHandle<()>) {
+    server_with_options(gate, cancel_gate, HashSet::new()).await
+}
+
+async fn server_with_rejections(
+    rejected_forwards: &[&str],
+) -> (std::net::SocketAddr, String, JoinHandle<()>) {
+    server_with_options(
+        None,
+        None,
+        rejected_forwards
+            .iter()
+            .map(|value| (*value).into())
+            .collect(),
+    )
+    .await
+}
+
+async fn server_with_options(
+    gate: Option<Arc<Gate>>,
+    cancel_gate: Option<Arc<Gate>>,
+    rejected_forwards: HashSet<String>,
+) -> (std::net::SocketAddr, String, JoinHandle<()>) {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
     let address = listener.local_addr().unwrap();
     let key =
@@ -183,6 +216,7 @@ async fn server_with_gates(
         let mut server = TestServer {
             gate,
             cancel_gate,
+            rejected_forwards,
             listeners: HashMap::new(),
         };
         let _ = server.run_on_socket(Arc::new(config), &listener).await;
@@ -345,6 +379,106 @@ fn remote_routes_reject_unknown_and_ambiguous_bindings() {
         .insert(("0.0.0.0".into(), 1234), target);
     assert!(routes.target("127.0.0.1", 1234).is_none());
 }
+#[tokio::test]
+async fn remote_forward_retries_equivalent_loopback_after_explicit_denial() {
+    let (address, fingerprint, server) = server_with_rejections(&["127.0.0.1"]).await;
+    let socket = TcpStream::connect(address).await.unwrap();
+    let (mut client, _, routes) =
+        super::super::session::handshake(Box::pin(socket), Some(fingerprint))
+            .await
+            .unwrap();
+    assert!(client.authenticate_none("test").await.unwrap().success());
+    let handle = Arc::new(client);
+    let routes_snapshot = routes.clone();
+    let (target, echo_task) = echo().await;
+    let port = free_port().await;
+    let rule = ForwardRule {
+        id: "windows-loopback".into(),
+        host_id: "h".into(),
+        name: "test".into(),
+        mode: "remote".into(),
+        bind_host: "127.0.0.1".into(),
+        bind_port: port,
+        target_host: "127.0.0.1".into(),
+        target_port: target,
+    };
+    let registry = ForwardRegistry::default();
+    let pending = open_forward(handle, routes, &rule, "session", None)
+        .await
+        .unwrap();
+    registry
+        .active
+        .lock()
+        .unwrap()
+        .insert("windows-loopback".into(), pending);
+    let socket = roundtrip(port).await;
+    drop(socket);
+    registry.stop("windows-loopback").await.unwrap();
+    assert!(routes_snapshot.entries.lock().unwrap().is_empty());
+    server.abort();
+    echo_task.abort();
+}
+
+#[tokio::test]
+async fn denied_loopback_retries_remove_the_provisional_route() {
+    let (address, fingerprint, server) = server_with_rejections(&["127.0.0.1", "localhost"]).await;
+    let socket = TcpStream::connect(address).await.unwrap();
+    let (mut client, _, routes) =
+        super::super::session::handshake(Box::pin(socket), Some(fingerprint))
+            .await
+            .unwrap();
+    assert!(client.authenticate_none("test").await.unwrap().success());
+    let routes_snapshot = routes.clone();
+    let rule = ForwardRule {
+        id: "denied-loopback".into(),
+        host_id: "h".into(),
+        name: "test".into(),
+        mode: "remote".into(),
+        bind_host: "127.0.0.1".into(),
+        bind_port: free_port().await,
+        target_host: "127.0.0.1".into(),
+        target_port: 80,
+    };
+    let error = match open_forward(Arc::new(client), routes, &rule, "session", None).await {
+        Ok(_) => panic!("denied loopback candidates must not publish a forward"),
+        Err(error) => error,
+    };
+    assert_eq!(error.to_string(), "forward.remoteRejected");
+    assert!(routes_snapshot.entries.lock().unwrap().is_empty());
+    server.abort();
+}
+
+#[test]
+fn remote_bind_candidates_only_retry_equivalent_loopback_spellings() {
+    assert_eq!(
+        remote_bind_candidates("127.0.0.1"),
+        ["127.0.0.1", "localhost"]
+    );
+    assert_eq!(
+        remote_bind_candidates("localhost"),
+        ["localhost", "127.0.0.1"]
+    );
+    assert_eq!(remote_bind_candidates("::1"), ["::1", "localhost"]);
+    assert_eq!(remote_bind_candidates("0.0.0.0"), ["0.0.0.0"]);
+    assert_eq!(remote_bind_candidates("192.0.2.1"), ["192.0.2.1"]);
+}
+
+#[test]
+fn remote_routes_match_ipv4_mapped_loopback_from_windows_servers() {
+    let routes = RemoteRoutes::default();
+    let (_tx, rx) = watch::channel(false);
+    routes.entries.lock().unwrap().insert(
+        ("127.0.0.1".into(), 3080),
+        RemoteTarget {
+            admitted: Arc::new(AtomicBool::new(true)),
+            host: "localhost".into(),
+            port: 3080,
+            cancel: rx,
+        },
+    );
+    assert!(routes.target("::ffff:127.0.0.1", 3080).is_some());
+}
+
 #[tokio::test]
 async fn nested_jump_transports_verify_each_hop_and_reject_changed_target_key() {
     let (first, _, server1) = fixture().await;

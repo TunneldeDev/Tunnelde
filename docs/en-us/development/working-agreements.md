@@ -26,6 +26,10 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
   follow. Distinguish headings, group labels, content rows and their actions.
 - Responsive toolbars switch to their final layout before paint; do not animate
   control positions or sizes as windows/panels resize. Preserve controls and actions.
+- Forms own width through their container and grid; fields fill their grid columns.
+  Do not stack fixed `max-width` values on sibling fields. Handle resizing with
+  `minmax(0, 1fr)`, `min-width: 0` and single-column breakpoints instead. See
+  [Shared UI controls](ui-controls.md#form-width-and-responsive-constraints).
 - In space-constrained dialogs, place ordinary explanation behind a nearby help
   icon/tooltip. Spacious settings pages may show inline secondary text. Never hide
   security consent, destructive consequences, validation errors or recovery steps
