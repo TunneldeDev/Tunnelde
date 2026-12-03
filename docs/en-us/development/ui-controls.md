@@ -53,6 +53,24 @@ in narrow layouts.
 - When historical styles introduced groups of field-level `max-width` values, fix
   the container and grid constraints rather than adding more width exceptions.
 
+Allowed width limits must fall into one of these categories and carry a nearby
+reason in the style:
+
+- Dialogs, menus, tooltips and command palettes may cap against the viewport so they
+  never exceed the available screen.
+- Icons, switch tracks, tags, status entries, table columns, path crumbs and
+  intentionally truncated text use control-level fixed dimensions.
+- Long-form content, Markdown and chat messages may use a reading measure. It limits
+  line length only; it must not cap the page, list, form or tool container.
+- Data tables may keep a readable `min-width` and scroll horizontally inside their
+  own container instead of expanding the page beyond the window.
+- Deliberately centered brand layouts such as Welcome may keep a narrow content
+  column, but must be distinct from ordinary page bodies and documented in CSS.
+
+When adding or refactoring a page, inspect `max-width`, fixed `width`, `flex-basis`
+and `min-width`. If sibling fields or the page body are fragmented by several pixel
+constants, remove the limits and return to container, grid and breakpoint rules.
+
 ## Help and passwords in compact surfaces
 
 `overlay/Tooltip` provides delayed hover, focus and touch/click help, Escape-first
