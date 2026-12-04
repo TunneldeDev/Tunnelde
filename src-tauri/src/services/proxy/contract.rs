@@ -7,6 +7,16 @@ pub const MAX_GROUPS: usize = 512;
 pub const MAX_ROUTES: usize = 4096;
 pub const MAX_ROUTES_PER_GROUP: usize = 512;
 
+pub(crate) fn default_socks_enabled() -> bool {
+    true
+}
+pub(crate) fn default_http_port() -> u16 {
+    7899
+}
+pub(crate) fn default_mixed_port() -> u16 {
+    7890
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MissPolicy {
@@ -32,6 +42,16 @@ pub struct ProxyGroup {
     pub name: String,
     pub listen_host: String,
     pub listen_port: u16,
+    #[serde(default = "default_socks_enabled")]
+    pub socks_enabled: bool,
+    #[serde(default = "default_http_port")]
+    pub http_port: u16,
+    #[serde(default)]
+    pub http_enabled: bool,
+    #[serde(default = "default_mixed_port")]
+    pub mixed_port: u16,
+    #[serde(default)]
+    pub mixed_enabled: bool,
     pub auth_mode: String,
     pub auth_username: String,
     #[serde(skip)]
@@ -43,6 +63,28 @@ pub struct ProxyGroup {
     pub miss_policy: MissPolicy,
     pub auto_start: bool,
     pub auto_retry: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ListenerProtocol {
+    Socks5,
+    Http,
+    Mixed,
+}
+
+impl ProxyGroup {
+    pub(crate) fn listeners(&self) -> impl Iterator<Item = (ListenerProtocol, u16)> {
+        [
+            self.mixed_enabled
+                .then_some((ListenerProtocol::Mixed, self.mixed_port)),
+            self.socks_enabled
+                .then_some((ListenerProtocol::Socks5, self.listen_port)),
+            self.http_enabled
+                .then_some((ListenerProtocol::Http, self.http_port)),
+        ]
+        .into_iter()
+        .flatten()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,6 +103,16 @@ pub struct ProxyGroupInput {
     pub name: String,
     pub listen_host: String,
     pub listen_port: u16,
+    #[serde(default = "default_socks_enabled")]
+    pub socks_enabled: bool,
+    #[serde(default = "default_http_port")]
+    pub http_port: u16,
+    #[serde(default)]
+    pub http_enabled: bool,
+    #[serde(default = "default_mixed_port")]
+    pub mixed_port: u16,
+    #[serde(default)]
+    pub mixed_enabled: bool,
     pub auth_mode: String,
     #[serde(default)]
     pub auth_username: String,
@@ -103,7 +155,9 @@ pub struct ProxyRuntime {
     pub group_id: String,
     pub host_id: String,
     pub session_id: String,
-    pub socks_endpoint: String,
+    pub socks_endpoint: Option<String>,
+    pub http_endpoint: Option<String>,
+    pub mixed_endpoint: Option<String>,
     pub active_connections: usize,
     pub exposure_warning: bool,
     pub started_at: i64,
@@ -194,11 +248,20 @@ pub(crate) fn validate_group_definition(group: &ProxyGroup) -> AppResult<()> {
         || group.name.trim().is_empty()
         || group.name.chars().count() > 80
         || group.name.chars().any(char::is_control)
-        || group.listen_port == 0
+        || [group.listen_port, group.http_port, group.mixed_port].contains(&0)
         || !auth
         || (!loopback(&group.listen_host) && group.auth_mode != "password")
     {
         return Err(AppError::validation("proxy.invalid"));
+    }
+    let mut listeners = group.listeners();
+    let Some((_, first)) = listeners.next() else {
+        return Err(AppError::validation("proxy.noEnabledPorts"));
+    };
+    if let Some((_, second)) = listeners.next() {
+        if first == second || listeners.any(|(_, port)| port == first || port == second) {
+            return Err(AppError::validation("proxy.duplicatePorts"));
+        }
     }
     Ok(())
 }

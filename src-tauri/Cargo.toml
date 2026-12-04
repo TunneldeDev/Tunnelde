@@ -52,7 +52,9 @@ sha2 = "0.10.9"
 argon2 = "0.5.3"
 chacha20poly1305 = "0.10.1"
 zeroize = { version = "1.8", features = ["derive", "serde"] }
-hyper-util = { version = "0.1.20", features = ["client-proxy", "client-proxy-system"] }
+hyper = { version = "1", features = ["client", "server", "http1"] }
+http-body-util = "0.1"
+hyper-util = { version = "0.1.20", features = ["client-proxy", "client-proxy-system", "tokio"] }
 percent-encoding = "2.3.2"
 encoding_rs = "0.8.44"
 chardetng = "1.0.0"

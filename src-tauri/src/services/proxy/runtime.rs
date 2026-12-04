@@ -1,8 +1,13 @@
 //! Proxy-group lifecycle. One SSH transport per active group, all local
 //! listeners and live connections fenced by an epoch token.
 use super::{
-    contract::{MissPolicy, ProxyConnection, ProxyGroup, ProxyRuntime, RouteMode, TunAttach},
+    contract::{
+        ListenerProtocol, MissPolicy, ProxyConnection, ProxyGroup, ProxyRoute, ProxyRuntime,
+        RouteMode, TunAttach,
+    },
+    http,
     socks::{self, Decision, Destination},
+    transport::{ConnectError, Counts, Metered},
 };
 use crate::{
     error::{AppError, AppResult},
@@ -11,20 +16,17 @@ use crate::{
 };
 use std::{
     collections::HashMap,
-    net::SocketAddr,
-    sync::{
-        atomic::{AtomicU64, Ordering},
-        Arc, Mutex, RwLock,
-    },
+    net::{IpAddr, SocketAddr},
+    sync::{atomic::Ordering, Arc, Mutex, RwLock},
 };
 use tauri::{AppHandle, Manager};
 mod state;
 pub(crate) use state::*;
 
 use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
+    io::AsyncWriteExt,
     net::{TcpListener, TcpStream},
-    sync::watch,
+    sync::{watch, Semaphore},
 };
 
 async fn connect_ssh(
@@ -73,230 +75,126 @@ async fn open_remote(
     .map_err(|_| AppError::Ssh("proxy.directTcpipFailed".into()))
 }
 
-async fn relay(
-    mut client: TcpStream,
-    channel: russh::Channel<russh::client::Msg>,
-    up: Arc<AtomicU64>,
-    down: Arc<AtomicU64>,
-    cancel: watch::Receiver<bool>,
-) {
-    let (mut reader, mut writer) = client.split();
-    let stream = channel.into_stream();
-    let (mut ssh_reader, mut ssh_writer) = tokio::io::split(stream);
-    let mut cancel_a = cancel.clone();
-    let mut cancel_b = cancel;
-    let a = async {
-        let mut buffer = vec![0_u8; 16 * 1024];
-        loop {
-            let read = tokio::select! {
-                _ = cancel_a.changed() => break,
-                result = tokio::time::timeout(RELAY_IDLE, reader.read(&mut buffer)) => match result {
-                    Ok(Ok(0)) | Err(_) | Ok(Err(_)) => break,
-                    Ok(Ok(read)) => read,
-                }
-            };
-            if ssh_writer.write_all(&buffer[..read]).await.is_err() {
-                break;
-            }
-            up.fetch_add(read as u64, Ordering::Relaxed);
-        }
-        let _ = ssh_writer.shutdown().await;
-    };
-    let b = async {
-        let mut buffer = vec![0_u8; 16 * 1024];
-        loop {
-            let read = tokio::select! {
-                _ = cancel_b.changed() => break,
-                result = tokio::time::timeout(RELAY_IDLE, ssh_reader.read(&mut buffer)) => match result {
-                    Ok(Ok(0)) | Err(_) | Ok(Err(_)) => break,
-                    Ok(Ok(read)) => read,
-                }
-            };
-            if writer.write_all(&buffer[..read]).await.is_err() {
-                break;
-            }
-            down.fetch_add(read as u64, Ordering::Relaxed);
-        }
-        let _ = writer.shutdown().await;
-    };
-    tokio::join!(a, b);
+// One limit and one routing/observability path cover all group listeners.
+async fn detect(socket: &TcpStream) -> Option<ListenerProtocol> {
+    let mut first = [0_u8; 1];
+    match tokio::time::timeout(socks::HANDSHAKE_TIMEOUT, socket.peek(&mut first)).await {
+        Ok(Ok(1)) if first[0] == 0x05 => Some(ListenerProtocol::Socks5),
+        Ok(Ok(1)) if first[0].is_ascii_alphabetic() => Some(ListenerProtocol::Http),
+        _ => None,
+    }
 }
 
-async fn serve_connection(context: ConnectionContext, mut socket: TcpStream, origin: SocketAddr) {
-    let _permit = match context.permits.try_acquire_owned() {
-        Ok(permit) => permit,
-        Err(_) => {
-            let _ = socket.write_all(&socks::error_reply(0x05)).await;
-            return;
-        }
-    };
-    let id = uuid::Uuid::new_v4().to_string();
-    let status = Arc::new(Mutex::new(("connecting".to_string(), None)));
-    let (close, close_rx) = watch::channel(false);
-    let started_at = now_ms();
-    let record = PendingConnection {
-        group_id: context.group.id.clone(),
-        source: source(origin),
-        started_at,
-        cancel: close.clone(),
-        status: status.clone(),
-    };
-    if let Ok(mut entries) = context.pending.lock() {
-        entries.insert(id.clone(), record);
-    }
-    let _pending = PendingGuard {
-        id: id.clone(),
-        pending: context.pending.clone(),
-    };
-    if *close_rx.borrow() {
-        return;
-    }
-    let verify = {
-        let group = context.group.clone();
-        let attach_auth = context.attach_auth.clone();
-        move |username: &str, password: &str| verify(&group, &attach_auth, username, password)
-    };
-    let connect_cancel = context.cancel.clone();
-    let pending_cancel = close_rx.clone();
-    let allow_none = context.group.auth_mode != "password";
-    let (request, _method) = tokio::select! {
-        _ = wait_cancel(connect_cancel.clone()) => return,
-        _ = wait_cancel(pending_cancel.clone()) => return,
-        result = socks::accept(&mut socket, allow_none, Some(&verify)) => {
-            match result {
-                Ok(request) => request,
-                Err(error) => {
-                    tracing::debug!(%error, "SOCKS handshake rejected");
-                    return;
-                }
-            }
-        }
-    };
-    if *connect_cancel.borrow() || *pending_cancel.borrow() {
-        return;
-    }
-    let decision = socks::match_route(
-        &context.routes,
-        &request.destination,
-        request.port,
-        context.group.miss_policy,
-    );
-    let (route_id, target, port) = match decision {
-        Decision::Route(index) => {
-            let route = &context.routes[index];
-            let (target, port) = if route.target_host.is_empty() {
-                (
-                    match &request.destination {
-                        Destination::Ip(value) => value.to_string(),
-                        Destination::Domain(value) => value.clone(),
-                    },
-                    request.port,
-                )
-            } else {
-                (route.target_host.clone(), route.target_port)
-            };
-            (Some(route.id.clone()), target, port)
-        }
-        Decision::Miss(MissPolicy::Reject) => {
-            let _ = socket.write_all(&socks::error_reply(0x02)).await;
-            return;
-        }
-        Decision::Miss(MissPolicy::Direct) => {
-            let direct = tokio::time::timeout(TIMEOUT, async {
-                tokio::select! {
-                    _ = wait_cancel(connect_cancel.clone()) => None,
-                    _ = wait_cancel(pending_cancel.clone()) => None,
-                    result = TcpStream::connect((target_host(&request.destination), request.port)) => Some(result),
-                }
-            })
-            .await;
-            match direct {
-                Ok(Some(Ok(mut upstream))) => {
-                    if socket.write_all(&socks::success_reply()).await.is_err() {
-                        return;
-                    }
-                    if let Ok(mut status) = status.lock() {
-                        status.0 = "running".into();
-                    }
-                    tokio::select! {
-                        _ = wait_cancel(connect_cancel) => {}
-                        _ = wait_cancel(pending_cancel) => {}
-                        _ = tokio::io::copy_bidirectional(&mut socket, &mut upstream) => {}
-                    }
-                }
-                Ok(None) => return,
-                _ => {
-                    let _ = socket.write_all(&socks::error_reply(0x05)).await;
-                }
-            }
-            return;
-        }
-        Decision::Miss(MissPolicy::Remote) => (
-            None,
-            match &request.destination {
-                Destination::Ip(value) => value.to_string(),
-                Destination::Domain(value) => value.clone(),
-            },
-            request.port,
-        ),
-    };
-    let channel = tokio::select! {
-        _ = wait_cancel(connect_cancel.clone()) => return,
-        _ = wait_cancel(pending_cancel.clone()) => return,
-        result = open_remote(context.handle.clone(), &target, port, origin) => match result {
-            Ok(channel) => channel,
-            Err(_) => {
-                let _ = socket.write_all(&socks::error_reply(0x05)).await;
-                return;
-            }
-        }
-    };
-    if socket.write_all(&socks::success_reply()).await.is_err() {
-        return;
-    }
-    let up = Arc::new(AtomicU64::new(0));
-    let down = Arc::new(AtomicU64::new(0));
-    if let Ok(mut status) = status.lock() {
-        status.0 = "running".into();
-    }
-    remove_pending(&context.pending, &id);
-    let record = LiveConnection {
-        group_id: context.group.id.clone(),
-        route_id,
-        source: source(origin),
-        target: endpoint(&target, port),
-        bytes_up: up.clone(),
-        bytes_down: down.clone(),
-        started_at,
-        cancel: close,
-        status: status.clone(),
-    };
-    if let Ok(mut entries) = context.connections.lock() {
-        entries.insert(id.clone(), record);
-    }
-    let relay_cancel = close_rx.clone();
-    let runtime_cancel = connect_cancel;
-    tokio::select! {
-        _ = wait_cancel(runtime_cancel) => {}
-        _ = wait_cancel(relay_cancel.clone()) => {}
-        _ = relay(socket, channel, up, down, close_rx) => {}
-    }
-    if let Ok(mut entries) = context.connections.lock() {
-        entries.remove(&id);
-    }
-    if let Ok(mut status) = status.lock() {
-        status.0 = "closed".into();
-    };
-}
-
-struct PendingGuard {
+struct Connection<'a> {
+    context: &'a ConnectionContext,
     id: String,
-    pending: Arc<Mutex<HashMap<String, PendingConnection>>>,
+    origin: SocketAddr,
+    started_at: i64,
+    close: watch::Sender<bool>,
+    close_rx: watch::Receiver<bool>,
+    counts: Counts,
+    status: Arc<Mutex<(String, Option<String>)>>,
 }
 
-impl Drop for PendingGuard {
+impl<'a> Connection<'a> {
+    fn new(context: &'a ConnectionContext, origin: SocketAddr) -> Self {
+        let (close, close_rx) = watch::channel(false);
+        let connection = Self {
+            context,
+            id: uuid::Uuid::new_v4().to_string(),
+            origin,
+            started_at: now_ms(),
+            close,
+            close_rx,
+            counts: Counts::default(),
+            status: Arc::new(Mutex::new(("connecting".into(), None))),
+        };
+        if let Ok(mut entries) = context.pending.lock() {
+            entries.insert(
+                connection.id.clone(),
+                PendingConnection {
+                    group_id: context.group.id.clone(),
+                    source: source(origin),
+                    started_at: connection.started_at,
+                    cancel: connection.close.clone(),
+                    status: connection.status.clone(),
+                },
+            );
+        }
+        connection
+    }
+
+    async fn open(&self, request: socks::ConnectRequest) -> Result<Metered, ConnectError> {
+        let context = self.context;
+        let decision = socks::match_route(
+            &context.routes,
+            &request.destination,
+            request.port,
+            context.group.miss_policy,
+        );
+        let (route_id, target, port, direct) = match decision {
+            Decision::Route(index) => {
+                let route = &context.routes[index];
+                let (host, port) = if route.target_host.is_empty() {
+                    (target_host(&request.destination), request.port)
+                } else {
+                    (route.target_host.clone(), route.target_port)
+                };
+                (Some(route.id.clone()), host, port, false)
+            }
+            Decision::Miss(MissPolicy::Reject) => return Err(ConnectError::Rejected),
+            Decision::Miss(policy) => (
+                None,
+                target_host(&request.destination),
+                request.port,
+                policy == MissPolicy::Direct,
+            ),
+        };
+        let upstream = if direct {
+            let stream = tokio::time::timeout(TIMEOUT, TcpStream::connect((target.as_str(), port)))
+                .await
+                .ok()
+                .and_then(Result::ok)
+                .ok_or(ConnectError::Unavailable)?;
+            Metered::new(stream, self.counts.clone())
+        } else {
+            let channel = open_remote(context.handle.clone(), &target, port, self.origin)
+                .await
+                .map_err(|_| ConnectError::Unavailable)?;
+            Metered::new(channel.into_stream(), self.counts.clone())
+        };
+        if let Ok(mut status) = self.status.lock() {
+            status.0 = "running".into();
+        }
+        // Publish the active record before removing its pending entry, so close
+        // can find it even when a connect and a close happen concurrently.
+        if let Ok(mut entries) = context.connections.lock() {
+            entries.insert(
+                self.id.clone(),
+                LiveConnection {
+                    group_id: context.group.id.clone(),
+                    route_id,
+                    source: source(self.origin),
+                    target: endpoint(&target, port),
+                    bytes_up: self.counts.up.clone(),
+                    bytes_down: self.counts.down.clone(),
+                    started_at: self.started_at,
+                    cancel: self.close.clone(),
+                    status: self.status.clone(),
+                },
+            );
+        }
+        remove_pending(&context.pending, &self.id);
+        Ok(upstream)
+    }
+}
+
+impl Drop for Connection<'_> {
     fn drop(&mut self) {
-        remove_pending(&self.pending, &self.id);
+        remove_pending(&self.context.pending, &self.id);
+        if let Ok(mut entries) = self.context.connections.lock() {
+            entries.remove(&self.id);
+        }
     }
 }
 
@@ -307,7 +205,76 @@ fn target_host(destination: &Destination) -> String {
     }
 }
 
-async fn run_listener(context: ConnectionContext, listener: TcpListener) {
+async fn serve_connection(
+    context: ConnectionContext,
+    mut socket: TcpStream,
+    origin: SocketAddr,
+    protocol: ListenerProtocol,
+) {
+    let connection = Connection::new(&context, origin);
+    let counts = connection.counts.clone();
+    let serve = async {
+        let protocol = if protocol == ListenerProtocol::Mixed {
+            let Some(detected) = detect(&socket).await else {
+                return;
+            };
+            detected
+        } else {
+            protocol
+        };
+        let group = &context.group;
+        let allow_none = group.auth_mode != "password";
+        if protocol == ListenerProtocol::Http {
+            http::serve(
+                socket,
+                allow_none,
+                |user, password| verify_group(group, user, password),
+                |request| connection.open(request),
+            )
+            .await;
+            return;
+        }
+        let verifier =
+            |user: &str, password: &str| verify(group, &context.attach_auth, user, password);
+        let request = match tokio::time::timeout(
+            socks::HANDSHAKE_TIMEOUT,
+            socks::accept(&mut socket, allow_none, Some(&verifier)),
+        )
+        .await
+        {
+            Ok(Ok((request, _))) => request,
+            _ => return,
+        };
+        let mut upstream = match connection.open(request).await {
+            Ok(upstream) => upstream,
+            Err(error) => {
+                let code = if error == ConnectError::Rejected {
+                    0x02
+                } else {
+                    0x05
+                };
+                let _ = socket.write_all(&socks::error_reply(code)).await;
+                return;
+            }
+        };
+        if socket.write_all(&socks::success_reply()).await.is_ok() {
+            let _ = tokio::io::copy_bidirectional(&mut socket, &mut upstream).await;
+        }
+    };
+    tokio::select! {
+        biased;
+        _ = wait_cancel(context.cancel.clone()) => {},
+        _ = wait_cancel(connection.close_rx.clone()) => {},
+        _ = counts.wait_idle(RELAY_IDLE) => {},
+        _ = serve => {},
+    }
+}
+
+async fn run_listener(
+    context: ConnectionContext,
+    listener: TcpListener,
+    protocol: ListenerProtocol,
+) {
     loop {
         let accepted = tokio::select! {
             _ = wait_cancel(context.cancel.clone()) => break,
@@ -316,9 +283,13 @@ async fn run_listener(context: ConnectionContext, listener: TcpListener) {
         let Ok((socket, origin)) = accepted else {
             break;
         };
+        let Ok(permit) = context.permits.clone().try_acquire_owned() else {
+            continue;
+        };
         let context = context.clone();
         tokio::spawn(async move {
-            serve_connection(context, socket, origin).await;
+            let _permit = permit;
+            serve_connection(context, socket, origin, protocol).await;
         });
     }
 }
@@ -328,6 +299,53 @@ async fn wait_cancel(mut cancel: watch::Receiver<bool>) {
         return;
     }
     let _ = cancel.changed().await;
+}
+
+struct BoundListener {
+    socket: TcpListener,
+    protocol: ListenerProtocol,
+    route: Option<ProxyRoute>,
+}
+
+async fn bind(host: &str, port: u16) -> AppResult<TcpListener> {
+    let ip: IpAddr = host
+        .parse()
+        .map_err(|_| AppError::validation("proxy.bindFailed"))?;
+    TcpListener::bind(SocketAddr::new(ip, port))
+        .await
+        .map_err(|_| AppError::validation("proxy.bindFailed"))
+}
+
+async fn bind_listeners(
+    group: &ProxyGroup,
+    routes: &[ProxyRoute],
+) -> AppResult<Vec<BoundListener>> {
+    let mut listeners = Vec::new();
+    for (protocol, port) in group.listeners() {
+        listeners.push(BoundListener {
+            socket: bind(&group.listen_host, port).await?,
+            protocol,
+            route: None,
+        });
+    }
+    for route in routes
+        .iter()
+        .filter(|route| route.mode == RouteMode::Dedicated)
+    {
+        let host = route
+            .bind_host
+            .as_deref()
+            .ok_or_else(|| AppError::validation("proxy.invalid"))?;
+        let port = route
+            .bind_port
+            .ok_or_else(|| AppError::validation("proxy.invalid"))?;
+        listeners.push(BoundListener {
+            socket: bind(host, port).await?,
+            protocol: ListenerProtocol::Socks5,
+            route: Some(route.clone()),
+        });
+    }
+    Ok(listeners)
 }
 
 pub async fn start_owned(
@@ -350,90 +368,68 @@ pub async fn start_owned(
     }
     state.proxy.resume(group_id);
     let (session_id, handle) = connect_ssh(app, &snap.group.group).await?;
-    let latest = snapshot(app, Some(group_id))?
-        .into_iter()
-        .next()
-        .ok_or_else(|| AppError::validation("proxy.groupMissing"))?;
-    if latest.group.revision != snap.group.revision {
-        let _ = crate::ssh::disconnect(app, &session_id);
-        return Err(AppError::validation("proxy.changed"));
-    }
-    let (cancel, cancel_rx) = watch::channel(false);
-    let (listener, permits, listen_port) = {
-        let listener =
-            match socks::bind(&snap.group.group.listen_host, snap.group.group.listen_port).await {
-                Ok(listener) => listener,
-                Err(error) => {
-                    let _ = crate::ssh::disconnect(app, &session_id);
-                    return Err(error);
-                }
-            };
-        let port = listener
-            .listener
-            .local_addr()
-            .map_err(|_| AppError::validation("proxy.bindFailed"))?
-            .port();
-        (listener.listener, listener.permits, port)
-    };
-    let connections = Arc::new(Mutex::new(HashMap::new()));
-    let pending = Arc::new(Mutex::new(HashMap::new()));
-    let attach_auth = Arc::new(RwLock::new(None));
-    let shared_permits = permits.clone();
-    let routes = snap
+    let routes: Arc<[ProxyRoute]> = snap
         .routes
         .iter()
         .map(|entry| entry.route.clone())
         .collect();
+    let group = &snap.group.group;
+    let prepare = async {
+        let listeners = bind_listeners(group, &routes).await?;
+        let latest = snapshot(app, Some(group_id))?
+            .into_iter()
+            .next()
+            .ok_or_else(|| AppError::validation("proxy.groupMissing"))?;
+        if latest.group.revision != snap.group.revision || latest.routes != snap.routes {
+            return Err(AppError::validation("proxy.changed"));
+        }
+        Ok(listeners)
+    };
+    let bound_listeners = match prepare.await {
+        Ok(listeners) => listeners,
+        Err(error) => {
+            let _ = crate::ssh::disconnect(app, &session_id);
+            return Err(error);
+        }
+    };
+    let (cancel, cancel_rx) = watch::channel(false);
+    let connections = Arc::new(Mutex::new(HashMap::new()));
+    let pending = Arc::new(Mutex::new(HashMap::new()));
+    let attach_auth = Arc::new(RwLock::new(None));
     let context = ConnectionContext {
-        group: snap.group.group.clone(),
+        group: Arc::new(group.clone()),
         routes,
-        handle: handle.clone(),
+        handle,
         pending: pending.clone(),
         connections: connections.clone(),
-        cancel: cancel_rx.clone(),
-        permits,
+        cancel: cancel_rx,
+        permits: Arc::new(Semaphore::new(socks::MAX_CONNECTIONS)),
         attach_auth: attach_auth.clone(),
     };
-    let mut listeners = vec![tokio::spawn(run_listener(context.clone(), listener))];
-    for entry in snap
-        .routes
-        .iter()
-        .filter(|entry| entry.route.mode == RouteMode::Dedicated)
-    {
-        let route = &entry.route;
-        let bind_host = route
-            .bind_host
-            .clone()
-            .ok_or_else(|| AppError::validation("proxy.invalid"))?;
-        let bind_port = route
-            .bind_port
-            .ok_or_else(|| AppError::validation("proxy.invalid"))?;
-        let dedicated = match socks::bind(&bind_host, bind_port).await {
-            Ok(listener) => listener,
-            Err(error) => {
-                let _ = cancel.send(true);
-                for listener in &listeners {
-                    listener.abort();
-                }
-                let _ = crate::ssh::disconnect(app, &session_id);
-                return Err(error);
+    let listeners = bound_listeners
+        .into_iter()
+        .map(|bound| {
+            let mut context = context.clone();
+            if let Some(route) = bound.route {
+                context.routes = Arc::from([route]);
             }
-        };
-        let mut dedicated_context = context.clone();
-        dedicated_context.routes = vec![route.clone()];
-        dedicated_context.permits = shared_permits.clone();
-        listeners.push(tokio::spawn(run_listener(
-            dedicated_context,
-            dedicated.listener,
-        )));
-    }
-    let endpoint = endpoint(&snap.group.group.listen_host, listen_port);
+            tokio::spawn(run_listener(context, bound.socket, bound.protocol))
+        })
+        .collect();
     let revision = snap.group.revision.clone();
     let runtime = ProxyRuntime {
         group_id: group_id.into(),
         host_id: snap.group.group.host_id.clone(),
         session_id: session_id.clone(),
-        socks_endpoint: endpoint,
+        socks_endpoint: group
+            .socks_enabled
+            .then(|| endpoint(&group.listen_host, group.listen_port)),
+        http_endpoint: group
+            .http_enabled
+            .then(|| endpoint(&group.listen_host, group.http_port)),
+        mixed_endpoint: group
+            .mixed_enabled
+            .then(|| endpoint(&group.listen_host, group.mixed_port)),
         active_connections: 0,
         exposure_warning: snap
             .group
@@ -456,7 +452,9 @@ pub async fn start_owned(
                 group: snap.group.group,
                 revision: snap.group.revision,
                 session_id,
-                endpoint: runtime.socks_endpoint.clone(),
+                socks_endpoint: runtime.socks_endpoint.clone(),
+                http_endpoint: runtime.http_endpoint.clone(),
+                mixed_endpoint: runtime.mixed_endpoint.clone(),
                 started_at: runtime.started_at,
                 cancel,
                 pending,
@@ -465,16 +463,6 @@ pub async fn start_owned(
                 attach_auth,
             },
         );
-    let runtime = ProxyRuntime {
-        group_id: runtime.group_id,
-        host_id: runtime.host_id,
-        session_id: runtime.session_id,
-        socks_endpoint: runtime.socks_endpoint,
-        active_connections: runtime.active_connections,
-        exposure_warning: runtime.exposure_warning,
-        started_at: runtime.started_at,
-        revision: runtime.revision,
-    };
     publish(app);
     Ok(runtime)
 }
@@ -549,7 +537,9 @@ pub fn runtime(app: &AppHandle) -> AppResult<Vec<ProxyRuntime>> {
             group_id: id.clone(),
             host_id: runtime.group.host_id.clone(),
             session_id: runtime.session_id.clone(),
-            socks_endpoint: runtime.endpoint.clone(),
+            socks_endpoint: runtime.socks_endpoint.clone(),
+            http_endpoint: runtime.http_endpoint.clone(),
+            mixed_endpoint: runtime.mixed_endpoint.clone(),
             active_connections: runtime
                 .connections
                 .lock()
@@ -672,6 +662,11 @@ pub fn attach(app: &AppHandle, group_id: &str) -> AppResult<TunAttach> {
     if snap.group.revision != runtime.revision {
         return Err(AppError::validation("proxy.changed"));
     }
+    let socks_endpoint = runtime
+        .socks_endpoint
+        .clone()
+        .or_else(|| runtime.mixed_endpoint.clone())
+        .ok_or_else(|| AppError::validation("proxy.socksDisabled"))?;
     let username = format!("tun-{}", uuid::Uuid::new_v4());
     let password = uuid::Uuid::new_v4().to_string();
     if let Ok(mut auth) = runtime.attach_auth.write() {
@@ -680,7 +675,7 @@ pub fn attach(app: &AppHandle, group_id: &str) -> AppResult<TunAttach> {
     Ok(TunAttach {
         group_id: group_id.into(),
         revision: snap.group.revision,
-        socks_endpoint: runtime.endpoint.clone(),
+        socks_endpoint,
         username: Some(username),
         password: Some(password),
         routes: snap.routes,
@@ -846,3 +841,6 @@ pub fn stop_all(app: &AppHandle) {
     }
     publish(app);
 }
+
+#[cfg(test)]
+mod tests;

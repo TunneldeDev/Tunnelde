@@ -1,15 +1,8 @@
 //! Bounded SOCKS5 CONNECT server. Destination names stay unresolved until SSH.
 use super::contract::{MissPolicy, ProxyRoute};
 use crate::error::{AppError, AppResult};
-use std::{
-    net::{IpAddr, SocketAddr},
-    sync::Arc,
-};
-use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
-    net::TcpListener,
-    sync::Semaphore,
-};
+use std::net::IpAddr;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 pub const HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 pub const MAX_CONNECTIONS: usize = 256;
@@ -240,24 +233,6 @@ pub async fn accept<S: AsyncRead + AsyncWrite + Unpin>(
 
 pub fn success_reply() -> [u8; 10] {
     [0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0]
-}
-
-pub struct Listener {
-    pub listener: TcpListener,
-    pub permits: Arc<Semaphore>,
-}
-
-pub async fn bind(host: &str, port: u16) -> AppResult<Listener> {
-    let address: IpAddr = host
-        .parse()
-        .map_err(|_| AppError::validation("proxy.bindFailed"))?;
-    let listener = TcpListener::bind(SocketAddr::new(address, port))
-        .await
-        .map_err(|_| AppError::validation("proxy.bindFailed"))?;
-    Ok(Listener {
-        listener,
-        permits: Arc::new(Semaphore::new(MAX_CONNECTIONS)),
-    })
 }
 
 #[cfg(test)]

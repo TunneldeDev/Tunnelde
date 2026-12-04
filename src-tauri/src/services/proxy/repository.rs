@@ -62,6 +62,16 @@ pub(crate) struct StoredGroup {
     name: String,
     listen_host: String,
     listen_port: u16,
+    #[serde(default = "super::contract::default_socks_enabled")]
+    socks_enabled: bool,
+    #[serde(default = "super::contract::default_http_port")]
+    http_port: u16,
+    #[serde(default)]
+    http_enabled: bool,
+    #[serde(default = "super::contract::default_mixed_port")]
+    mixed_port: u16,
+    #[serde(default)]
+    mixed_enabled: bool,
     auth_mode: String,
     auth_username: String,
     #[serde(default)]
@@ -81,6 +91,11 @@ impl StoredGroup {
             name: group.name.clone(),
             listen_host: group.listen_host.clone(),
             listen_port: group.listen_port,
+            socks_enabled: group.socks_enabled,
+            http_port: group.http_port,
+            http_enabled: group.http_enabled,
+            mixed_port: group.mixed_port,
+            mixed_enabled: group.mixed_enabled,
             auth_mode: group.auth_mode.clone(),
             auth_username: group.auth_username.clone(),
             auth_salt: group.auth_salt.clone(),
@@ -97,6 +112,11 @@ impl StoredGroup {
             name: self.name,
             listen_host: self.listen_host,
             listen_port: self.listen_port,
+            socks_enabled: self.socks_enabled,
+            http_port: self.http_port,
+            http_enabled: self.http_enabled,
+            mixed_port: self.mixed_port,
+            mixed_enabled: self.mixed_enabled,
             auth_mode: self.auth_mode,
             auth_username: self.auth_username,
             auth_password: None,

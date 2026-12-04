@@ -7,6 +7,11 @@ fn group() -> ProxyGroup {
         name: "SOCKS".into(),
         listen_host: "127.0.0.1".into(),
         listen_port: 1080,
+        socks_enabled: true,
+        http_port: 7899,
+        http_enabled: false,
+        mixed_port: 7890,
+        mixed_enabled: false,
         auth_mode: "none".into(),
         auth_username: String::new(),
         auth_password: None,
@@ -81,4 +86,27 @@ fn exposed_dedicated_listeners_require_group_authentication() {
     assert!(validate_route_for_group(&route, &group).is_err());
     route.bind_host = Some("127.0.0.1".into());
     assert!(validate_route_for_group(&route, &group).is_ok());
+}
+
+#[test]
+fn listeners_validate_enabled_ports_only_for_conflicts() {
+    let mut group = group();
+    group.mixed_enabled = true;
+    group.http_enabled = true;
+    assert_eq!(
+        group.listeners().collect::<Vec<_>>(),
+        vec![
+            (ListenerProtocol::Mixed, 7890),
+            (ListenerProtocol::Socks5, 1080),
+            (ListenerProtocol::Http, 7899),
+        ]
+    );
+    assert!(validate_group(&group).is_ok());
+    group.http_port = group.listen_port;
+    assert!(validate_group(&group).is_err());
+    group.socks_enabled = false;
+    assert!(validate_group(&group).is_ok());
+    group.mixed_enabled = false;
+    group.http_enabled = false;
+    assert!(validate_group(&group).is_err());
 }

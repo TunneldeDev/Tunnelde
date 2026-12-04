@@ -43,8 +43,8 @@ pub(crate) struct PendingConnection {
 
 #[derive(Clone)]
 pub(crate) struct ConnectionContext {
-    pub(crate) group: ProxyGroup,
-    pub(crate) routes: Vec<ProxyRoute>,
+    pub(crate) group: Arc<ProxyGroup>,
+    pub(crate) routes: Arc<[ProxyRoute]>,
     pub(crate) handle: Arc<russh::client::Handle<crate::ssh::session::ClientHandler>>,
     pub(crate) pending: Arc<Mutex<HashMap<String, PendingConnection>>>,
     pub(crate) connections: Arc<Mutex<HashMap<String, LiveConnection>>>,
@@ -58,7 +58,9 @@ pub(crate) struct Active {
     pub(crate) group: ProxyGroup,
     pub(crate) revision: String,
     pub(crate) session_id: String,
-    pub(crate) endpoint: String,
+    pub(crate) socks_endpoint: Option<String>,
+    pub(crate) http_endpoint: Option<String>,
+    pub(crate) mixed_endpoint: Option<String>,
     pub(crate) started_at: i64,
     pub(crate) cancel: watch::Sender<bool>,
     pub(crate) pending: Arc<Mutex<HashMap<String, PendingConnection>>>,
@@ -186,6 +188,10 @@ pub(crate) fn verify(
     }) {
         return true;
     }
+    verify_group(group, username, password)
+}
+
+pub(crate) fn verify_group(group: &ProxyGroup, username: &str, password: &str) -> bool {
     let Some(expected) = group.auth_verifier.as_deref() else {
         return false;
     };

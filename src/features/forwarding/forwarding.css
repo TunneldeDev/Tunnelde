@@ -450,14 +450,12 @@
 .proxy-group__warning {
   color: var(--td-orange);
 }
-.proxy-group__listener {
-  margin: 0;
-  padding: 7px 9px;
-  border-radius: var(--td-radius-xs);
-  background: var(--td-elevated);
+.proxy-group__endpoints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
   color: var(--td-muted);
   font-size: 11px;
-  line-height: 1.55;
 }
 .proxy-group__meta {
   display: flex;
@@ -530,6 +528,32 @@
   padding: 0 4px;
   color: var(--td-muted);
   font-size: 11px;
+}
+.proxy-ports {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.proxy-ports > legend {
+  margin-block-end: 8px;
+  padding: 0;
+  color: var(--td-muted);
+  font-size: 11px;
+}
+.proxy-ports__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(68px, 92px) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.proxy-ports__row > input {
+  width: 100%;
+  min-width: 0;
 }
 .proxy-editor--route .proxy-editor__grid > :nth-child(1) {
   grid-column: 1 / -1;

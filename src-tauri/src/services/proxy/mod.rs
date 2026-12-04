@@ -1,8 +1,10 @@
-//! SOCKS5 domain routing, proxy groups and live runtime observation.
+//! Local proxy groups, domain routing and live runtime observation.
 pub mod contract;
+mod http;
 pub mod repository;
 pub mod runtime;
 pub mod socks;
+mod transport;
 
 use crate::{
     error::{AppError, AppResult},
@@ -112,6 +114,11 @@ pub fn save_group(
                 name: input.name.trim().to_owned(),
                 listen_host: input.listen_host,
                 listen_port: input.listen_port,
+                socks_enabled: input.socks_enabled,
+                http_port: input.http_port,
+                http_enabled: input.http_enabled,
+                mixed_port: input.mixed_port,
+                mixed_enabled: input.mixed_enabled,
                 auth_mode,
                 auth_username,
                 auth_password: None,
@@ -205,10 +212,15 @@ pub fn ensure_default_group(app: &AppHandle, host_id: &str) -> AppResult<Revisio
         contract::ProxyGroupInput {
             id: String::new(),
             host_id: host_id.into(),
-            name: "SOCKS5".into(),
+            name: "Proxy".into(),
             listen_host: "127.0.0.1".into(),
-            listen_port: free_loopback_port()
+            listen_port: 7898,
+            socks_enabled: false,
+            http_port: 7899,
+            http_enabled: false,
+            mixed_port: free_loopback_port()
                 .ok_or_else(|| AppError::validation("proxy.bindFailed"))?,
+            mixed_enabled: true,
             auth_mode: "none".into(),
             auth_username: String::new(),
             auth_password: None,
