@@ -54,8 +54,9 @@ fn wildcard_and_cidr_routes_are_bounded() {
         mode: RouteMode::Group,
         match_host: "*.example.com".into(),
         match_port: Some(443),
+        match_ports: Vec::new(),
         target_host: "gitlab.justalk.com".into(),
-        target_port: 8080,
+        target_port: Some(8080),
         bind_host: None,
         bind_port: None,
     };
@@ -78,8 +79,9 @@ fn exposed_dedicated_listeners_require_group_authentication() {
         mode: RouteMode::Dedicated,
         match_host: "example.com".into(),
         match_port: None,
+        match_ports: Vec::new(),
         target_host: "example.com".into(),
-        target_port: 443,
+        target_port: Some(443),
         bind_host: Some("0.0.0.0".into()),
         bind_port: Some(8443),
     };
@@ -109,4 +111,44 @@ fn listeners_validate_enabled_ports_only_for_conflicts() {
     group.mixed_enabled = false;
     group.http_enabled = false;
     assert!(validate_group(&group).is_err());
+}
+
+#[test]
+fn route_ports_preserve_legacy_json_and_validate_new_selectors() {
+    let mut json = serde_json::json!({
+        "id": "web", "groupId": "group", "name": "Web", "mode": "group",
+        "matchHost": "github.com", "matchPort": 443, "targetHost": "github.com", "targetPort": 8443,
+    });
+    let legacy: ProxyRoute = serde_json::from_value(json.clone()).unwrap();
+    validate_route(&legacy).unwrap();
+    assert_eq!(serde_json::to_value(legacy).unwrap(), json);
+
+    json["matchPorts"] = serde_json::json!([80, 443, {"start": 8000, "end": 8010}]);
+    let ambiguous = serde_json::from_value(json.clone()).unwrap();
+    assert!(validate_route(&ambiguous).is_err());
+    let object = json.as_object_mut().unwrap();
+    object.remove("matchPort");
+    object.remove("targetPort");
+    let rule: ProxyRoute = serde_json::from_value(json.clone()).unwrap();
+    validate_route(&rule).unwrap();
+    assert_eq!(serde_json::to_value(&rule).unwrap(), json);
+    for bad in [
+        vec![PortMatch::Single(0)],
+        vec![PortMatch::Range {
+            start: 9000,
+            end: 8000,
+        }],
+        vec![PortMatch::Single(80); MAX_MATCH_PORTS + 1],
+    ] {
+        assert!(validate_route(&ProxyRoute {
+            match_ports: bad,
+            ..rule.clone()
+        })
+        .is_err());
+    }
+    assert!(validate_route(&ProxyRoute {
+        target_port: Some(0),
+        ..rule
+    })
+    .is_err());
 }

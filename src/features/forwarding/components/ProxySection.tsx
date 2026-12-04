@@ -13,6 +13,7 @@ import { useDialogs } from "@/store/dialogs";
 import { useForwardingCaptureGuard } from "../runtime/useForwardingCaptureGuard";
 import { useForwardingReadModel } from "../data/readScope";
 import { proxyApi } from "../data/proxy";
+import { formatMatchPorts, parseMatchPorts } from "../model/proxy";
 import type {
   ProxyConnection,
   ProxyGroup,
@@ -68,15 +69,25 @@ const emptyGroup = (hostId: string): ProxyGroupInput => ({
   autoStart: false,
   autoRetry: false,
 });
-const emptyRoute = (groupId: string): Omit<ProxyRoute, "revision"> => ({
+type RouteDraft = Omit<ProxyRoute, "revision" | "matchPort" | "matchPorts"> & {
+  revision?: string;
+  matchPortInput: string;
+};
+
+const editRoute = ({ matchPort, matchPorts, ...route }: ProxyRoute): RouteDraft => ({
+  ...route,
+  matchPortInput: formatMatchPorts({ matchPort, matchPorts }),
+});
+
+const emptyRoute = (groupId: string): RouteDraft => ({
   id: "",
   groupId,
   name: "",
   mode: "group",
   matchHost: "",
-  matchPort: null,
+  matchPortInput: "",
   targetHost: "",
-  targetPort: 80,
+  targetPort: null,
   bindHost: null,
   bindPort: null,
 });
@@ -105,9 +116,7 @@ export function ProxySection({
   const busyRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [groupDraft, setGroupDraft] = useState<ProxyGroupInput | null>(null);
-  const [routeDraft, setRouteDraft] = useState<
-    (Omit<ProxyRoute, "revision"> & { revision?: string }) | null
-  >(null);
+  const [routeDraft, setRouteDraft] = useState<RouteDraft | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   useForwardingCaptureGuard("proxy-admission", () => busyRef.current);
   const load = useCallback(async () => {
@@ -176,10 +185,23 @@ export function ProxySection({
   if (scoped) return null;
   const saveRoute = () => {
     if (!routeDraft) return;
+    const { revision, matchPortInput, ...route } = routeDraft;
+    const ports = parseMatchPorts(matchPortInput);
+    if (!ports) {
+      setFormError(t("proxy.invalidMatchPorts"));
+      return;
+    }
+    const single = ports.length === 1 && typeof ports[0] === "number" ? ports[0] : undefined;
     void run(async () => {
-      const { revision, ...route } = routeDraft;
       await proxyApi.saveRoute(
-        { ...route, name: route.name.trim() || route.matchHost.trim() },
+        {
+          ...route,
+          matchPort: single,
+          matchPorts: single === undefined && ports.length ? ports : undefined,
+          name: route.name.trim() || route.matchHost.trim(),
+          matchHost: route.matchHost.trim(),
+          targetHost: route.targetHost.trim(),
+        },
         revision,
       );
       setRouteDraft(null);
@@ -336,42 +358,47 @@ export function ProxySection({
                 {group.autoStart ? <span>{t("proxy.autoStart")}</span> : null}
               </div>
               <ul className="forward-rules proxy-routes" aria-label={t("proxy.title")}>
-                {ownRoutes.map((route) => (
-                  <li key={route.id} className="forward-rule proxy-route">
-                    <div className="forward-rule__head">
-                      <div className="proxy-route__identity">
-                        <strong>{route.name || route.matchHost}</strong>
-                        <code>
-                          {route.matchHost}
-                          {route.matchPort ? `:${route.matchPort}` : ""} → {route.targetHost}:
-                          {route.targetPort}
-                        </code>
+                {ownRoutes.map((route) => {
+                  const ports = formatMatchPorts(route);
+                  return (
+                    <li key={route.id} className="forward-rule proxy-route">
+                      <div className="forward-rule__head">
+                        <div className="proxy-route__identity">
+                          <strong>{route.name || route.matchHost}</strong>
+                          <code>
+                            {route.matchHost}:{ports.includes(",") ? `[${ports}]` : ports || "*"} →{" "}
+                            {route.targetHost}
+                            {route.targetPort == null
+                              ? ` (${t("proxy.keepRequestedPort")})`
+                              : `:${route.targetPort}`}
+                          </code>
+                        </div>
+                        <div className="forward-rule__controls">
+                          <span className="proxy-route__mode">{t(`proxy.mode.${route.mode}`)}</span>
+                          <Menu
+                            label={t("proxy.routeActions", { name: route.name || route.matchHost })}
+                            disabled={busy}
+                            items={[
+                              {
+                                label: t("common.edit"),
+                                disabled: !!live,
+                                description: live ? t("proxy.stopBeforeEdit") : undefined,
+                                onSelect: () => setRouteDraft(editRoute(route)),
+                              },
+                              {
+                                label: t("common.delete"),
+                                danger: true,
+                                disabled: !!live,
+                                description: live ? t("proxy.stopBeforeEdit") : undefined,
+                                onSelect: () => requestRemoveRoute(route),
+                              },
+                            ]}
+                          />
+                        </div>
                       </div>
-                      <div className="forward-rule__controls">
-                        <span className="proxy-route__mode">{t(`proxy.mode.${route.mode}`)}</span>
-                        <Menu
-                          label={t("proxy.routeActions", { name: route.name || route.matchHost })}
-                          disabled={busy}
-                          items={[
-                            {
-                              label: t("common.edit"),
-                              disabled: !!live,
-                              description: live ? t("proxy.stopBeforeEdit") : undefined,
-                              onSelect: () => setRouteDraft({ ...route }),
-                            },
-                            {
-                              label: t("common.delete"),
-                              danger: true,
-                              disabled: !!live,
-                              description: live ? t("proxy.stopBeforeEdit") : undefined,
-                              onSelect: () => requestRemoveRoute(route),
-                            },
-                          ]}
-                        />
-                      </div>
-                    </div>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
               <Button
                 size="sm"
@@ -583,7 +610,7 @@ export function ProxySection({
             saveRoute();
           }}
         >
-          <h4>{t("proxy.addRoute")}</h4>
+          <h4>{t(routeDraft.id ? "proxy.editRoute" : "proxy.addRoute")}</h4>
           <div className="proxy-editor__grid">
             <Field label={t("proxy.name")} htmlFor={`${formId}-route-name`}>
               <Input
@@ -625,19 +652,20 @@ export function ProxySection({
                 }
               />
             </Field>
-            <Field label={t("proxy.matchPort")} htmlFor={`${formId}-match-port`}>
+            <Field
+              label={t("proxy.matchPorts")}
+              htmlFor={`${formId}-match-port`}
+              hint={t("proxy.matchPortsHint")}
+              hintPresentation="tooltip"
+            >
               <Input
                 id={`${formId}-match-port`}
-                type="number"
-                min={1}
-                max={65535}
-                value={routeDraft.matchPort ?? ""}
-                onChange={(event) =>
-                  setRouteDraft({
-                    ...routeDraft,
-                    matchPort: event.target.value ? Number(event.target.value) : null,
-                  })
-                }
+                placeholder="80, 443, 8000-8010"
+                value={routeDraft.matchPortInput}
+                onChange={(event) => {
+                  setRouteDraft({ ...routeDraft, matchPortInput: event.target.value });
+                  setFormError(null);
+                }}
               />
             </Field>
             <Field label={t("proxy.targetHost")} htmlFor={`${formId}-target`}>
@@ -655,9 +683,13 @@ export function ProxySection({
                 type="number"
                 min={1}
                 max={65535}
-                value={routeDraft.targetPort}
+                placeholder={t("proxy.keepRequestedPort")}
+                value={routeDraft.targetPort ?? ""}
                 onChange={(event) =>
-                  setRouteDraft({ ...routeDraft, targetPort: Number(event.target.value) })
+                  setRouteDraft({
+                    ...routeDraft,
+                    targetPort: event.target.value === "" ? null : Number(event.target.value),
+                  })
                 }
               />
             </Field>

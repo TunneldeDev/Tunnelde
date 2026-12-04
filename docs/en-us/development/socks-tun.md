@@ -33,18 +33,26 @@ All listeners use the same route selection and miss policy. SSH destinations
 retain domain names until `direct-tcpip`; no hosts file or DNS settings change.
 Matching order is fixed:
 
-1. exact domain and port;
+1. exact domain and a matching port selector;
 2. exact domain, any port;
-3. longest `*.example.com` wildcard and port;
+3. longest `*.example.com` wildcard and a matching port selector;
 4. longest wildcard, any port;
-5. longest CIDR prefix and port;
+5. longest CIDR prefix and a matching port selector;
 6. longest CIDR, any port;
 7. the group's miss policy.
 
 Wildcards are limited to the `*.example.com` form. `example.com` does not match
-its subdomains. Regular expressions are not accepted. A match sends the
-configured target to the SSH server; when the target fields are omitted the
-original requested destination is retained.
+its subdomains. Regular expressions are not accepted. The editor accepts a
+single port, a comma-separated list, or inclusive ranges such as
+`80, 443, 8000-8010`. Empty means any port. Each rule accepts up to 64 entries
+with ports in `1–65535`. For equally specific hosts, a single-port rule wins
+over a list or range; ties keep the existing route order.
+
+The API accepts legacy `matchPort` or `matchPorts` (an array of numbers and
+`{start, end}` objects), not both when the array is nonempty. A match sends the
+configured `targetHost` to the SSH server. Set `targetPort` to override the
+requested port; omit it or pass `null` to keep the requested port. Existing
+routes retain their configured target port.
 
 The miss policy is `direct`, `remote` or `reject`; `direct` is the default.
 `remote` preserves the original domain for SSH resolution. `reject` returns a

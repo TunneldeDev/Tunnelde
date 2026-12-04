@@ -65,8 +65,9 @@ fn groups_and_routes_round_trip_without_exposing_verifier_fields() {
             mode: RouteMode::Group,
             match_host: "gitlab.justalk.com".into(),
             match_port: None,
+            match_ports: Vec::new(),
             target_host: "gitlab.justalk.com".into(),
-            target_port: 8080,
+            target_port: Some(8080),
             bind_host: None,
             bind_port: None,
         };

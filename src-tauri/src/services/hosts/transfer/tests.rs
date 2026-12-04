@@ -19,7 +19,7 @@ pub(super) fn fixture(conn: &Connection) -> (Host, Host) {
         forwarding::repository::import_at(conn,&rule,forwarding::automation::Options{auto_start:true,auto_retry:true},Some(&group.id))?;
         let proxy_group=crate::services::proxy::contract::ProxyGroup{id:"proxy-group".into(),host_id:target.id.clone(),name:"SOCKS".into(),listen_host:"127.0.0.1".into(),listen_port:1080,socks_enabled:false,http_port:7899,http_enabled:true,mixed_port:7890,mixed_enabled:true,auth_mode:"none".into(),auth_username:String::new(),auth_password:None,auth_salt:None,auth_verifier:None,miss_policy:crate::services::proxy::contract::MissPolicy::Direct,auto_start:false,auto_retry:false};
         crate::services::proxy::repository::save_group_conn(conn,proxy_group,None)?;
-        crate::services::proxy::repository::save_route_conn(conn,crate::services::proxy::contract::ProxyRoute{id:"proxy-route".into(),group_id:"proxy-group".into(),name:"GitLab".into(),mode:crate::services::proxy::contract::RouteMode::Group,match_host:"gitlab.example".into(),match_port:None,target_host:"gitlab.example".into(),target_port:8080,bind_host:None,bind_port:None},None)?;
+        crate::services::proxy::repository::save_route_conn(conn,crate::services::proxy::contract::ProxyRoute{id:"proxy-route".into(),group_id:"proxy-group".into(),name:"GitLab".into(),mode:crate::services::proxy::contract::RouteMode::Group,match_host:"gitlab.example".into(),match_port:None,match_ports:vec![crate::services::proxy::contract::PortMatch::Single(443), crate::services::proxy::contract::PortMatch::Range { start: 8000, end: 8010 }],target_host:"gitlab.example".into(),target_port:None,bind_host:None,bind_port:None},None)?;
         let group=mounts::contract::Group{id:"mountgroup".into(),host_id:target.id.clone(),name:"Files".into(),auto_reconnect:true};
         mounts::repository::save(conn,mounts::contract::Save{value:group.clone(),expected_revision:None})?;
         let mount_point=if cfg!(windows){"Z:\\"}else{"/tmp/tunnelde-test-mount"};
@@ -100,6 +100,11 @@ fn one_host_round_trip_includes_dependencies_and_remaps_all_relationships_withou
             assert!(!proxy.socks_enabled && proxy.http_enabled && proxy.mixed_enabled);
             assert_eq!(proxy_routes.len(), 1);
             assert_eq!(proxy_routes[0].route.group_id, proxy_groups[0].group.id);
+            assert_eq!(
+                proxy_routes[0].route.match_ports,
+                document.proxy_routes[0].route.match_ports
+            );
+            assert_eq!(proxy_routes[0].route.target_port, None);
             assert_eq!(
                 forwarding::automation::settings::read(conn, &f.rule.id, &f.revision)?,
                 forwarding::automation::Options {

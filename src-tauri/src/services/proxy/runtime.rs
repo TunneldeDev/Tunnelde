@@ -135,12 +135,12 @@ impl<'a> Connection<'a> {
         let (route_id, target, port, direct) = match decision {
             Decision::Route(index) => {
                 let route = &context.routes[index];
-                let (host, port) = if route.target_host.is_empty() {
-                    (target_host(&request.destination), request.port)
-                } else {
-                    (route.target_host.clone(), route.target_port)
-                };
-                (Some(route.id.clone()), host, port, false)
+                (
+                    Some(route.id.clone()),
+                    route.target_host.clone(),
+                    route.target_port.unwrap_or(request.port),
+                    false,
+                )
             }
             Decision::Miss(MissPolicy::Reject) => return Err(ConnectError::Rejected),
             Decision::Miss(policy) => (
