@@ -66,9 +66,13 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let icon_bytes: &[u8] = include_bytes!("../../../assets/brand/32x32.png");
 
-    TrayIconBuilder::with_id(TRAY_ID)
-        .icon(tauri::image::Image::from_bytes(icon_bytes)?)
-        .icon_as_template(cfg!(target_os = "macos"))
+    let builder = TrayIconBuilder::with_id(TRAY_ID);
+    #[cfg(target_os = "macos")]
+    let builder = builder.icon_templated(tauri::image::Image::from_bytes(icon_bytes)?);
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.icon(tauri::image::Image::from_bytes(icon_bytes)?);
+
+    builder
         .tooltip("Tunnelde")
         .menu(&menu(app, chinese)?)
         .show_menu_on_left_click(false)
