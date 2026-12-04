@@ -131,6 +131,9 @@ jobs:
       - name: Test
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
+      - name: Check glib security floor
+        run: node scripts/ci/check-glib-security.mjs
+
       - name: Check opt-in debugger adapter
         run: |
           cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets --features debugger -- -D warnings

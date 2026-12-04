@@ -47,7 +47,7 @@
     "@fontsource/ibm-plex-mono": "5.3.0",
     "@fontsource/ibm-plex-sans": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
-    "@tauri-apps/api": "2.12.5",
+    "@tauri-apps/api": "2.13.0",
     "@xterm/addon-fit": "0.12.0-beta.334",
     "@xterm/addon-serialize": "0.15.0-beta.333",
     "@xterm/addon-unicode-graphemes": "0.5.0-beta.333",
@@ -66,7 +66,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
-    "@tauri-apps/cli": "2.12.6",
+    "@tauri-apps/cli": "2.13.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.4",
