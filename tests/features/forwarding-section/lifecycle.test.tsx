@@ -283,15 +283,15 @@ describe("ForwardingSection groups and lifecycle", () => {
     const portSection = (await screen.findByRole("heading", { name: "Port forwarding" })).closest(
       "section",
     )!;
-    const socksSection = (
-      await screen.findByRole("heading", { name: "SOCKS5 domain routes" })
-    ).closest("section")!;
+    const socksSection = (await screen.findByRole("heading", { name: "Proxy forwarding" })).closest(
+      "section",
+    )!;
     expect(within(portSection).getByText("Production")).toBeTruthy();
     expect(within(socksSection).getByText("Production")).toBeTruthy();
     expect(screen.queryByText("alice@example.com:2222")).toBeNull();
 
     const portEmpty = within(portSection).getByText("No forwarding rules yet");
-    const socksEmpty = within(socksSection).getByText("No SOCKS5 group yet");
+    const socksEmpty = within(socksSection).getByText("No proxy group yet");
     expect(portEmpty.className).toBe("forwarding__empty");
     expect(socksEmpty.className).toBe("forwarding__empty");
     expect(socksEmpty.textContent).not.toContain(".");
@@ -329,6 +329,11 @@ describe("ForwardingSection groups and lifecycle", () => {
       name: "Empty proxy",
       listenHost: "127.0.0.1",
       listenPort: 1080,
+      socksEnabled: true,
+      httpPort: 7899,
+      httpEnabled: false,
+      mixedPort: 7890,
+      mixedEnabled: false,
       authMode: "none",
       authUsername: "",
       missPolicy: "direct",
@@ -380,7 +385,7 @@ describe("ForwardingSection groups and lifecycle", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(invokeMock).not.toHaveBeenCalledWith("proxy_group_remove", expect.anything());
     const groupConfirmation = vi.mocked(useDialogs.getState().confirm).mock.calls.at(-1)![0];
-    expect(groupConfirmation.title).toBe("Delete SOCKS5 group?");
+    expect(groupConfirmation.title).toBe("Delete proxy group?");
     expect(groupConfirmation.body).toContain("Empty proxy");
     await act(async () => groupConfirmation.onConfirm());
     expect(invokeMock).toHaveBeenCalledWith("proxy_group_remove", {
@@ -395,7 +400,7 @@ describe("ForwardingSection groups and lifecycle", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(invokeMock).not.toHaveBeenCalledWith("proxy_route_remove", expect.anything());
     const routeConfirmation = vi.mocked(useDialogs.getState().confirm).mock.calls.at(-1)![0];
-    expect(routeConfirmation.title).toBe("Delete SOCKS5 route?");
+    expect(routeConfirmation.title).toBe("Delete proxy route?");
     expect(routeConfirmation.body).toContain("Example route");
     await act(async () => routeConfirmation.onConfirm());
     expect(invokeMock).toHaveBeenCalledWith("proxy_route_remove", {

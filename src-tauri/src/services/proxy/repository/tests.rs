@@ -38,6 +38,11 @@ fn groups_and_routes_round_trip_without_exposing_verifier_fields() {
             name: "SOCKS".into(),
             listen_host: "127.0.0.1".into(),
             listen_port: 1080,
+            socks_enabled: true,
+            http_port: 7899,
+            http_enabled: false,
+            mixed_port: 7890,
+            mixed_enabled: false,
             auth_mode: "password".into(),
             auth_username: "user".into(),
             auth_password: None,
@@ -85,6 +90,11 @@ fn stale_revision_never_overwrites() {
             name: "SOCKS".into(),
             listen_host: "127.0.0.1".into(),
             listen_port: 1080,
+            socks_enabled: true,
+            http_port: 7899,
+            http_enabled: false,
+            mixed_port: 7890,
+            mixed_enabled: false,
             auth_mode: "none".into(),
             auth_username: String::new(),
             auth_password: None,
@@ -100,4 +110,29 @@ fn stale_revision_never_overwrites() {
         Ok(())
     })
     .unwrap();
+}
+
+#[test]
+fn legacy_storage_retains_socks_port_and_defaults_new_listeners_off() {
+    let stored: StoredGroup = serde_json::from_value(serde_json::json!({
+        "id": "group", "hostId": "host", "name": "Old SOCKS5",
+        "listenHost": "127.0.0.1", "listenPort": 12345, "authMode": "none", "authUsername": "",
+        "missPolicy": "direct", "autoStart": true, "autoRetry": false,
+    }))
+    .unwrap();
+    let mut group = stored.into_public();
+    assert_eq!(group.listen_port, 12345);
+    assert!(group.socks_enabled && !group.http_enabled && !group.mixed_enabled && group.auto_start);
+    group.socks_enabled = false;
+    group.http_enabled = true;
+    group.mixed_enabled = true;
+    group.http_port = 12346;
+    group.mixed_port = 12347;
+    let serialized = serde_json::to_value(StoredGroup::from_public(&group)).unwrap();
+    assert_eq!(
+        serde_json::from_value::<StoredGroup>(serialized)
+            .unwrap()
+            .into_public(),
+        group
+    );
 }

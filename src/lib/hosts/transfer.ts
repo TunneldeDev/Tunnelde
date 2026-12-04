@@ -44,6 +44,11 @@ export interface HostDocument {
     name: string;
     listenHost: string;
     listenPort: number;
+    socksEnabled?: boolean;
+    httpPort?: number;
+    httpEnabled?: boolean;
+    mixedPort?: number;
+    mixedEnabled?: boolean;
     authMode: "none" | "password";
     authUsername: string;
     missPolicy: "direct" | "remote" | "reject";

@@ -7,6 +7,11 @@ export interface ProxyGroup {
   name: string;
   listenHost: string;
   listenPort: number;
+  socksEnabled: boolean;
+  httpPort: number;
+  httpEnabled: boolean;
+  mixedPort: number;
+  mixedEnabled: boolean;
   authMode: "none" | "password";
   authUsername: string;
   missPolicy: ProxyMissPolicy;
@@ -14,18 +19,8 @@ export interface ProxyGroup {
   autoRetry: boolean;
   revision: string;
 }
-export interface ProxyGroupInput {
-  id: string;
-  hostId: string;
-  name: string;
-  listenHost: string;
-  listenPort: number;
-  authMode: "none" | "password";
-  authUsername: string;
+export interface ProxyGroupInput extends Omit<ProxyGroup, "revision"> {
   authPassword?: string | null;
-  missPolicy: ProxyMissPolicy;
-  autoStart: boolean;
-  autoRetry: boolean;
 }
 export interface ProxyRoute {
   id: string;
@@ -44,7 +39,9 @@ export interface ProxyRuntime {
   groupId: string;
   hostId: string;
   sessionId: string;
-  socksEndpoint: string;
+  socksEndpoint: string | null;
+  httpEndpoint: string | null;
+  mixedEndpoint: string | null;
   activeConnections: number;
   exposureWarning: boolean;
   startedAt: number;

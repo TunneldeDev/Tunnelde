@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Field, Input } from "@/components/ui/form/Field";
 import { PasswordInput } from "@/components/ui/form/PasswordInput";
-import { SwitchRow } from "@/components/ui/form/Switch";
+import { Switch, SwitchRow } from "@/components/ui/form/Switch";
 import { HelpHint } from "@/components/ui/form/HelpHint";
 import { Select } from "@/components/ui/form/Select";
 import { Menu } from "@/components/ui/overlay/Menu";
@@ -23,12 +23,44 @@ import type {
   ProxyRuntime,
 } from "../model/proxy";
 
+const listeners = [
+  {
+    kind: "mixed",
+    port: "mixedPort",
+    enabled: "mixedEnabled",
+    endpoint: "mixedEndpoint",
+    defaultPort: 7890,
+  },
+  {
+    kind: "socks",
+    port: "listenPort",
+    enabled: "socksEnabled",
+    endpoint: "socksEndpoint",
+    defaultPort: 7898,
+  },
+  {
+    kind: "http",
+    port: "httpPort",
+    enabled: "httpEnabled",
+    endpoint: "httpEndpoint",
+    defaultPort: 7899,
+  },
+] as const;
+
+const formatEndpoint = (host: string, port: number) =>
+  `${host.includes(":") ? `[${host}]` : host}:${port}`;
+
 const emptyGroup = (hostId: string): ProxyGroupInput => ({
   id: "",
   hostId,
-  name: "SOCKS5",
+  name: "",
   listenHost: "127.0.0.1",
-  listenPort: 1080,
+  listenPort: 7898,
+  socksEnabled: false,
+  httpPort: 7899,
+  httpEnabled: false,
+  mixedPort: 7890,
+  mixedEnabled: true,
   authMode: "none",
   authUsername: "",
   authPassword: null,
@@ -49,7 +81,7 @@ const emptyRoute = (groupId: string): Omit<ProxyRoute, "revision"> => ({
   bindPort: null,
 });
 
-/** Compact SOCKS panel. Advanced details stay behind disclosure/tooltips so
+/** Compact proxy panel. Advanced details stay behind disclosure/tooltips so
  * host pages remain scannable at the same density as forwarding rules. */
 export function ProxySection({
   hostId,
@@ -79,7 +111,7 @@ export function ProxySection({
   const [formError, setFormError] = useState<string | null>(null);
   useForwardingCaptureGuard("proxy-admission", () => busyRef.current);
   const load = useCallback(async () => {
-    // A satellite consumes only its explicit forwarding projection. SOCKS5
+    // A satellite consumes only its explicit forwarding projection. Proxy
     // administration remains a main-document surface until a scoped action
     // contract exists; never fall through to this document's raw IPC.
     if (scoped) return;
@@ -193,7 +225,7 @@ export function ProxySection({
               variant="secondary"
               leading={<Plus size={14} />}
               disabled={busy}
-              onClick={() => setGroupDraft(emptyGroup(hostId))}
+              onClick={() => setGroupDraft({ ...emptyGroup(hostId), name: t("proxy.defaultName") })}
             >
               {t("proxy.addGroup")}
             </Button>
@@ -215,6 +247,12 @@ export function ProxySection({
         ) : null}
         {groups.map((group) => {
           const live = runtime.find((item) => item.groupId === group.id);
+          const endpoints = listeners.flatMap(({ kind, port, enabled, endpoint }) => {
+            const address =
+              live?.[endpoint] ??
+              (!live && group[enabled] ? formatEndpoint(group.listenHost, group[port]) : null);
+            return address ? [{ kind, address }] : [];
+          });
           const ownRoutes = routes[group.id] ?? [];
           const ownConnections = connections.filter((item) => item.groupId === group.id);
           return (
@@ -222,7 +260,13 @@ export function ProxySection({
               <header className="forward-group__head">
                 <div className="proxy-group__identity">
                   <h3 className="forward-group__title">{group.name}</h3>
-                  <code>{live?.socksEndpoint ?? `${group.listenHost}:${group.listenPort}`}</code>
+                  <div className="proxy-group__endpoints">
+                    {endpoints.map(({ kind, address }) => (
+                      <span key={kind}>
+                        {t(`proxy.protocol.${kind}`)} <code>{address}</code>
+                      </span>
+                    ))}
+                  </div>
                 </div>
                 <div className="forwarding__tools">
                   <span className={`proxy-group__status ${live ? "is-running" : ""}`} role="status">
@@ -258,6 +302,11 @@ export function ProxySection({
                               name: group.name,
                               listenHost: group.listenHost,
                               listenPort: group.listenPort,
+                              socksEnabled: group.socksEnabled,
+                              httpPort: group.httpPort,
+                              httpEnabled: group.httpEnabled,
+                              mixedPort: group.mixedPort,
+                              mixedEnabled: group.mixedEnabled,
                               authMode: group.authMode,
                               authUsername: group.authUsername,
                               authPassword: null,
@@ -286,11 +335,6 @@ export function ProxySection({
                 <span>{t("proxy.routeCount", { count: ownRoutes.length })}</span>
                 {group.autoStart ? <span>{t("proxy.autoStart")}</span> : null}
               </div>
-              {live ? (
-                <p className="proxy-group__listener">
-                  {t("proxy.noListeners", { endpoint: live.socksEndpoint })}
-                </p>
-              ) : null}
               <ul className="forward-rules proxy-routes" aria-label={t("proxy.title")}>
                 {ownRoutes.map((route) => (
                   <li key={route.id} className="forward-rule proxy-route">
@@ -400,18 +444,44 @@ export function ProxySection({
                 }
               />
             </Field>
-            <Field label={t("proxy.listenPort")} htmlFor={`${formId}-port`}>
-              <Input
-                id={`${formId}-port`}
-                type="number"
-                min={1}
-                max={65535}
-                value={groupDraft.listenPort}
-                onChange={(event) =>
-                  setGroupDraft({ ...groupDraft, listenPort: Number(event.target.value) })
-                }
-              />
-            </Field>
+            <fieldset className="proxy-ports">
+              <legend>{t("proxy.portSettings")}</legend>
+              {listeners.map(({ kind, port, enabled, defaultPort }) => {
+                const label = t(`proxy.protocol.${kind}`);
+                const portId = `${formId}-${kind}-port`;
+                return (
+                  <div className="proxy-ports__row" key={kind}>
+                    <label htmlFor={portId}>{t("proxy.protocolPort", { protocol: label })}</label>
+                    <Input
+                      id={portId}
+                      type="number"
+                      min={1}
+                      max={65535}
+                      required={groupDraft[enabled]}
+                      disabled={!groupDraft[enabled]}
+                      value={groupDraft[port] || ""}
+                      onChange={(event) =>
+                        setGroupDraft({ ...groupDraft, [port]: Number(event.target.value) })
+                      }
+                    />
+                    <Switch
+                      label={t("proxy.enablePort", { protocol: label })}
+                      checked={groupDraft[enabled]}
+                      onChange={(checked) =>
+                        setGroupDraft({
+                          ...groupDraft,
+                          [enabled]: checked,
+                          [port]:
+                            groupDraft[port] >= 1 && groupDraft[port] <= 65535
+                              ? groupDraft[port]
+                              : defaultPort,
+                        })
+                      }
+                    />
+                  </div>
+                );
+              })}
+            </fieldset>
             <Field label={t("proxy.auth")} htmlFor={`${formId}-auth`}>
               <Select
                 id={`${formId}-auth`}

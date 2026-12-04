@@ -1285,6 +1285,49 @@
       "acceptance": "Use the documented platform/runtime and actual helper artifact, inspect its identity and report unavailable target environments without claiming a pass."
     }
   },
+  "proxy-listeners": {
+    "assertion": "Bind only enabled proxy ports with all-or-nothing startup, preserve listener settings through storage and host transfer, and enforce HTTP authentication and shared routing for HTTP and SOCKS5.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/contract/tests.rs",
+        "cases": [
+          "listeners_validate_enabled_ports_only_for_conflicts"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/runtime/tests.rs",
+        "cases": [
+          "listener_binding_skips_disabled_ports_and_rolls_back_on_conflict",
+          "mixed_routes_http_and_socks_to_same_ssh_destination"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/http/tests.rs",
+        "cases": [
+          "absolute_form_streams_body_and_keeps_proxy_credentials_local",
+          "connect_preserves_buffered_bytes_and_relays_both_ways",
+          "rejects_missing_auth_and_invalid_target_before_dialing"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/repository/tests.rs",
+        "cases": [
+          "legacy_storage_retains_socks_port_and_defaults_new_listeners_off"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/hosts/transfer/tests.rs",
+        "cases": [
+          "one_host_round_trip_includes_dependencies_and_remaps_all_relationships_without_secrets"
+        ]
+      }
+    ]
+  },
   "release-acceptance": {
     "assertion": "Review the exact promotion head and accept the signed public package and real installed upgrades before the applicable release.",
     "manual": {
