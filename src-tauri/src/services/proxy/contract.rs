@@ -123,6 +123,24 @@ pub struct ProxyGroupInput {
     pub auto_retry: bool,
 }
 
+const MAX_MATCH_PORTS: usize = 64;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum PortMatch {
+    Single(u16),
+    Range { start: u16, end: u16 },
+}
+
+impl PortMatch {
+    fn bounds(self) -> (u16, u16) {
+        match self {
+            Self::Single(port) => (port, port),
+            Self::Range { start, end } => (start, end),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProxyRoute {
@@ -133,12 +151,40 @@ pub struct ProxyRoute {
     pub match_host: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub match_port: Option<u16>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub match_ports: Vec<PortMatch>,
     pub target_host: String,
-    pub target_port: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_port: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bind_host: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bind_port: Option<u16>,
+}
+
+impl ProxyRoute {
+    /// Lower ranks win within the same host match: single, list/range, then any.
+    pub(super) fn port_rank(&self, port: u16) -> Option<u8> {
+        if let Some(expected) = self.match_port {
+            return (expected == port).then_some(0);
+        }
+        if self.match_ports.is_empty() {
+            return Some(2);
+        }
+        if let [only] = self.match_ports.as_slice() {
+            let (start, end) = only.bounds();
+            if start == end {
+                return (start == port).then_some(0);
+            }
+        }
+        self.match_ports
+            .iter()
+            .any(|entry| {
+                let (start, end) = entry.bounds();
+                (start..=end).contains(&port)
+            })
+            .then_some(1)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -296,6 +342,16 @@ pub(crate) fn route_validate_parts(route: &ProxyRoute) -> (bool, bool, bool, boo
 }
 
 pub fn validate_route(route: &ProxyRoute) -> AppResult<()> {
+    if route.match_port == Some(0)
+        || (route.match_port.is_some() && !route.match_ports.is_empty())
+        || route.match_ports.len() > MAX_MATCH_PORTS
+        || route.match_ports.iter().any(|entry| {
+            let (start, end) = entry.bounds();
+            start == 0 || start > end
+        })
+    {
+        return Err(AppError::validation("proxy.invalidMatchPorts"));
+    }
     let (domain, wildcard, cidr, dedicated) = route_validate_parts(route);
     if !valid_id(&route.id)
         || !valid_id(&route.group_id)
@@ -303,9 +359,8 @@ pub fn validate_route(route: &ProxyRoute) -> AppResult<()> {
         || route.name.chars().count() > 80
         || route.name.chars().any(char::is_control)
         || (!domain && !wildcard && !cidr)
-        || route.match_port == Some(0)
         || !valid_host(&route.target_host)
-        || route.target_port == 0
+        || route.target_port == Some(0)
         || !dedicated
     {
         return Err(AppError::validation("proxy.invalid"));

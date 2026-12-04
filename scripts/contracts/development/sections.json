@@ -392,7 +392,7 @@
   "docs/en-us/development/socks-tun.md": {
     "SOCKS5 domain routes and TUN adapters": {"digest": "79f5f00d587a6cd773f0651ab4154839f29a6edc3bf73b6bcfe56fd53a78dd2e", "rules": ["socks-route-matching", "helper-negotiation"]},
     "SOCKS5 domain routes and TUN adapters › Protocol boundary": {"digest": "b470ab29e4950dcdbda3eccd492a0ed4a43a91c75de64f198ea3f4db8b8e71aa", "rules": ["socks-route-matching", "helper-negotiation", "proxy-listeners"]},
-    "SOCKS5 domain routes and TUN adapters › Route matching": {"digest": "e761a3d8d644a164d01c30a76ec3304c7e036d7c08392b24aa0d0a645b07ac78", "rules": ["socks-route-matching", "helper-negotiation", "proxy-listeners"]},
+    "SOCKS5 domain routes and TUN adapters › Route matching": {"digest": "663bd04c0fa8657cd55f31ea9557a4fadc60fb78edf78e836c80f436a8862760", "rules": ["socks-route-matching", "helper-negotiation", "proxy-listeners"]},
     "SOCKS5 domain routes and TUN adapters › Runtime and observation": {"digest": "ab391a2537386ad8d369815081db2615ebf8693c13bb7e6bb55fc956c92cf6e6", "rules": ["socks-route-matching", "helper-negotiation", "proxy-listeners"]},
     "SOCKS5 domain routes and TUN adapters › TUN adapters": {"digest": "fc3deede8b9b0c51bcfd0f89b05712b58aba4b2ee34f1df61947de7220014a81", "rules": ["socks-route-matching", "helper-negotiation"]},
     "SOCKS5 domain routes and TUN adapters › Permissions and API": {"digest": "216fdf305bef3d70cf5f541eb5c2649717c7d220963cede7626b4ccd4d761ef8", "rules": ["socks-route-matching", "helper-negotiation"]},
@@ -408,7 +408,7 @@
   "docs/en-us/development/ui-surface-catalog.md": {
     "UI/UX surface catalog": {"digest": "fdf60336e50f52b3a2c9a032b23eb1c7a4db20f2aab404d229d279749135f437", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "UI/UX surface catalog › Shared rules": {"digest": "8f8d746e7c9ea9542299326d7f01dae1fcce80eaa067c49d1809990221a6edab", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "UI/UX surface catalog › Surface registry": {"digest": "330dfa8787d2d36fb08eb51fc666bd8f65b35c42a421f39ddea5f85cd4397f3f", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "UI/UX surface catalog › Surface registry": {"digest": "34dc0cfdb26814a37dcbf1332e8fc291ea1925af4f36ed3db93df989460a7adc", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-row-activation", "proxy-route-editor-title"]},
     "UI/UX surface catalog › Change and acceptance record": {"digest": "5824518f3c6a5a9c449ab6c1c9a6622a0dec37b21afbaf493b8237dbe461c224", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "UI/UX surface catalog › Usage habit management": {"digest": "51eb7e1d8b4485efd85db8c47262d4ec156d03cd064f429cd8f26d0bb03d4640", "rules": ["design-review", "user-habits"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions": {"digest": "c0c19b790e45b3abedd1be12fe8ccf9cb646674d45dbcd2189e8184dddda8372", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
@@ -825,7 +825,7 @@
   "docs/zh-cn/development/socks-tun.md": {
     "SOCKS5 域名转发与 TUN 插件": {"digest": "4590f59e06f3649e6810f2c6a5fbb3c9322d8dc44944c260eb84821f9cfe1c24", "rules": ["socks-route-matching", "helper-negotiation"]},
     "SOCKS5 域名转发与 TUN 插件 › 协议边界": {"digest": "75999c2a7e12abc41507b38e2fa4cc9cf0f3c22d3f2aa98fc71b73691d31d874", "rules": ["socks-route-matching", "helper-negotiation", "proxy-listeners"]},
-    "SOCKS5 域名转发与 TUN 插件 › 规则匹配": {"digest": "73c061edeb188da39cf7b39aa03fbdf34a51655efc31b652b2f6f14c66d67644", "rules": ["socks-route-matching", "helper-negotiation", "proxy-listeners"]},
+    "SOCKS5 域名转发与 TUN 插件 › 规则匹配": {"digest": "61252e11b69c21bdbe53146fa00e73109885eebb2506dfb6da5eed64f897838c", "rules": ["socks-route-matching", "helper-negotiation", "proxy-listeners"]},
     "SOCKS5 域名转发与 TUN 插件 › 运行时与观测": {"digest": "6aa5f29a8b7cb36a6bc7206a8c548fa12d6e4010edc84c86f0649d406742b816", "rules": ["socks-route-matching", "helper-negotiation", "proxy-listeners"]},
     "SOCKS5 域名转发与 TUN 插件 › TUN 插件": {"digest": "6625ea145780dea3b119d2968217c3e2c98c0d59edff605bda8fc4318716e536", "rules": ["socks-route-matching", "helper-negotiation"]},
     "SOCKS5 域名转发与 TUN 插件 › 权限与 API": {"digest": "47b0ceb27f7539106d18116b4aef5eefecbf9ac1768a9ca5ff483026d8d20576", "rules": ["socks-route-matching", "helper-negotiation"]},
@@ -841,7 +841,7 @@
   "docs/zh-cn/development/ui-surface-catalog.md": {
     "功能界面与 UI/UX 风格台账": {"digest": "f500473b372132bdb0048e97d0bc6347b41f7f4a20747fa2c9e16454a0a7d41c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "功能界面与 UI/UX 风格台账 › 全局规则": {"digest": "f7082d4afa8bb2a73e4c4f72e84cca1bbdcc30c073090ad5a3df9c8bad15a126", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "d76ebba46b83ed6142eec3a723068c25532539c673a8b4bbdaef09b4773c305a", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "66031d86ff3208181fc78f0bf4f10debe1d37b2a40e4714f4707ffb33db27de1", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-row-activation", "proxy-route-editor-title"]},
     "功能界面与 UI/UX 风格台账 › 修改与验收记录": {"digest": "7d21fd8207ff97a5631b6b947af56eadd9c26b68e413470da386b12f874f408b", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "功能界面与 UI/UX 风格台账 › 使用习惯管理": {"digest": "c175f307a835ed2ef4a31cc3809e417951518bbe6aeafdf96da2adf0032dd0e1", "rules": ["design-review", "user-habits"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定": {"digest": "4e7fe3d9d75203b24d7450ff3cb8d4887c845f00d0c44192ac316f5765458d8d", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},

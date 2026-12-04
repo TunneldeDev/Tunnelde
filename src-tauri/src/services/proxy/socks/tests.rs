@@ -1,5 +1,5 @@
 use super::*;
-use crate::services::proxy::contract::RouteMode;
+use crate::services::proxy::contract::{PortMatch, RouteMode};
 
 fn route(id: &str, host: &str, port: Option<u16>) -> ProxyRoute {
     ProxyRoute {
@@ -9,8 +9,9 @@ fn route(id: &str, host: &str, port: Option<u16>) -> ProxyRoute {
         mode: RouteMode::Group,
         match_host: host.into(),
         match_port: port,
+        match_ports: Vec::new(),
         target_host: "127.0.0.1".into(),
-        target_port: 80,
+        target_port: Some(80),
         bind_host: None,
         bind_port: None,
     }
@@ -79,6 +80,80 @@ fn priority_is_fixed_and_longest_wildcard_wins() {
             MissPolicy::Reject
         ),
         Decision::Miss(MissPolicy::Reject)
+    );
+}
+
+#[test]
+fn lists_and_ranges_match_with_single_port_overrides_and_any_port_fallback() {
+    let mut web = route("web", "github.com", None);
+    web.match_ports = vec![
+        PortMatch::Single(80),
+        PortMatch::Single(443),
+        PortMatch::Range {
+            start: 8000,
+            end: 8010,
+        },
+    ];
+    let routes = [
+        web,
+        route("https", "github.com", Some(443)),
+        route("any", "github.com", None),
+    ];
+    let github = Destination::Domain("github.com".into());
+    for port in [80, 8000, 8005, 8010] {
+        assert_eq!(
+            match_route(&routes, &github, port, MissPolicy::Reject),
+            Decision::Route(0)
+        );
+    }
+    assert_eq!(
+        match_route(&routes, &github, 443, MissPolicy::Reject),
+        Decision::Route(1)
+    );
+    for port in [81, 7999, 8011] {
+        assert_eq!(
+            match_route(&routes, &github, port, MissPolicy::Reject),
+            Decision::Route(2)
+        );
+        assert_eq!(
+            match_route(&routes[..2], &github, port, MissPolicy::Reject),
+            Decision::Miss(MissPolicy::Reject)
+        );
+    }
+}
+
+#[test]
+fn most_specific_host_prefix_wins_within_the_port_class() {
+    let mut wildcard = route("sub", "*.sub.example.com", None);
+    wildcard.match_ports.push(PortMatch::Range {
+        start: 440,
+        end: 449,
+    });
+    let mut cidr = route("subnet", "10.20.0.0/16", None);
+    cidr.match_ports.push(PortMatch::Single(443));
+    let routes = [
+        route("domain", "*.example.com", Some(443)),
+        wildcard,
+        route("net", "10.0.0.0/8", Some(443)),
+        cidr,
+    ];
+    assert_eq!(
+        match_route(
+            &routes,
+            &Destination::Domain("api.sub.example.com".into()),
+            443,
+            MissPolicy::Reject
+        ),
+        Decision::Route(1)
+    );
+    assert_eq!(
+        match_route(
+            &routes,
+            &Destination::Ip("10.20.1.2".parse().unwrap()),
+            443,
+            MissPolicy::Reject
+        ),
+        Decision::Route(3)
     );
 }
 

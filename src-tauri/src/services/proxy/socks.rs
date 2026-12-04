@@ -1,7 +1,7 @@
 //! Bounded SOCKS5 CONNECT server. Destination names stay unresolved until SSH.
 use super::contract::{MissPolicy, ProxyRoute};
 use crate::error::{AppError, AppResult};
-use std::net::IpAddr;
+use std::{cmp::Reverse, net::IpAddr};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 pub const HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
@@ -26,10 +26,12 @@ pub enum Decision {
     Miss(MissPolicy),
 }
 
-fn route_rank(route: &ProxyRoute, destination: &Destination, port: u16) -> Option<(u8, u16)> {
-    if route.match_port.is_some_and(|expected| expected != port) {
-        return None;
-    }
+fn route_rank(
+    route: &ProxyRoute,
+    destination: &Destination,
+    port: u16,
+) -> Option<(u8, bool, Reverse<u16>, u8)> {
+    let port_rank = route.port_rank(port)?;
     let matcher = route
         .match_host
         .trim()
@@ -63,10 +65,7 @@ fn route_rank(route: &ProxyRoute, destination: &Destination, port: u16) -> Optio
     } else {
         return None;
     };
-    Some((
-        family * 2 + u8::from(route.match_port != Some(port)),
-        length,
-    ))
+    Some((family, port_rank == 2, Reverse(length), port_rank))
 }
 /// Fixed priority: exact host+port, exact host, longest wildcard+port,
 /// wildcard, longest CIDR+port, CIDR, then the group miss policy.

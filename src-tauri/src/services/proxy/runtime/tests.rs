@@ -1,4 +1,5 @@
 use super::*;
+use crate::services::proxy::contract::PortMatch;
 use tokio::io::AsyncReadExt;
 
 fn group() -> ProxyGroup {
@@ -10,35 +11,60 @@ fn group() -> ProxyGroup {
 }
 
 #[tokio::test]
-async fn mixed_routes_http_and_socks_to_same_ssh_destination() {
+async fn mixed_routes_preserve_distinct_http_and_socks_request_ports() {
     tokio::time::timeout(std::time::Duration::from_secs(10), async {
         let (handle, _, ssh) = crate::ssh::forward::protocol_tests::fixture().await;
-        let origin = bind("127.0.0.1", 0).await.unwrap();
-        let target_port = origin.local_addr().unwrap().port();
-        let echo = tokio::spawn(async move {
-            for _ in 0..2 {
+        let mut origins = Vec::new();
+        for payload in [b"http", b"sock"] {
+            let origin = bind("127.0.0.1", 0).await.unwrap();
+            let port = origin.local_addr().unwrap().port();
+            let echo = tokio::spawn(async move {
                 let (mut wire, _) = origin.accept().await.unwrap();
                 let mut bytes = [0; 4];
                 wire.read_exact(&mut bytes).await.unwrap();
+                assert_eq!(&bytes, payload);
                 wire.write_all(&bytes).await.unwrap();
-            }
-        });
+            });
+            origins.push((port, echo));
+        }
+        let [(http_port, echo_http), (socks_port, echo_socks)] = origins.try_into().unwrap();
         let listener = bind("127.0.0.1", 0).await.unwrap();
         let address = listener.local_addr().unwrap();
         let (cancel, cancel_rx) = watch::channel(false);
         let context = ConnectionContext {
             group: Arc::new(group()),
             routes: Arc::from([ProxyRoute {
-                id: "rule".into(), group_id: "proxy".into(), name: "Test".into(), mode: RouteMode::Group,
-                match_host: "unresolvable.invalid".into(), match_port: Some(443),
-                target_host: "127.0.0.1".into(), target_port, bind_host: None, bind_port: None,
+                id: "rule".into(),
+                group_id: "proxy".into(),
+                name: "Test".into(),
+                mode: RouteMode::Group,
+                match_host: "unresolvable.invalid".into(),
+                match_port: None,
+                match_ports: vec![PortMatch::Single(http_port), PortMatch::Single(socks_port)],
+                target_host: "127.0.0.1".into(),
+                target_port: None,
+                bind_host: None,
+                bind_port: None,
             }]),
-            handle, pending: Arc::default(), connections: Arc::default(), cancel: cancel_rx,
-            permits: Arc::new(Semaphore::new(socks::MAX_CONNECTIONS)), attach_auth: Arc::default(),
+            handle,
+            pending: Arc::default(),
+            connections: Arc::default(),
+            cancel: cancel_rx,
+            permits: Arc::new(Semaphore::new(socks::MAX_CONNECTIONS)),
+            attach_auth: Arc::default(),
         };
-        let listener = tokio::spawn(run_listener(context.clone(), listener, ListenerProtocol::Mixed));
+        let listener = tokio::spawn(run_listener(
+            context.clone(),
+            listener,
+            ListenerProtocol::Mixed,
+        ));
         let mut http = TcpStream::connect(address).await.unwrap();
-        http.write_all(b"CONNECT unresolvable.invalid:443 HTTP/1.1\r\nHost: unresolvable.invalid:443\r\n\r\nhttp").await.unwrap();
+        let authority = format!("unresolvable.invalid:{http_port}");
+        http.write_all(
+            format!("CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n\r\nhttp").as_bytes(),
+        )
+        .await
+        .unwrap();
         let mut head = Vec::new();
         while !head.ends_with(b"\r\n\r\n") {
             head.push(http.read_u8().await.unwrap());
@@ -56,7 +82,7 @@ async fn mixed_routes_http_and_socks_to_same_ssh_destination() {
         let domain = b"unresolvable.invalid";
         let mut request = vec![5, 1, 0, 3, domain.len() as u8];
         request.extend(domain);
-        request.extend(443_u16.to_be_bytes());
+        request.extend(socks_port.to_be_bytes());
         socks.write_all(&request).await.unwrap();
         let mut reply = [0; 10];
         socks.read_exact(&mut reply).await.unwrap();
@@ -64,7 +90,8 @@ async fn mixed_routes_http_and_socks_to_same_ssh_destination() {
         socks.write_all(b"sock").await.unwrap();
         socks.read_exact(&mut bytes).await.unwrap();
         assert_eq!(&bytes, b"sock");
-        echo.await.unwrap();
+        echo_http.await.unwrap();
+        echo_socks.await.unwrap();
         // Stopping the group must also close a Mixed socket waiting for its first byte.
         let waiting = TcpStream::connect(address).await.unwrap();
         cancel.send(true).unwrap();
@@ -72,7 +99,9 @@ async fn mixed_routes_http_and_socks_to_same_ssh_destination() {
         let mut waiting = waiting;
         assert!(!matches!(waiting.read(&mut bytes).await, Ok(1..)));
         ssh.abort();
-    }).await.unwrap();
+    })
+    .await
+    .unwrap();
 }
 
 #[tokio::test]

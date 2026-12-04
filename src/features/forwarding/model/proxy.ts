@@ -22,6 +22,8 @@ export interface ProxyGroup {
 export interface ProxyGroupInput extends Omit<ProxyGroup, "revision"> {
   authPassword?: string | null;
 }
+export type ProxyPortMatch = number | { start: number; end: number };
+
 export interface ProxyRoute {
   id: string;
   groupId: string;
@@ -29,8 +31,9 @@ export interface ProxyRoute {
   mode: ProxyRouteMode;
   matchHost: string;
   matchPort?: number | null;
+  matchPorts?: ProxyPortMatch[];
   targetHost: string;
-  targetPort: number;
+  targetPort?: number | null;
   bindHost?: string | null;
   bindPort?: number | null;
   revision: string;
@@ -58,4 +61,27 @@ export interface ProxyConnection {
   startedAt: number;
   status: string;
   error: string | null;
+}
+
+export function formatMatchPorts(route: Pick<ProxyRoute, "matchPort" | "matchPorts">): string {
+  if (route.matchPort != null) return String(route.matchPort);
+  return (route.matchPorts ?? [])
+    .map((port) => (typeof port === "number" ? String(port) : `${port.start}-${port.end}`))
+    .join(", ");
+}
+
+export function parseMatchPorts(input: string): ProxyPortMatch[] | null {
+  if (!input.trim()) return [];
+  const entries = input.split(/[,，、]/);
+  if (entries.length > 64) return null;
+  const ports: ProxyPortMatch[] = [];
+  for (const entry of entries) {
+    const match = /^(\d{1,5})(?:\s*-\s*(\d{1,5}))?$/.exec(entry.trim());
+    if (!match) return null;
+    const start = Number(match[1]);
+    const end = Number(match[2] ?? match[1]);
+    if (start < 1 || end < start || end > 65535) return null;
+    ports.push(start === end ? start : { start, end });
+  }
+  return ports;
 }

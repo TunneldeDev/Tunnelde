@@ -544,6 +544,19 @@
       }
     ]
   },
+  "host-row-activation": {
+    "assertion": "Connect on a host-row double click only when the consecutive clicks land on the same row; clicks across rows remain separate selections in tree and table views.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/HostTree.test.tsx",
+        "cases": [
+          "treats rapid clicks on different hosts as separate selections in tree view",
+          "treats rapid clicks on different hosts as separate selections in table view"
+        ]
+      }
+    ]
+  },
   "host-storage-location": {
     "assertion": "Validate host storage-location requests and responses against the public schema and SDK.",
     "checks": [
@@ -1278,6 +1291,19 @@
       }
     ]
   },
+  "proxy-route-editor-title": {
+    "assertion": "Distinguish the add and edit actions in the proxy route editor heading.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/forwarding-section/proxy.test.tsx",
+        "cases": [
+          "saves independent proxy port switches and displays enabled runtime endpoints",
+          "edits a legacy proxy route into a port list and preserves requested ports"
+        ]
+      }
+    ]
+  },
   "real-platform-cache-and-helper": {
     "assertion": "Do not claim that a local or simulated helper or debugger proves public installation, signing or availability on every platform.",
     "manual": {
@@ -1300,7 +1326,7 @@
         "path": "src-tauri/src/services/proxy/runtime/tests.rs",
         "cases": [
           "listener_binding_skips_disabled_ports_and_rolls_back_on_conflict",
-          "mixed_routes_http_and_socks_to_same_ssh_destination"
+          "mixed_routes_preserve_distinct_http_and_socks_request_ports"
         ]
       },
       {
@@ -1561,13 +1587,36 @@
     ]
   },
   "socks-route-matching": {
-    "assertion": "Make route choice deterministic, preferring the longest wildcard under the documented fixed ordering.",
+    "assertion": "Choose routes in the documented host and port order, validate bounded port lists and ranges, and retain requested ports unless a target override is set.",
     "checks": [
       {
         "runner": "rust-tests",
         "path": "src-tauri/src/services/proxy/socks/tests.rs",
         "cases": [
-          "priority_is_fixed_and_longest_wildcard_wins"
+          "priority_is_fixed_and_longest_wildcard_wins",
+          "lists_and_ranges_match_with_single_port_overrides_and_any_port_fallback",
+          "most_specific_host_prefix_wins_within_the_port_class"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/contract/tests.rs",
+        "cases": [
+          "route_ports_preserve_legacy_json_and_validate_new_selectors"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/runtime/tests.rs",
+        "cases": [
+          "mixed_routes_preserve_distinct_http_and_socks_request_ports"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/forwarding-section/proxy.test.tsx",
+        "cases": [
+          "edits a legacy proxy route into a port list and preserves requested ports"
         ]
       }
     ]

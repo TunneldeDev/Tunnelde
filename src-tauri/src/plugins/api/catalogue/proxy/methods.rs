@@ -1,7 +1,7 @@
 use super::ApiMethod;
 
 pub const METHODS: &[ApiMethod] = &[
-    method!("proxy.routes.saveForHost", ["proxy.write"], "{route:{id:string,hostId:string,name:string,mode:group|dedicated,matchHost:string,matchPort?:number,targetHost:string,targetPort:number,bindHost?:string,bindPort?:number},expectedRevision?:string}", "Create or update a proxy route for a host, creating the host default proxy group when necessary. Group routes share the enabled group listeners; dedicated routes bind a separate SOCKS5 port."),
+    method!("proxy.routes.saveForHost", ["proxy.write"], "{route:{id:string,hostId:string,name:string,mode:group|dedicated,matchHost:string,matchPort?:number,matchPorts?:Array<number|{start:number,end:number}>,targetHost:string,targetPort?:number,bindHost?:string,bindPort?:number},expectedRevision?:string}", "Create or update a proxy route for a host, creating the host default proxy group when necessary. Group routes share the enabled group listeners; dedicated routes bind a separate SOCKS5 port."),
     method!("proxy.groups.list", ["proxy.read"], "{hostId?:string}", "Read revisioned proxy groups. Password verifiers and salts are never returned."),
     method!("proxy.groups.save", ["proxy.write"], "{group:ProxyGroupInput,expectedRevision?:string}", "Create or update a host-owned proxy group with individually enabled SOCKS5, HTTP and Mixed ports. Non-loopback group listeners and dedicated route listeners require username/password authentication."),
     method!("proxy.groups.remove", ["proxy.write"], "{id:string,expectedRevision:string}", "Remove an empty, stopped proxy group."),
