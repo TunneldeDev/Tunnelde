@@ -1,6 +1,6 @@
 //! Bounded read-only directory RPCs with owned SFTP channel and library workers.
 //! No user terminal/SFTP/mount transport is disconnected during cleanup.
-use super::{map_sftp, requested_directory, FileEntry};
+use crate::ssh::files::internal::{map_sftp, requested_directory, FileEntry};
 use crate::{
     error::{AppError, AppResult},
     services::operations::{Budget, Cancellation, Errors, WorkLifetime},

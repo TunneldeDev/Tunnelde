@@ -8,6 +8,7 @@ import { useSsh } from "@/store/ssh";
 import { presentError } from "@/lib/api/errors";
 import { authorizePluginAction } from "@/store/pluginSecurity";
 import { useDialogs } from "@/store/dialogs";
+import type { SshSession } from "@/lib/api/types";
 
 interface Mount {
   id: string;
@@ -25,10 +26,47 @@ interface Dependencies {
   executable?: string | null;
   transport?: string | null;
 }
-export function PluginMounts({ pluginId }: { pluginId: string }) {
+export interface MountServices {
+  call<T>(method: string, params?: Record<string, unknown>, signal?: AbortSignal): Promise<T>;
+  authorize(signal?: AbortSignal): Promise<boolean>;
+  confirm(options: {
+    title: string;
+    body: string;
+    confirmLabel: string;
+    danger?: boolean;
+    focusCancel?: boolean;
+  }): Promise<boolean>;
+  pickFolder(title: string): Promise<string | null>;
+  loadSessions(): Promise<SshSession[]>;
+}
+export function PluginMounts({
+  pluginId,
+  services,
+}: {
+  pluginId: string;
+  services?: MountServices;
+}) {
   const { i18n, t } = useTranslation();
   const zh = i18n.language.startsWith("zh");
-  const allSessions = useSsh((s) => s.sessions);
+  const storeSessions = useSsh((s) => s.sessions);
+  const [loadedSessions, setLoadedSessions] = useState<SshSession[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!services) return;
+    let alive = true;
+    void services.loadSessions().then(
+      (next) => {
+        if (alive) setLoadedSessions(next);
+      },
+      (cause) => {
+        if (alive) setError(presentError(cause));
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [services]);
+  const allSessions = services ? loadedSessions : storeSessions;
   const sessions = useMemo(
     () => allSessions.filter((s) => s.purpose !== "forwarding"),
     [allSessions],
@@ -40,15 +78,37 @@ export function PluginMounts({ pluginId }: { pluginId: string }) {
   const [readOnly, setReadOnly] = useState(true);
   const [mounts, setMounts] = useState<Mount[]>([]);
   const [deps, setDeps] = useState<Dependencies | null>(null);
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const mounted = useRef(true);
   const running = useRef(false);
   const [directories, setDirectories] = useState<{ name: string; path: string }[] | null>(null);
   const call = useCallback(
-    <T,>(method: string, params: unknown = {}) =>
-      invoke<T>("plugin_mounts_action", { pluginId, method, params }),
-    [pluginId],
+    <T,>(method: string, params: Record<string, unknown> = {}) =>
+      services
+        ? services.call<T>(method, params)
+        : invoke<T>("plugin_mounts_action", { pluginId, method, params }),
+    [pluginId, services],
+  );
+  const confirmAction = useCallback(
+    (
+      options: {
+        title: string;
+        body: string;
+        confirmLabel: string;
+        danger?: boolean;
+        focusCancel?: boolean;
+      },
+      action: () => void | Promise<void>,
+    ) => {
+      if (services) {
+        void services.confirm(options).then((accepted) => {
+          if (accepted) void action();
+        });
+        return;
+      }
+      useDialogs.getState().confirm({ ...options, onConfirm: action });
+    },
+    [services],
   );
   const refresh = useCallback(async () => {
     const [dependencies, records] = await Promise.all([
@@ -85,7 +145,7 @@ export function PluginMounts({ pluginId }: { pluginId: string }) {
     setBusy(true);
     setError("");
     try {
-      if (await authorizePluginAction(pluginId)) {
+      if (await (services ? services.authorize() : authorizePluginAction(pluginId))) {
         await action();
         await refresh();
       }
@@ -117,11 +177,7 @@ export function PluginMounts({ pluginId }: { pluginId: string }) {
             )}
           </p>
           {deps.executable && !deps.transport ? <p>{t("mounts.install.transport")}</p> : null}
-          <Button
-            onClick={() =>
-              void invoke("plugin_mounts_action", { pluginId, method: "documentation", params: {} })
-            }
-          >
+          <Button onClick={() => void call("documentation")}>
             {zh ? "安装说明" : "Installation guide"}
           </Button>
           <Button variant="ghost" onClick={() => void run(refresh)}>
@@ -227,9 +283,13 @@ export function PluginMounts({ pluginId }: { pluginId: string }) {
             <Button
               variant="ghost"
               onClick={() =>
-                void invoke<string | null>("plugin_pick_folder", {
-                  title: zh ? "选择本地空目录" : "Choose an empty local directory",
-                })
+                void (
+                  services
+                    ? services.pickFolder(zh ? "选择本地空目录" : "Choose an empty local directory")
+                    : invoke<string | null>("plugin_pick_folder", {
+                        title: zh ? "选择本地空目录" : "Choose an empty local directory",
+                      })
+                )
                   .then((path) => {
                     if (path) setPoint(path);
                   })
@@ -304,15 +364,17 @@ export function PluginMounts({ pluginId }: { pluginId: string }) {
               variant="ghost-danger"
               disabled={busy}
               onClick={() =>
-                useDialogs.getState().confirm({
-                  title: zh ? "强制卸载？" : "Force unmount?",
-                  body: zh
-                    ? "请先保存并关闭使用此挂载的文件。强制卸载可能丢失未保存的数据。"
-                    : "Save and close files using this mount. Forcing unmount can lose unsaved data.",
-                  confirmLabel: zh ? "强制卸载" : "Force unmount",
-                  danger: true,
-                  onConfirm: () => run(() => call("unmount", { id: m.id, force: true })),
-                })
+                confirmAction(
+                  {
+                    title: zh ? "强制卸载？" : "Force unmount?",
+                    body: zh
+                      ? "请先保存并关闭使用此挂载的文件。强制卸载可能丢失未保存的数据。"
+                      : "Save and close files using this mount. Forcing unmount can lose unsaved data.",
+                    confirmLabel: zh ? "强制卸载" : "Force unmount",
+                    danger: true,
+                  },
+                  () => run(() => call("unmount", { id: m.id, force: true })),
+                )
               }
             >
               {zh ? "强制卸载…" : "Force…"}

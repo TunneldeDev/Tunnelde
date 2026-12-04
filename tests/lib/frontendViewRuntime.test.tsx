@@ -106,6 +106,44 @@ it("does not start or open engines for unknown, stale or undeclared view owners"
   f.runtime.dispose();
 });
 
+it("projects only explicit legacy activation opt-ins as native view owners", async () => {
+  const f = fixture();
+  const legacyPlugin = {
+    ...plugin,
+    frontend: { entry: "ui/index.mjs", sdk: "^0.1.0", legacyViewActivation: true },
+    views: [{ id: "main", title: "Custom", kind: "component", location: "sidebar" }],
+  } as PluginInfo;
+  f.activate.mockImplementation((context) => {
+    context.views.register("main", Component);
+  });
+  await f.runtime.ensure(legacyPlugin);
+  expect(f.runtime.factoryOwner("custom", "main")).toBeUndefined();
+  expect(f.runtime.legacyOwner("custom", "main", "approved")).toEqual({
+    pluginId: "custom",
+    runtimeId: "boot:1",
+    generation: 1,
+    entry: "index.mjs",
+    sdkVersion: "0.1.0",
+  });
+  f.runtime.stop("custom");
+  expect(f.runtime.legacyOwner("custom", "main")).toBeUndefined();
+  f.runtime.dispose();
+});
+
+it("does not project legacy owners without the explicit manifest opt-in", async () => {
+  const f = fixture();
+  const legacyPlugin = {
+    ...plugin,
+    views: [{ id: "main", title: "Custom", kind: "component", location: "sidebar" }],
+  } as PluginInfo;
+  f.activate.mockImplementation((context) => {
+    context.views.register("main", Component);
+  });
+  await f.runtime.ensure(legacyPlugin);
+  expect(f.runtime.legacyOwner("custom", "main")).toBeUndefined();
+  f.runtime.dispose();
+});
+
 it("leaves legacy modules document-local instead of reactivating them as a fake view", async () => {
   const f = fixture();
   await f.runtime.ensure(plugin);

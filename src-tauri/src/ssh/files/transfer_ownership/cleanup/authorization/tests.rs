@@ -1,4 +1,5 @@
 use super::*;
+use crate::ssh::files::internal::TransferOwner;
 
 fn row() -> durable::DurableTransfer {
     serde_json::from_value(serde_json::json!({

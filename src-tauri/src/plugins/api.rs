@@ -103,7 +103,12 @@ fn describe_api() -> Value {
             description
         })
         .collect();
-    json!({"version":1,"methods":methods})
+    json!({
+        "version": 1,
+        "methods": methods,
+        // Additive capability discovery: JSON views render these field types.
+        "view": { "fields": ["text", "password", "textarea", "select", "multiselect"] },
+    })
 }
 
 pub async fn dispatch(context: &HostContext, method: &str, params: Value) -> AppResult<Value> {

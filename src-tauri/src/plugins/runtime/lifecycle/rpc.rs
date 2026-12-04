@@ -9,7 +9,10 @@ use super::{
 };
 use crate::{
     error::{AppError, AppResult},
-    plugins::api::HostContext,
+    plugins::{
+        api::HostContext,
+        frontend::native::{call_policy, CallPolicy},
+    },
 };
 use serde_json::Value;
 
@@ -17,23 +20,24 @@ fn parse<T: serde::de::DeserializeOwned>(params: Value) -> AppResult<T> {
     serde_json::from_value(params)
         .map_err(|_| AppError::validation("plugin.resources.invalidRequest"))
 }
+
+fn origin_policy(method: &str) -> AppResult<CallPolicy> {
+    call_policy(method).ok_or_else(|| AppError::validation("plugin.api.unknownMethod"))
+}
 pub(in crate::plugins) async fn dispatch(
     context: &HostContext,
     method: &str,
     params: Value,
 ) -> AppResult<Value> {
+    let policy = origin_policy(method)?;
     let origin = crate::platform::panel_windows::plugin_views::origin::current();
-    let check_origin = |policy: crate::plugins::frontend::native::CallPolicy| {
+    let check_origin = |policy: CallPolicy| {
         if let Some(origin) = &origin {
             origin.authorize_call(policy)?;
         }
         Ok::<(), AppError>(())
     };
-    check_origin(if method == "resources.identify" {
-        crate::plugins::frontend::native::CallPolicy::StagedData
-    } else {
-        crate::plugins::frontend::native::CallPolicy::OwnedData
-    })?;
+    check_origin(policy)?;
     let permit = super::admission::acquire(&context.id)?;
     let result = match method {
         "resources.identify" => {
@@ -45,7 +49,6 @@ pub(in crate::plugins) async fn dispatch(
             )
             .await
             .map_err(|_| AppError::validation("plugin.resources.busy"))??;
-            check_origin(crate::plugins::frontend::native::CallPolicy::StagedData)?;
             Ok(serde_json::to_value(resource)?)
         }
         "resources.snapshot" => {
@@ -83,11 +86,7 @@ pub(in crate::plugins) async fn dispatch(
         }
         _ => Err(AppError::validation("plugin.api.unknownMethod")),
     }?;
-    check_origin(if method == "resources.identify" {
-        crate::plugins::frontend::native::CallPolicy::StagedData
-    } else {
-        crate::plugins::frontend::native::CallPolicy::OwnedData
-    })?;
+    check_origin(policy)?;
     Ok(result)
 }
 
@@ -95,4 +94,26 @@ async fn collect(context: &HostContext) -> AppResult<Vec<adapters::Entry>> {
     tokio::time::timeout(super::OBSERVATION_TIMEOUT, adapters::collect(context))
         .await
         .map_err(|_| AppError::validation("plugin.resources.busy"))?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resource_methods_use_the_shared_native_policy() {
+        assert_eq!(
+            origin_policy("resources.identify").unwrap(),
+            CallPolicy::StagedData
+        );
+        assert_eq!(
+            origin_policy("resources.snapshot").unwrap(),
+            CallPolicy::StagedData
+        );
+        assert_eq!(
+            origin_policy("resources.release").unwrap(),
+            CallPolicy::OwnedData
+        );
+        assert!(origin_policy("resources.unknown").is_err());
+    }
 }

@@ -91,7 +91,8 @@ describe("HostTree keyboard navigation", () => {
       expect(useWorkspace.getState().tabs.some((tab) => tab.hostId === "a")).toBe(true);
       name = screen.getByText("alpha");
       expect(fireEvent.mouseDown(name, { button: 0, detail: 2 })).toBe(false);
-      fireEvent.doubleClick(name);
+      fireEvent.click(name, { detail: 2 });
+      fireEvent.doubleClick(name, { detail: 2 });
       expect(useDialogs.getState().openConnect).toHaveBeenCalledTimes(1);
       expect(useDialogs.getState().openConnect).toHaveBeenCalledWith(
         expect.objectContaining({ id: "a" }),
@@ -102,6 +103,44 @@ describe("HostTree keyboard navigation", () => {
       expect(fireEvent.mouseDown(button, { button: 0, detail: 2 })).toBe(true);
     },
   );
+
+  function expectHostClicksStayOnRow(view: "tree" | "table") {
+    useSettings.setState({
+      settings: {
+        ...DEFAULT_SETTINGS,
+        hostDirectConnect: false,
+        hostList: { ...defaultHostListPreferences(), view },
+      },
+    });
+    render(<HostTree />);
+    const first = screen.getByText("alpha");
+    const second = screen.getByText("beta");
+    fireEvent.click(first, { detail: 1 });
+    const allowedMouseDown = fireEvent.mouseDown(second, { button: 0, detail: 2 });
+    fireEvent.click(second, { detail: 2 });
+    fireEvent.doubleClick(second, { detail: 2 });
+    const connect = useDialogs.getState().openConnect;
+    expect(connect).not.toHaveBeenCalled();
+    expect(allowedMouseDown).toBe(true);
+    expect(
+      useWorkspace.getState().tabs.find(({ id }) => id === useWorkspace.getState().activeId),
+    ).toMatchObject({ hostId: "b" });
+
+    // The native click count can keep increasing after the change of row.
+    expect(fireEvent.mouseDown(second, { button: 0, detail: 3 })).toBe(false);
+    fireEvent.click(second, { detail: 3 });
+    fireEvent.click(second, { detail: 4 });
+    expect(connect).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: "b" }),
+      "terminal",
+    );
+  }
+
+  it("treats rapid clicks on different hosts as separate selections in tree view", () =>
+    expectHostClicksStayOnRow("tree"));
+
+  it("treats rapid clicks on different hosts as separate selections in table view", () =>
+    expectHostClicksStayOnRow("table"));
 
   it("applies visible native/plugin columns and their order to every tree level", () => {
     useHosts.setState({
@@ -253,7 +292,9 @@ describe("HostTree keyboard navigation", () => {
     fireEvent.keyDown(grid, { key: "Home" });
     fireEvent.keyDown(grid, { key: "Enter" });
     expect(useWorkspace.getState().tabs.some((tab) => tab.hostId === "b")).toBe(true);
-    fireEvent.doubleClick(grid.querySelector('[data-host-id="a"]')!);
+    const row = grid.querySelector('[data-host-id="a"]')!;
+    fireEvent.click(row, { detail: 1 });
+    fireEvent.click(row, { detail: 2 });
     expect(useDialogs.getState().openConnect).toHaveBeenCalledWith(
       expect.objectContaining({ id: "a" }),
       "terminal",
@@ -559,7 +600,10 @@ describe("HostTree keyboard navigation", () => {
 
   it("does not activate a host when double clicking its action button", () => {
     render(<HostTree />);
-    fireEvent.doubleClick(screen.getAllByRole("button", { name: "More" })[0]!);
+    const button = screen.getAllByRole("button", { name: "More" })[0]!;
+    fireEvent.click(button, { detail: 1 });
+    fireEvent.click(button, { detail: 2 });
+    fireEvent.doubleClick(button, { detail: 2 });
     expect(useDialogs.getState().openConnect).not.toHaveBeenCalled();
     expect(useWorkspace.getState().tabs).toEqual([]);
   });
@@ -567,7 +611,9 @@ describe("HostTree keyboard navigation", () => {
   it("uses direct connection for double click and Enter when enabled", () => {
     useSettings.setState({ settings: DEFAULT_SETTINGS });
     render(<HostTree />);
-    fireEvent.doubleClick(screen.getAllByRole("treeitem")[0]!);
+    const row = screen.getAllByRole("treeitem")[0]!;
+    fireEvent.click(row, { detail: 1 });
+    fireEvent.click(row, { detail: 2 });
     expect(connectHostDirectly).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ id: "a" }),
     );

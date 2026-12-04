@@ -54,10 +54,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const root = resolve("src-tauri/vendor/russh");
   const baseline = JSON.parse(readFileSync(resolve(root, "upstream-sha256.json"), "utf8"));
   assert.equal(baseline.crate, "russh");
-  assert.equal(baseline.version, "0.65.1");
+  assert.equal(baseline.version, "0.65.4");
   assert.equal(
     baseline.archiveSha256,
-    "94be3d86c71b9ed220a675c405e35c7a02565a009bf8da2e9cc13a700320a5c5",
+    "569d8c45e20c123af2fc5ecb4803fde0a98572449ba4c24ed97741d7b02fedf7",
   );
   for (const path of upstreamSecretScanExclusions(root, baseline)) {
     process.stdout.write(`:!src-tauri/vendor/russh/${path}\n`);

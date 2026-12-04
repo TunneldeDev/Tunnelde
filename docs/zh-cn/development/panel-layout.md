@@ -1246,9 +1246,41 @@ SFTP 列表／路径解析／读取及传输工作线程改为接收显式检查
 profile 写入在串行写入器和数据库准入中重复检查。配置与插件存储在有限工作线程前后
 均复核来源，注册表类贡献则在发布后复核，不能从已退役视图返回结果。
 
-这些改动保持冻结的 public v1 请求／响应与既有权限，不开放任意 invoke，也不让
-factoryless／legacy 插件视图变为可移动；物理指针、Windows／Linux、混合 DPI、真实
-SSH／FUSE 与最终验收仍由 rollout issue 跟踪。
+这些改动保持冻结的 public v1 请求／响应与既有权限。`resources.identify` 与
+`resources.snapshot` 共用 staging-safe 策略，`resources.release` 仍为
+committed-only。它们不开放任意 invoke，也不让 factoryless／legacy 插件视图变为
+可移动；物理指针、Windows／Linux、混合 DPI、真实 SSH／FUSE 与最终验收仍由
+rollout issue 跟踪。
+
+Native declarative 的 chat/mount block 与其 renderer 使用同一精确 view token 和
+target。staged view 可以读取 session/host 投影，但不能执行 mount 或 chat 副作用；
+commit 后 mount 走闭合 native call gateway，chat render/run 走 declarative owner
+gateway。连接提示保留在主文档中，凭据与 host-key 审核不会进入 satellite；主窗口
+对话框在返回 session 摘要前重新校验原始 native origin。关闭或退役 view 会拒绝迟到的
+dialog、render 和 run 回复；已准入的清理仍保留 effect fence。这不声称完成 legacy
+renderer 或跨平台输入验收。
+
+### 原生 chat 生命周期所有权
+
+Native declarative chat 的 render/run 与目标发现使用精确 view token 和闭合 native
+call gateway。chat 配置、执行目标编辑和连接提示均保留在主文档中。satellite 只提交
+有界的展示与命令上下文，成功后仅收到 applied 标记并重新 render；编辑后的 API Key、
+文件选择结果和会话选择不会回传。Rust 在把主窗编辑合并进精确插件命令前复核原始
+native origin，并在确认成功前再次复核。关闭或退役 view 会拒绝迟到的 dialog、render
+和 run 回复。这不使 factoryless／legacy renderer 可移动，也不关闭其余平台验收项。
+
+### 安装版生命周期诊断
+
+启动日志现在包含包版本、精确 Git 提交（`build_sha`）及已跟踪文件脏标记
+（`build_dirty`）。面板迁移日志用 `move_id`、`offer_id`、面板 ID、来源／目标窗口、
+迁移前后代次和取消原因关联一次操作。指针拖拽使用独立的非授权
+`drag_trace_id`；原生拖拽令牌永不写入日志。原生 drop 解析记录光标坐标空间、
+光标位置、命中目标和已注册窗口的缩放因子。About 页面可复制同一份脱敏原生快照，
+包含 build、窗口、面板、monitor、待处理 move 和 drag trace 字段，便于附到验收报告。
+
+这些字段让安装版复发报告能对应到唯一源码快照和一次迁移／拖拽尝试。文档、面板内容、
+凭据、激活令牌和指针授权仍不进入 trace。自动测试仍不能替代 Windows／Linux、多显示器
+或混合 DPI 的物理验收。
 
 ## 面板入口与小窗拖动约定
 

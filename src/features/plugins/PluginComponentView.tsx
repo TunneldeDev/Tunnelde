@@ -46,7 +46,9 @@ export function PluginComponentView({
   const token = frontendRuntime.token(pluginId);
   const nativeAvailable = usePanelWindows((state) => state.available);
   const nativeFactory =
-    nativeAvailable && frontendRuntime.factoryOwner(pluginId, viewId, plugin?.fingerprint);
+    nativeAvailable &&
+    !!(frontendRuntime.factoryOwner(pluginId, viewId, plugin?.fingerprint) ??
+      frontendRuntime.legacyOwner(pluginId, viewId, plugin?.fingerprint));
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
     let cancelled = false;

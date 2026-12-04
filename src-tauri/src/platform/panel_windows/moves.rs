@@ -1,9 +1,12 @@
 //! Plugin-requested moves execute in the current source document, not in the
 //! coordinator's stale stores. Native owns admission, cancellation and commit.
-use super::ownership::{Lease, Ownership};
+use super::{
+    ownership::{Lease, Ownership},
+    trace,
+};
 use crate::plugins::security::Lease as PluginLease;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 use tokio::sync::oneshot;
 
@@ -82,6 +85,7 @@ impl Ownership {
         let id = uuid::Uuid::new_v4().to_string();
         let (reply, receiver) = oneshot::channel();
         self.relay_fence(panel_id, &id, true)?;
+        trace::move_submitted(&id, &lease, target);
         self.moves.insert(
             id.clone(),
             PendingMove {
@@ -121,6 +125,25 @@ impl Ownership {
         }
         Ok(())
     }
+    pub(super) fn diagnostic_moves(&self) -> Vec<Value> {
+        let mut list: Vec<_> = self
+            .moves
+            .iter()
+            .map(|(id, job)| {
+                json!({
+                    "moveId": id,
+                    "offerId": job.offer,
+                    "panelId": job.lease.panel_id,
+                    "sourceWindow": job.lease.window_id,
+                    "targetWindow": job.target_window,
+                    "generation": job.lease.generation,
+                    "claimed": job.claimed,
+                })
+            })
+            .collect();
+        list.sort_by(|a, b| a["moveId"].as_str().cmp(&b["moveId"].as_str()));
+        list
+    }
     pub(super) fn claim_moves(
         &mut self,
         window: &str,
@@ -148,6 +171,7 @@ impl Ownership {
             }
             let job = self.moves.get_mut(&id).unwrap();
             job.claimed = true;
+            trace::move_claimed(&id, &job.lease, &job.target_window);
             jobs.push(MoveJob {
                 id,
                 lease: job.lease.clone(),
@@ -188,6 +212,7 @@ impl Ownership {
         match self.prepare(window, document, &lease, &target, state, now) {
             Ok(offer) if !job.reply.is_closed() => {
                 job.offer = Some(offer.id.clone());
+                trace::move_prepared(id, &offer.id, &lease, &target);
                 self.moves.insert(id.into(), job);
                 Ok(offer)
             }
@@ -210,6 +235,7 @@ impl Ownership {
         let Some(job) = self.moves.remove(id) else {
             return false;
         };
+        trace::move_cancelled(id, error, &job.lease, &job.target_window);
         let _ = self.relay_fence(&job.lease.panel_id, id, false);
         if let Some(offer) = job.offer {
             self.discard_move_offer(&offer);
@@ -258,7 +284,8 @@ impl Ownership {
             .iter()
             .find(|(_, job)| job.offer.as_deref() == Some(offer))
             .map(|(id, _)| id.clone());
-        if let Some(job) = id.and_then(|id| self.moves.remove(&id)) {
+        if let Some((id, job)) = id.and_then(|id| self.moves.remove(&id).map(|job| (id, job))) {
+            trace::move_finished(&id, offer, &job.lease, lease);
             let _ = job.reply.send(Ok(lease.clone()));
         }
     }

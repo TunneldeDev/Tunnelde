@@ -7,6 +7,16 @@ pub const MAX_GROUPS: usize = 512;
 pub const MAX_ROUTES: usize = 4096;
 pub const MAX_ROUTES_PER_GROUP: usize = 512;
 
+pub(crate) fn default_socks_enabled() -> bool {
+    true
+}
+pub(crate) fn default_http_port() -> u16 {
+    7899
+}
+pub(crate) fn default_mixed_port() -> u16 {
+    7890
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MissPolicy {
@@ -32,6 +42,16 @@ pub struct ProxyGroup {
     pub name: String,
     pub listen_host: String,
     pub listen_port: u16,
+    #[serde(default = "default_socks_enabled")]
+    pub socks_enabled: bool,
+    #[serde(default = "default_http_port")]
+    pub http_port: u16,
+    #[serde(default)]
+    pub http_enabled: bool,
+    #[serde(default = "default_mixed_port")]
+    pub mixed_port: u16,
+    #[serde(default)]
+    pub mixed_enabled: bool,
     pub auth_mode: String,
     pub auth_username: String,
     #[serde(skip)]
@@ -43,6 +63,28 @@ pub struct ProxyGroup {
     pub miss_policy: MissPolicy,
     pub auto_start: bool,
     pub auto_retry: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ListenerProtocol {
+    Socks5,
+    Http,
+    Mixed,
+}
+
+impl ProxyGroup {
+    pub(crate) fn listeners(&self) -> impl Iterator<Item = (ListenerProtocol, u16)> {
+        [
+            self.mixed_enabled
+                .then_some((ListenerProtocol::Mixed, self.mixed_port)),
+            self.socks_enabled
+                .then_some((ListenerProtocol::Socks5, self.listen_port)),
+            self.http_enabled
+                .then_some((ListenerProtocol::Http, self.http_port)),
+        ]
+        .into_iter()
+        .flatten()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,6 +103,16 @@ pub struct ProxyGroupInput {
     pub name: String,
     pub listen_host: String,
     pub listen_port: u16,
+    #[serde(default = "default_socks_enabled")]
+    pub socks_enabled: bool,
+    #[serde(default = "default_http_port")]
+    pub http_port: u16,
+    #[serde(default)]
+    pub http_enabled: bool,
+    #[serde(default = "default_mixed_port")]
+    pub mixed_port: u16,
+    #[serde(default)]
+    pub mixed_enabled: bool,
     pub auth_mode: String,
     #[serde(default)]
     pub auth_username: String,
@@ -69,6 +121,24 @@ pub struct ProxyGroupInput {
     pub miss_policy: MissPolicy,
     pub auto_start: bool,
     pub auto_retry: bool,
+}
+
+const MAX_MATCH_PORTS: usize = 64;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum PortMatch {
+    Single(u16),
+    Range { start: u16, end: u16 },
+}
+
+impl PortMatch {
+    fn bounds(self) -> (u16, u16) {
+        match self {
+            Self::Single(port) => (port, port),
+            Self::Range { start, end } => (start, end),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -81,12 +151,40 @@ pub struct ProxyRoute {
     pub match_host: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub match_port: Option<u16>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub match_ports: Vec<PortMatch>,
     pub target_host: String,
-    pub target_port: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_port: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bind_host: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bind_port: Option<u16>,
+}
+
+impl ProxyRoute {
+    /// Lower ranks win within the same host match: single, list/range, then any.
+    pub(super) fn port_rank(&self, port: u16) -> Option<u8> {
+        if let Some(expected) = self.match_port {
+            return (expected == port).then_some(0);
+        }
+        if self.match_ports.is_empty() {
+            return Some(2);
+        }
+        if let [only] = self.match_ports.as_slice() {
+            let (start, end) = only.bounds();
+            if start == end {
+                return (start == port).then_some(0);
+            }
+        }
+        self.match_ports
+            .iter()
+            .any(|entry| {
+                let (start, end) = entry.bounds();
+                (start..=end).contains(&port)
+            })
+            .then_some(1)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -103,7 +201,9 @@ pub struct ProxyRuntime {
     pub group_id: String,
     pub host_id: String,
     pub session_id: String,
-    pub socks_endpoint: String,
+    pub socks_endpoint: Option<String>,
+    pub http_endpoint: Option<String>,
+    pub mixed_endpoint: Option<String>,
     pub active_connections: usize,
     pub exposure_warning: bool,
     pub started_at: i64,
@@ -194,11 +294,20 @@ pub(crate) fn validate_group_definition(group: &ProxyGroup) -> AppResult<()> {
         || group.name.trim().is_empty()
         || group.name.chars().count() > 80
         || group.name.chars().any(char::is_control)
-        || group.listen_port == 0
+        || [group.listen_port, group.http_port, group.mixed_port].contains(&0)
         || !auth
         || (!loopback(&group.listen_host) && group.auth_mode != "password")
     {
         return Err(AppError::validation("proxy.invalid"));
+    }
+    let mut listeners = group.listeners();
+    let Some((_, first)) = listeners.next() else {
+        return Err(AppError::validation("proxy.noEnabledPorts"));
+    };
+    if let Some((_, second)) = listeners.next() {
+        if first == second || listeners.any(|(_, port)| port == first || port == second) {
+            return Err(AppError::validation("proxy.duplicatePorts"));
+        }
     }
     Ok(())
 }
@@ -233,6 +342,16 @@ pub(crate) fn route_validate_parts(route: &ProxyRoute) -> (bool, bool, bool, boo
 }
 
 pub fn validate_route(route: &ProxyRoute) -> AppResult<()> {
+    if route.match_port == Some(0)
+        || (route.match_port.is_some() && !route.match_ports.is_empty())
+        || route.match_ports.len() > MAX_MATCH_PORTS
+        || route.match_ports.iter().any(|entry| {
+            let (start, end) = entry.bounds();
+            start == 0 || start > end
+        })
+    {
+        return Err(AppError::validation("proxy.invalidMatchPorts"));
+    }
     let (domain, wildcard, cidr, dedicated) = route_validate_parts(route);
     if !valid_id(&route.id)
         || !valid_id(&route.group_id)
@@ -240,9 +359,8 @@ pub fn validate_route(route: &ProxyRoute) -> AppResult<()> {
         || route.name.chars().count() > 80
         || route.name.chars().any(char::is_control)
         || (!domain && !wildcard && !cidr)
-        || route.match_port == Some(0)
         || !valid_host(&route.target_host)
-        || route.target_port == 0
+        || route.target_port == Some(0)
         || !dedicated
     {
         return Err(AppError::validation("proxy.invalid"));
@@ -270,89 +388,4 @@ pub(crate) fn validate_route_for_group(route: &ProxyRoute, group: &ProxyGroup) -
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn group() -> ProxyGroup {
-        ProxyGroup {
-            id: "group".into(),
-            host_id: "host".into(),
-            name: "SOCKS".into(),
-            listen_host: "127.0.0.1".into(),
-            listen_port: 1080,
-            auth_mode: "none".into(),
-            auth_username: String::new(),
-            auth_password: None,
-            auth_salt: None,
-            auth_verifier: None,
-            miss_policy: MissPolicy::Direct,
-            auto_start: false,
-            auto_retry: false,
-        }
-    }
-
-    #[test]
-    fn loopback_may_omit_auth_but_exposed_listeners_may_not() {
-        assert!(validate_group(&group()).is_ok());
-        let mut exposed = group();
-        exposed.listen_host = "0.0.0.0".into();
-        assert!(validate_group(&exposed).is_err());
-        exposed.auth_mode = "password".into();
-        exposed.auth_username = "user".into();
-        exposed.auth_salt = Some("salt".into());
-        exposed.auth_verifier = Some("a".repeat(64));
-        assert!(validate_group(&exposed).is_ok());
-    }
-
-    #[test]
-    fn pending_password_groups_are_valid_definitions_but_not_runtime_ready() {
-        let mut pending = group();
-        pending.auth_mode = "password".into();
-        pending.auth_username = "user".into();
-        assert!(validate_group_definition(&pending).is_ok());
-        assert!(validate_group(&pending).is_err());
-    }
-
-    #[test]
-    fn wildcard_and_cidr_routes_are_bounded() {
-        let route = ProxyRoute {
-            id: "route".into(),
-            group_id: "group".into(),
-            name: "Example".into(),
-            mode: RouteMode::Group,
-            match_host: "*.example.com".into(),
-            match_port: Some(443),
-            target_host: "gitlab.justalk.com".into(),
-            target_port: 8080,
-            bind_host: None,
-            bind_port: None,
-        };
-        assert!(validate_route(&route).is_ok());
-        let mut cidr = route.clone();
-        cidr.match_host = "10.0.0.0/8".into();
-        assert!(validate_route(&cidr).is_ok());
-        let mut invalid = route;
-        invalid.mode = RouteMode::Dedicated;
-        assert!(validate_route(&invalid).is_err());
-    }
-
-    #[test]
-    fn exposed_dedicated_listeners_require_group_authentication() {
-        let group = group();
-        let mut route = ProxyRoute {
-            id: "route".into(),
-            group_id: group.id.clone(),
-            name: "Exposed".into(),
-            mode: RouteMode::Dedicated,
-            match_host: "example.com".into(),
-            match_port: None,
-            target_host: "example.com".into(),
-            target_port: 443,
-            bind_host: Some("0.0.0.0".into()),
-            bind_port: Some(8443),
-        };
-        assert!(validate_route_for_group(&route, &group).is_err());
-        route.bind_host = Some("127.0.0.1".into());
-        assert!(validate_route_for_group(&route, &group).is_ok());
-    }
-}
+mod tests;

@@ -1,4 +1,5 @@
 pub mod automation;
+mod build_info;
 mod commands;
 mod db;
 #[cfg(all(feature = "debugger", debug_assertions))]
@@ -173,8 +174,11 @@ pub fn run() {
                 ssh::files::durable::on_reconnect(&cleanup_app).await;
                 ssh::files::remote_editor::on_reconnect(&cleanup_app).await;
             });
+            let build = build_info::current();
             tracing::info!(
-                version = %handle.package_info().version,
+                version = %build.version,
+                build_sha = build.sha,
+                build_dirty = build.dirty,
                 "Tunnelde started"
             );
             Ok(())
@@ -206,8 +210,11 @@ pub fn run() {
             services::forwarding::start::commands::forwarding_start_release_ui,
             window::main_window_ready,
             platform::panel_windows::plugin_views::gateway::panel_window_plugin_view,
+            plugins::chat_dialog::plugin_chat_connect_reply,
+            plugins::chat_dialog::plugin_chat_dialog_reply,
             platform::panel_windows::native::panel_window_initialize,
             platform::panel_windows::native::panel_window_control,
+            platform::panel_windows::native::panel_window_diagnostics,
             platform::panel_windows::native::panel_window_create,
             platform::panel_windows::native::panel_window_show,
             platform::panel_windows::native::panel_window_destroy,

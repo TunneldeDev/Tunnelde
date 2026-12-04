@@ -206,6 +206,43 @@ describe("declarative view execution ownership", () => {
     late.resolve(payload());
     await cancelled;
   });
+  it("accepts only declared multiselect values and submits them canonically", async () => {
+    mocks.render.mockResolvedValueOnce({
+      title: "Tool",
+      blocks: [
+        {
+          type: "form",
+          id: "form",
+          fields: [
+            {
+              id: "hosts",
+              type: "multiselect",
+              label: "Hosts",
+              value: '["a"]',
+              options: [
+                { value: "a", label: "A" },
+                { value: "b", label: "B" },
+              ],
+            },
+          ],
+          actions: [{ id: "save", label: "Save", command: "save" }],
+        },
+      ],
+    });
+    const owner = createDeclarativeViewOwner(plugin.id, "main");
+    const display = (await owner.load("en-US"))!;
+    await owner.run(request(display.revision, { hosts: '["b","a"]' }));
+    expect(mocks.run).toHaveBeenCalledExactlyOnceWith(
+      plugin.id,
+      "save",
+      { hosts: '["a","b"]', _locale: "en-US" },
+      "boot:1",
+    );
+    for (const hosts of ['["missing"]', "not json", '{"a":true}'])
+      await expect(owner.run(request(display.revision, { hosts }))).rejects.toThrow();
+    expect(mocks.run).toHaveBeenCalledTimes(1);
+    owner.dispose();
+  });
   it("reports command failures once and permits an explicit subsequent action without losing the owner", async () => {
     const owner = createDeclarativeViewOwner(plugin.id, "main");
     const display = (await owner.load("en-US"))!;

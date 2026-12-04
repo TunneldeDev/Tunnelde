@@ -1,6 +1,6 @@
 //! Keep the metadata-channel writable OPEN with its own original CLOSE.
 //! Buffered IO errors cannot be reconstructed into typed protocol evidence.
-use super::{map_sftp, native_save::runtime, AppResult};
+use crate::ssh::files::internal::{map_sftp, native_save::runtime, AppResult};
 use russh_sftp::{client::SftpSession, protocol::OpenFlags};
 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
 
