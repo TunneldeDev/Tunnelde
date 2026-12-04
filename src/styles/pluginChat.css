@@ -205,6 +205,7 @@
 }
 .plugin-chat__messages > * {
   width: 100%;
+  /* Keep conversation lines readable without constraining the chat page. */
   max-width: 960px;
   margin-inline: auto;
 }

@@ -352,6 +352,30 @@ View module top-level code may be evaluated for each imported instance. Keep it
 free of singleton side effects; only `activate` owns singleton work. These are
 trusted in-process modules, not a JavaScript sandbox.
 
+### Legacy isolated registration (opt-in)
+
+A legacy module that only calls `context.views.register` from `activate` may opt
+in to isolated native presentation with:
+
+```json
+"frontend": {
+  "entry": "ui/index.mjs",
+  "sdk": "^0.1.0",
+  "legacyViewActivation": true
+}
+```
+
+The host then runs `activate` in a child view session, never with the singleton
+token. Only registration of the exact requested sidebar component view is
+accepted; `commands.register` throws, background tasks and provider slots are
+absent, and the returned cleanup is bound to that view scope. The singleton
+module remains active once in the coordinator. This is an explicit registration
+contract, not a replay of singleton activation: plugins must not perform
+commands, subscriptions, network work or other singleton side effects in this
+mode. Legacy views have no capture/restore contract, so cross-window movement
+uses the existing per-instance state-loss consent. Public discovery still reports
+`viewFactories.nativeWindows: false`.
+
 ### Native document binding (host-internal)
 
 The private `panel_window_plugin_view` transport binds a child module to the

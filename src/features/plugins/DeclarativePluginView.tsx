@@ -9,6 +9,7 @@ import { presentError } from "@/lib/api/errors";
 import { isPluginInvocationCancelled } from "@/lib/plugins/commands/errors";
 import {
   type normalizeResult,
+  parseMultiValue,
   PLUGIN_INPUT_MAX_BYTES,
   type PluginBlock,
   type PluginField,
@@ -331,7 +332,11 @@ function PluginToolForm({
               else setDraft((previous) => ({ ...previous, [field.id]: value }));
             };
             return (
-              <Field key={field.id} label={field.label} htmlFor={fieldId}>
+              <Field
+                key={field.id}
+                label={field.label}
+                htmlFor={field.type === "multiselect" ? undefined : fieldId}
+              >
                 {field.type === "select" ? (
                   <Select
                     id={fieldId}
@@ -340,6 +345,15 @@ function PluginToolForm({
                     options={field.options}
                     onChange={change}
                     disabled={busy !== null}
+                  />
+                ) : field.type === "multiselect" ? (
+                  <PluginMultiSelect
+                    id={fieldId}
+                    label={field.label}
+                    value={value}
+                    options={field.options}
+                    disabled={busy !== null}
+                    onChange={change}
                   />
                 ) : field.type === "textarea" ? (
                   <Textarea
@@ -396,5 +410,50 @@ function PluginToolForm({
         />
       ) : null}
     </section>
+  );
+}
+
+/** A bounded checkbox list for `multiselect` fields. The submitted value stays a
+ * canonical JSON array string so the plugin transport only carries strings. */
+function PluginMultiSelect({
+  id,
+  label,
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  const selected = new Set(parseMultiValue(value) ?? []);
+  const toggle = (optionValue: string, checked: boolean) => {
+    const next = new Set(selected);
+    if (checked) next.add(optionValue);
+    else next.delete(optionValue);
+    onChange(
+      JSON.stringify(
+        options.filter((option) => next.has(option.value)).map((option) => option.value),
+      ),
+    );
+  };
+  return (
+    <div id={id} className="plugin-multiselect" role="group" aria-label={label}>
+      {options.map((option) => (
+        <label className="plugin-multiselect__option" key={option.value}>
+          <input
+            type="checkbox"
+            checked={selected.has(option.value)}
+            disabled={disabled}
+            onChange={(event) => toggle(option.value, event.target.checked)}
+          />
+          <span>{option.label}</span>
+        </label>
+      ))}
+    </div>
   );
 }

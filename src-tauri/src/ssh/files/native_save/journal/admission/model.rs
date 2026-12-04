@@ -125,17 +125,17 @@ impl Claim {
             && (1..=i64::MAX as u64).contains(&self.revision)
             && match self.phase {
                 Phase::Prepared => self.revision == 1,
-                Phase::Dispatched => self.revision >= 2 && self.revision % 2 == 0,
+                Phase::Dispatched => self.revision >= 2 && self.revision.is_multiple_of(2),
                 Phase::Recoverable => {
                     matches!(self.kind, Kind::Editor | Kind::Transfer)
                         && self.revision >= 3
-                        && self.revision % 2 != 0
+                        && !self.revision.is_multiple_of(2)
                 }
                 Phase::Terminal => {
                     self.kind == Kind::Transfer
                         && self.transfer_task.is_some()
                         && self.revision >= 3
-                        && self.revision % 2 != 0
+                        && !self.revision.is_multiple_of(2)
                 }
             }
             && (self.phase == Phase::Terminal) == self.terminal.is_some()

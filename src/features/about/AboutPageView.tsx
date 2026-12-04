@@ -1,7 +1,7 @@
 import thirdPartyNotices from "../../../THIRD_PARTY_NOTICES.md?raw";
 import { brandMark } from "@/lib/brand";
 import { Dialog } from "@/components/ui/overlay/Dialog";
-import { ExternalLink } from "lucide-react";
+import { Copy, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/form/Button";
@@ -13,11 +13,13 @@ export function AboutPageView({
   info,
   useViewState,
   openLink,
+  copyDiagnostics,
 }: {
   embedded?: boolean;
   info: Pick<AppInfo, "version" | "tauriVersion" | "os" | "arch"> | null;
   useViewState: SettingsControlState;
   openLink(link: AboutLink): void;
+  copyDiagnostics?: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   const [noticesOpen, setNoticesOpen] = useViewState("settings:about:notices", false);
@@ -73,6 +75,16 @@ export function AboutPageView({
           >
             {t("about.thirdParty")}
           </Button>
+          {copyDiagnostics ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              leading={<Copy size={12} />}
+              onClick={() => void copyDiagnostics()}
+            >
+              {t("about.copyDiagnostics")}
+            </Button>
+          ) : null}
         </div>
       </section>
       <Dialog

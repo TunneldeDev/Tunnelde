@@ -1,7 +1,7 @@
-use super::{
+use crate::error::{AppError, AppResult};
+use crate::ssh::files::internal::{
     interruptible, open_reader, source_stamp, BackupFingerprint, Endpoint, Reader, CANCELLED, CHUNK,
 };
-use crate::error::{AppError, AppResult};
 use russh_sftp::client::SftpSession;
 use sha2::{Digest, Sha256};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,7 +11,7 @@ mod live_tests;
 #[cfg(test)]
 mod tests;
 
-pub(super) async fn verify_prefix(
+pub(crate) async fn verify_prefix(
     reader: &mut Reader,
     partial: &Endpoint,
     sftp: Option<&SftpSession>,
@@ -66,7 +66,7 @@ async fn read_block(reader: &mut Reader, mut buffer: &mut [u8]) -> AppResult<()>
     Ok(())
 }
 
-pub(super) async fn fingerprint_file(
+pub(crate) async fn fingerprint_file(
     endpoint: &Endpoint,
     sftp: Option<&SftpSession>,
     cancel: &AtomicBool,

@@ -1,0 +1,192 @@
+import "./support";
+
+import { act, render, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import "@/i18n/i18n";
+import { TerminalPage } from "@/features/terminal/TerminalPage";
+
+import { useSettings } from "@/store/settings";
+import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
+
+import { terminalTheme } from "@/features/terminal/terminalTheme";
+
+import { apiMock, contextLoss, eventMock, inputs, instances, webglInstances } from "./support";
+
+describe("live terminal settings", () => {
+  it("waits for the requested glyphs and rejects a font load that finishes after a newer choice", async () => {
+    render(<TerminalPage sessionId="s1" active={false} />);
+    await waitFor(() => expect(inputs).toHaveLength(1));
+    const terminal = instances[0]!;
+    const loads: Array<() => void> = [];
+    vi.mocked(document.fonts.load).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          loads.push(() => resolve([]));
+        }),
+    );
+    act(() =>
+      useSettings.setState({ settings: { ...DEFAULT_SETTINGS, monoFont: "jetbrains-mono" } }),
+    );
+    expect(terminal.options.fontFamily).toContain("Fira Code");
+    act(() =>
+      useSettings.setState({
+        settings: { ...DEFAULT_SETTINGS, monoFont: "plex-mono", monoFontSize: 19 },
+      }),
+    );
+    expect(loads).toHaveLength(2);
+    await act(async () => loads[1]!());
+    expect(terminal.options.fontFamily).toContain("IBM Plex Mono");
+    expect(terminal.options.fontSize).toBe(19);
+    await act(async () => loads[0]!());
+    expect(terminal.options.fontFamily).toContain("IBM Plex Mono");
+    expect(terminal.options.fontSize).toBe(19);
+    expect(instances).toHaveLength(1);
+  });
+
+  it("coalesces font metrics and renderer layout work into a frame and cancels it on unmount", async () => {
+    const view = render(<TerminalPage sessionId="s1" active={false} />);
+    await waitFor(() => expect(inputs).toHaveLength(1));
+    act(() => vi.mocked(requestAnimationFrame).mock.calls.at(-1)![0](0));
+    vi.mocked(requestAnimationFrame).mockClear();
+    const terminal = instances[0]!;
+    const refreshes = terminal.refresh.mock.calls.length;
+    act(() => {
+      useSettings.setState({ settings: { ...DEFAULT_SETTINGS, terminalLineHeight: 1.3 } });
+      useSettings.setState({
+        settings: { ...DEFAULT_SETTINGS, terminalLineHeight: 1.5, terminalRenderer: "dom" },
+      });
+    });
+    expect(requestAnimationFrame).toHaveBeenCalledOnce();
+    expect(terminal.refresh).toHaveBeenCalledTimes(refreshes);
+    const redraw = vi.mocked(requestAnimationFrame).mock.calls[0]![0];
+    view.unmount();
+    expect(cancelAnimationFrame).toHaveBeenCalled();
+    act(() => redraw(0));
+    expect(terminal.refresh).toHaveBeenCalledTimes(refreshes);
+  });
+
+  it("updates appearance and behavior in place while preserving output and the SSH session", async () => {
+    render(<TerminalPage sessionId="s1" active={false} />);
+    await waitFor(() => expect(inputs).toHaveLength(1));
+    const terminal = instances[0]!;
+    await act(async () => {
+      eventMock.onSshData.mock.calls[0]![0]({ sessionId: "s1", data: "YmVmb3Jl" });
+      useSettings.setState({
+        settings: {
+          ...DEFAULT_SETTINGS,
+          terminalScrollback: 50_000,
+          terminalLineHeight: 1.5,
+          terminalCursorStyle: "bar",
+          terminalCursorBlink: false,
+          terminalInactiveCursorStyle: "none",
+          terminalScrollSensitivity: 3,
+          terminalSmoothScrolling: true,
+          terminalScrollOnInput: false,
+          motion: "full",
+          theme: "light",
+          monoFont: "jetbrains-mono",
+          monoFontSize: 17,
+        },
+      });
+      eventMock.onSshData.mock.calls[0]![0]({ sessionId: "s1", data: "YWZ0ZXI=" });
+    });
+    expect(terminal.options).toMatchObject({
+      scrollback: 50_000,
+      lineHeight: 1.5,
+      cursorStyle: "bar",
+      cursorBlink: false,
+      cursorInactiveStyle: "none",
+      scrollSensitivity: 3,
+      smoothScrollDuration: 100,
+      scrollOnUserInput: false,
+      fontSize: 17,
+      theme: terminalTheme("light"),
+    });
+    expect(terminal.options.fontFamily).toContain("JetBrains Mono");
+    expect(terminal.write.mock.calls.map(([chunk]) => chunk)).toEqual(["before", "after"]);
+    expect(instances).toHaveLength(1);
+    expect(terminal.dispose).not.toHaveBeenCalled();
+    expect(apiMock.sshAttach).toHaveBeenCalledTimes(1);
+    expect(apiMock.sshDisconnect).not.toHaveBeenCalled();
+  });
+
+  it("switches renderers without reconnecting, and retries a failed GPU only after a deliberate switch", async () => {
+    useSettings.setState({ settings: { ...DEFAULT_SETTINGS, terminalRenderer: "dom" } });
+    const view = render(<TerminalPage sessionId="s1" active={false} />);
+    await waitFor(() => expect(inputs).toHaveLength(1));
+    expect(webglInstances).toHaveLength(0);
+    act(() =>
+      useSettings.setState({ settings: { ...DEFAULT_SETTINGS, terminalRenderer: "auto" } }),
+    );
+    expect(webglInstances).toHaveLength(1);
+    const first = webglInstances[0]!;
+    act(() => contextLoss[0]!());
+    expect(first.dispose).toHaveBeenCalledOnce();
+    act(() => useSettings.setState({ settings: { ...DEFAULT_SETTINGS, terminalLineHeight: 1.4 } }));
+    expect(webglInstances).toHaveLength(1);
+    act(() => useSettings.setState({ settings: { ...DEFAULT_SETTINGS, terminalRenderer: "dom" } }));
+    act(() =>
+      useSettings.setState({ settings: { ...DEFAULT_SETTINGS, terminalRenderer: "auto" } }),
+    );
+    expect(webglInstances).toHaveLength(2);
+    expect(first.dispose).toHaveBeenCalledOnce();
+    expect(instances).toHaveLength(1);
+    expect(apiMock.sshAttach).toHaveBeenCalledTimes(1);
+    expect(apiMock.sshDisconnect).not.toHaveBeenCalled();
+    view.unmount();
+    expect(webglInstances[1]!.dispose).toHaveBeenCalledOnce();
+  });
+
+  it("releases the GPU in lightweight mode and restores the saved renderer without reconnecting", async () => {
+    const view = render(<TerminalPage sessionId="s1" active={false} />);
+    await waitFor(() => expect(inputs).toHaveLength(1));
+    expect(webglInstances).toHaveLength(1);
+    act(() => useSettings.setState({ settings: { ...DEFAULT_SETTINGS, lightweightMode: true } }));
+    expect(webglInstances[0]!.dispose).toHaveBeenCalledOnce();
+    expect(useSettings.getState().settings.terminalRenderer).toBe("auto");
+    act(() => useSettings.setState({ settings: { ...DEFAULT_SETTINGS, lightweightMode: false } }));
+    expect(webglInstances).toHaveLength(2);
+    expect(instances).toHaveLength(1);
+    expect(apiMock.sshAttach).toHaveBeenCalledTimes(1);
+    expect(apiMock.sshDisconnect).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it("follows OS reduced motion live and honors explicit motion overrides", async () => {
+    let changed!: () => void;
+    const motion = {
+      matches: false,
+      addEventListener: vi.fn((_event: string, callback: () => void) => {
+        changed = callback;
+      }),
+      removeEventListener: vi.fn(),
+    };
+    const light = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    vi.mocked(matchMedia).mockImplementation(
+      (query) => (query.includes("reduced-motion") ? motion : light) as unknown as MediaQueryList,
+    );
+    useSettings.setState({ settings: { ...DEFAULT_SETTINGS, terminalSmoothScrolling: true } });
+    const view = render(<TerminalPage sessionId="s1" active={false} />);
+    await waitFor(() => expect(inputs).toHaveLength(1));
+    expect(instances[0]!.options.smoothScrollDuration).toBe(100);
+    act(() => {
+      motion.matches = true;
+      changed();
+    });
+    expect(instances[0]!.options.smoothScrollDuration).toBe(0);
+    act(() =>
+      useSettings.setState({
+        settings: { ...DEFAULT_SETTINGS, terminalSmoothScrolling: true, motion: "full" },
+      }),
+    );
+    expect(instances[0]!.options.smoothScrollDuration).toBe(100);
+    act(() =>
+      useSettings.setState({
+        settings: { ...DEFAULT_SETTINGS, terminalSmoothScrolling: true, motion: "reduced" },
+      }),
+    );
+    expect(instances[0]!.options.smoothScrollDuration).toBe(0);
+    view.unmount();
+    expect(motion.removeEventListener).toHaveBeenCalledWith("change", changed);
+  });
+});

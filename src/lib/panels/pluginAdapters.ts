@@ -6,6 +6,7 @@ export interface PluginAdapterCandidate {
   panelId: string;
   viewId: string;
   owner: FrontendViewOwner;
+  legacyActivation?: boolean;
 }
 export interface DeclarativeAdapterCandidate {
   panelId: string;
@@ -23,7 +24,8 @@ export const samePluginAdapter = (
   descriptor.runtimeId === candidate.owner.runtimeId &&
   descriptor.generation === candidate.owner.generation &&
   descriptor.entry === candidate.owner.entry &&
-  descriptor.sdkVersion === candidate.owner.sdkVersion;
+  descriptor.sdkVersion === candidate.owner.sdkVersion &&
+  (descriptor.legacyActivation ?? false) === (candidate.legacyActivation ?? false);
 
 /** Called in the coordinator's serialized reconciliation, before any factory is
  * mounted. A changing candidate set queues another reconciliation; native still
@@ -53,11 +55,19 @@ export async function synchronizePluginAdapters(
       await client.unregisterAdapter(descriptor);
   for (const candidate of desired)
     if (!snapshot.pluginViews?.some((descriptor) => samePluginAdapter(descriptor, candidate)))
-      await client.registerAdapter(
-        candidate.owner.pluginId,
-        candidate.owner.runtimeId,
-        candidate.viewId,
-      );
+      if (candidate.legacyActivation)
+        await client.registerAdapter(
+          candidate.owner.pluginId,
+          candidate.owner.runtimeId,
+          candidate.viewId,
+          true,
+        );
+      else
+        await client.registerAdapter(
+          candidate.owner.pluginId,
+          candidate.owner.runtimeId,
+          candidate.viewId,
+        );
   if (!declarativeClient) return;
   const desiredDeclarative = declarative.filter((candidate) => panels.has(candidate.panelId));
   for (const descriptor of snapshot.declarativeViews ?? [])

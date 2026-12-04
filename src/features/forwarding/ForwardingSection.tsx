@@ -94,11 +94,7 @@ function SavedForwardingSection({
         <header className="forwarding__head">
           <div>
             <h2 className="card__title">{t("forward.title")}</h2>
-            <p className="forwarding__subtitle">
-              {host.username && `${host.username}@`}
-              {host.host || host.name}
-              {host.port ? `:${host.port}` : ""}
-            </p>
+            <p className="forwarding__subtitle">{host.name}</p>
           </div>
           {!form ? (
             <div className="forwarding__tools">

@@ -104,6 +104,48 @@ describe("normalizeBlocks", () => {
     });
   });
 
+  it("normalizes multiselect values in declared option order and drops unknown entries", () => {
+    const value = (raw: unknown) => {
+      const [block] = normalizeBlocks([
+        {
+          type: "form",
+          id: "f",
+          fields: [
+            {
+              id: "hosts",
+              type: "multiselect",
+              label: "Hosts",
+              value: raw,
+              options: [
+                { value: "b", label: "B" },
+                { value: "a", label: "A" },
+              ],
+            },
+          ],
+          actions: [{ id: "save", label: "Save", command: "save" }],
+        },
+      ]);
+      if (block?.type !== "form") throw new Error("expected a form");
+      return block.fields[0]!.value;
+    };
+    expect(value('["a","b","a","missing"]')).toBe('["b","a"]');
+    expect(value('["a"]')).toBe('["a"]');
+    expect(value("not json")).toBe("[]");
+    expect(value('{"a":true}')).toBe("[]");
+    expect(value(["a"])).toBe('["a"]');
+    expect(value(42)).toBe("[]");
+    expect(
+      normalizeBlocks([
+        {
+          type: "form",
+          id: "empty",
+          fields: [{ id: "hosts", type: "multiselect", label: "Hosts", value: "[]" }],
+          actions: [{ id: "save", label: "Save", command: "save" }],
+        },
+      ]),
+    ).toMatchObject([{ type: "form", id: "empty", fields: [] }]);
+  });
+
   it("preserves large result formatting and rejects oversized output without silent truncation", () => {
     const source = "  " + "x".repeat(12000) + "\n";
     expect(normalizeResult({ text: source, title: "Output" })).toEqual({

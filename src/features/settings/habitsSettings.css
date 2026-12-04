@@ -1,7 +1,7 @@
 .habits-settings {
+  width: 100%;
   display: grid;
   gap: 14px;
-  max-width: 900px;
 }
 .habits-settings p {
   margin: 0;

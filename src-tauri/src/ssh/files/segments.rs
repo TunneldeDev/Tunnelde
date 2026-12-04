@@ -1,4 +1,4 @@
-use super::*;
+use crate::ssh::files::internal::*;
 use futures_util::{stream::FuturesUnordered, StreamExt};
 use std::ops::Range;
 use std::sync::atomic::AtomicU64;

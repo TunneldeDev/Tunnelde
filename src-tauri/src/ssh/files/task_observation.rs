@@ -1,6 +1,6 @@
 //! Runtime task epochs outlive UI results. Neither clearing the result cache nor
 //! retrying cleanup may discard an original unconfirmed protocol request.
-use super::*;
+use crate::ssh::files::internal::*;
 
 impl TransferState {
     pub(super) fn observation_for_registration(

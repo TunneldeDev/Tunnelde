@@ -1,4 +1,4 @@
-use super::*;
+use crate::ssh::files::internal::*;
 use flate2::{write::ZlibEncoder, Compression, Decompress, FlushDecompress, Status};
 use serde::Deserialize;
 use serde_json::{json, Value};

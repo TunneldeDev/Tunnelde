@@ -16,7 +16,7 @@ pub(super) fn extension(claim: &Claim, resolved: &Scope) -> AppResult<()> {
         .and_then(|scope| scope.platform())
         .ok_or_else(changed)?;
     let roots = claim.transfer_roots.as_ref().ok_or_else(changed)?;
-    for pair in resolved.paths.chunks_exact(2) {
+    for pair in resolved.paths.as_chunks::<2>().0 {
         let requested = Path::new(&pair[0], platform).ok_or_else(changed)?;
         let canonical = Path::new(&pair[1], platform).ok_or_else(changed)?;
         let contains = |path: &Path| {
@@ -32,7 +32,7 @@ pub(super) fn extension(claim: &Claim, resolved: &Scope) -> AppResult<()> {
             .filter(|scope| {
                 scope.destination == resolved.destination && scope.platform == resolved.platform
             })
-            .flat_map(|scope| scope.paths.chunks_exact(2))
+            .flat_map(|scope| scope.paths.as_chunks::<2>().0.iter())
         {
             if Path::new(&root[0], platform).as_ref() == Some(&requested)
                 && Path::new(&root[1], platform).as_ref() != Some(&canonical)
@@ -56,7 +56,7 @@ pub(super) fn extension(claim: &Claim, resolved: &Scope) -> AppResult<()> {
             .filter(|scope| {
                 scope.destination == resolved.destination && scope.platform == resolved.platform
             })
-            .flat_map(|scope| scope.paths.chunks_exact(2))
+            .flat_map(|scope| scope.paths.as_chunks::<2>().0.iter())
             .any(|root| {
                 let route = || -> Option<bool> {
                     let requested_parent = requested.parent()?;
@@ -74,7 +74,7 @@ pub(super) fn extension(claim: &Claim, resolved: &Scope) -> AppResult<()> {
             return Err(changed());
         }
     }
-    if resolved.paths.is_empty() || resolved.paths.len() % 2 != 0 {
+    if resolved.paths.is_empty() || !resolved.paths.len().is_multiple_of(2) {
         return Err(changed());
     }
     Ok(())
