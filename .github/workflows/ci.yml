@@ -55,6 +55,9 @@ jobs:
       - name: Check documentation
         run: pnpm docs:check
 
+      - name: Check repository locales
+        run: pnpm check:repository-locales
+
       - name: Check development rules
         run: pnpm check:dev-rules
 

@@ -51,7 +51,7 @@
     ]
   },
   "bilingual-docs": {
-    "assertion": "Keep both development locale paths; keep temporary delivery records out; application translation keys and interpolation must agree.",
+    "assertion": "Keep both development locale paths and bilingual repository submission entry points; keep temporary delivery records out; application translation keys and interpolation must agree.",
     "checks": [
       {
         "runner": "docs-check",
@@ -60,11 +60,27 @@
       {
         "runner": "i18n-check",
         "path": "scripts/ci/check-i18n.mjs"
+      },
+      {
+        "runner": "repository-locales",
+        "path": "scripts/ci/check-repository-locales.mjs"
+      },
+      {
+        "runner": "ci-tests",
+        "path": "scripts/ci/check-repository-locales.test.mjs",
+        "cases": [
+          "accepts structurally equivalent English and Simplified Chinese entry points",
+          "rejects missing and orphaned Chinese issue forms",
+          "rejects structural drift, required-field changes and dropdown choice drift",
+          "rejects English-only text in localized issue forms",
+          "requires bilingual contact links, PR guidance, stale messages and root policies",
+          "the real repository gate passes"
+        ]
       }
     ],
     "manual": {
-      "reason": "Matching paths and keys do not establish semantic equivalence across languages.",
-      "acceptance": "Compare the changed passages or UI messages in both languages, including limits and conditions."
+      "reason": "Matching paths, structures and language presence do not establish semantic equivalence across languages.",
+      "acceptance": "Compare the changed repository entry points or UI messages in both languages, including limits and conditions."
     }
   },
   "collaborator-model-policy": {
