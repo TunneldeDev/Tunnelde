@@ -137,7 +137,7 @@ export function shortcutCommands(plugins: readonly PluginInfo[] = []): ShortcutC
   return [
     ...SHORTCUT_COMMANDS,
     ...plugins
-      .filter((plugin) => plugin.runtime !== "theme")
+      .filter((plugin) => plugin.enabled !== false && plugin.runtime !== "theme")
       .flatMap((plugin) => [
         ...plugin.views
           .filter((view) => !view.provider)

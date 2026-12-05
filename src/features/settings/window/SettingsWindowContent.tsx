@@ -114,6 +114,7 @@ function composition(
             <FileIconThemeSettingView
               {...props}
               themes={data.plugins
+                .filter((plugin) => plugin.enabled !== false)
                 .flatMap((plugin) =>
                   (plugin.fileIconThemes ?? []).map((theme) => ({
                     id: `${plugin.id}:${theme.id}`,
@@ -500,7 +501,7 @@ function composition(
     return (
       <PluginConfigurationSectionView
         {...props}
-        plugins={useData().plugins.filter((p) => p.configuration)}
+        plugins={useData().plugins.filter((p) => p.enabled !== false && p.configuration)}
         services={configuration}
       />
     );

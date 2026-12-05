@@ -65,6 +65,7 @@ export async function discoverMountedFileActions(
     .getState()
     .items.filter(
       (plugin) =>
+        plugin.enabled !== false &&
         plugin.mountedFileReveal === true &&
         plugin.permissions.includes("mounts.read") &&
         plugin.permissions.includes("mounts.write") &&
@@ -84,6 +85,7 @@ export async function discoverMountedFileActions(
         if (
           !mount ||
           !latest ||
+          latest.enabled === false ||
           latest.mountedFileReveal !== true ||
           latest.fingerprint !== plugin.fingerprint ||
           current.restricted ||
@@ -117,6 +119,7 @@ export async function revealMountedFile(
     const security = usePluginSecurity.getState().state;
     if (
       !plugin ||
+      plugin.enabled === false ||
       plugin.mountedFileReveal !== true ||
       plugin.fingerprint !== action.fingerprint ||
       security.restricted ||

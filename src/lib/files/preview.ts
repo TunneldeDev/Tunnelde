@@ -2,6 +2,7 @@ import type { PluginInfo, PluginFilePreview } from "@/lib/api/types";
 
 export function previewProviders(plugins: PluginInfo[]) {
   return plugins
+    .filter((plugin) => plugin.enabled !== false)
     .flatMap((plugin) =>
       (plugin.filePreviews ?? []).map((provider) => ({
         ...provider,

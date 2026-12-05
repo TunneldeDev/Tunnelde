@@ -7,11 +7,13 @@ import {
   Package,
   Palette,
   Plus,
+  Power,
   RefreshCw,
   Settings2,
 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { SearchField } from "@/components/ui/form/SearchField";
+import { Segmented } from "@/components/ui/form/Segmented";
 import { parseSearchQuery } from "@/lib/search/query";
 import { OverlayScrollArea } from "@/components/ui/display/OverlayScrollArea";
 import {
@@ -44,19 +46,20 @@ export function PluginsSection({ sidebar = false }: { sidebar?: boolean }) {
   const market = useMarketplace();
   const [restored] = useState(() => controller?.read("plugins.browser", validBrowserState));
   useLayoutEffect(() => {
-    if (restored) useMarketplace.setState(restored);
+    if (restored)
+      useMarketplace.setState({ ...restored, statusFilter: restored.statusFilter ?? "all" });
   }, [restored]);
   useLayoutEffect(
     () =>
       controller?.register("plugins.browser", () => {
-        const { query, tag, page, scope } = useMarketplace.getState();
-        return { query, tag, page, scope };
+        const { query, tag, page, scope, statusFilter } = useMarketplace.getState();
+        return { query, tag, page, scope, statusFilter };
       }),
     [controller],
   );
   useLayoutEffect(
     () => controller?.changed(),
-    [controller, market.query, market.tag, market.page, market.scope],
+    [controller, market.query, market.tag, market.page, market.scope, market.statusFilter],
   );
   const data = useSyncExternalStore(pluginListSource.subscribe, pluginListSource.snapshot);
   useEffect(() => {
@@ -75,6 +78,7 @@ export function PluginsSection({ sidebar = false }: { sidebar?: boolean }) {
       setTag={market.setTag}
       setPage={market.setPage}
       setScope={market.setScope}
+      setStatusFilter={market.setStatusFilter}
       run={run}
     />
   );
@@ -82,7 +86,7 @@ export function PluginsSection({ sidebar = false }: { sidebar?: boolean }) {
 export function WindowPluginsSection({ data }: { data: PluginBrowserData }) {
   const [state, setState] = usePanelViewState<PluginBrowserState>(
     "plugins.browser",
-    { query: "", tag: "", page: 0, scope: "market" },
+    { query: "", tag: "", page: 0, scope: "market", statusFilter: "all" },
     validBrowserState,
   );
   const action = usePanelLeaseAction();
@@ -103,6 +107,7 @@ export function WindowPluginsSection({ data }: { data: PluginBrowserData }) {
       setTag={(tag) => setState((s) => ({ ...s, tag, page: 0 }))}
       setPage={(page) => setState((s) => ({ ...s, page }))}
       setScope={(scope) => setState((s) => ({ ...s, scope, page: 0 }))}
+      setStatusFilter={(statusFilter) => setState((s) => ({ ...s, statusFilter, page: 0 }))}
       run={run}
     />
   );
@@ -115,6 +120,7 @@ export function PluginsBrowser({
   setTag,
   setPage,
   setScope,
+  setStatusFilter,
   run,
 }: {
   sidebar?: boolean;
@@ -124,6 +130,7 @@ export function PluginsBrowser({
   setTag: (v: string) => void;
   setPage: (v: number) => void;
   setScope: (v: PluginBrowserState["scope"]) => void;
+  setStatusFilter: (v: NonNullable<PluginBrowserState["statusFilter"]>) => void;
   run: (command: PluginListCommand) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -140,7 +147,7 @@ export function PluginsBrowser({
     tasks,
     active,
   } = data;
-  const { query, tag, page, scope } = state;
+  const { query, tag, page, scope, statusFilter = "all" } = state;
   const id = useId();
   const target = (origin: string, id: string) => data.targets[pluginListKey(origin, id)]!;
   const sources = config.sources.filter((s) => s.enabled);
@@ -155,9 +162,15 @@ export function PluginsBrowser({
   const search = query.trim();
   const parsed = parseSearchQuery(query, ["tag", "name", "id", "author"]);
   const matches = (p: Parameters<typeof matchesPlugin>[0]) => matchesPlugin(p, parsed, tag);
+  const installedItems = items.filter(
+    (plugin) =>
+      matches(plugin) &&
+      (statusFilter === "all" ||
+        (statusFilter === "enabled" ? plugin.enabled !== false : plugin.enabled === false)),
+  );
   const rows =
     scope === "installed"
-      ? items.filter(matches).map((p) => ({
+      ? installedItems.map((p) => ({
           info: p,
           entry: null,
           source: config.sources.find((s) => boundTo(p, s)) ?? null,
@@ -182,7 +195,7 @@ export function PluginsBrowser({
   }, [page, currentPage, setPage]);
   useEffect(() => {
     document.getElementById(`${id}-list`)?.scrollTo?.({ top: 0 });
-  }, [currentPage, query, tag, scope, id]);
+  }, [currentPage, query, tag, scope, statusFilter, id]);
   const tabs = [
     { key: "market", label: t("plugins.marketplace"), count: null },
     { key: "installed", label: t("plugins.installedTab"), count: items.length },
@@ -276,6 +289,20 @@ export function PluginsBrowser({
           </button>
         ))}
       </div>
+      {scope === "installed" ? (
+        <div className="plugins-sidebar__filter">
+          <Segmented
+            label={t("plugins.statusFilter")}
+            value={statusFilter}
+            options={[
+              { value: "all", label: t("plugins.filterAll") },
+              { value: "enabled", label: t("plugins.enabled") },
+              { value: "disabled", label: t("plugins.disabled") },
+            ]}
+            onChange={setStatusFilter}
+          />
+        </div>
+      ) : null}
       <OverlayScrollArea
         className="plugins-browser__list"
         data-panel-scroll="plugins.list"
@@ -343,7 +370,7 @@ export function PluginsBrowser({
         {rows.length === 0 && !configLoading && loading.length === 0 && ready && !configError ? (
           <p className="plugins-sidebar__empty">
             {t(
-              search || tag
+              search || tag || (scope === "installed" && statusFilter !== "all")
                 ? "common.noResults"
                 : scope === "installed"
                   ? "plugins.empty"
@@ -426,9 +453,31 @@ export function PluginsBrowser({
                   >
                     {t(busy ? "plugins.installing" : update ? "market.update" : "plugins.install")}
                   </Button>
+                ) : scope === "installed" && installed ? (
+                  <Button
+                    size="sm"
+                    variant={installed.enabled === false ? "primary" : "ghost"}
+                    disabled={busy}
+                    leading={<Power size={12} />}
+                    onClick={() =>
+                      run({
+                        operation: "setEnabled",
+                        target: target(origin, info.id),
+                        enabled: installed.enabled === false,
+                      })
+                    }
+                  >
+                    {t(installed.enabled === false ? "plugins.enable" : "plugins.disable")}
+                  </Button>
                 ) : (
                   <span className="extension-row__state">
-                    {t(installed ? "plugins.installedTab" : "market.sourceConflict")}
+                    {t(
+                      installed
+                        ? installed.enabled === false
+                          ? "plugins.disabled"
+                          : "plugins.installedTab"
+                        : "market.sourceConflict",
+                    )}
                   </span>
                 )}
               </div>

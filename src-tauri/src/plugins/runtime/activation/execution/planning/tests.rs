@@ -14,6 +14,10 @@ struct Fixture {
 
 impl Fixture {
     fn new(packages: &[(&str, Value)]) -> Self {
+        Self::with_disabled(packages, &[])
+    }
+
+    fn with_disabled(packages: &[(&str, Value)], disabled: &[&str]) -> Self {
         let directory =
             std::env::temp_dir().join(format!("tunnelde-graph-{}", uuid::Uuid::new_v4()));
         for (id, dependencies) in packages {
@@ -31,7 +35,11 @@ impl Fixture {
             .unwrap();
             std::fs::write(path.join("view.json"), "{}").unwrap();
         }
-        let manager = Arc::new(PluginsManager::load(directory.clone()));
+        let disabled = disabled.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+        let manager = Arc::new(PluginsManager::load_with_disabled(
+            directory.clone(),
+            &disabled,
+        ));
         let db = Database::in_memory().unwrap();
         for (id, _) in packages {
             let fingerprint = security::fingerprint(&directory.join(id)).unwrap();
@@ -48,15 +56,22 @@ impl Fixture {
     }
 
     fn diamond() -> Self {
-        Self::new(&[
-            (
-                "root",
-                json!([{"id":"left","version":"^1"},{"id":"right","version":"^1"}]),
-            ),
-            ("left", json!([{"id":"shared","version":"^1"}])),
-            ("right", json!([{"id":"shared","version":"^1"}])),
-            ("shared", json!([])),
-        ])
+        Self::diamond_with_disabled(&[])
+    }
+
+    fn diamond_with_disabled(disabled: &[&str]) -> Self {
+        Self::with_disabled(
+            &[
+                (
+                    "root",
+                    json!([{"id":"left","version":"^1"},{"id":"right","version":"^1"}]),
+                ),
+                ("left", json!([{"id":"shared","version":"^1"}])),
+                ("right", json!([{"id":"shared","version":"^1"}])),
+                ("shared", json!([])),
+            ],
+            disabled,
+        )
     }
 
     fn permit(&self) -> StartPermit {
@@ -96,6 +111,30 @@ impl Fixture {
             );
         }
     }
+}
+
+#[test]
+fn disabled_root_or_dependency_cannot_be_planned() {
+    let root = Fixture::diamond_with_disabled(&["root"]);
+    let fingerprint = root.manager.snapshots.read().unwrap()["root"]
+        .fingerprint
+        .clone();
+    let error = root
+        .manager
+        .activation_plan("root", &fingerprint)
+        .unwrap_err();
+    assert_eq!(error.original().to_string(), "plugin.disabled");
+
+    let dependency = Fixture::diamond_with_disabled(&["shared"]);
+    let fingerprint = dependency.manager.snapshots.read().unwrap()["root"]
+        .fingerprint
+        .clone();
+    let error = dependency
+        .manager
+        .activation_plan("root", &fingerprint)
+        .unwrap_err();
+    assert_eq!(error.original().to_string(), "plugin.disabled");
+    assert_eq!(error.activation_package(), Some(("shared", "planning")));
 }
 
 impl Drop for Fixture {
