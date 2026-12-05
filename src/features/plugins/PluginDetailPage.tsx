@@ -2,7 +2,7 @@ import { toast } from "@/store/toasts";
 import { presentError } from "@/lib/api/errors";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Package, Palette, Play, Square, Trash2, ExternalLink } from "lucide-react";
+import { Package, Palette, Play, Power, Square, Trash2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/form/Button";
 import { EmptyState, StatusDot } from "@/components/ui/display/Misc";
 import { useMarketplace, boundTo, newerVersion } from "@/store/marketplace";
@@ -83,6 +83,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
   const canUpdate =
     !!entry && !!installed && !!own && newerVersion(entry.version, installed.version);
   const running = own && installed.status === "running";
+  const enabled = own ? installed.enabled !== false : true;
   const themeOnly = (own ? installed : info)?.runtime === "theme";
   const task = tasks[pluginId];
   const progress =
@@ -96,7 +97,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
       </div>
     );
   const openView = async (view: PluginView) => {
-    if (!installed) return;
+    if (!installed || installed.enabled === false) return;
     if (usePlugins.getState().items.find((p) => p.id === pluginId)?.status !== "running")
       await usePlugins.getState().start(pluginId);
     if (usePlugins.getState().items.find((p) => p.id === pluginId)?.status === "running") {
@@ -163,7 +164,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
         ) : null}
         {own ? (
           <>
-            {!themeOnly ? (
+            {!themeOnly && enabled ? (
               <Button
                 disabled={(busy && !starting && !commanding) || !!task}
                 leading={running || starting ? <Square size={13} /> : <Play size={13} />}
@@ -176,6 +177,13 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
                 {t(starting ? "common.cancel" : running ? "plugins.stop" : "plugins.start")}
               </Button>
             ) : null}
+            <Button
+              disabled={busy || !!task}
+              leading={<Power size={13} />}
+              onClick={() => void usePlugins.getState().setEnabled(pluginId, !enabled)}
+            >
+              {t(enabled ? "plugins.disable" : "plugins.enable")}
+            </Button>
             <Button
               disabled={busy || !!task}
               leading={<Trash2 size={13} />}
@@ -195,23 +203,27 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
               <span className="plugin-detail__status" role="status" aria-live="polite">
                 <StatusDot
                   tone={
-                    starting
+                    !enabled
                       ? "idle"
-                      : running
-                        ? "ok"
-                        : installed.status === "failed"
-                          ? "error"
-                          : "idle"
+                      : starting
+                        ? "idle"
+                        : running
+                          ? "ok"
+                          : installed.status === "failed"
+                            ? "error"
+                            : "idle"
                   }
                 />
                 {t(
-                  starting
-                    ? "plugins.starting"
-                    : running
-                      ? "plugins.running"
-                      : installed.status === "failed"
-                        ? "plugins.failed"
-                        : "plugins.stopped",
+                  !enabled
+                    ? "plugins.disabled"
+                    : starting
+                      ? "plugins.starting"
+                      : running
+                        ? "plugins.running"
+                        : installed.status === "failed"
+                          ? "plugins.failed"
+                          : "plugins.stopped",
                 )}
               </span>
             ) : null}
@@ -228,7 +240,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
                 <Button
                   key={view.id}
                   variant="primary"
-                  disabled={busy || !!task}
+                  disabled={busy || !!task || !enabled}
                   leading={<ExternalLink size={13} />}
                   onClick={() =>
                     void openView(view).catch((error) => toast(presentError(error), "error"))
@@ -351,13 +363,13 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
           <p className="settings-hint">{t("market.manifestAfterInstall")}</p>
         )}
       </section>
-      {own && installed.themes?.length ? (
+      {own && enabled && installed.themes?.length ? (
         <PluginThemes themes={installed.themes} disabled={busy || !!task} />
       ) : null}
-      {own && installed.fileIconThemes?.length ? (
+      {own && enabled && installed.fileIconThemes?.length ? (
         <PluginFileIconThemes plugin={installed} disabled={busy || !!task} />
       ) : null}
-      {own && installed.filePreviews?.length ? (
+      {own && enabled && installed.filePreviews?.length ? (
         <section className="plugin-detail__themes" aria-label={t("preview.providers")}>
           <h2>{t("preview.providers")}</h2>
           <p className="settings-hint">{t("preview.providerHint")}</p>
@@ -378,7 +390,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
           {installed.commands.map((command) => (
             <Button
               key={command.id}
-              disabled={!running || busy}
+              disabled={!enabled || !running || busy}
               onClick={() =>
                 void (command.hostMenu
                   ? openPluginAction({ id: pluginId, command: command.id })

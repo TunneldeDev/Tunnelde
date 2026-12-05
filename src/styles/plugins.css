@@ -60,6 +60,22 @@
   text-align: center;
 }
 
+.plugins-sidebar__filter {
+  display: flex;
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--td-border);
+}
+
+.plugins-sidebar__filter .td-segmented {
+  width: 100%;
+}
+
+.plugins-sidebar__filter .td-segmented__item {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .plugins-sidebar > .plugin-list,
 .plugins-sidebar__market {
   display: block;

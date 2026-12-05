@@ -66,6 +66,7 @@ export function createPluginListSource() {
         ...metadata(info),
         apiVersion: info.apiVersion,
         path: info.path,
+        enabled: info.enabled !== false,
         ...(info.sourceId !== undefined ? { sourceId: info.sourceId } : {}),
         ...(info.sourceUrl !== undefined ? { sourceUrl: info.sourceUrl } : {}),
       };

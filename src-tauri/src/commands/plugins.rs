@@ -8,6 +8,15 @@ use crate::error::{AppError, AppResult};
 use crate::plugins;
 use crate::ssh::files::{self as sftp};
 use crate::state::AppState;
+
+fn clear_disabled_plugin(db: &db::Database, id: &str) -> AppResult<()> {
+    db.with(|conn| {
+        let mut config = plugins::config::load(conn)?;
+        config.disabled.retain(|disabled| disabled != id);
+        plugins::config::save(conn, &config)
+    })
+}
+
 #[tauri::command]
 pub async fn plugins_list(app: AppHandle) -> AppResult<Vec<plugins::PluginInfo>> {
     let state = app.state::<AppState>();
@@ -88,6 +97,33 @@ pub async fn plugin_start(
 pub async fn plugin_stop(app: AppHandle, id: String) -> AppResult<plugins::PluginInfo> {
     let state = app.state::<AppState>();
     state.plugins.stop(&app, &id).await
+}
+
+#[tauri::command]
+pub async fn plugin_set_enabled(
+    app: AppHandle,
+    id: String,
+    enabled: bool,
+) -> AppResult<plugins::PluginInfo> {
+    let state = app.state::<AppState>();
+    let info = state.plugins.set_enabled(&app, &id, enabled).await?;
+    let persisted = state.db.with(|conn| {
+        let mut config = plugins::config::load(conn)?;
+        config.disabled.retain(|disabled| disabled != &id);
+        if !enabled {
+            config.disabled.push(id.clone());
+            config.disabled.sort();
+        }
+        plugins::config::save(conn, &config)
+    });
+    if let Err(error) = persisted {
+        if let Err(rollback) = state.plugins.set_enabled(&app, &id, !enabled).await {
+            tracing::error!(%rollback, plugin_id = %id, "could not roll back plugin enablement after persistence failed");
+        }
+        return Err(error);
+    }
+    plugins::security::emit_state(&app).await;
+    Ok(info)
 }
 
 #[tauri::command]
@@ -262,6 +298,7 @@ pub async fn marketplace_install(
     let result = plugins::marketplace::install_archive(&app, &id, &sha256, &data).await;
     plugins::security::emit_state(&app).await;
     if let Ok(plugin) = &result {
+        clear_disabled_plugin(&app.state::<AppState>().db, &plugin.id)?;
         crate::logs::record(
             &app.state::<AppState>().db,
             "plugin.install",
@@ -511,6 +548,7 @@ pub async fn plugin_install(app: AppHandle, path: String) -> AppResult<plugins::
     let result = state.plugins.install(&path).await;
     plugins::security::emit_state(&app).await;
     if let Ok(plugin) = &result {
+        clear_disabled_plugin(&state.db, &plugin.id)?;
         crate::logs::record(&state.db, "plugin.install", Some(&plugin.id));
     }
     result
@@ -529,6 +567,7 @@ pub async fn plugin_uninstall(app: AppHandle, id: String) -> AppResult<()> {
     state.plugins.revoke_background(&app, &id);
     plugins::security::emit_state(&app).await;
     if result.is_ok() {
+        clear_disabled_plugin(&state.db, &id)?;
         crate::logs::record(&state.db, "plugin.uninstall", Some(&id));
     }
     result

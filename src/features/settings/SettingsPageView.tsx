@@ -158,7 +158,7 @@ export function SettingsPageView({
           })),
           { key: "id", value: "", label: t("searchUi.id") },
           ...plugins
-            .filter((plugin) => plugin.configuration)
+            .filter((plugin) => plugin.enabled !== false && plugin.configuration)
             .map((plugin) => ({ key: "plugin", value: plugin.id, label: plugin.name })),
           { key: "group", value: "", label: t("configuration.groupFilter") },
         ]}

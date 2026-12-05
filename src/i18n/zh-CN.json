@@ -1121,6 +1121,12 @@
     "requiredDependencies": "必需插件",
     "search": "搜索插件",
     "installedTab": "已安装",
+    "statusFilter": "筛选已安装插件",
+    "filterAll": "全部",
+    "enabled": "已启用",
+    "disabled": "已禁用",
+    "enable": "启用",
+    "disable": "禁用",
     "reload": "重新扫描",
     "openFolder": "打开目录",
     "empty": "未安装插件",
@@ -1442,6 +1448,9 @@
     "consentRequired": "使用本机 Node 前需要你的授权。"
   },
   "plugin": {
+    "disabled": "此插件已禁用，请先启用后再启动或使用。",
+    "disabledLimit": "已禁用插件列表超出支持的数量。",
+    "disabledInvalid": "已禁用插件列表包含无效或重复的插件 ID。",
     "notRunning": "插件未运行。请先启动插件再打开此视图。",
     "busy": "该插件操作仍在进行中，请等待完成。",
     "bus": {

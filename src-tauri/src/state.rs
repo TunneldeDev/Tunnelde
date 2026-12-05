@@ -149,7 +149,8 @@ pub fn init(app: &AppHandle) -> AppResult<()> {
         storage.dir(crate::storage::layout::Category::Database),
         &app.config().identifier,
     ));
-    let plugins = PluginsManager::load(plugins_dir);
+    let plugin_config = database.with(crate::plugins::config::load)?;
+    let plugins = PluginsManager::load_with_disabled(plugins_dir, &plugin_config.disabled);
     plugins.initialize_security(
         &database,
         crate::plugins::security::cli_restricted(std::env::args()),

@@ -271,6 +271,8 @@ export const api = {
   pluginStart: (id: string, permit: StartPermit | null) =>
     invoke<PluginInfo>("plugin_start", { id, permit }),
   pluginStop: (id: string) => invoke<PluginInfo>("plugin_stop", { id }),
+  pluginSetEnabled: (id: string, enabled: boolean) =>
+    invoke<PluginInfo>("plugin_set_enabled", { id, enabled }),
   pluginInstall: (path: string) => invoke<PluginInfo>("plugin_install", { path }),
   pluginInspect: (path: string) =>
     invoke<

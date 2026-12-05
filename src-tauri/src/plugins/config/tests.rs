@@ -15,6 +15,7 @@ fn save_load_preserves_runtime_consent_and_custom_sources() {
             url: "https://example.org/registry.json".into(),
             enabled: true,
         });
+        config.disabled.push("theme-pack".into());
         save(conn, &config)?;
         let loaded = load(conn)?;
         assert_eq!(loaded.sources[0].url, OFFICIAL_URL);
@@ -22,6 +23,7 @@ fn save_load_preserves_runtime_consent_and_custom_sources() {
         assert_eq!(loaded.sources[1], config.sources[1]);
         assert_eq!(loaded.node_path, config.node_path);
         assert!(loaded.node_system_allowed);
+        assert_eq!(loaded.disabled, vec!["theme-pack"]);
         Ok(())
     })
     .unwrap();
@@ -52,4 +54,18 @@ fn plugin_config_is_independent_from_appearance_reset() {
         Ok(())
     })
     .unwrap();
+}
+
+#[test]
+fn rejects_invalid_or_duplicate_disabled_plugin_ids() {
+    let duplicate = PluginConfig {
+        disabled: vec!["valid.plugin".into(), "valid.plugin".into()],
+        ..PluginConfig::default()
+    };
+    assert!(duplicate.validate().is_err());
+    let invalid = PluginConfig {
+        disabled: vec!["../invalid".into()],
+        ..PluginConfig::default()
+    };
+    assert!(invalid.validate().is_err());
 }

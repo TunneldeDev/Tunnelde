@@ -436,6 +436,7 @@ pub fn run() {
             commands::plugin_prepare_start,
             commands::plugin_activation_plan,
             commands::plugin_stop,
+            commands::plugin_set_enabled,
             commands::plugin_run,
             commands::plugin_open_dir,
             commands::plugin_pick_folder,
