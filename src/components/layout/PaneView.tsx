@@ -135,8 +135,13 @@ function TabLabel({ tab }: { tab: WorkspaceTab }) {
 function TabBarBusinessActions({ view }: { view: SidebarView }) {
   const mount = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    const current = mount.current;
+    if (!current) return;
     const target = tabBarPanelActionsContainer(view);
-    if (mount.current && target.parentElement !== mount.current) mount.current.append(target);
+    if (target.parentElement !== current) current.append(target);
+    return () => {
+      if (target.parentElement === current) target.remove();
+    };
   }, [view]);
   return <div ref={mount} className="pane__business-actions-mount" />;
 }
