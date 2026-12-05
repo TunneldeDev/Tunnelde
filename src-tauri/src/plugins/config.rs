@@ -30,6 +30,7 @@ pub struct PluginConfig {
     pub sources: Vec<MarketSource>,
     pub node_path: Option<String>,
     pub node_system_allowed: bool,
+    pub disabled: Vec<String>,
 }
 
 impl Default for PluginConfig {
@@ -38,6 +39,7 @@ impl Default for PluginConfig {
             sources: vec![official()],
             node_path: None,
             node_system_allowed: false,
+            disabled: Vec::new(),
         }
     }
 }
@@ -67,6 +69,17 @@ impl PluginConfig {
         }
         if !ids.contains(&"official".to_string()) {
             return Err(AppError::validation("market.officialImmutable"));
+        }
+        if self.disabled.len() > 4096 {
+            return Err(AppError::validation("plugin.disabledLimit"));
+        }
+        let mut disabled = std::collections::HashSet::new();
+        if self
+            .disabled
+            .iter()
+            .any(|id| !super::manifest::valid_id(id) || !disabled.insert(id))
+        {
+            return Err(AppError::validation("plugin.disabledInvalid"));
         }
         Ok(())
     }

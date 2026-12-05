@@ -5,6 +5,7 @@ import { useSettings } from "@/store/settings";
 
 export function installedIconThemes(plugins: PluginInfo[]) {
   return plugins
+    .filter((plugin) => plugin.enabled !== false)
     .flatMap((plugin) =>
       (plugin.fileIconThemes ?? []).map((theme) => ({
         id: `${plugin.id}:${theme.id}`,

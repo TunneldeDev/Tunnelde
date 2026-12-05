@@ -1121,6 +1121,12 @@
     "requiredDependencies": "Required plugins",
     "search": "Search plugins",
     "installedTab": "Installed",
+    "statusFilter": "Filter installed plugins",
+    "filterAll": "All",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enable": "Enable",
+    "disable": "Disable",
     "reload": "Reload",
     "openFolder": "Open folder",
     "empty": "No plugins installed",
@@ -1442,6 +1448,9 @@
     "consentRequired": "Your permission is required before using system Node."
   },
   "plugin": {
+    "disabled": "This plugin is disabled. Enable it before starting or using it.",
+    "disabledLimit": "The disabled plugin list exceeds its supported size.",
+    "disabledInvalid": "The disabled plugin list contains an invalid or duplicate plugin ID.",
     "notRunning": "This plugin is not running. Start it before opening its view.",
     "busy": "This plugin operation is already running. Wait for it to finish.",
     "bus": {

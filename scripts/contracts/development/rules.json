@@ -1049,6 +1049,37 @@
       }
     ]
   },
+  "plugin-enablement": {
+    "assertion": "Persist plugin enablement, block disabled activation and contributions, and expose installed-list filtering and toggling.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/runtime/activation/execution/planning/tests.rs",
+        "cases": [
+          "disabled_root_or_dependency_cannot_be_planned"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/config/tests.rs",
+        "cases": [
+          "save_load_preserves_runtime_consent_and_custom_sources",
+          "rejects_invalid_or_duplicate_disabled_plugin_ids"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginListWindow.test.tsx",
+        "cases": [
+          "filters installed plugins by enablement and relays an enable action"
+        ]
+      }
+    ],
+    "manual": {
+      "reason": "Synthetic component tests and activation planning do not prove that a running native runtime and its transient contributions stop before the disabled state is persisted.",
+      "acceptance": "Disable a running plugin in a native build; verify its runtime stops and its commands, views and contributions disappear, restart to confirm the choice persists, then enable it and verify it remains stopped until explicitly started."
+    }
+  },
   "plugin-bus-transport": {
     "assertion": "Keep SDK-level message delivery interoperable across two actual isolated plugin processes.",
     "checks": [

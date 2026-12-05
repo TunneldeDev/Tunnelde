@@ -1,4 +1,5 @@
 import type { MarketEntry, MarketSource, PluginInfo } from "@/lib/api/types";
+import type { PluginStatusFilter } from "@/store/marketplace";
 export type DisplayPlugin = Pick<
   PluginInfo,
   | "id"
@@ -11,6 +12,7 @@ export type DisplayPlugin = Pick<
   | "sourceId"
   | "sourceUrl"
   | "path"
+  | "enabled"
 > & { runtime?: MarketEntry["runtime"] };
 export type DisplayEntry = Pick<
   MarketEntry,
@@ -22,7 +24,8 @@ export interface PluginListTarget {
 }
 export type PluginListCommand =
   | { operation: "refresh" | "localInstall" | "settings" | "openDirectory" }
-  | { operation: "open" | "keep" | "install"; target: PluginListTarget };
+  | { operation: "open" | "keep" | "install"; target: PluginListTarget }
+  | { operation: "setEnabled"; target: PluginListTarget; enabled: boolean };
 export interface PluginBrowserData {
   config: { sources: MarketSource[] };
   catalogues: Record<string, { entries: DisplayEntry[]; stale: boolean; checkedAt: number }>;
@@ -42,6 +45,7 @@ export interface PluginBrowserState {
   tag: string;
   page: number;
   scope: "market" | "installed" | "updates";
+  statusFilter?: PluginStatusFilter;
 }
 export function validBrowserState(value: unknown): value is PluginBrowserState {
   if (!value || typeof value !== "object") return false;
@@ -53,7 +57,8 @@ export function validBrowserState(value: unknown): value is PluginBrowserState {
     s.tag.length <= 1024 &&
     Number.isSafeInteger(s.page) &&
     s.page >= 0 &&
-    ["market", "installed", "updates"].includes(s.scope)
+    ["market", "installed", "updates"].includes(s.scope) &&
+    (s.statusFilter === undefined || ["all", "enabled", "disabled"].includes(s.statusFilter))
   );
 }
 export const pluginListKey = (origin: string, id: string) => JSON.stringify([origin, id]);

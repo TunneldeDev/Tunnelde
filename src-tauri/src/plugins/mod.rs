@@ -97,6 +97,7 @@ pub struct PluginInfo {
     pub commands: Vec<PluginCommand>,
     pub views: Vec<PluginView>,
     pub permissions: Vec<String>,
+    pub enabled: bool,
     pub status: PluginStatus,
     pub error: Option<String>,
     pub path: String,
@@ -120,6 +121,7 @@ pub struct PluginInfo {
 struct Instance {
     manifest: PluginManifest,
     dir: PathBuf,
+    enabled: bool,
     status: PluginStatus,
     error: Option<String>,
     host: Option<PluginHost>,
@@ -142,6 +144,7 @@ impl Instance {
         let mut instance = Self {
             manifest,
             dir,
+            enabled: true,
             status: PluginStatus::Stopped,
             error: None,
             host: None,
@@ -194,6 +197,7 @@ impl Instance {
             commands: self.manifest.commands.clone(),
             views: self.manifest.views.clone(),
             permissions: self.manifest.permissions.clone(),
+            enabled: self.enabled,
             status: self.status,
             error: self.error.clone(),
             path: self.dir.to_string_lossy().into_owned(),
@@ -367,7 +371,12 @@ impl PluginsManager {
         });
     }
 
+    #[cfg(test)]
     pub fn load(dir: PathBuf) -> Self {
+        Self::load_with_disabled(dir, &[])
+    }
+
+    pub fn load_with_disabled(dir: PathBuf, disabled: &[String]) -> Self {
         let mut plugins = HashMap::new();
         let mut snapshots = HashMap::new();
         // Recover an interrupted replacement before scanning ordinary plugin folders.
@@ -419,7 +428,12 @@ impl PluginsManager {
                         if entry.file_name() != std::ffi::OsStr::new(&id) {
                             continue;
                         }
-                        let instance = Instance::new(manifest, path);
+                        let mut instance = Instance::new(manifest, path);
+                        if disabled.iter().any(|disabled| disabled == &id) {
+                            instance.enabled = false;
+                            instance.status = PluginStatus::Stopped;
+                            instance.error = None;
+                        }
                         snapshots.insert(id.clone(), instance.info());
                         plugins.insert(id, Arc::new(Mutex::new(instance)));
                     }
@@ -778,7 +792,14 @@ impl PluginsManager {
                 return Err(error);
             }
         };
-        let instance = Instance::new(copied, target);
+        let mut instance = Instance::new(copied, target);
+        if let Some(old) = previous.as_ref() {
+            instance.enabled = old.enabled;
+            if !instance.enabled {
+                instance.status = PluginStatus::Stopped;
+                instance.error = None;
+            }
+        }
         self.invalidate_plugin(&instance.manifest.id);
         self.remember_source(&instance.manifest.id, None);
         let info = instance.info();
@@ -907,7 +928,15 @@ impl PluginsManager {
             );
             return self.list().await;
         }
-        let fresh = Self::load(self.dir.clone());
+        let disabled = self
+            .snapshots
+            .read()
+            .unwrap_or_else(|error| error.into_inner())
+            .values()
+            .filter(|plugin| !plugin.enabled)
+            .map(|plugin| plugin.id.clone())
+            .collect::<Vec<_>>();
+        let fresh = Self::load_with_disabled(self.dir.clone(), &disabled);
         *self
             .snapshots
             .write()
