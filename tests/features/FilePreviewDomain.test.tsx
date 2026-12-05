@@ -149,6 +149,29 @@ it("keeps labelled docked-preview actions in the workspace tab header", async ()
   expect(undock.closest(".workbench-panel__head")).toBeNull();
 });
 
+it("removes docked-preview actions when another sidebar tab becomes active", async () => {
+  useFilePreview.getState().show("C:/notes.txt");
+  render(<DockingShell />);
+  await screen.findByRole("textbox");
+  fireEvent.click(screen.getByRole("button", { name: "Dock preview" }));
+  const edit = screen.getByRole("button", { name: "Edit text" });
+
+  act(() => useWorkspace.getState().openSidebar("output"));
+
+  const header = document
+    .querySelector<HTMLElement>('[data-tab-id="sidebar:output"]')
+    ?.closest<HTMLElement>(".pane__header");
+  expect(header).not.toBeNull();
+  expect(header?.querySelector('[aria-label="Edit text"]')).toBeNull();
+  expect(header?.querySelector('[aria-label="Open in Quick Look"]')).toBeNull();
+
+  act(() => useWorkspace.getState().activate(previewPanelId));
+  const previewHeader = document
+    .querySelector<HTMLElement>(`[data-tab-id="${previewPanelId}"]`)
+    ?.closest<HTMLElement>(".pane__header");
+  expect(previewHeader?.querySelector('[aria-label="Edit text"]')).toBe(edit);
+});
+
 it("closing the preview group releases resources and reopening retains the panel geometry", async () => {
   usePlugins.setState({ items: [images] });
   useFilePreview.getState().dock();
