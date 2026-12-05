@@ -3600,6 +3600,25 @@
   padding: 0 5px;
 }
 
+.pane__business-actions-mount,
+.pane__business-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+@container workspace-pane (max-width: 420px) {
+  /* Keep tabs usable while retaining the same actions and accessible labels. */
+  .pane__business-actions .td-btn {
+    width: 28px;
+    padding: 0;
+  }
+  .pane__business-actions .td-btn__label {
+    display: none;
+  }
+}
+
 .pane__actions > .td-icon-btn {
   display: grid;
   place-items: center;

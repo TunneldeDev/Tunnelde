@@ -10,10 +10,6 @@
   height: auto;
   min-height: 38px;
 }
-.file-preview-panel .sidebar__actions {
-  margin-left: auto;
-  flex-wrap: wrap;
-}
 .file-preview-panel__body {
   display: flex;
   flex: 1 1 0;
