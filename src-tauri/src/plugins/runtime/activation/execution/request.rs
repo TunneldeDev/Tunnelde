@@ -45,6 +45,9 @@ impl PluginsManager {
         let info = snapshots
             .get(id)
             .ok_or_else(|| AppError::NotFound("plugin.notFound".into()))?;
+        if !info.enabled {
+            return Err(AppError::validation("plugin.disabled"));
+        }
         if info.runtime == "theme" {
             return Err(AppError::validation("plugin.theme.noRuntime"));
         }

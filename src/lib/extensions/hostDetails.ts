@@ -3,6 +3,7 @@ import type { PluginInfo, Settings } from "@/lib/api/types";
 /** Contributions are metadata; runtime status and grants are checked at mount. */
 export function hostDetailsContributors(plugins: readonly PluginInfo[]) {
   return [...plugins]
+    .filter((plugin) => plugin.enabled !== false)
     .sort((a, b) => a.id.localeCompare(b.id))
     .flatMap((plugin) =>
       plugin.permissions.includes("hosts.read")

@@ -27,6 +27,7 @@ export function hostMenuCommands(plugins: readonly PluginInfo[]): PluginContextC
   const sorted = [...plugins].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const plugin of sorted) {
     if (
+      plugin.enabled === false ||
       plugin.runtime === "theme" ||
       plugin.runtime === "declarative" ||
       !plugin.permissions.includes("hosts.read")

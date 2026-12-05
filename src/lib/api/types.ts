@@ -550,6 +550,7 @@ export interface PluginConfig {
   sources: MarketSource[];
   nodePath: string | null;
   nodeSystemAllowed: boolean;
+  disabled?: string[];
 }
 export interface MarketCatalogue {
   source: MarketSource;
@@ -595,6 +596,7 @@ export interface PluginInfo {
   commands: PluginCommand[];
   views: PluginView[];
   permissions: string[];
+  enabled?: boolean;
   status: PluginStatus;
   error: string | null;
   path: string;
