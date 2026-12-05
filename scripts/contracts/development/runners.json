@@ -154,6 +154,13 @@
     "command": "pnpm check:dev-rules",
     "expandsTo": "node scripts/ci/check-dev-rules.mjs"
   },
+  "repository-locales": {
+    "job": "web",
+    "step": "Check repository locales",
+    "kind": "script",
+    "command": "pnpm check:repository-locales",
+    "expandsTo": "node scripts/ci/check-repository-locales.mjs"
+  },
   "rust-tests": {
     "job": "rust",
     "step": "Test",
