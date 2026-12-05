@@ -11,6 +11,7 @@ import { SidebarPortal } from "@/components/layout/SidebarDock";
 import { SidebarDockControls, SidebarTitle } from "@/components/layout/SidebarDockControls";
 import { Button } from "@/components/ui/form/Button";
 import { FileTypeIcon } from "@/components/ui/display/FileTypeIcon";
+import { Pencil } from "lucide-react";
 import { useFileIconResolver } from "@/lib/files/icons";
 import { Select } from "@/components/ui/form/Select";
 import { matchesPreview, previewProviders } from "@/lib/files/preview";
@@ -166,6 +167,9 @@ function Preview({
           {text ? (
             <Button
               variant="secondary"
+              aria-label={t("sftp.edit")}
+              title={t("sftp.edit")}
+              leading={<Pencil size={14} />}
               disabled={file.source.kind === "remote" && !session}
               onClick={() => {
                 if (file.source.kind === "local") {

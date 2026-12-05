@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { IconButton } from "@/components/ui/form/Button";
 import { HelpPresentationProvider } from "@/components/ui/form/HelpHint";
 import { PanelFrame } from "./PanelFrame";
-import { panelActionsContainer } from "./panelSlots";
+import { panelActionsContainer, tabBarPanelActionsContainer } from "./panelSlots";
 import { SidebarDockControls, SidebarTitle } from "./SidebarDockControls";
 import { sidebarLabel, SIDEBAR_MIME, sidebarTabId, TAB_MIME } from "@/lib/session/sidebarDock";
 import { panelPresentation } from "@/store/panelPresentation";
@@ -43,15 +43,20 @@ export function PanelHeader({
   view,
   children,
   managed = false,
+  tabBarActions = false,
 }: {
   view: SidebarView;
   children?: ReactNode;
   managed?: boolean;
+  tabBarActions?: boolean;
 }) {
   const scope = useWorkbenchPanel();
   const { t } = useTranslation();
-  if (managed || scope?.view === view)
+  if (managed || scope?.view === view) {
+    if (tabBarActions && scope?.location === "workspace")
+      return children ? createPortal(children, tabBarPanelActionsContainer(view)) : null;
     return children ? createPortal(children, panelActionsContainer(view)) : null;
+  }
   return (
     <header className="sidebar__head" role="toolbar" aria-label={sidebarLabel(view, t)}>
       <SidebarTitle view={view}>{sidebarLabel(view, t)}</SidebarTitle>
