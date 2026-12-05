@@ -415,7 +415,7 @@
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions": {"digest": "c0c19b790e45b3abedd1be12fe8ccf9cb646674d45dbcd2189e8184dddda8372", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions › Process pagination and height": {"digest": "74688de43d6aa7a5a66881dd7b70ca4a8f389f90e02c80f35d9e18b40e1d03a7", "rules": ["process-provider", "design-review"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions › Process actions and performance details": {"digest": "4dc41c4a05be6d1d98017ee219c972cdb9521bee5b19b5c87498331a944ab2c5", "rules": ["process-provider", "design-review"]},
-    "UI/UX surface catalog › Network connection test timings": {"digest": "3043f04128c457cdd976cde59ecc41c2e76bad6317aaed2111b019128fbeef3b", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]}
+    "UI/UX surface catalog › Network connection test timings": {"digest": "68d48d6fe362a9100a5e6406148aaa3a22c2bc95a26a0f85c519d9953c75930b", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]}
   },
   "docs/en-us/development/user-habits.md": {
     "User habit persistence and management": {"digest": "b05c65b271f491db6038dc4b5f39a2ecae548282850c22f7ff87a450efc2927e", "rules": ["user-habits"]}
@@ -849,7 +849,7 @@
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定": {"digest": "4e7fe3d9d75203b24d7450ff3cb8d4887c845f00d0c44192ac316f5765458d8d", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定 › 进程分页与高度": {"digest": "932db37e30d8b5f8038614d70b5d2c16861ace03d21e2db5ecaa1d84441b553e", "rules": ["process-provider", "design-review"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定 › 进程操作和性能明细": {"digest": "32687459c75b73970ba551d06dc15db125a77429f0a352bba1915c5b721f02dc", "rules": ["process-provider", "design-review"]},
-    "功能界面与 UI/UX 风格台账 › 网络连接测试数值": {"digest": "6959a561f6203bbeadbe9bd51d18d690dc778e05d9c6963c6fe4fbc8d310b27c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]}
+    "功能界面与 UI/UX 风格台账 › 网络连接测试数值": {"digest": "35cded460043c25aea132636e049bee8b0daed58d787f4dbc8e659f0bee5e26f", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]}
   },
   "docs/zh-cn/development/user-habits.md": {
     "使用习惯持久化与管理": {"digest": "77a223edb0ff6db2f7e2c9655eedefb59fef0a3a97922d53015fa2fe79959250", "rules": ["user-habits"]}

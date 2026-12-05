@@ -12,8 +12,8 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { PanelHeader } from "@/components/layout/WorkbenchPanel";
-import { SquareArrowOutUpRight } from "lucide-react";
-import { Button, IconButton } from "@/components/ui/form/Button";
+import { Pencil, SquareArrowOutUpRight } from "lucide-react";
+import { Button } from "@/components/ui/form/Button";
 import { Select } from "@/components/ui/form/Select";
 import { presentError } from "@/lib/api/errors";
 import { reportError } from "@/lib/diagnostics";
@@ -248,42 +248,47 @@ function Attempt({
         );
       }}
     >
-      <PanelHeader view="filePreview" managed>
-        <div className="sidebar__actions">
+      <PanelHeader view="filePreview" managed tabBarActions>
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-label={t("sftp.edit")}
+          title={t("sftp.edit")}
+          leading={<Pencil size={14} />}
+          disabled={!active || (snapshot.renderer !== "text" && snapshot.renderer !== "markdown")}
+          onClick={() => {
+            void action({
+              kind: "preview",
+              id: snapshot.id,
+              revision: snapshot.revision,
+              attemptId: snapshot.attemptId,
+              command: { operation: "edit" },
+            }).catch((error) => reportError("panels.preview", "edit", error));
+          }}
+        >
+          {t("sftp.edit")}
+        </Button>
+        {owner.client.windowId === "main" ? (
           <Button
             size="sm"
             variant="secondary"
-            disabled={!active || (snapshot.renderer !== "text" && snapshot.renderer !== "markdown")}
+            aria-label={t("preview.undock")}
+            title={t("preview.undock")}
+            disabled={!active}
+            leading={<SquareArrowOutUpRight size={14} />}
             onClick={() => {
               void action({
                 kind: "preview",
                 id: snapshot.id,
                 revision: snapshot.revision,
                 attemptId: snapshot.attemptId,
-                command: { operation: "edit" },
-              }).catch((error) => reportError("panels.preview", "edit", error));
+                command: { operation: "undock" },
+              }).catch((error) => reportError("panels.preview", "undock", error));
             }}
           >
-            {t("sftp.edit")}
+            {t("preview.undock")}
           </Button>
-          {owner.client.windowId === "main" ? (
-            <IconButton
-              label={t("preview.undock")}
-              disabled={!active}
-              onClick={() => {
-                void action({
-                  kind: "preview",
-                  id: snapshot.id,
-                  revision: snapshot.revision,
-                  attemptId: snapshot.attemptId,
-                  command: { operation: "undock" },
-                }).catch((error) => reportError("panels.preview", "undock", error));
-              }}
-            >
-              <SquareArrowOutUpRight size={14} />
-            </IconButton>
-          ) : null}
-        </div>
+        ) : null}
       </PanelHeader>
       <div className="file-preview-panel__body">
         <div className="file-preview__content">
