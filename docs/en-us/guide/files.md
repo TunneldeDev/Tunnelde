@@ -199,9 +199,10 @@ whose final result was lost still need authoritative settlement before cleanup.
 
 Choose **Dock preview** in Quick Look to keep a preview beside your files. Drag
 its title or tab to move it, and drag the shared divider to resize it. **Open in
-Quick Look** returns to the dialog. Closing the panel releases the file while
-remembering its position and size. Use F1 → **Show file preview panel** to reopen
-its empty slot; preview another file with Space.
+Quick Look** returns to the dialog from the labelled action at the right of the
+workspace tab bar. Closing the panel releases the file while remembering its
+position and size. Use F1 → **Show file preview panel** to reopen its empty slot;
+preview another file with Space.
 
 ## Recover unsaved edits
 
