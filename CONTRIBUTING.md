@@ -2,6 +2,8 @@
 
 **First rule: enforce automatable constraints in code and required CI.** When adding or changing a development rule, or fixing a violation, include the actual check or regression test. See the [development conventions](docs/en-us/development/working-agreements.md#first-rule-enforce-development-rules-in-code) / [开发规范](docs/zh-cn/development/working-agreements.md#首要规则把开发规范落实为工程约束).
 
+[简体中文](CONTRIBUTING.zh-cn.md)
+
 `dev` is the default branch and the target for contributions. Create a short-lived branch from
 `dev`, open a PR to `dev`, and rebase or squash merge after required checks pass. `main` is the stable branch:
 only the generated release PR promotes development to it. Both branches block direct pushes,

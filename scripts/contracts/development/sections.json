@@ -1,6 +1,6 @@
 {
   "CONTRIBUTING.md": {
-    "Contributing": {"digest": "ed4c7dd051c58c767a821b0e4b83c40a9349f04d87d810a0f8f779b19a4bfb63", "rules": ["development-rule-enforcement", "release-pr-policy", "release-promotion"]},
+    "Contributing": {"digest": "aa0c62c2ff52e3f177ee69f682c80b81d3237ebc0fdbd1cfd92607c22eb0632a", "rules": ["development-rule-enforcement", "release-pr-policy", "release-promotion"]},
     "Contributing › PR titles and commits": {"digest": "a1f439e4a4ede288dfb37f371dbf4986331b038578cf50638446e8f2a2bbfca9", "rules": ["release-pr-policy", "release-promotion"]},
     "Contributing › Checks": {"digest": "1f55318ff0379ea4a54f80fcaab53c86532c27c284161da149db46b2ada5c95f", "rules": ["development-rule-enforcement", "release-promotion", "native-panel-acceptance"]},
     "Contributing › Releases": {"digest": "d33a6d5935bee6f0f25bc1a6663aab70e66b2eb1ac5e9e760ff4f16d945321c9", "rules": ["release-promotion", "beta-publication", "release-pr-policy", "verify-release-versions"]},
@@ -429,7 +429,7 @@
     "Development and UX conventions › First rule: enforce development rules in code": {"digest": "b8dc369513615dbc4ef10a1c956210536709500335d2d41e219cc834843006dc", "rules": ["development-rule-enforcement", "source-line-limit", "bilingual-docs"]},
     "Development and UX conventions › Product and presentation": {"digest": "4356a6b2355081e1eb4a70316d83885a86f850e0cee73a2e8064ee53ff3ad8c5", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout"]},
     "Development and UX conventions › Ownership, resources and API coverage": {"digest": "afb5a05c63bb79ff8959973fca3a8b560055f0538f3799fd7223eaefa5f6100c", "rules": ["presentation-ownership", "shared-layout", "async-split-resize", "core-api-compatibility", "panel-lease-fence", "native-settings-draft", "plugin-bus-transport", "diagnostic-privacy"]},
-    "Development and UX conventions › Delivery and collaboration": {"digest": "7df0d98d5976cffffe2aba73fc04ec707dc20c4a371e46ea6f18eec5e50f86bf", "rules": ["review-and-isolation", "release-pr-policy", "beta-publication", "release-promotion", "release-acceptance", "bilingual-docs", "collaborator-model-policy", "presentation-ownership", "design-review", "dialog-focus", "host-transfer-consent"]},
+    "Development and UX conventions › Delivery and collaboration": {"digest": "3e00aec0a6b468ac47c9c70e35738273b01992b63e79539e32d6e944b54deb7d", "rules": ["review-and-isolation", "release-pr-policy", "beta-publication", "release-promotion", "release-acceptance", "bilingual-docs", "collaborator-model-policy", "presentation-ownership", "design-review", "dialog-focus", "host-transfer-consent"]},
     "Development and UX conventions › Fix commits and verification": {"digest": "2ae2bb741e74d72851f77e85f63bdc9f4ff430b03752c269d7be05e461f97d11", "rules": ["review-and-isolation", "development-rule-enforcement", "design-review", "native-panel-acceptance", "transfer-throughput", "status-presentation", "user-habits"]}
   },
   "docs/zh-cn/development/README.md": {
@@ -862,7 +862,7 @@
     "开发与交互规范 › 首要规则：把开发规范落实为工程约束": {"digest": "e19c375c1cfe3f70bf637d688d4d6dcf4180d7d29d1bbdd7e07365e6721c3b19", "rules": ["development-rule-enforcement", "source-line-limit", "bilingual-docs"]},
     "开发与交互规范 › 产品与展示": {"digest": "535d9821467085280af0397867dd4333375d78678e28ef84a1973060ead6e21a", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout"]},
     "开发与交互规范 › 所有权、资源与 API 覆盖": {"digest": "5754d7b8c335a6e16170070497e7b42ed0930d81ef1104a34d36f071b4081019", "rules": ["presentation-ownership", "shared-layout", "async-split-resize", "core-api-compatibility", "panel-lease-fence", "native-settings-draft", "plugin-bus-transport", "diagnostic-privacy"]},
-    "开发与交互规范 › 交付与协作": {"digest": "67466b8deadb5465387979473abb09a8509137bc01fe095cdd962769646b25c5", "rules": ["review-and-isolation", "release-pr-policy", "beta-publication", "release-promotion", "release-acceptance", "bilingual-docs", "collaborator-model-policy", "presentation-ownership", "design-review", "dialog-focus", "host-transfer-consent"]},
+    "开发与交互规范 › 交付与协作": {"digest": "9c806b1e551706ef5937e2a627b9b71b27c0982acac3becc6ba4aaaace4032b0", "rules": ["review-and-isolation", "release-pr-policy", "beta-publication", "release-promotion", "release-acceptance", "bilingual-docs", "collaborator-model-policy", "presentation-ownership", "design-review", "dialog-focus", "host-transfer-consent"]},
     "开发与交互规范 › 修复提交与验证": {"digest": "3920a6bc150122d702aaf60b47defc9fb37b8dccb1f852e49142b3711dfd153c", "rules": ["review-and-isolation", "development-rule-enforcement", "design-review", "native-panel-acceptance", "transfer-throughput", "status-presentation", "user-habits"]}
   }
 }

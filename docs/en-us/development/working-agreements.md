@@ -79,7 +79,9 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 - Review the generated stable promotion PR, its exact-head CI and the final
   package/upgrade evidence before merging. A published Beta and separate Release
   acceptance marker are not required.
-- Keep English and Chinese development guidance and UI translations aligned.
+- Keep English and Chinese development guidance, UI translations and repository
+  submission entry points aligned, including issue forms, contact links, PR
+  guidance, contribution/security policies and automated thread messages.
   Document real limitations instead of marking partially implemented work done.
 - Coding subagents may use only `deepseek-ai/DeepSeek-V4.1-Flash` unless the
   maintainer explicitly changes the allowlist. If unavailable, work directly;
