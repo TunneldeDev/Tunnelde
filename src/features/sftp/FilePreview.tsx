@@ -166,7 +166,6 @@ function Preview({
         <>
           {text ? (
             <Button
-              size="sm"
               variant="secondary"
               aria-label={t("sftp.edit")}
               title={t("sftp.edit")}
