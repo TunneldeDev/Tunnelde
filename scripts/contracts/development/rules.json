@@ -933,7 +933,7 @@
     ]
   },
   "natively-staged-plugin-view": {
-    "assertion": "Promote the same staged component and attachment without reactivation; opt-in legacy registration must stay isolated.",
+    "assertion": "Promote the same staged component and attachment without reactivation; opt-in legacy registration must stay isolated, reject non-reset state, and preserve the source on cancelled or unsupported moves.",
     "checks": [
       {
         "runner": "web-tests",
@@ -942,6 +942,29 @@
           "renders an explicitly opted-in legacy registration through the isolated path",
           "waits for real staged restoration and promotes the same component, DOM node and attachment without reactivation",
           "retirement aborts the pending scoped factory and cannot acknowledge a late restored tree"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/legacyViewRuntime.test.ts",
+        "cases": [
+          "runs an opted-in legacy activate in a view-scoped registration context",
+          "refuses to silently drop legacy view state",
+          "rejects undeclared legacy view registration instead of activating a singleton"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/frontendViewRuntime.test.tsx",
+        "cases": [
+          "does not project legacy owners without the explicit manifest opt-in"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/panelWindowDrag.test.ts",
+        "cases": [
+          "does not opt an unsupported panel into native movement"
         ]
       }
     ]
