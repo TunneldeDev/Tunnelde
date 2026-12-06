@@ -1,7 +1,7 @@
 //! Interrupted publication is fenced by moving its immutable source to a new
 //! staging generation before any resumed writes. The successor is journalled
 //! before the rename, so a lost recovery acknowledgement is also recoverable.
-use super::*;
+use crate::ssh::files::internal::*;
 
 pub(super) async fn commit(
     from: &Endpoint,

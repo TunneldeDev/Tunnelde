@@ -334,7 +334,7 @@ export function HostFieldsSection({ hostId }: { hostId: string }) {
   const { t } = useTranslation();
   const plugins = usePlugins((state) => state.items);
   const contributors = plugins
-    .filter((plugin) => plugin.hostFields)
+    .filter((plugin) => plugin.enabled !== false && plugin.hostFields)
     .sort((a, b) => a.name.localeCompare(b.name));
   if (!contributors.length) return null;
   return (

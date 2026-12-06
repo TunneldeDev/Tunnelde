@@ -73,7 +73,7 @@ impl Reference {
             && contracts::uuid(&self.owner.generation)
             && self.revision > 0
             && self.revision <= i64::MAX as u64
-            && self.revision % 2 != 0
+            && !self.revision.is_multiple_of(2)
             && !self.roots.is_empty()
             && self.roots.len() <= 4
             && self

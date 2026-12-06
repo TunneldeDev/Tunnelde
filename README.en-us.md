@@ -165,7 +165,7 @@ source and dispatches publication for Windows, Linux, Apple Silicon and Intel ma
 stages a draft until all installers, signatures and update metadata pass verification. Beta
 versions publish as prereleases, preserve historical releases and never replace the latest stable.
 
-See [Contributing](CONTRIBUTING.md) for PR conventions and Release operations in
+See [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md) for PR conventions and Release operations in
 [English](docs/en-us/development/releases.md) or [简体中文](docs/zh-cn/development/releases.md) for branch protection,
 automation credentials and build recovery.
 `pnpm build:local` creates an unsigned local build without requiring an updater signing key.

@@ -537,6 +537,12 @@ For a remote database listening on `127.0.0.1:5432`, a local rule could listen o
 local port 15432. For remote forwarding, the destination address refers to this
 computer's network rather than the remote host's network.
 
+The SSH server creates remote listeners. After an explicit denial, Tunnelde retries
+equivalent loopback spellings such as `127.0.0.1` and `localhost`, but never bypasses
+server policy. Windows OpenSSH must permit `AllowTcpForwarding remote` (or `yes`) in
+`sshd_config` and restart `sshd`; choose another port when the remote listener port
+is already in use.
+
 The rule list keeps Start/Stop visible and puts Edit, Copy local connection address and
 Delete in each rule's actions menu. An active rule must be stopped before editing.
 Startup failures stay beside the saved rule so Start can retry without creating duplicates;

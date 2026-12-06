@@ -4,9 +4,11 @@ import { resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 
 export function checkParserParity(hostResponse, parsedResponse) {
+  // Discovery may add root capabilities (for example `view.fields`); the source
+  // parser owns only the versioned method catalogue.
   assert.deepEqual(
     parsedResponse,
-    hostResponse,
+    { version: hostResponse.version, methods: hostResponse.methods },
     "SDK source parser output differs from the serialized host discovery response",
   );
 }

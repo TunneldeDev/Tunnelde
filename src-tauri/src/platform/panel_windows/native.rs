@@ -4,10 +4,14 @@ use super::{
     geometry,
     ownership::{Lease, Ownership, MAIN},
     protocol::Command,
+    trace,
 };
-use crate::error::{AppError, AppResult};
+use crate::{
+    build_info,
+    error::{AppError, AppResult},
+};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::{collections::HashMap, sync::Mutex, time::Instant};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
 
@@ -314,6 +318,82 @@ fn placement(window: &WebviewWindow) -> AppResult<geometry::Rect> {
     )
     .ok_or_else(|| invalid("window monitor unavailable"))
 }
+fn monitor_diagnostics(window: &WebviewWindow) -> AppResult<Value> {
+    let monitor = |monitor: tauri::Monitor| {
+        let position = monitor.position();
+        let size = monitor.size();
+        json!({
+            "position": {"x": position.x, "y": position.y},
+            "size": {"width": size.width, "height": size.height},
+            "scaleFactor": monitor.scale_factor(),
+        })
+    };
+    let primary = window.primary_monitor()?.map(monitor);
+    let available = window
+        .available_monitors()?
+        .into_iter()
+        .map(monitor)
+        .collect::<Vec<_>>();
+    Ok(json!({"primary": primary, "available": available}))
+}
+
+#[tauri::command]
+pub(crate) fn panel_window_diagnostics(window: WebviewWindow) -> AppResult<Value> {
+    if window.label() != MAIN {
+        return Err(invalid("invalid window"));
+    }
+    let registry = window.state::<Registry>();
+    let ownership = lock(&registry);
+    let focus = registry
+        .focus
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .clone();
+    let build = build_info::current();
+    let windows = ownership
+        .windows()
+        .into_iter()
+        .map(|info| {
+            let native = window.app_handle().get_webview_window(&info.id);
+            let geometry = native
+                .as_ref()
+                .and_then(|native| {
+                    let position = native.outer_position().ok()?;
+                    let size = native.outer_size().ok()?;
+                    Some(json!({
+                        "position": {"x": position.x, "y": position.y},
+                        "size": {"width": size.width, "height": size.height},
+                        "scaleFactor": native.scale_factor().ok()?,
+                        "visible": native.is_visible().ok()?,
+                        "minimized": native.is_minimized().ok()?,
+                    }))
+                })
+                .unwrap_or(Value::Null);
+            json!({
+                "id": info.id,
+                "ready": info.ready,
+                "closing": info.closing,
+                "geometry": geometry,
+            })
+        })
+        .collect::<Vec<_>>();
+    Ok(json!({
+        "build": {
+            "version": build.version,
+            "sha": build.sha,
+            "dirty": build.dirty,
+        },
+        "platform": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+        "focusOrder": focus,
+        "monitors": monitor_diagnostics(&window)?,
+        "windows": windows,
+        "panels": ownership.leases(),
+        "moves": ownership.diagnostic_moves(),
+        "drags": ownership.diagnostic_drags(Instant::now()),
+    }))
+}
+
 #[tauri::command]
 pub(crate) fn panel_window_show(window: WebviewWindow, document: String) -> AppResult<()> {
     let registry = window.state::<Registry>();
@@ -448,6 +528,7 @@ fn native_drop_target(app: &AppHandle) -> AppResult<Option<String>> {
             let visible = window.is_visible()? && !window.is_minimized()?;
             let position = window.outer_position()?;
             let size = window.outer_size()?;
+            let scale = window.scale_factor()?;
             let rect = geometry::Rect {
                 x: position.x as f64,
                 y: position.y as f64,
@@ -455,12 +536,12 @@ fn native_drop_target(app: &AppHandle) -> AppResult<Option<String>> {
                 height: size.height as f64,
             };
             #[cfg(target_os = "macos")]
-            let rect = geometry::desktop_points(rect, window.scale_factor()?)
+            let rect = geometry::desktop_points(rect, scale)
                 .ok_or_else(|| invalid("drop geometry unavailable"))?;
-            Ok((item.id, rect, visible))
+            Ok((item.id, rect, visible, scale))
         })
         .collect::<AppResult<_>>()?;
-    windows.sort_by_key(|(id, _, _)| {
+    windows.sort_by_key(|(id, _, _, _)| {
         focus
             .iter()
             .position(|item| item == id)
@@ -468,13 +549,23 @@ fn native_drop_target(app: &AppHandle) -> AppResult<Option<String>> {
     });
     let bounds: Vec<_> = windows
         .iter()
-        .map(|(id, rect, visible)| geometry::WindowBounds {
+        .map(|(id, rect, visible, _)| geometry::WindowBounds {
             id,
             rect: *rect,
             visible: *visible,
         })
         .collect();
-    Ok(geometry::drop_target(cursor.x, cursor.y, &bounds).map(str::to_owned))
+    let scales: Vec<_> = windows
+        .iter()
+        .map(|(id, _, _, scale)| (id.as_str(), *scale))
+        .collect();
+    let target = geometry::drop_target(cursor.x, cursor.y, &bounds).map(str::to_owned);
+    #[cfg(target_os = "macos")]
+    let cursor_space = "macos-desktop-points";
+    #[cfg(not(target_os = "macos"))]
+    let cursor_space = "physical";
+    trace::drop_target_resolved(cursor.x, cursor.y, target.as_deref(), cursor_space, &scales);
+    Ok(target)
 }
 pub(crate) fn native_event(app: &AppHandle, window: &str, event: &WindowEvent) {
     let registry = app.state::<Registry>();

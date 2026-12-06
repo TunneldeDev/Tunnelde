@@ -6,6 +6,65 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.11.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.10.0...v2.11.0) - 2026-12-06
+
+### 更新概览 | Highlights
+
+- **plugins:** render multiselect fields in declarative views
+- **diagnostics:** trace panel lifecycle and build identity
+- **plugins:** isolate opted-in legacy view registration
+- **proxy:** add HTTP and mixed listeners
+- **proxy:** match multiple destination ports
+
+<details open>
+<summary>详细变更 | Details (28)</summary>
+
+### 新增 | New
+
+- **plugins:** render multiselect fields in declarative views ([#627](https://github.com/TunneldeDev/Tunnelde/pull/627)) @quyansiyuanwang
+- **diagnostics:** trace panel lifecycle and build identity ([#621](https://github.com/TunneldeDev/Tunnelde/pull/621)) @quyansiyuanwang
+- **plugins:** isolate opted-in legacy view registration ([#622](https://github.com/TunneldeDev/Tunnelde/pull/622)) @quyansiyuanwang
+- **proxy:** add HTTP and mixed listeners ([#631](https://github.com/TunneldeDev/Tunnelde/pull/631)) @quyansiyuanwang
+- **proxy:** match multiple destination ports ([#632](https://github.com/TunneldeDev/Tunnelde/pull/632)) @quyansiyuanwang
+- **plugins:** add enable and disable controls ([#638](https://github.com/TunneldeDev/Tunnelde/pull/638)) @quyansiyuanwang
+
+### 改进 | Improved
+
+- split oversized modules and tests ([#625](https://github.com/TunneldeDev/Tunnelde/pull/625)) @quyansiyuanwang
+
+### 修复 | Fix
+
+- **deps:** integrate pending JavaScript and Rust updates ([#594](https://github.com/TunneldeDev/Tunnelde/pull/594)) @quyansiyuanwang
+- **deps:** integrate the next batch of dependency updates ([#607](https://github.com/TunneldeDev/Tunnelde/pull/607)) @quyansiyuanwang
+- **deps:** integrate the pending Rust dependency updates ([#608](https://github.com/TunneldeDev/Tunnelde/pull/608)) @quyansiyuanwang
+- **deps:** upgrade the vendored russh to 0.65.4 ([#609](https://github.com/TunneldeDev/Tunnelde/pull/609)) @quyansiyuanwang
+- **deps:** integrate the latest dependency updates ([#617](https://github.com/TunneldeDev/Tunnelde/pull/617)) @quyansiyuanwang
+- **forwarding:** align SOCKS5 UI and confirm deletions ([#619](https://github.com/TunneldeDev/Tunnelde/pull/619)) @quyansiyuanwang
+- **deps:** bump cookie from 0.18.2 to 0.18.3 in /src-tauri ([#624](https://github.com/TunneldeDev/Tunnelde/pull/624))
+- **plugins:** align native resource RPC lifecycle ([#618](https://github.com/TunneldeDev/Tunnelde/pull/618)) @quyansiyuanwang
+- **plugins:** move native chat lifecycle to main window ([#620](https://github.com/TunneldeDev/Tunnelde/pull/620)) @quyansiyuanwang
+- **deps:** bump cross-spawn from 7.0.6 to 7.1.2 ([#626](https://github.com/TunneldeDev/Tunnelde/pull/626))
+- **forwarding:** restore fluid forms and Windows retries ([#629](https://github.com/TunneldeDev/Tunnelde/pull/629)) @quyansiyuanwang
+- **deps:** upgrade Tauri stack for glib security ([#630](https://github.com/TunneldeDev/Tunnelde/pull/630)) @quyansiyuanwang
+- **editor:** align find and replace panel ([#637](https://github.com/TunneldeDev/Tunnelde/pull/637)) @quyansiyuanwang
+- **preview:** clarify docked preview actions ([#639](https://github.com/TunneldeDev/Tunnelde/pull/639)) @quyansiyuanwang
+- **deps:** bump minimatch from 11.0.9 to 11.0.10 ([#640](https://github.com/TunneldeDev/Tunnelde/pull/640))
+- improve macOS terminal shortcuts and shortcut search ([#641](https://github.com/TunneldeDev/Tunnelde/pull/641)) @quyansiyuanwang
+- **plugins:** retain native resource release admission ([#643](https://github.com/TunneldeDev/Tunnelde/pull/643)) @quyansiyuanwang
+
+### 构建 | Build
+
+- **qa:** validate native panel acceptance snapshots ([#623](https://github.com/TunneldeDev/Tunnelde/pull/623)) @quyansiyuanwang
+- enforce development rules and source-size checks ([#628](https://github.com/TunneldeDev/Tunnelde/pull/628)) @quyansiyuanwang
+- **repo:** add Simplified Chinese entry points ([#636](https://github.com/TunneldeDev/Tunnelde/pull/636)) @quyansiyuanwang
+- **plugins:** enforce legacy native move consent and fallback ([#642](https://github.com/TunneldeDev/Tunnelde/pull/642)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.10.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.9.0...v2.10.0) - 2026-11-29
 
 ### 更新概览 | Highlights

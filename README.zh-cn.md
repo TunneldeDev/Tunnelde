@@ -132,7 +132,7 @@ docs/               用户和开发者文档
 分发 Windows、Linux、Apple Silicon 和 Intel macOS 包。各渠道在安装包、签名及更新元数据验证完成前保留为
 草稿；公测版最终发布为 Pre-release，保留历史版本并且不会替换最新正式版。
 
-PR 约定见[贡献说明](CONTRIBUTING.md)，分支保护、自动化凭据和构建恢复见[发布指南](docs/zh-cn/development/releases.md)。
+PR 约定见[贡献说明](CONTRIBUTING.zh-cn.md)，分支保护、自动化凭据和构建恢复见[发布指南](docs/zh-cn/development/releases.md)。
 `pnpm build:local` 生成未签名的本地构建，无需更新签名密钥。
 
 ## 许可

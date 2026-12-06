@@ -41,6 +41,8 @@ export interface NativePluginViewDescriptor {
   sdkVersion: string;
   title: string;
   allowFloating: boolean;
+  /** Explicitly opted-in isolated legacy registration; never a singleton token. */
+  legacyActivation?: boolean;
   renderer?: "frontend" | "json";
 }
 /** Host-rendered JSON view identity. This is not a frontend module and never

@@ -1,6 +1,6 @@
 //! Owned metadata requests keep the original channel and response after the
 //! transfer caller stops waiting. No operation is reconstructed or replayed.
-use super::*;
+use crate::ssh::files::internal::*;
 use russh_sftp::client::error::Error;
 
 pub(super) async fn close(session: Arc<SftpSession>) {

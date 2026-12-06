@@ -1,4 +1,4 @@
-use super::*;
+use crate::ssh::files::internal::*;
 use russh_sftp::client::{rawsession::Limits, RawSftpSession};
 use russh_sftp::protocol::Packet;
 use std::time::Duration;

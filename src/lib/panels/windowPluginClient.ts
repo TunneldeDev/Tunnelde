@@ -85,13 +85,20 @@ type Request =
       generation: number;
       revision: string;
     }
-  | { action: "registerAdapter"; pluginId: string; runtimeId: string; viewId: string }
+  | {
+      action: "registerAdapter";
+      pluginId: string;
+      runtimeId: string;
+      viewId: string;
+      legacyActivation?: boolean;
+    }
   | {
       action: "open";
       target: NativePluginViewTarget;
       pluginId: string;
       runtimeId: string;
       viewId: string;
+      legacyActivation?: boolean;
     }
   | { action: "prepareCall" | "close"; token: string }
   | { action: "cancelCall"; token: string; requestId: string }
@@ -208,7 +215,12 @@ export function createNativePluginViewClient(
       check(token);
       return result;
     },
-    async registerAdapter(pluginId: string, runtimeId: string, viewId: string) {
+    async registerAdapter(
+      pluginId: string,
+      runtimeId: string,
+      viewId: string,
+      legacyActivation = false,
+    ) {
       check();
       if (identity.windowId !== "main") throw new Error("panel.window.coordinatorRequired");
       const descriptor = await request<NativePluginViewDescriptor>({
@@ -216,6 +228,7 @@ export function createNativePluginViewClient(
         pluginId,
         runtimeId,
         viewId,
+        ...(legacyActivation ? { legacyActivation: true } : {}),
       });
       check();
       return descriptor;
@@ -404,6 +417,7 @@ export function createNativePluginViewClient(
       pluginId: string,
       runtimeId: string,
       viewId: string,
+      legacyActivation = false,
     ) {
       check();
       const session = await request<FrontendSession>({
@@ -412,6 +426,7 @@ export function createNativePluginViewClient(
         pluginId,
         runtimeId,
         viewId,
+        ...(legacyActivation ? { legacyActivation: true } : {}),
       });
       return acceptSession(session);
     },

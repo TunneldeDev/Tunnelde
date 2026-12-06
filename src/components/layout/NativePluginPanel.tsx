@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFrontendFactoryComponent } from "@/lib/extensions/runtime/views/factory";
-import { openScopedFrontendView } from "@/lib/extensions/runtime/views/frontend";
+import {
+  openScopedFrontendView,
+  openScopedLegacyView,
+} from "@/lib/extensions/runtime/views/frontend";
 import { createResourceScope, ResourceScopeClosed } from "@/lib/extensions/resourceScope";
 import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
 import { reportError } from "@/lib/diagnostics";
@@ -30,24 +33,45 @@ function ScopedPluginPanel({ record, visible }: { record: WindowViewRecord; visi
       const client = views!.client.pluginViews(report);
       const parent = createResourceScope({ parent: signal, report });
       try {
-        const mounted = await openScopedFrontendView({
-          owner: descriptor,
-          viewId: descriptor.viewId,
-          parent,
-          transport: client.transport,
-          openView: () =>
-            client.open(
-              record.staged
-                ? { kind: "staged", id: record.key }
-                : { kind: "owned", lease: record.lease! },
-              descriptor.pluginId,
-              descriptor.runtimeId,
-              descriptor.viewId,
-            ),
-          check,
-          state,
-          signal,
-        });
+        const target = record.staged
+          ? ({ kind: "staged", id: record.key } as const)
+          : ({ kind: "owned", lease: record.lease! } as const);
+        const openView = () =>
+          descriptor.legacyActivation
+            ? client.open(
+                target,
+                descriptor.pluginId,
+                descriptor.runtimeId,
+                descriptor.viewId,
+                true,
+              )
+            : client.open(
+                target,
+                descriptor.pluginId,
+                descriptor.runtimeId,
+                descriptor.viewId,
+              );
+        const mounted = descriptor.legacyActivation
+          ? await openScopedLegacyView({
+              owner: descriptor,
+              viewId: descriptor.viewId,
+              parent,
+              transport: client.transport,
+              openView,
+              check,
+              state,
+              signal,
+            })
+          : await openScopedFrontendView({
+              owner: descriptor,
+              viewId: descriptor.viewId,
+              parent,
+              transport: client.transport,
+              openView,
+              check,
+              state,
+              signal,
+            });
         return { ...mounted, dispose: () => parent.dispose() };
       } catch (error) {
         parent.dispose();

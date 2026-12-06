@@ -22,6 +22,7 @@ mod settings_pages;
 pub(crate) mod terminal;
 #[cfg(test)]
 mod tests;
+mod trace;
 
 #[cfg(test)]
 mod destination_tests {

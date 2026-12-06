@@ -30,6 +30,7 @@ pub struct PluginConfig {
     pub sources: Vec<MarketSource>,
     pub node_path: Option<String>,
     pub node_system_allowed: bool,
+    pub disabled: Vec<String>,
 }
 
 impl Default for PluginConfig {
@@ -38,6 +39,7 @@ impl Default for PluginConfig {
             sources: vec![official()],
             node_path: None,
             node_system_allowed: false,
+            disabled: Vec::new(),
         }
     }
 }
@@ -68,6 +70,17 @@ impl PluginConfig {
         if !ids.contains(&"official".to_string()) {
             return Err(AppError::validation("market.officialImmutable"));
         }
+        if self.disabled.len() > 4096 {
+            return Err(AppError::validation("plugin.disabledLimit"));
+        }
+        let mut disabled = std::collections::HashSet::new();
+        if self
+            .disabled
+            .iter()
+            .any(|id| !super::manifest::valid_id(id) || !disabled.insert(id))
+        {
+            return Err(AppError::validation("plugin.disabledInvalid"));
+        }
         Ok(())
     }
 }
@@ -94,60 +107,4 @@ pub fn save(conn: &Connection, config: &PluginConfig) -> AppResult<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn save_load_preserves_runtime_consent_and_custom_sources() {
-        let db = crate::db::Database::in_memory().unwrap();
-        db.with(|conn| {
-            let mut config = PluginConfig {
-                node_path: Some("/chosen/node".into()),
-                node_system_allowed: true,
-                ..PluginConfig::default()
-            };
-            config.sources[0].enabled = false;
-            config.sources.push(MarketSource {
-                id: "custom".into(),
-                name: "Custom".into(),
-                url: "https://example.org/registry.json".into(),
-                enabled: true,
-            });
-            save(conn, &config)?;
-            let loaded = load(conn)?;
-            assert_eq!(loaded.sources[0].url, OFFICIAL_URL);
-            assert!(!loaded.sources[0].enabled);
-            assert_eq!(loaded.sources[1], config.sources[1]);
-            assert_eq!(loaded.node_path, config.node_path);
-            assert!(loaded.node_system_allowed);
-            Ok(())
-        })
-        .unwrap();
-    }
-    #[test]
-    fn rejects_duplicate_urls_and_official_replacement() {
-        let mut c = PluginConfig::default();
-        c.sources.push(MarketSource {
-            id: "custom".into(),
-            ..official()
-        });
-        assert!(c.validate().is_err());
-        c.sources.pop();
-        c.sources[0].url = "https://example.org/index.json".into();
-        assert!(c.validate().is_err());
-    }
-    #[test]
-    fn plugin_config_is_independent_from_appearance_reset() {
-        let db = crate::db::Database::in_memory().unwrap();
-        db.with(|conn| {
-            let c = PluginConfig {
-                node_path: Some("/custom/node".into()),
-                ..PluginConfig::default()
-            };
-            save(conn, &c)?;
-            crate::db::settings::save(conn, &crate::settings::Settings::default())?;
-            assert_eq!(load(conn)?.node_path, c.node_path);
-            Ok(())
-        })
-        .unwrap();
-    }
-}
+mod tests;

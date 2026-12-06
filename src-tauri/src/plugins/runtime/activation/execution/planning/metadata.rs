@@ -61,6 +61,9 @@ impl PluginsManager {
         if fingerprint.is_empty() || root.fingerprint != fingerprint {
             return Err(AppError::validation("pluginSecurity.changed"));
         }
+        if !root.enabled {
+            return Err(AppError::validation("plugin.disabled"));
+        }
         let graph =
             graph::resolve(id, snapshots.values().map(package)).map_err(Issue::into_error)?;
         let mut packages = BTreeMap::new();
@@ -71,6 +74,13 @@ impl PluginsManager {
                     &info.id,
                     "planning",
                     AppError::validation("plugin.theme.noRuntime"),
+                ));
+            }
+            if !info.enabled {
+                return Err(super::failure(
+                    &info.id,
+                    "planning",
+                    AppError::validation("plugin.disabled"),
                 ));
             }
             packages.insert(info.id.clone(), info.clone());

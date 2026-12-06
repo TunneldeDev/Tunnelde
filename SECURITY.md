@@ -1,5 +1,7 @@
 # Security policy
 
+[简体中文](SECURITY.zh-cn.md)
+
 ## Supported versions
 
 Only the latest release receives security fixes. Pre-release builds are provided as-is.

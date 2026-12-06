@@ -36,12 +36,30 @@ pub struct RemoteRoutes {
     entries: Mutex<HashMap<(String, u16), RemoteTarget>>,
 }
 impl RemoteRoutes {
+    fn rekey(&self, from: &str, to: &str, port: u16) {
+        if from == to {
+            return;
+        }
+        if let Ok(mut entries) = self.entries.lock() {
+            if let Some(target) = entries.remove(&(from.to_owned(), port)) {
+                entries.insert((to.to_owned(), port), target);
+            }
+        }
+    }
+
+    fn remove(&self, host: &str, port: u16) {
+        if let Ok(mut entries) = self.entries.lock() {
+            entries.remove(&(host.to_owned(), port));
+        }
+    }
+
     fn target(&self, address: &str, port: u16) -> Option<RemoteTarget> {
         let entries = self.entries.lock().ok()?;
         if let Some(target) = entries.get(&(address.to_owned(), port)) {
             return Some(target.clone());
         }
-        let loopback = |s: &str| matches!(s, "localhost" | "127.0.0.1" | "::1");
+        let loopback =
+            |s: &str| matches!(s, "localhost" | "127.0.0.1" | "::1" | "::ffff:127.0.0.1");
         let mut matching = entries.iter().filter(|((host, bound), _)| {
             *bound == port
                 && (matches!(host.as_str(), "0.0.0.0" | "::" | "*")
@@ -71,6 +89,19 @@ type RemoteForward = (
     String,
     u16,
 );
+
+/// OpenSSH implementations differ in how they accept loopback spellings for
+/// remote listeners. Keep the requested address first, then try the equivalent
+/// loopback spelling only after an explicit protocol denial. Never retry a
+/// timeout or transport failure because the server may already own the listener.
+fn remote_bind_candidates(host: &str) -> Vec<&str> {
+    match host {
+        "127.0.0.1" => vec!["127.0.0.1", "localhost"],
+        "localhost" => vec!["localhost", "127.0.0.1"],
+        "::1" => vec!["::1", "localhost"],
+        _ => vec![host],
+    }
+}
 
 async fn release_remote((handle, routes, host, port): RemoteForward) -> AppResult<()> {
     tokio::time::timeout(
@@ -580,58 +611,7 @@ async fn prepare_inner(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::services::forwarding::contract::validate;
-    fn rule() -> ForwardRule {
-        ForwardRule {
-            id: "a".into(),
-            host_id: "h".into(),
-            name: "Database".into(),
-            mode: "local".into(),
-            bind_host: "127.0.0.1".into(),
-            bind_port: 5433,
-            target_host: "127.0.0.1".into(),
-            target_port: 5432,
-        }
-    }
-    #[test]
-    fn validates_endpoints() {
-        let mut r = rule();
-        assert!(validate(&r).is_ok());
-        r.target_host = "x\r\ninvalid".into();
-        assert!(validate(&r).is_err());
-        r.target_host = "::1".into();
-        assert!(validate(&r).is_ok());
-        r.bind_port = 0;
-        assert!(validate(&r).is_err());
-    }
-    #[tokio::test]
-    async fn stopping_session_signals_all_connections() {
-        let reg = ForwardRegistry::default();
-        let (tx, mut rx) = watch::channel(false);
-        reg.active.lock().unwrap().insert(
-            "rule".into(),
-            ActiveForward {
-                work: crate::services::operations::WorkLifetime::current(),
-                lifetime: None,
-                admitted: Arc::new(AtomicBool::new(true)),
-                identity: uuid::Uuid::new_v4().to_string(),
-                session: "session".into(),
-                owner: None,
-                generation: None,
-                cancel: tx,
-                listener: None,
-                remote: None,
-            },
-        );
-        reg.stop_session("other");
-        assert!(!*rx.borrow());
-        reg.stop_session("session");
-        rx.changed().await.unwrap();
-        assert!(*rx.borrow());
-    }
-}
+mod tests;
 #[cfg(test)]
 async fn open_forward(
     handle: Arc<client::Handle<ClientHandler>>,
@@ -726,7 +706,7 @@ async fn open_uncommitted_forward(
         }
         // Own cleanup before awaiting the request. Dropping an in-flight setup
         // must revoke the route and cancel a listener the server may yet accept.
-        let pending = ActiveForward {
+        let mut pending = ActiveForward {
             work: crate::services::operations::WorkLifetime::current(),
             lifetime,
             admitted,
@@ -744,15 +724,46 @@ async fn open_uncommitted_forward(
             )),
         };
         crate::services::operations::WorkLifetime::check()?;
-        let requested = tokio::time::timeout(
-            TIMEOUT,
-            handle.tcpip_forward(rule.bind_host.clone(), rule.bind_port as u32),
-        )
-        .await;
-        if !matches!(requested, Ok(Ok(_))) {
-            return Err(AppError::validation("forward.remoteRejected"));
+        let mut active_bind_host = rule.bind_host.clone();
+        for bind_host in remote_bind_candidates(&rule.bind_host) {
+            if bind_host != active_bind_host {
+                if let Some((_, routes, _, _)) = pending.remote.as_ref() {
+                    routes.rekey(&active_bind_host, bind_host, rule.bind_port);
+                }
+                active_bind_host = bind_host.to_owned();
+            }
+            if let Some(remote) = pending.remote.as_mut() {
+                remote.2 = bind_host.to_owned();
+            }
+            let requested = tokio::time::timeout(
+                TIMEOUT,
+                handle.tcpip_forward(bind_host.to_owned(), rule.bind_port as u32),
+            )
+            .await;
+            match requested {
+                Ok(Ok(_)) => return Ok(pending),
+                Ok(Err(russh::Error::RequestDenied)) => continue,
+                Ok(Err(error)) => {
+                    tracing::debug!(%error, bind_host, port = rule.bind_port, "remote forwarding request failed");
+                    return Err(AppError::validation("forward.remoteRejected"));
+                }
+                Err(_) => {
+                    tracing::debug!(
+                        bind_host,
+                        port = rule.bind_port,
+                        "remote forwarding request timed out"
+                    );
+                    return Err(AppError::validation("forward.remoteTimeout"));
+                }
+            }
         }
-        return Ok(pending);
+        // Every candidate was explicitly denied, so no remote listener exists to
+        // cancel. Remove the provisional route and skip a misleading cancel.
+        if let Some((_, routes, _, _)) = pending.remote.as_ref() {
+            routes.remove(&active_bind_host, rule.bind_port);
+        }
+        pending.remote.take();
+        return Err(AppError::validation("forward.remoteRejected"));
     };
     Ok(ActiveForward {
         work: crate::services::operations::WorkLifetime::current(),

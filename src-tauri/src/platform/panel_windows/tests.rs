@@ -246,6 +246,20 @@ fn drags_are_opaque_bounded_single_use_and_do_not_transfer_authority() {
         .is_err());
 }
 #[test]
+fn diagnostics_expose_correlation_ids_but_not_drag_tokens_or_documents() {
+    let mut f = Fixture::new();
+    let token = f
+        .registry
+        .issue_drag(MAIN, &f.main, &f.lease, f.now)
+        .unwrap();
+    let diagnostics = serde_json::to_string(&f.registry.diagnostic_drags(f.now)).unwrap();
+    assert!(diagnostics.contains("dragTraceId"));
+    assert!(diagnostics.contains(&f.lease.panel_id));
+    assert!(!diagnostics.contains(&token));
+    assert!(!diagnostics.contains(&f.main));
+}
+
+#[test]
 fn closing_returns_multiple_panels_to_hidden_main_without_disconnecting_resources() {
     let mut f = Fixture::new();
     let first = f.move_to_satellite();

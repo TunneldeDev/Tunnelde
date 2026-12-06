@@ -26,6 +26,15 @@ remain supported; the JSON-RPC API and its stable contracts remain version 1.
 `initialize.hostApiVersion` is 1. This change does not declare all APIs stable or
 make the application ready for 1.0.
 
+## Enablement
+
+An installed plugin can be disabled without uninstalling it. Disabling stops its
+active runtime and removes transient contributions; activation planning, commands,
+views and other contribution discovery remain blocked while it is disabled. The
+choice is stored in plugin configuration. Enabling restores eligibility but does not
+start the runtime, so the user can choose when to start it again. A disabled required
+dependency makes the activation plan fail with `plugin.disabled`.
+
 ## Review and execution
 
 The host plans from installed metadata without starting engines, detecting Node,

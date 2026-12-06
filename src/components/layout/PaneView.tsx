@@ -24,13 +24,14 @@ import {
   X,
 } from "lucide-react";
 import type { ComponentType, DragEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PanelFrame } from "./PanelFrame";
 import type { useFloatingPanel } from "./useFloatingPanel";
 import { TabContent } from "@/components/layout/TabContent";
 import { TabBarContributions } from "./TabBarContributions";
+import { tabBarPanelActionsContainer } from "./panelSlots";
 import { EmptyState } from "@/components/ui/display/Misc";
 import { FileTypeIcon } from "@/components/ui/display/FileTypeIcon";
 import { useFileIconResolver } from "@/lib/files/icons";
@@ -43,7 +44,7 @@ import { cn } from "@/lib/text/format";
 import { closeTab } from "@/lib/session/tabActions";
 import { useContextMenu } from "@/store/contextMenu";
 import { useSettings } from "@/store/settings";
-import { useNavigation } from "@/store/navigation";
+import { useNavigation, type SidebarView } from "@/store/navigation";
 import { isTauri } from "@/lib/api/ipc";
 import { editorHasPendingChanges, useEditors } from "@/store/editors";
 import { isWorkspaceDrag, readWorkspaceDrop } from "@/lib/session/workspaceDrag";
@@ -128,6 +129,21 @@ function TabLabel({ tab }: { tab: WorkspaceTab }) {
     );
   }
   return <>{t(NAV_KEYS[tab.kind as keyof typeof NAV_KEYS])}</>;
+}
+
+/** Retain feature-owned actions while moving their DOM into the pane title bar. */
+function TabBarBusinessActions({ view }: { view: SidebarView }) {
+  const mount = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const current = mount.current;
+    if (!current) return;
+    const target = tabBarPanelActionsContainer(view);
+    if (target.parentElement !== current) current.append(target);
+    return () => {
+      if (target.parentElement === current) target.remove();
+    };
+  }, [view]);
+  return <div ref={mount} className="pane__business-actions-mount" />;
 }
 
 function TabStrip({
@@ -481,6 +497,7 @@ function TabStrip({
         })}
       </div>
       {contributionContext ? <TabBarContributions context={contributionContext} /> : null}
+      {activeSidebarView ? <TabBarBusinessActions view={activeSidebarView} /> : null}
       <div className="pane__actions">
         {pane.floating && (
           <IconButton

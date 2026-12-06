@@ -1,9 +1,16 @@
 use super::*;
 use russh::server::{self, Server as _, Session};
+use std::collections::HashSet;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     task::JoinHandle,
 };
+
+#[path = "forward_tests/lifecycle.rs"]
+mod lifecycle;
+#[path = "forward_tests/support.rs"]
+mod support;
+use support::*;
 
 #[derive(Default)]
 struct Gate {
@@ -16,6 +23,7 @@ struct TestServer {
     listeners: HashMap<(String, u16), JoinHandle<()>>,
     gate: Option<Arc<Gate>>,
     cancel_gate: Option<Arc<Gate>>,
+    rejected_forwards: HashSet<String>,
 }
 impl server::Server for TestServer {
     type Handler = Self;
@@ -23,6 +31,7 @@ impl server::Server for TestServer {
         Self {
             gate: self.gate.clone(),
             cancel_gate: self.cancel_gate.clone(),
+            rejected_forwards: self.rejected_forwards.clone(),
             listeners: HashMap::new(),
         }
     }
@@ -66,6 +75,14 @@ impl server::Handler for TestServer {
         port: &mut u32,
         session: &mut Session,
     ) -> Result<bool, Self::Error> {
+        if self.rejected_forwards.contains(address) {
+            return Ok(false);
+        }
+        let bind_address = if address == "localhost" {
+            "127.0.0.1"
+        } else {
+            address
+        };
         let reserved = self
             .gate
             .as_ref()
@@ -76,7 +93,7 @@ impl server::Handler for TestServer {
             assert_eq!(u32::from(local.port()), *port);
             listener
         } else {
-            match TcpListener::bind((address, *port as u16)).await {
+            match TcpListener::bind((bind_address, *port as u16)).await {
                 Ok(listener) => listener,
                 Err(error) => {
                     eprintln!("Fixture remote listener {address}:{port} was rejected: {error}");
@@ -161,6 +178,28 @@ async fn server_with_gates(
     gate: Option<Arc<Gate>>,
     cancel_gate: Option<Arc<Gate>>,
 ) -> (std::net::SocketAddr, String, JoinHandle<()>) {
+    server_with_options(gate, cancel_gate, HashSet::new()).await
+}
+
+async fn server_with_rejections(
+    rejected_forwards: &[&str],
+) -> (std::net::SocketAddr, String, JoinHandle<()>) {
+    server_with_options(
+        None,
+        None,
+        rejected_forwards
+            .iter()
+            .map(|value| (*value).into())
+            .collect(),
+    )
+    .await
+}
+
+async fn server_with_options(
+    gate: Option<Arc<Gate>>,
+    cancel_gate: Option<Arc<Gate>>,
+    rejected_forwards: HashSet<String>,
+) -> (std::net::SocketAddr, String, JoinHandle<()>) {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
     let address = listener.local_addr().unwrap();
     let key =
@@ -177,374 +216,12 @@ async fn server_with_gates(
         let mut server = TestServer {
             gate,
             cancel_gate,
+            rejected_forwards,
             listeners: HashMap::new(),
         };
         let _ = server.run_on_socket(Arc::new(config), &listener).await;
     });
     (address, fingerprint, task)
-}
-#[tokio::test]
-async fn explicit_stop_waits_for_remote_release_before_immediate_restart() {
-    let gate = Arc::new(Gate::default());
-    let (address, fingerprint, server) = server_with_gates(None, Some(gate.clone())).await;
-    let socket = TcpStream::connect(address).await.unwrap();
-    let (mut client, _, routes) =
-        super::super::session::handshake(Box::pin(socket), Some(fingerprint))
-            .await
-            .unwrap();
-    assert!(client.authenticate_none("test").await.unwrap().success());
-    let handle = Arc::new(client);
-    let (target_port, echo_task) = echo().await;
-    let port = free_port().await;
-    let rule = ForwardRule {
-        id: "restart".into(),
-        host_id: "h".into(),
-        name: "restart".into(),
-        mode: "remote".into(),
-        bind_host: "127.0.0.1".into(),
-        bind_port: port,
-        target_host: "127.0.0.1".into(),
-        target_port,
-    };
-    let mut active = open_forward(handle.clone(), routes.clone(), &rule, "session", None)
-        .await
-        .unwrap();
-    let lifetime = Arc::new(());
-    let observed = Arc::downgrade(&lifetime);
-    active.lifetime = Some(lifetime);
-    let registry = Arc::new(ForwardRegistry::default());
-    registry
-        .active
-        .lock()
-        .unwrap()
-        .insert(rule.id.clone(), active);
-    drop(roundtrip(port).await);
-    let stop_registry = registry.clone();
-    let stopping = tokio::spawn(async move { stop_registry.stop("restart").await });
-    tokio::time::timeout(Duration::from_secs(3), gate.entered.notified())
-        .await
-        .unwrap();
-    assert!(
-        !stopping.is_finished(),
-        "Stop completed before the server released the port"
-    );
-    assert!(
-        observed.upgrade().is_some(),
-        "Transport owner dropped before remote cancellation completed"
-    );
-    gate.release.notify_one();
-    tokio::time::timeout(Duration::from_secs(3), stopping)
-        .await
-        .unwrap()
-        .unwrap()
-        .unwrap();
-    assert!(
-        observed.upgrade().is_none(),
-        "Idle transport owner survived completed remote cancellation"
-    );
-    let restarted = open_forward(handle, routes, &rule, "session", None)
-        .await
-        .unwrap();
-    drop(roundtrip(port).await);
-    drop(restarted);
-    server.abort();
-    echo_task.abort();
-}
-
-#[tokio::test]
-async fn detached_cleanup_cannot_cancel_a_new_listener_on_the_same_port() {
-    let gate = Arc::new(Gate::default());
-    let (address, fingerprint, server) = server_with_gates(None, Some(gate.clone())).await;
-    let socket = TcpStream::connect(address).await.unwrap();
-    let (mut client, _, routes) =
-        super::super::session::handshake(Box::pin(socket), Some(fingerprint))
-            .await
-            .unwrap();
-    assert!(client.authenticate_none("test").await.unwrap().success());
-    let handle = Arc::new(client);
-    let (target_port, echo_task) = echo().await;
-    let rule = ForwardRule {
-        id: "restart".into(),
-        host_id: "h".into(),
-        name: "restart".into(),
-        mode: "remote".into(),
-        bind_host: "127.0.0.1".into(),
-        bind_port: free_port().await,
-        target_host: "127.0.0.1".into(),
-        target_port,
-    };
-    drop(
-        open_forward(handle.clone(), routes.clone(), &rule, "session", None)
-            .await
-            .unwrap(),
-    );
-    tokio::time::timeout(Duration::from_secs(3), gate.entered.notified())
-        .await
-        .unwrap();
-    let restart_handle = handle.clone();
-    let restart_routes = routes.clone();
-    let restart_rule = rule.clone();
-    let restarting = tokio::spawn(async move {
-        open_forward(
-            restart_handle,
-            restart_routes,
-            &restart_rule,
-            "session",
-            None,
-        )
-        .await
-    });
-    // Let the replacement reach its endpoint reservation wait.
-    tokio::time::sleep(Duration::from_millis(30)).await;
-    assert!(!restarting.is_finished());
-    gate.release.notify_one();
-    let restarted = tokio::time::timeout(Duration::from_secs(3), restarting)
-        .await
-        .unwrap()
-        .unwrap()
-        .unwrap();
-    drop(roundtrip(rule.bind_port).await);
-    assert!(!*routes
-        .entries
-        .lock()
-        .unwrap()
-        .values()
-        .next()
-        .unwrap()
-        .cancel
-        .borrow());
-
-    let registry = Arc::new(ForwardRegistry::default());
-    registry
-        .active
-        .lock()
-        .unwrap()
-        .insert(rule.id.clone(), restarted);
-    let stop_registry = registry.clone();
-    let stopping = tokio::spawn(async move { stop_registry.stop("restart").await });
-    tokio::time::timeout(Duration::from_secs(3), gate.entered.notified())
-        .await
-        .unwrap();
-    stopping.abort();
-    assert!(stopping.await.unwrap_err().is_cancelled());
-    gate.release.notify_one();
-    tokio::time::timeout(Duration::from_secs(3), async {
-        while !routes.entries.lock().unwrap().is_empty() {
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .unwrap();
-    assert!(TcpStream::connect(("127.0.0.1", rule.bind_port))
-        .await
-        .is_err());
-    server.abort();
-    echo_task.abort();
-}
-
-#[tokio::test]
-async fn uncertain_remote_release_blocks_reuse_until_ssh_disconnects() {
-    let (handle, routes, server) = fixture().await;
-    let port = free_port().await;
-    let rule = ForwardRule {
-        id: "uncertain".into(),
-        host_id: "h".into(),
-        name: "uncertain".into(),
-        mode: "remote".into(),
-        bind_host: "127.0.0.1".into(),
-        bind_port: port,
-        target_host: "127.0.0.1".into(),
-        target_port: 80,
-    };
-    let active = open_forward(handle.clone(), routes.clone(), &rule, "session", None)
-        .await
-        .unwrap();
-    // Make the next cancellation fail while preserving the route reservation.
-    handle
-        .cancel_tcpip_forward("127.0.0.1", port as u32)
-        .await
-        .unwrap();
-    let registry = ForwardRegistry::default();
-    registry
-        .active
-        .lock()
-        .unwrap()
-        .insert(rule.id.clone(), active);
-    assert!(
-        matches!(registry.stop(&rule.id).await, Err(AppError::Ssh(message)) if message == "forward.stopFailed")
-    );
-    let restart = tokio::time::timeout(
-        Duration::from_secs(1),
-        open_forward(handle, routes, &rule, "session", None),
-    )
-    .await
-    .unwrap();
-    assert!(matches!(restart, Err(AppError::Ssh(message)) if message == "forward.stopFailed"));
-    server.abort();
-}
-
-#[tokio::test]
-async fn local_stop_returns_only_after_port_can_be_rebound() {
-    let (handle, routes, server) = fixture().await;
-    let rule = ForwardRule {
-        id: "local".into(),
-        host_id: "h".into(),
-        name: "local".into(),
-        mode: "local".into(),
-        bind_host: "127.0.0.1".into(),
-        bind_port: free_port().await,
-        target_host: "127.0.0.1".into(),
-        target_port: 80,
-    };
-    let active = open_forward(handle, routes, &rule, "session", None)
-        .await
-        .unwrap();
-    let registry = ForwardRegistry::default();
-    registry
-        .active
-        .lock()
-        .unwrap()
-        .insert(rule.id.clone(), active);
-    registry.stop(&rule.id).await.unwrap();
-    let rebound = TcpListener::bind(("127.0.0.1", rule.bind_port))
-        .await
-        .unwrap();
-    drop(rebound);
-    server.abort();
-}
-
-#[tokio::test]
-async fn domain_admission_rejects_stale_state_and_publishes_only_accepted_listeners() {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    let (handle, routes, server) = fixture().await;
-    let (echo_port, echo_task) = echo().await;
-    let count = Arc::new(AtomicUsize::new(0));
-    let received = count.clone();
-    let registry = ForwardRegistry::with_notifier(move || {
-        received.fetch_add(1, Ordering::SeqCst);
-    });
-    for (index, mode) in ["local", "remote"].into_iter().enumerate() {
-        let rule = ForwardRule {
-            id: mode.into(),
-            host_id: "host".into(),
-            name: mode.into(),
-            mode: mode.into(),
-            bind_host: "127.0.0.1".into(),
-            bind_port: free_port().await,
-            target_host: "127.0.0.1".into(),
-            target_port: echo_port,
-        };
-        let rejected = prepare(
-            &registry,
-            &rule,
-            "session",
-            handle.clone(),
-            routes.clone(),
-            Some(("plugin".into(), 1)),
-        )
-        .await
-        .unwrap()
-        .commit(&registry, || Err(AppError::validation("forward.missing")));
-        assert!(
-            matches!(rejected, Err(AppError::Validation(message)) if message == "forward.missing")
-        );
-        assert!(registry.snapshot().unwrap().is_empty());
-        assert_eq!(count.load(Ordering::SeqCst), index * 2);
-        tokio::time::timeout(Duration::from_secs(3), async {
-            loop {
-                if let Ok(listener) = TcpListener::bind(("127.0.0.1", rule.bind_port)).await {
-                    drop(listener);
-                    break;
-                }
-                tokio::time::sleep(Duration::from_millis(5)).await;
-            }
-            while !routes.entries.lock().unwrap().is_empty() {
-                tokio::time::sleep(Duration::from_millis(5)).await;
-            }
-        })
-        .await
-        .unwrap();
-        prepare(
-            &registry,
-            &rule,
-            "session",
-            handle.clone(),
-            routes.clone(),
-            Some(("plugin".into(), 1)),
-        )
-        .await
-        .unwrap()
-        .commit(&registry, || Ok(()))
-        .unwrap();
-        assert_eq!(count.load(Ordering::SeqCst), index * 2 + 1);
-        assert_eq!(
-            registry
-                .snapshot()
-                .unwrap()
-                .get(&rule.id)
-                .map(|(session, _)| session.as_str()),
-            Some("session")
-        );
-        drop(roundtrip(rule.bind_port).await);
-        registry.stop(&rule.id).await.unwrap();
-        assert_eq!(count.load(Ordering::SeqCst), index * 2 + 2);
-    }
-    server.abort();
-    echo_task.abort();
-}
-async fn echo() -> (u16, JoinHandle<()>) {
-    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
-    let port = listener.local_addr().unwrap().port();
-    let task = tokio::spawn(async move {
-        loop {
-            let Ok((mut socket, _)) = listener.accept().await else {
-                break;
-            };
-            tokio::spawn(async move {
-                let (mut read, mut write) = socket.split();
-                let _ = tokio::io::copy(&mut read, &mut write).await;
-            });
-        }
-    });
-    (port, task)
-}
-async fn free_port() -> u16 {
-    TcpListener::bind(("127.0.0.1", 0))
-        .await
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
-async fn roundtrip(port: u16) -> TcpStream {
-    let mut socket = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
-    let data: Vec<u8> = (0..131_072).map(|i| (i % 251) as u8).collect();
-    let (mut read, mut write) = socket.split();
-    let mut received = vec![0; data.len()];
-    tokio::time::timeout(Duration::from_secs(8), async {
-        tokio::try_join!(write.write_all(&data), read.read_exact(&mut received)).unwrap();
-    })
-    .await
-    .unwrap();
-    assert_eq!(received, data);
-    socket
-}
-async fn assert_closed(mut socket: TcpStream, port: u16) {
-    let mut byte = [0];
-    let result = tokio::time::timeout(Duration::from_secs(3), socket.read(&mut byte))
-        .await
-        .unwrap();
-    assert!(result.is_err() || result.unwrap() == 0);
-    tokio::time::timeout(Duration::from_secs(3), async {
-        loop {
-            if TcpStream::connect(("127.0.0.1", port)).await.is_err() {
-                break;
-            };
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
-    .await
-    .unwrap();
 }
 #[tokio::test]
 async fn local_and_remote_roundtrip_and_stop_are_isolated() {
@@ -702,6 +379,106 @@ fn remote_routes_reject_unknown_and_ambiguous_bindings() {
         .insert(("0.0.0.0".into(), 1234), target);
     assert!(routes.target("127.0.0.1", 1234).is_none());
 }
+#[tokio::test]
+async fn remote_forward_retries_equivalent_loopback_after_explicit_denial() {
+    let (address, fingerprint, server) = server_with_rejections(&["127.0.0.1"]).await;
+    let socket = TcpStream::connect(address).await.unwrap();
+    let (mut client, _, routes) =
+        super::super::session::handshake(Box::pin(socket), Some(fingerprint))
+            .await
+            .unwrap();
+    assert!(client.authenticate_none("test").await.unwrap().success());
+    let handle = Arc::new(client);
+    let routes_snapshot = routes.clone();
+    let (target, echo_task) = echo().await;
+    let port = free_port().await;
+    let rule = ForwardRule {
+        id: "windows-loopback".into(),
+        host_id: "h".into(),
+        name: "test".into(),
+        mode: "remote".into(),
+        bind_host: "127.0.0.1".into(),
+        bind_port: port,
+        target_host: "127.0.0.1".into(),
+        target_port: target,
+    };
+    let registry = ForwardRegistry::default();
+    let pending = open_forward(handle, routes, &rule, "session", None)
+        .await
+        .unwrap();
+    registry
+        .active
+        .lock()
+        .unwrap()
+        .insert("windows-loopback".into(), pending);
+    let socket = roundtrip(port).await;
+    drop(socket);
+    registry.stop("windows-loopback").await.unwrap();
+    assert!(routes_snapshot.entries.lock().unwrap().is_empty());
+    server.abort();
+    echo_task.abort();
+}
+
+#[tokio::test]
+async fn denied_loopback_retries_remove_the_provisional_route() {
+    let (address, fingerprint, server) = server_with_rejections(&["127.0.0.1", "localhost"]).await;
+    let socket = TcpStream::connect(address).await.unwrap();
+    let (mut client, _, routes) =
+        super::super::session::handshake(Box::pin(socket), Some(fingerprint))
+            .await
+            .unwrap();
+    assert!(client.authenticate_none("test").await.unwrap().success());
+    let routes_snapshot = routes.clone();
+    let rule = ForwardRule {
+        id: "denied-loopback".into(),
+        host_id: "h".into(),
+        name: "test".into(),
+        mode: "remote".into(),
+        bind_host: "127.0.0.1".into(),
+        bind_port: free_port().await,
+        target_host: "127.0.0.1".into(),
+        target_port: 80,
+    };
+    let error = match open_forward(Arc::new(client), routes, &rule, "session", None).await {
+        Ok(_) => panic!("denied loopback candidates must not publish a forward"),
+        Err(error) => error,
+    };
+    assert_eq!(error.to_string(), "forward.remoteRejected");
+    assert!(routes_snapshot.entries.lock().unwrap().is_empty());
+    server.abort();
+}
+
+#[test]
+fn remote_bind_candidates_only_retry_equivalent_loopback_spellings() {
+    assert_eq!(
+        remote_bind_candidates("127.0.0.1"),
+        ["127.0.0.1", "localhost"]
+    );
+    assert_eq!(
+        remote_bind_candidates("localhost"),
+        ["localhost", "127.0.0.1"]
+    );
+    assert_eq!(remote_bind_candidates("::1"), ["::1", "localhost"]);
+    assert_eq!(remote_bind_candidates("0.0.0.0"), ["0.0.0.0"]);
+    assert_eq!(remote_bind_candidates("192.0.2.1"), ["192.0.2.1"]);
+}
+
+#[test]
+fn remote_routes_match_ipv4_mapped_loopback_from_windows_servers() {
+    let routes = RemoteRoutes::default();
+    let (_tx, rx) = watch::channel(false);
+    routes.entries.lock().unwrap().insert(
+        ("127.0.0.1".into(), 3080),
+        RemoteTarget {
+            admitted: Arc::new(AtomicBool::new(true)),
+            host: "localhost".into(),
+            port: 3080,
+            cancel: rx,
+        },
+    );
+    assert!(routes.target("::ffff:127.0.0.1", 3080).is_some());
+}
+
 #[tokio::test]
 async fn nested_jump_transports_verify_each_hop_and_reject_changed_target_key() {
     let (first, _, server1) = fixture().await;

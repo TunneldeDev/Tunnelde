@@ -1,475 +1,77 @@
 import { panelSessionIds, releaseClosedPanelSessions } from "@/lib/session/panelLifecycle";
 import { create } from "zustand";
-import { isFloatingRect, type FloatingRect } from "@/lib/layout/floatingPanel";
+import { isFloatingRect } from "@/lib/layout/floatingPanel";
 import { canFloatTab } from "@/lib/plugins/presentation";
 import { panelPresentation, nextPanelOrder } from "./panelPresentation";
 
 import { api } from "@/lib/api/ipc";
-import type { Host, SshSession, TabKind, TabRecord, FsSource } from "@/lib/api/types";
-import type { FileViewPreferences } from "@/lib/files/view";
-import type { SplitDirection, PanelLayoutNode } from "@/lib/layout/types";
+import type { TabRecord } from "@/lib/api/types";
+
 export type { SplitDirection } from "@/lib/layout/types";
 import { fileName, useEditors, restoreEditorDraft } from "@/store/editors";
-import type { EditorDraft } from "@/lib/editor/recovery/contracts";
+
 import { useDialogs } from "@/store/dialogs";
 import i18n from "@/i18n/i18n";
-import { useNavigation, type SidebarView } from "@/store/navigation";
+import { useNavigation } from "@/store/navigation";
 import {
-  sidebarTitle,
   sidebarTabId,
   sidebarViewOf,
   measureSidebar,
   measureWorkspace,
   measurePane,
-  type LayoutSize,
 } from "@/lib/session/sidebarDock";
 
-export interface WorkspaceTab {
-  id: string;
-  kind: TabKind;
-  title: string;
-  hostId: string | null;
-  pinned: boolean;
-  /** One replaceable navigation preview per pane; independent of pinned tabs. */
-  preview?: boolean;
-  /** Collapsed docked sidebars remain in their original group and layout. */
-  hidden?: boolean;
-  filePane?: FilePaneOptions;
-  /** Live remote target of a file view; recomputed when its sources change. */
-  fileSessionId?: string | null;
-  /** All live file-pane sources; private, not part of frozen workspace v1. */
-  fileSessionIds?: string[];
-}
-
-export interface FilePaneOptions {
-  source: FsSource;
-  path: string | null;
-  ownerSessionId: string;
-  view?: FileViewPreferences;
-  remoteIdentity?: { hostId: string; address: string };
-  offline?: boolean;
-}
-
-export interface WorkspacePane {
-  /** Same-document presentation only; never serialized into frozen workspace v1. */
-  floating?: { bounds: FloatingRect | null; returnPaneId: string; order: number };
-  id: string;
-  tabIds: string[];
-  activeId: string | null;
-  locked?: boolean;
-}
-
-export type WorkspaceLayout = PanelLayoutNode;
-/** Where a dragged tab lands relative to the tabs that stay behind. */
-export type PanePosition = "before" | "after";
-
-export type PageKind = "welcome" | "settings" | "about" | "updates" | "knownHosts";
-export interface OpenTabOptions {
-  preview?: boolean;
-}
-
-const PAGE_TITLES: Record<PageKind, string> = {
-  welcome: "welcome",
-  settings: "settings",
-  about: "about",
-  updates: "updates",
-  knownHosts: "knownHosts",
-};
-
-const SUPPORTED_KINDS: TabKind[] = [
-  "welcome",
-  "host",
-  "settings",
-  "about",
-  "updates",
-  "knownHosts",
-  "sidebar",
-];
-
-export const FIRST_PANE = "pane-1";
-// Persist an empty default group without exposing a synthetic workspace tab.
-const WORKSPACE_LAYOUT_RECORD_ID = "workspace:layout";
-
-interface WorkspaceStore {
-  tabs: WorkspaceTab[];
-  panes: WorkspacePane[];
-  activePaneId: string;
-  activeId: string | null;
-  split: SplitDirection | null;
-  layout: WorkspaceLayout;
-  openPage: (kind: PageKind, options?: OpenTabOptions) => void;
-  openSidebar: (view: SidebarView) => void;
-  toggleDockedSidebar: (view: SidebarView) => void;
-  /** Hide a page tab after its live native owner moved to another window.
-   * The tab record is retained so returning the panel can restore its slot. */
-  hideTab: (id: string) => void;
-  returnSidebar: (view: SidebarView) => void;
-  forgetSidebar: (view: SidebarView) => void;
-  openHost: (host: Host, options?: OpenTabOptions) => void;
-  openTerminal: (session: SshSession) => void;
-  openSftp: (session: SshSession) => void;
-  openFilePane: (options: FilePaneOptions, title: string) => string;
-  retainFilePane: (tabId: string, options: FilePaneOptions, title: string) => void;
-  setFileSession: (tabId: string, sessionId: string | null, sessionIds?: string[]) => void;
-  openEditor: (session: SshSession, path: string) => void;
-  openLocalEditor: (path: string) => void;
-  restoreEditorDraft: (draft: EditorDraft) => void;
-  openHistory: (session: SshSession) => void;
-  openMonitor: (session: SshSession) => void;
-  openProcesses: (session: SshSession) => void;
-  openPluginView: (
-    pluginId: string,
-    viewId: string,
-    title: string,
-    options?: OpenTabOptions,
-  ) => void;
-  openPluginDetail: (
-    sourceId: string,
-    pluginId: string,
-    title: string,
-    options?: OpenTabOptions,
-  ) => void;
-  keepTab: (id: string) => void;
-  closeSession: (sessionId: string) => void;
-  close: (id: string) => void;
-  closeOthers: (id: string) => void;
-  activate: (id: string) => void;
-  activatePane: (paneId: string) => void;
-  togglePaneLock: (paneId: string) => void;
-  togglePin: (id: string) => void;
-  reorder: (from: number, to: number) => void;
-  splitTab: (
-    tabId: string,
-    direction: SplitDirection,
-    position?: PanePosition,
-    targetPaneId?: string,
-    preferredSize?: LayoutSize,
-  ) => void;
-  resizeSplit: (id: string, ratio: number) => void;
-  resizeSplits: (ratios: Record<string, number>) => void;
-  moveTab: (tabId: string, targetPaneId: string, beforeTabId?: string | null) => void;
-  reorderTab: (tabId: string, beforeTabId: string | null) => void;
-  closePane: (paneId: string) => void;
-  floatTab: (tabId: string) => void;
-  dockPane: (paneId: string) => void;
-  setFloatingBounds: (paneId: string, bounds: FloatingRect | null) => void;
-  hydrate: (records: TabRecord[]) => void;
-  removeHost: (hostId: string) => void;
-  renameHost: (hostId: string, title: string) => void;
-  renameTab: (tabId: string, title: string) => void;
-  ensureWelcome: () => void;
-}
-
-interface PanesState {
-  panes: WorkspacePane[];
-  activePaneId: string;
-  activeId: string | null;
-  split: SplitDirection | null;
-  layout: WorkspaceLayout;
-}
-
-const pane = (id: string): WorkspacePane => ({ id, tabIds: [], activeId: null });
-
-function restoreFocusAfterMove() {
-  if (typeof document === "undefined") return;
-  const focused = document.activeElement;
-  if (!(focused instanceof HTMLElement) || !focused.closest("[data-content-tab-id]")) return;
-  requestAnimationFrame(() => {
-    if (
-      focused.isConnected &&
-      (document.activeElement === document.body || document.activeElement === focused)
-    )
-      focused.focus({ preventScroll: true });
-  });
-}
-
-function settle(
-  panes: WorkspacePane[],
-  preferred: string,
-  split: SplitDirection | null,
-  layout: WorkspaceLayout | undefined,
-  tabs: readonly WorkspaceTab[],
-): PanesState {
-  const hidden = new Set(tabs.filter((tab) => tab.hidden).map((tab) => tab.id));
-  // Keep a real dock target when every ordinary page has become a small window.
-  const docked = panes.filter((item) => !item.floating);
-  const emptyTarget = !docked.some((item) => item.tabIds.length > 0) ? docked[0]?.id : null;
-  const nonEmpty = panes.filter((item) =>
-    item.floating
-      ? item.tabIds.length > 0
-      : item.tabIds.length > 0 || item.locked || item.id === emptyTarget,
-  );
-  const finalPanes = (nonEmpty.length > 0 ? nonEmpty : panes.slice(0, 1)).map((item) => ({
-    ...item,
-    activeId:
-      item.activeId && item.tabIds.includes(item.activeId) && !hidden.has(item.activeId)
-        ? item.activeId
-        : (item.tabIds.find((id) => !hidden.has(id)) ?? null),
-  }));
-  const pruned = pruneLayout(layout, new Set(finalPanes.map((item) => item.id)));
-  const normalizedLayout =
-    pruned && finalPanes.every((item) => layoutPanes(pruned).includes(item.id))
-      ? pruned
-      : linearLayout(finalPanes, split ?? "row");
-  const order = layoutPanes(normalizedLayout);
-  finalPanes.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  const visiblePanes = finalPanes.filter(
-    (item) => item.tabIds.length === 0 || item.tabIds.some((id) => !hidden.has(id)),
-  );
-  const activePaneId = visiblePanes.some((item) => item.id === preferred)
-    ? preferred
-    : (visiblePanes.find((item) => item.locked)?.id ??
-      visiblePanes[0]?.id ??
-      finalPanes[0]?.id ??
-      FIRST_PANE);
-  const active = finalPanes.find((item) => item.id === activePaneId);
-  return {
-    panes: finalPanes,
-    activePaneId,
-    activeId: active?.activeId ?? null,
-    split: normalizedLayout.kind === "split" ? normalizedLayout.direction : null,
-    layout: normalizedLayout,
-  };
-}
-
-function layoutPanes(layout: WorkspaceLayout): string[] {
-  return layout.kind === "pane"
-    ? [layout.paneId]
-    : [...layoutPanes(layout.first), ...layoutPanes(layout.second)];
-}
-
-function pruneLayout(
-  layout: WorkspaceLayout | undefined,
-  valid: Set<string>,
-): WorkspaceLayout | null {
-  if (!layout) return null;
-  if (layout.kind === "pane") return valid.has(layout.paneId) ? layout : null;
-  const first = pruneLayout(layout.first, valid);
-  const second = pruneLayout(layout.second, valid);
-  return first && second ? { ...layout, first, second } : (first ?? second);
-}
-
-/** Project the saved layout without changing its split ratios or collapsed sidebar slots. */
-export function visibleWorkspaceLayout(
-  layout: WorkspaceLayout,
-  panes: readonly WorkspacePane[],
-  tabs: readonly WorkspaceTab[],
-): WorkspaceLayout {
-  const hidden = new Set(tabs.filter((tab) => tab.hidden).map((tab) => tab.id));
-  const visible = new Set(
-    panes
-      .filter(
-        (item) =>
-          !item.floating && (item.tabIds.length === 0 || item.tabIds.some((id) => !hidden.has(id))),
-      )
-      .map((item) => item.id),
-  );
-  return (
-    pruneLayout(layout, visible) ?? {
-      kind: "pane",
-      paneId:
-        panes.find((item) => !item.floating && item.locked)?.id ??
-        panes.find((item) => !item.floating)?.id ??
-        FIRST_PANE,
-    }
-  );
-}
-
-function paneSizeInLayout(
-  layout: WorkspaceLayout,
-  paneId: string,
-  size: LayoutSize,
-): LayoutSize | null {
-  if (layout.kind === "pane") return layout.paneId === paneId ? size : null;
-  const horizontal = layout.direction === "row";
-  const available = Math.max(0, (horizontal ? size.width : size.height) - 4);
-  const childSize = (ratio: number): LayoutSize =>
-    horizontal
-      ? { width: available * ratio, height: size.height }
-      : { width: size.width, height: available * ratio };
-  return (
-    paneSizeInLayout(layout.first, paneId, childSize(layout.ratio)) ??
-    paneSizeInLayout(layout.second, paneId, childSize(1 - layout.ratio))
-  );
-}
-
-function linearLayout(panes: WorkspacePane[], direction: SplitDirection): WorkspaceLayout {
-  const [first, ...rest] = panes;
-  const leaf: WorkspaceLayout = { kind: "pane", paneId: first?.id ?? FIRST_PANE };
-  return rest.length
-    ? {
-        kind: "split",
-        id: crypto.randomUUID(),
-        direction,
-        ratio: 0.5,
-        first: leaf,
-        second: linearLayout(rest, direction),
-      }
-    : leaf;
-}
-
-function mapLayout(
-  layout: WorkspaceLayout,
-  transform: (node: WorkspaceLayout) => WorkspaceLayout,
-): WorkspaceLayout {
-  const mapped =
-    layout.kind === "split"
-      ? {
-          ...layout,
-          first: mapLayout(layout.first, transform),
-          second: mapLayout(layout.second, transform),
-        }
-      : layout;
-  return transform(mapped);
-}
-
-function readLayout(value: unknown, depth = 0): WorkspaceLayout | null {
-  if (!value || typeof value !== "object" || depth > 20) return null;
-  const node = value as Record<string, unknown>;
-  if (node.kind === "pane" && typeof node.paneId === "string")
-    return { kind: "pane", paneId: node.paneId };
-  if (
-    node.kind !== "split" ||
-    typeof node.id !== "string" ||
-    (node.direction !== "row" && node.direction !== "column")
-  )
-    return null;
-  const first = readLayout(node.first, depth + 1);
-  const second = readLayout(node.second, depth + 1);
-  if (!first || !second || typeof node.ratio !== "number" || !Number.isFinite(node.ratio))
-    return null;
-  return {
-    kind: "split",
-    id: node.id,
-    direction: node.direction,
-    ratio: Math.max(0.15, Math.min(0.85, node.ratio)),
-    first,
-    second,
-  };
-}
-
-function withActiveTab(panes: WorkspacePane[], paneId: string, tabId: string): WorkspacePane[] {
-  return panes.map((item) => (item.id === paneId ? { ...item, activeId: tabId } : item));
-}
-
-function addTabTo(panes: WorkspacePane[], paneId: string, tabId: string): WorkspacePane[] {
-  return panes.map((item) =>
-    item.id === paneId ? { ...item, tabIds: [...item.tabIds, tabId], activeId: tabId } : item,
-  );
-}
-
-function insertAt(tabIds: string[], tabId: string, beforeTabId?: string | null): string[] {
-  const without = tabIds.filter((id) => id !== tabId);
-  if (!beforeTabId) {
-    return [...without, tabId];
-  }
-  const index = without.indexOf(beforeTabId);
-  if (index < 0) {
-    return [...without, tabId];
-  }
-  return [...without.slice(0, index), tabId, ...without.slice(index)];
-}
-
-function dropTab(panes: WorkspacePane[], tabId: string): WorkspacePane[] {
-  return panes.map((item) => {
-    if (!item.tabIds.includes(tabId)) {
-      return item;
-    }
-    const tabIds = item.tabIds.filter((id) => id !== tabId);
-    const index = item.tabIds.indexOf(tabId);
-    return {
-      ...item,
-      tabIds,
-      activeId:
-        item.activeId === tabId
-          ? (tabIds[Math.min(index, tabIds.length - 1)] ?? null)
-          : item.activeId,
-    };
-  });
-}
+export type {
+  FilePaneOptions,
+  OpenTabOptions,
+  PageKind,
+  PanePosition,
+  WorkspaceLayout,
+  WorkspacePane,
+  WorkspaceStore,
+  WorkspaceTab,
+} from "./workspace/model";
+export { FIRST_PANE, PAGE_TITLES, SUPPORTED_KINDS } from "./workspace/model";
+export {
+  dropTab,
+  linearLayout,
+  mapLayout,
+  paneSizeInLayout,
+  pane,
+  insertAt,
+  pruneLayout,
+  readLayout,
+  restoreFocusAfterMove,
+  settle,
+  visibleWorkspaceLayout,
+  withActiveTab,
+} from "./workspace/layout";
+import {
+  dropTab,
+  linearLayout,
+  mapLayout,
+  paneSizeInLayout,
+  pane,
+  insertAt,
+  pruneLayout,
+  restoreFocusAfterMove,
+  settle,
+  visibleWorkspaceLayout,
+  withActiveTab,
+} from "./workspace/layout";
+import { hydrateWorkspace } from "./workspace/hydrate";
+import { insert, materializeSidebar } from "./workspace/insert";
+import {
+  FIRST_PANE,
+  PAGE_TITLES,
+  type WorkspaceLayout,
+  type WorkspacePane,
+  type WorkspaceStore,
+  type WorkspaceTab,
+} from "./workspace/model";
+import { serializeWorkspace } from "./workspace/serialize";
 
 export const useWorkspace = create<WorkspaceStore>((set) => {
-  const insert = (state: WorkspaceStore, tab: WorkspaceTab): Partial<WorkspaceStore> => {
-    const existing = state.tabs.find((item) => item.id === tab.id);
-    const placed = state.panes.find((item) => item.tabIds.includes(tab.id));
-    const preferredOwner =
-      placed?.id ?? state.panes.find((item) => item.locked)?.id ?? state.activePaneId;
-    const ownerId =
-      !canFloatTab(tab) && state.panes.find((item) => item.id === preferredOwner)?.floating
-        ? (state.panes.find((item) => !item.floating)?.id ?? preferredOwner)
-        : preferredOwner;
-    // Reopening the active preview is the user's second click: keep it open.
-    const keepExisting = existing && (!tab.preview || placed?.activeId === tab.id);
-    const owner = state.panes.find((item) => item.id === ownerId);
-    const replaced =
-      !existing && tab.preview
-        ? state.tabs.find(
-            (item) =>
-              item.preview &&
-              !item.pinned &&
-              !item.hidden &&
-              owner?.tabIds.includes(item.id) &&
-              !useEditors.getState().isDirty(item.id),
-          )
-        : undefined;
-    if (replaced?.kind === "editor") useEditors.getState().discard(replaced.id);
-    const tabs = existing
-      ? state.tabs.map((item) =>
-          item.id === tab.id
-            ? { ...item, ...tab, pinned: item.pinned, preview: keepExisting ? false : item.preview }
-            : item,
-        )
-      : [
-          ...state.tabs
-            .filter((item) => item.id !== replaced?.id)
-            .map((item) =>
-              tab.preview && item.preview && owner?.tabIds.includes(item.id)
-                ? { ...item, preview: false }
-                : item,
-            ),
-          tab,
-        ];
-    const panes =
-      placed && placed.id === ownerId
-        ? withActiveTab(state.panes, ownerId, tab.id)
-        : placed
-          ? addTabTo(dropTab(state.panes, tab.id), ownerId, tab.id)
-          : replaced
-            ? state.panes.map((item) =>
-                item.id === ownerId
-                  ? {
-                      ...item,
-                      tabIds: item.tabIds.map((id) => (id === replaced.id ? tab.id : id)),
-                      activeId: tab.id,
-                    }
-                  : item,
-              )
-            : addTabTo(state.panes, ownerId, tab.id);
-    return { tabs, ...settle(panes, ownerId, state.split, state.layout, tabs) };
-  };
-
-  const materializeSidebar = (state: WorkspaceStore, id: string): WorkspaceStore => {
-    const view = sidebarViewOf(id);
-    if (!view) return state;
-    panelPresentation(view).getState().close();
-    panelPresentation(view).getState().setPreferred("workspace");
-    const existing = state.tabs.find((tab) => tab.id === id);
-    if (existing)
-      return existing.hidden
-        ? { ...state, ...insert(state, { ...existing, hidden: false }) }
-        : state;
-    return {
-      ...state,
-      ...insert(state, {
-        id,
-        kind: "sidebar",
-        title: sidebarTitle(view),
-        hostId: null,
-        pinned: false,
-      }),
-    };
-  };
-
   return {
     tabs: [],
     panes: [pane(FIRST_PANE)],
@@ -1224,219 +826,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
       });
     },
 
-    hydrate: (records) => {
-      const updateIds = new Set(
-        records.filter((record) => record.kind === "updates").map((record) => record.id),
-      );
-      const normalizeId = (id: string) => (updateIds.has(id) ? "page:settings" : id);
-      if (updateIds.size && !records.some((record) => record.kind === "settings")) {
-        useNavigation.getState().selectSettings("updates");
-      }
-      records = records.map((record) =>
-        record.kind === "updates"
-          ? {
-              ...record,
-              id: "page:settings",
-              kind: "settings",
-              title: "settings",
-            }
-          : record,
-      );
-      let localFilePanes: Record<string, unknown> = {};
-      let remoteFilePanes: Record<string, unknown> = {};
-      try {
-        const metadata = records.find((record) => record.state)?.state;
-        const parsed: unknown = metadata ? JSON.parse(metadata) : null;
-        if (
-          parsed &&
-          typeof parsed === "object" &&
-          "localFilePanes" in parsed &&
-          parsed.localFilePanes &&
-          typeof parsed.localFilePanes === "object" &&
-          !Array.isArray(parsed.localFilePanes)
-        ) {
-          localFilePanes = parsed.localFilePanes as Record<string, unknown>;
-        }
-        if (
-          parsed &&
-          typeof parsed === "object" &&
-          "remoteFilePanes" in parsed &&
-          parsed.remoteFilePanes &&
-          typeof parsed.remoteFilePanes === "object" &&
-          !Array.isArray(parsed.remoteFilePanes)
-        )
-          remoteFilePanes = parsed.remoteFilePanes as Record<string, unknown>;
-      } catch {
-        /* Older or malformed snapshots do not restore file panels. */
-      }
-      const tabs: WorkspaceTab[] = [];
-      for (const record of records) {
-        if (record.id === WORKSPACE_LAYOUT_RECORD_ID && record.kind === "welcome") continue;
-        const filePath = localFilePanes[record.id];
-        const remote = remoteFilePanes[record.id];
-        const candidate =
-          remote && typeof remote === "object" ? (remote as Record<string, unknown>) : {};
-        const remoteFilePane =
-          record.kind === "sftp" &&
-          (record.id.startsWith("files:") || record.id.startsWith("sftp:")) &&
-          typeof candidate.hostId === "string" &&
-          candidate.hostId.length > 0 &&
-          candidate.hostId.length <= 512 &&
-          typeof candidate.address === "string" &&
-          candidate.address.length > 0 &&
-          candidate.address.length <= 4096 &&
-          typeof candidate.path === "string" &&
-          candidate.path.startsWith("/") &&
-          candidate.path.length <= 32768 &&
-          !candidate.path.includes("\0");
-        const localFilePane =
-          record.kind === "sftp" &&
-          (record.id.startsWith("files:") || record.id.startsWith("sftp:")) &&
-          typeof filePath === "string" &&
-          filePath.length > 0 &&
-          filePath.length <= 32768 &&
-          !filePath.includes("\0") &&
-          (/^[a-zA-Z]:[\\/]/.test(filePath) ||
-            filePath.startsWith("/") ||
-            filePath.startsWith("\\\\"));
-        if (!SUPPORTED_KINDS.includes(record.kind) && !localFilePane && !remoteFilePane) {
-          continue;
-        }
-        if (record.kind === "host" && !record.hostId) {
-          continue;
-        }
-        if (record.kind === "sidebar" && !sidebarViewOf(record.id)) continue;
-        if (tabs.some((tab) => tab.id === record.id)) continue;
-        tabs.push({
-          id: record.id,
-          kind: record.kind,
-          title: record.title,
-          hostId: record.hostId,
-          pinned: record.pinned,
-          ...(localFilePane
-            ? {
-                filePane: {
-                  source: { kind: "local" as const },
-                  path: filePath,
-                  ownerSessionId: "restored",
-                },
-              }
-            : {}),
-          ...(remoteFilePane && !localFilePane
-            ? {
-                filePane: {
-                  source: { kind: "remote" as const, sessionId: "" },
-                  path: candidate.path as string,
-                  ownerSessionId: "",
-                  offline: true,
-                  remoteIdentity: {
-                    hostId: candidate.hostId as string,
-                    address: candidate.address as string,
-                  },
-                },
-              }
-            : {}),
-        });
-      }
-      let restored: PanesState | undefined;
-      try {
-        const metadata = records.find((record) => record.state)?.state;
-        const snapshot = metadata
-          ? (JSON.parse(metadata) as {
-              version?: unknown;
-              layout?: unknown;
-              panes?: WorkspacePane[];
-              activePaneId?: string;
-              hiddenTabIds?: unknown;
-              previewTabIds?: unknown;
-            })
-          : null;
-        const layout = readLayout(snapshot?.layout);
-        if (snapshot?.version === 1 && layout && Array.isArray(snapshot.panes)) {
-          const hidden = new Set(
-            Array.isArray(snapshot.hiddenTabIds)
-              ? snapshot.hiddenTabIds.filter((id): id is string => typeof id === "string")
-              : [],
-          );
-          const previews = new Set(
-            Array.isArray(snapshot.previewTabIds)
-              ? snapshot.previewTabIds.filter((id): id is string => typeof id === "string")
-              : [],
-          );
-          const seen = new Set<string>();
-          const paneIds = new Set<string>();
-          const valid = new Set(tabs.map((tab) => tab.id));
-          const panes: WorkspacePane[] = [];
-          for (const item of snapshot.panes) {
-            if (
-              !item ||
-              typeof item.id !== "string" ||
-              paneIds.has(item.id) ||
-              !Array.isArray(item.tabIds)
-            )
-              continue;
-            paneIds.add(item.id);
-            const tabIds = item.tabIds
-              .map((id) => (typeof id === "string" ? normalizeId(id) : id))
-              .filter((id) => {
-                if (typeof id !== "string" || seen.has(id) || !valid.has(id)) return false;
-                seen.add(id);
-                return true;
-              });
-            panes.push({
-              id: item.id,
-              tabIds,
-              activeId: tabIds.includes(normalizeId(item.activeId ?? ""))
-                ? normalizeId(item.activeId!)
-                : (tabIds[0] ?? null),
-              ...(typeof item.locked === "boolean"
-                ? { locked: item.locked && !panes.some((entry) => entry.locked) }
-                : {}),
-            });
-          }
-          if (panes.length) {
-            panes[0]!.tabIds.push(...tabs.filter((tab) => !seen.has(tab.id)).map((tab) => tab.id));
-            const layoutIds = layoutPanes(layout);
-            if (
-              new Set(layoutIds).size === layoutIds.length &&
-              panes.every((item) => layoutIds.includes(item.id))
-            ) {
-              for (const tab of tabs)
-                if (tab.kind === "sidebar" && hidden.has(tab.id)) tab.hidden = true;
-              for (const pane of panes) {
-                const preview = pane.tabIds.find(
-                  (id) =>
-                    previews.has(id) &&
-                    tabs.some(
-                      (tab) =>
-                        tab.id === id &&
-                        !tab.pinned &&
-                        ["host", "settings", "about", "knownHosts"].includes(tab.kind),
-                    ),
-                );
-                const tab = tabs.find((tab) => tab.id === preview);
-                if (tab) tab.preview = true;
-              }
-              restored = settle(panes, snapshot.activePaneId ?? panes[0]!.id, null, layout, tabs);
-            }
-          }
-        }
-      } catch {
-        /* Older tabs did not store a layout. */
-      }
-      set({
-        tabs,
-        panes: [
-          { id: FIRST_PANE, tabIds: tabs.map((tab) => tab.id), activeId: tabs[0]?.id ?? null },
-        ],
-        activePaneId: FIRST_PANE,
-        activeId: tabs[0]?.id ?? null,
-        split: null,
-        layout: { kind: "pane", paneId: FIRST_PANE },
-        ...restored,
-      });
-    },
-
+    hydrate: (records) => hydrateWorkspace(records, set),
     removeHost: (hostId) => {
       const id = `host:${hostId}`;
       set((state) => {
@@ -1483,57 +873,5 @@ export function persistWorkspace(): void {
 }
 
 export function workspaceRecords(): TabRecord[] {
-  const { tabs, panes, layout, activePaneId } = useWorkspace.getState();
-  const ordered = panes
-    .flatMap((item) => item.tabIds)
-    .map((id) => tabs.find((tab) => tab.id === id))
-    .filter((tab): tab is WorkspaceTab => !!tab);
-  const snapshot = JSON.stringify({
-    version: 1,
-    panes: panes.map(({ id, tabIds, activeId, locked }) => ({
-      id,
-      tabIds,
-      activeId,
-      ...(locked ? { locked } : {}),
-    })),
-    layout,
-    activePaneId,
-    hiddenTabIds: tabs.filter((tab) => tab.kind === "sidebar" && tab.hidden).map((tab) => tab.id),
-    previewTabIds: tabs.filter((tab) => tab.preview).map((tab) => tab.id),
-    localFilePanes: Object.fromEntries(
-      tabs.flatMap((tab) =>
-        tab.filePane?.source.kind === "local" && tab.filePane.path
-          ? [[tab.id, tab.filePane.path]]
-          : [],
-      ),
-    ),
-    remoteFilePanes: Object.fromEntries(
-      tabs.flatMap((tab) =>
-        tab.filePane?.source.kind === "remote" && tab.filePane.path && tab.filePane.remoteIdentity
-          ? [[tab.id, { ...tab.filePane.remoteIdentity, path: tab.filePane.path }]]
-          : [],
-      ),
-    ),
-  });
-  if (ordered.length === 0 && panes.some((pane) => pane.locked))
-    return [
-      {
-        id: WORKSPACE_LAYOUT_RECORD_ID,
-        kind: "welcome",
-        title: "Tunnelde",
-        hostId: null,
-        sortOrder: 0,
-        pinned: false,
-        state: snapshot,
-      },
-    ];
-  return ordered.map((tab, index) => ({
-    id: tab.id,
-    kind: tab.kind,
-    title: tab.title,
-    hostId: tab.hostId,
-    sortOrder: index,
-    pinned: tab.pinned,
-    state: index === 0 ? snapshot : null,
-  }));
+  return serializeWorkspace(useWorkspace.getState());
 }

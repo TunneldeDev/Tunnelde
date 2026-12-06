@@ -191,8 +191,11 @@ pub(super) struct RouteForHost {
     pub match_host: String,
     #[serde(default)]
     pub match_port: Option<u16>,
+    #[serde(default)]
+    pub match_ports: Vec<proxy::contract::PortMatch>,
     pub target_host: String,
-    pub target_port: u16,
+    #[serde(default)]
+    pub target_port: Option<u16>,
     #[serde(default)]
     pub bind_host: Option<String>,
     #[serde(default)]
@@ -213,6 +216,7 @@ pub(super) fn route_for_host(
         mode: input.mode,
         match_host: input.match_host,
         match_port: input.match_port,
+        match_ports: input.match_ports,
         target_host: input.target_host,
         target_port: input.target_port,
         bind_host: input.bind_host,
