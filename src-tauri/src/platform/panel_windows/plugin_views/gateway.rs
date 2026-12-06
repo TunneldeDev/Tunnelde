@@ -102,6 +102,8 @@ pub(crate) enum Request {
         plugin_id: String,
         runtime_id: String,
         view_id: String,
+        #[serde(default)]
+        legacy_activation: bool,
     },
     RegisterDeclarativeAdapter {
         plugin_id: String,
@@ -152,6 +154,16 @@ pub(crate) enum Request {
         plugin_id: String,
         runtime_id: String,
         view_id: String,
+        #[serde(default)]
+        legacy_activation: bool,
+    },
+    ChatConnect {
+        token: String,
+        host_id: String,
+    },
+    ChatDialog {
+        token: String,
+        dialog: crate::plugins::chat_dialog::Dialog,
     },
     ListUi {},
     ReplyUi {
@@ -411,6 +423,7 @@ pub(crate) async fn panel_window_plugin_view(
             plugin_id,
             runtime_id,
             view_id,
+            legacy_activation,
         } => {
             // A satellite cannot manufacture an adapter or make other plugins
             // transferable, even if it knows their public contribution IDs.
@@ -419,7 +432,7 @@ pub(crate) async fn panel_window_plugin_view(
                 .map_err(native::invalid)?;
             let source = tokio::time::timeout(
                 std::time::Duration::from_secs(15),
-                frontend::source(app, &plugin_id, &runtime_id, &view_id),
+                frontend::source(app, &plugin_id, &runtime_id, &view_id, legacy_activation),
             )
             .await
             .map_err(|_| AppError::validation("plugin.timeout"))??;
@@ -561,11 +574,40 @@ pub(crate) async fn panel_window_plugin_view(
                 .map_err(native::invalid)?;
             Ok(Value::Null)
         }
+        Request::ChatConnect { token, host_id } => {
+            let owner = {
+                let ownership = native::lock(&registry);
+                current(app, &ownership, window.label(), &document, &token)?
+            };
+            let origin = super::origin::Origin::new(
+                app.clone(),
+                window.label().to_owned(),
+                document.clone(),
+                token,
+                owner,
+            );
+            crate::plugins::chat_dialog::connect(app.clone(), origin, host_id).await
+        }
+        Request::ChatDialog { token, dialog } => {
+            let owner = {
+                let ownership = native::lock(&registry);
+                current(app, &ownership, window.label(), &document, &token)?
+            };
+            let origin = super::origin::Origin::new(
+                app.clone(),
+                window.label().to_owned(),
+                document.clone(),
+                token,
+                owner,
+            );
+            crate::plugins::chat_dialog::open_dialog(app.clone(), origin, dialog).await
+        }
         Request::Open {
             target,
             plugin_id,
             runtime_id,
             view_id,
+            legacy_activation,
         } => {
             native::lock(&registry)
                 .native_view_target(
@@ -579,7 +621,7 @@ pub(crate) async fn panel_window_plugin_view(
                 .map_err(native::invalid)?;
             let source = tokio::time::timeout(
                 std::time::Duration::from_secs(15),
-                frontend::source(app, &plugin_id, &runtime_id, &view_id),
+                frontend::source(app, &plugin_id, &runtime_id, &view_id, legacy_activation),
             )
             .await
             .map_err(|_| AppError::validation("plugin.timeout"))??;

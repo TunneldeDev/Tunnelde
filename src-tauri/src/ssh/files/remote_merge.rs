@@ -1,7 +1,7 @@
 //! Same-server directory merges use rename, never a download/upload or a
 //! recursive source deletion. A plan catches structural conflicts before the
 //! first mutation; execution can still partially complete on server failures.
-use super::*;
+use crate::ssh::files::internal::*;
 use std::collections::HashSet;
 
 const MAX_STEPS: usize = 100_000;

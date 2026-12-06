@@ -51,6 +51,7 @@ export function syntaxProviders(
   plugins: readonly {
     id: string;
     name: string;
+    enabled?: boolean;
     commands: readonly {
       id: string;
       title: string;
@@ -58,21 +59,23 @@ export function syntaxProviders(
     }[];
   }[],
 ): SyntaxProvider[] {
-  return plugins.flatMap((plugin) =>
-    plugin.commands
-      .filter(
-        (command) =>
-          command.editor?.syntax === true &&
-          command.editor.format !== true &&
-          editorSyntaxMatches(path, command.editor.extensions),
-      )
-      .map((command) => ({
-        id: plugin.id,
-        command: command.id,
-        title: `${plugin.name}: ${command.title}`,
-        extensions: [...command.editor!.extensions],
-      })),
-  );
+  return plugins
+    .filter((plugin) => plugin.enabled !== false)
+    .flatMap((plugin) =>
+      plugin.commands
+        .filter(
+          (command) =>
+            command.editor?.syntax === true &&
+            command.editor.format !== true &&
+            editorSyntaxMatches(path, command.editor.extensions),
+        )
+        .map((command) => ({
+          id: plugin.id,
+          command: command.id,
+          title: `${plugin.name}: ${command.title}`,
+          extensions: [...command.editor!.extensions],
+        })),
+    );
 }
 
 const bytes = (value: string) => new TextEncoder().encode(value).length;

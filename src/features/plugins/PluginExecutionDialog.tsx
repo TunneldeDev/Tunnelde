@@ -16,6 +16,7 @@ export function PluginExecutionDialog({
   error,
   onClose,
   onSave,
+  pickFolder: pickFolderService,
 }: {
   targetId: string;
   targetName: string;
@@ -25,6 +26,7 @@ export function PluginExecutionDialog({
   error: string | null;
   onClose: () => void;
   onSave: (input: Record<string, unknown>) => Promise<void>;
+  pickFolder?: (title: string) => Promise<string | null>;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -37,7 +39,7 @@ export function PluginExecutionDialog({
   const pickFolder = async () => {
     setPicking(true);
     try {
-      const value = await api.pluginPickFolder(t("pluginChat.cwd"));
+      const value = await (pickFolderService ?? api.pluginPickFolder)(t("pluginChat.cwd"));
       if (value) setCwd(value);
     } catch (cause) {
       setPickerError(presentError(cause));

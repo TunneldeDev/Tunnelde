@@ -1,33 +1,22 @@
 import { withPluginInvocation, isPluginInvocationCancelled } from "@/lib/plugins/commands/runtime";
 import { usePlugins } from "@/store/plugins";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowDown,
   Asterisk,
-  CheckCheck,
   ChevronDown,
-  CircleHelp,
   Code2,
   History,
-  Laptop,
   Plus,
-  Send,
-  Server,
   Settings2,
-  ShieldCheck,
-  ShieldOff,
   Sparkles,
-  Square,
   Terminal,
 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/form/Button";
-import { Textarea } from "@/components/ui/form/Field";
-import { Menu } from "@/components/ui/overlay/Menu";
 import { api, events, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import {
-  CHAT_MODES,
   applyChatEvent,
   chatRecord,
   chatSessionTitle,
@@ -37,13 +26,13 @@ import {
 } from "@/lib/plugins/pluginChat";
 import { PLUGIN_INPUT_MAX_BYTES } from "@/lib/plugins/pluginView";
 import { authorizePluginAction, reportPluginExecutionFailure } from "@/store/pluginSecurity";
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs, type ConfirmOptions } from "@/store/dialogs";
 import { useSsh } from "@/store/ssh";
 import { useHosts } from "@/store/hosts";
 import { chatConnectableHosts, chatTargets } from "@/lib/plugins/chatTargets";
-import type { Host } from "@/lib/api/types";
-import { hostSubtitle } from "@/lib/text/format";
+import type { Host, SshSession } from "@/lib/api/types";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
+import { PluginChatComposer, unsupportedReadOnly } from "./PluginChatComposer";
 import { PluginChatMessages } from "./PluginChatMessages";
 import { PluginChatTasks } from "./PluginChatTasks";
 import { PluginChatApprovalDetail } from "./PluginChatApprovalDetail";
@@ -53,17 +42,36 @@ import { PluginChatSessions } from "./PluginChatSessions";
 import "@/styles/pluginChat.css";
 import { useViewState, useBackgroundGuard } from "@/lib/session/viewState";
 import { renderPluginView } from "@/lib/plugins/views/render";
+import type { PluginChatDialog } from "@/lib/plugins/chatDialog";
+
+export type ChatConfirmOptions = Omit<ConfirmOptions, "onConfirm">;
+export interface ChatServices {
+  render(
+    locale: string | undefined,
+    options?: { interactive?: boolean; signal?: AbortSignal },
+  ): Promise<unknown>;
+  run(command: string, input: Record<string, unknown>, signal?: AbortSignal): Promise<unknown>;
+  loadTargets(): Promise<{ sessions: SshSession[]; hosts: Host[] }>;
+  confirm(options: ChatConfirmOptions): Promise<boolean>;
+  openHost?(): void;
+  connect?(host: Host, signal?: AbortSignal): Promise<SshSession | null>;
+  pickFolder?(title: string): Promise<string | null>;
+  pickExecutable?(title: string): Promise<string | null>;
+  openDialog?(dialog: PluginChatDialog): Promise<unknown | null>;
+}
 
 export function PluginChat({
   pluginId,
   viewId,
   block: initial,
   visible = true,
+  services,
 }: {
   pluginId: string;
   viewId: string;
   block: PluginChatBlock;
   visible?: boolean;
+  services?: ChatServices;
 }) {
   const { t, i18n } = useTranslation();
   const [block, setBlock] = useState(initial);
@@ -96,8 +104,29 @@ export function PluginChat({
   useBackgroundGuard(
     busy !== null || configOpen || executionOpen !== null || historyOpen || connecting !== null,
   );
-  const sshSessions = useSsh((state) => state.sessions);
-  const hosts = useHosts((state) => state.hosts);
+  const storeSessions = useSsh((state) => state.sessions);
+  const storeHosts = useHosts((state) => state.hosts);
+  const [nativeTargets, setNativeTargets] = useState<{
+    sessions: SshSession[];
+    hosts: Host[];
+  } | null>(null);
+  useEffect(() => {
+    if (!services) return;
+    let alive = true;
+    void services.loadTargets().then(
+      (targets) => {
+        if (alive) setNativeTargets(targets);
+      },
+      (cause) => {
+        if (alive) setError(presentError(cause));
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [services]);
+  const sshSessions = services ? (nativeTargets?.sessions ?? []) : storeSessions;
+  const hosts = services ? (nativeTargets?.hosts ?? []) : storeHosts;
   const [atBottom, setAtBottom] = useState(true);
   const viewport = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
@@ -105,8 +134,23 @@ export function PluginChat({
   const lifetime = useRef(0);
   const generation = useRef(-1);
   const subscription = useRef<Promise<void>>(Promise.resolve());
-  const inputId = useId();
   const appDialogOpen = useDialogs((state) => state.dialog.kind !== "none");
+  const confirmAction = useCallback(
+    (options: ChatConfirmOptions, action: () => void | Promise<void>) => {
+      if (services) {
+        void services.confirm(options).then((accepted) => {
+          if (accepted) void action();
+        });
+        return;
+      }
+      useDialogs.getState().confirm({ ...options, onConfirm: action });
+    },
+    [services],
+  );
+  const openHost = useCallback(() => {
+    if (services) services.openHost?.();
+    else useDialogs.getState().openHost();
+  }, [services]);
   const update = (next: PluginChatBlock | ((previous: PluginChatBlock) => PluginChatBlock)) => {
     const value = typeof next === "function" ? next(current.current) : next;
     current.current = value;
@@ -163,7 +207,7 @@ export function PluginChat({
       invocation.current?.abort();
       release?.();
     };
-  }, [pluginId, viewId, streamAttempt]);
+  }, [pluginId, viewId, services, streamAttempt]);
   useEffect(() => {
     if (!visible) return;
     if (visibleSession.current !== block.activeSessionId) {
@@ -185,9 +229,13 @@ export function PluginChat({
     const refresh = async () => {
       try {
         const result = chatRecord(
-          await renderPluginView(pluginId, viewId, i18n.resolvedLanguage ?? i18n.language, {
-            signal: controller.signal,
-          }),
+          await (services
+            ? services.render(i18n.resolvedLanguage ?? i18n.language, {
+                signal: controller.signal,
+              })
+            : renderPluginView(pluginId, viewId, i18n.resolvedLanguage ?? i18n.language, {
+                signal: controller.signal,
+              })),
         );
         const candidate = Array.isArray(result.blocks)
           ? result.blocks.find((item) => chatRecord(item).id === current.current.id)
@@ -223,7 +271,7 @@ export function PluginChat({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [visible, preparing, pluginId, viewId, i18n.resolvedLanguage, i18n.language]);
+  }, [visible, preparing, pluginId, viewId, services, i18n.resolvedLanguage, i18n.language]);
   const messages = block.messages.filter(
     (message) =>
       message.role !== "assistant" ||
@@ -265,13 +313,6 @@ export function PluginChat({
       block.readiness.profileId === block.modelId &&
       block.readiness.mode === block.mode &&
       block.readiness.targetKey === chatExecutionKey(block.execution));
-  const executionProfiles =
-    block.config?.profiles.filter(
-      (item) =>
-        !block.profilePolicy || block.profilePolicy.primaryProtocols.includes(item.protocol),
-    ) ?? [];
-  const unsupportedReadOnly = (protocol: string | undefined) =>
-    protocol === "claude-code" || protocol === "pi";
   const readOnlyUnavailable =
     block.mode === "readOnly" &&
     unsupportedReadOnly(profile?.protocol || primaryProtocol || undefined);
@@ -292,92 +333,60 @@ export function PluginChat({
     (remoteSession
       ? [remoteSession, profile?.remote?.directory || profile?.cwd].filter(Boolean).join(" · ")
       : profile?.cwd);
-  const modeIcons = {
-    ask: <CircleHelp size={13} />,
-    approve: <CheckCheck size={13} />,
-    full: <ShieldOff size={13} />,
-    readOnly: <ShieldCheck size={13} />,
-  };
-  const openConfig = () => {
-    setError(null);
-    setConfigOpen(true);
-  };
-  const command = async (
+  const commandInput = (name: string, input: Record<string, unknown>) => ({
+    sessionId: current.current.activeSessionId,
+    runId: current.current.run?.id ?? null,
+    ...([
+      current.current.commands.target,
+      current.current.commands.prepare,
+      current.current.commands.install,
+    ].includes(name)
+      ? { mode: current.current.mode }
+      : {}),
+    ...input,
+    _locale: i18n.resolvedLanguage ?? i18n.language,
+  });
+  const applyResult = (
+    result: Record<string, unknown>,
     name: string | undefined,
     input: Record<string, unknown>,
-    prepare?: () => void,
-  ): Promise<boolean> => {
-    if (!name || pending.current) return false;
+  ) => {
+    const next = normalizeChatBlock(result.block ?? (result.type === "chat" ? result : null));
+    if (!next) return;
+    const previous = current.current;
+    if (name === previous.commands.target && previous.activeSessionId !== next.activeSessionId) {
+      setDrafts((saved) => ({
+        ...saved,
+        [next.activeSessionId]: saved[previous.activeSessionId] || "",
+      }));
+    }
+    if (
+      previous.activeSessionId !== next.activeSessionId ||
+      previous.run?.id !== next.run?.id ||
+      (next.run?.seq ?? 0) >= (previous.run?.seq ?? 0)
+    )
+      update(
+        name === previous.commands.session &&
+          ["rename", "delete"].includes(String(input.action)) &&
+          previous.activeSessionId === next.activeSessionId
+          ? { ...next, modelId: previous.modelId, mode: previous.mode }
+          : next,
+      );
+  };
+  const runDialog = async (dialog: PluginChatDialog): Promise<boolean> => {
+    if (!services?.openDialog || pending.current) return false;
     pending.current = true;
     const controller = new AbortController();
     invocation.current = controller;
     const token = lifetime.current;
-    setBusy(name);
+    setBusy(dialog.command);
     setError(null);
     try {
-      if (new TextEncoder().encode(JSON.stringify(input)).length > PLUGIN_INPUT_MAX_BYTES)
-        throw new Error(t("pluginView.inputTooLarge"));
-      const original = usePlugins.getState().items.find((item) => item.id === pluginId);
-      const result = chatRecord(
-        await withPluginInvocation(
-          original,
-          async (plugin, signal, check) => {
-            if (isTauri() && !(await authorizePluginAction(pluginId, signal)))
-              throw new Error("plugin.permissionDenied");
-            check();
-            await subscription.current;
-            check();
-            if (lifetime.current !== token) throw new Error("plugin.invocation.cancelled");
-            prepare?.();
-            check();
-            return api.pluginRun(
-              pluginId,
-              name,
-              {
-                sessionId: current.current.activeSessionId,
-                runId: current.current.run?.id ?? null,
-                ...([
-                  current.current.commands.target,
-                  current.current.commands.prepare,
-                  current.current.commands.install,
-                ].includes(name)
-                  ? { mode: current.current.mode }
-                  : {}),
-                ...input,
-                _locale: i18n.resolvedLanguage ?? i18n.language,
-              },
-              plugin.runtimeId ?? "",
-            );
-          },
-          controller.signal,
-        ),
-      );
+      await subscription.current;
       if (lifetime.current !== token) return false;
-      const next = normalizeChatBlock(result.block ?? (result.type === "chat" ? result : null));
-      if (next) {
-        const previous = current.current;
-        if (
-          name === previous.commands.target &&
-          previous.activeSessionId !== next.activeSessionId
-        ) {
-          setDrafts((saved) => ({
-            ...saved,
-            [next.activeSessionId]: saved[previous.activeSessionId] || "",
-          }));
-        }
-        if (
-          previous.activeSessionId !== next.activeSessionId ||
-          previous.run?.id !== next.run?.id ||
-          (next.run?.seq ?? 0) >= (previous.run?.seq ?? 0)
-        )
-          update(
-            name === previous.commands.session &&
-              ["rename", "delete"].includes(String(input.action)) &&
-              previous.activeSessionId === next.activeSessionId
-              ? { ...next, modelId: previous.modelId, mode: previous.mode }
-              : next,
-          );
-      }
+      const payload = await services.openDialog(dialog);
+      if (!payload || lifetime.current !== token) return false;
+      applyResult(chatRecord(payload), dialog.command, dialog.commandInput);
       return true;
     } catch (cause) {
       if (
@@ -395,6 +404,145 @@ export function PluginChat({
         pending.current = false;
         setBusy(null);
       }
+    }
+  };
+  const openConfig = () => {
+    setError(null);
+    if (services?.openDialog && block.commands.configure) {
+      void runDialog({
+        kind: "config",
+        pluginId,
+        viewId,
+        title: block.title,
+        config: block.config,
+        profilePolicy: block.profilePolicy,
+        managedTargets: !!block.commands.target,
+        command: block.commands.configure,
+        commandInput: commandInput(block.commands.configure, {}),
+      });
+      return;
+    }
+    setConfigOpen(true);
+  };
+  const openExecution = (targetId: string) => {
+    setError(null);
+    const targetName =
+      targets.find((item) => item.id === targetId)?.title ||
+      (targetId !== "local" ? block.execution?.title : null) ||
+      (targetId !== "local" ? t("pluginChat.remoteExecution") : null) ||
+      t("pluginChat.localExecution");
+    const execution =
+      block.execution?.sessionId === targetId ||
+      (targetId === "local" && block.execution?.kind === "local")
+        ? block.execution
+        : undefined;
+    if (services?.openDialog && block.commands.target) {
+      void runDialog({
+        kind: "execution",
+        pluginId,
+        viewId,
+        targetId,
+        targetName,
+        execution,
+        apiAssistant: presentation === "copilot",
+        command: block.commands.target,
+        commandInput: commandInput(block.commands.target, {
+          targetId,
+          modelId: block.modelId,
+        }),
+      });
+      return;
+    }
+    setExecutionOpen(targetId);
+  };
+  const command = async (
+    name: string | undefined,
+    input: Record<string, unknown>,
+    prepare?: () => void,
+  ): Promise<boolean> => {
+    if (!name || pending.current) return false;
+    pending.current = true;
+    const controller = new AbortController();
+    invocation.current = controller;
+    const token = lifetime.current;
+    setBusy(name);
+    setError(null);
+    try {
+      if (new TextEncoder().encode(JSON.stringify(input)).length > PLUGIN_INPUT_MAX_BYTES)
+        throw new Error(t("pluginView.inputTooLarge"));
+      const payload = commandInput(name, input);
+      if (services) {
+        await subscription.current;
+        if (lifetime.current !== token) return false;
+        prepare?.();
+      }
+      const result = chatRecord(
+        services
+          ? await services.run(name, payload, controller.signal)
+          : await withPluginInvocation(
+              usePlugins.getState().items.find((item) => item.id === pluginId),
+              async (plugin, signal, check) => {
+                if (isTauri() && !(await authorizePluginAction(pluginId, signal)))
+                  throw new Error("plugin.permissionDenied");
+                check();
+                await subscription.current;
+                check();
+                if (lifetime.current !== token) throw new Error("plugin.invocation.cancelled");
+                prepare?.();
+                check();
+                return api.pluginRun(pluginId, name, payload, plugin.runtimeId ?? "");
+              },
+              controller.signal,
+            ),
+      );
+      if (lifetime.current !== token) return false;
+      applyResult(result, name, input);
+      return true;
+    } catch (cause) {
+      if (
+        isPluginInvocationCancelled(cause) ||
+        (cause instanceof Error &&
+          ["plugin.permissionDenied", "plugin.invocation.cancelled"].includes(cause.message))
+      )
+        return false;
+      reportPluginExecutionFailure(cause);
+      if (lifetime.current === token) setError(presentError(cause));
+      return false;
+    } finally {
+      if (invocation.current === controller) {
+        invocation.current = null;
+        pending.current = false;
+        setBusy(null);
+      }
+    }
+  };
+  const connectHost = async (host: Host) => {
+    setError(null);
+    if (!services?.connect) {
+      setConnecting({
+        host,
+        modelId: block.modelId,
+        sessionId: block.activeSessionId,
+      });
+      return;
+    }
+    const sessionId = current.current.activeSessionId;
+    const modelId = current.current.modelId;
+    try {
+      const session = await services.connect(host);
+      if (
+        !session ||
+        current.current.activeSessionId !== sessionId ||
+        current.current.modelId !== modelId
+      )
+        return;
+      await command(block.commands.target, {
+        targetId: session.id,
+        sessionId,
+        modelId,
+      });
+    } catch (cause) {
+      setError(presentError(cause));
     }
   };
   const send = async () => {
@@ -435,173 +583,21 @@ export function PluginChat({
   };
   const setMode = (mode: typeof block.mode) => {
     if (mode === "full" && block.mode !== "full") {
-      if (useDialogs.getState().dialog.kind !== "none") return;
-      useDialogs.getState().confirm({
-        title: t("pluginChat.fullTitle"),
-        body: t("pluginChat.fullConfirm"),
-        confirmLabel: t("pluginChat.enableFull"),
-        danger: true,
-        onConfirm: () => update((previous) => ({ ...previous, mode })),
-      });
+      if (!services && useDialogs.getState().dialog.kind !== "none") return;
+      confirmAction(
+        {
+          title: t("pluginChat.fullTitle"),
+          body: t("pluginChat.fullConfirm"),
+          confirmLabel: t("pluginChat.enableFull"),
+          danger: true,
+        },
+        () => update((previous) => ({ ...previous, mode })),
+      );
     } else update((previous) => ({ ...previous, mode }));
   };
   const chooseSession = (sessionId: string) => {
     void command(block.commands.session, { action: "select", sessionId });
   };
-  const modelPicker = (
-    <Menu
-      label={t("pluginChat.model")}
-      className="plugin-chat__model"
-      menuClassName="plugin-chat__model-menu"
-      disabled={!!busy || active || preparing || !block.models.length}
-      trigger={
-        <>
-          <Sparkles size={13} aria-hidden="true" />
-          <span className="plugin-chat__control-label">
-            {block.models.find((item) => item.id === block.modelId)?.label ||
-              t("pluginChat.chooseProfile")}
-          </span>
-          <ChevronDown size={11} aria-hidden="true" />
-        </>
-      }
-      items={block.models.map((item) => ({
-        label: item.label,
-        checked: item.id === block.modelId,
-        disabled:
-          block.mode === "readOnly" &&
-          unsupportedReadOnly(
-            block.config?.profiles.find((entry) => entry.id === item.id)?.protocol,
-          ),
-        onSelect: () => update((previous) => ({ ...previous, modelId: item.id })),
-      }))}
-    />
-  );
-  const permissionPicker = (
-    <Menu
-      label={t("pluginChat.mode")}
-      className={`plugin-chat__mode${block.mode === "full" ? " is-full" : ""}`}
-      menuClassName="plugin-chat__permissions-menu"
-      disabled={!!busy || active || preparing}
-      trigger={
-        <>
-          {modeIcons[block.mode]}
-          <span className="plugin-chat__control-label">{t(`pluginChat.modes.${block.mode}`)}</span>
-          <ChevronDown size={11} aria-hidden="true" />
-        </>
-      }
-      items={CHAT_MODES.map((mode) => ({
-        label: t(`pluginChat.modes.${mode}`),
-        description:
-          mode === "readOnly" &&
-          unsupportedReadOnly(profile?.protocol || primaryProtocol || undefined)
-            ? t("pluginChat.readOnlyUnavailable")
-            : t(`pluginChat.modeHints.${mode}`),
-        disabled:
-          mode === "readOnly" &&
-          unsupportedReadOnly(profile?.protocol || primaryProtocol || undefined),
-        checked: mode === block.mode,
-        icon: modeIcons[mode],
-        onSelect: () => setMode(mode),
-      }))}
-    />
-  );
-  const locationControl = (
-    <Menu
-      className="plugin-chat__location"
-      menuClassName="plugin-chat__location-menu"
-      label={t("pluginChat.executionLocation")}
-      disabled={
-        !!busy || active || preparing || (!executionProfiles.length && !block.commands.configure)
-      }
-      trigger={
-        <>
-          {remoteSession ? <Server size={13} /> : <Laptop size={13} />}
-          <span className="plugin-chat__control-label">{location}</span>
-          <ChevronDown size={11} aria-hidden="true" />
-        </>
-      }
-      items={[
-        ...(block.commands.target
-          ? [
-              {
-                label: t("pluginChat.localExecution"),
-                icon: <Laptop size={13} />,
-                checked: !remoteSession,
-                onSelect: () => {
-                  if (block.execution?.kind === "local") return;
-                  void command(block.commands.target, {
-                    targetId: "local",
-                    modelId: block.modelId,
-                  });
-                },
-              },
-              ...targets.map((item) => ({
-                label: item.title || item.address,
-                description: item.address,
-                icon: <Server size={13} />,
-                checked: remoteSession === item.id,
-                onSelect: () => {
-                  if (remoteSession === item.id) return;
-                  void command(block.commands.target, {
-                    targetId: item.id,
-                    modelId: block.modelId,
-                  });
-                },
-              })),
-              ...connectableHosts.map((host, index) => ({
-                label: t("pluginChat.connectHost", { name: host.name }),
-                description: hostSubtitle(host.username, host.host, host.port),
-                icon: <Server size={13} />,
-                separatorBefore: index === 0,
-                disabled: !block.modelId,
-                onSelect: () => {
-                  setError(null);
-                  setConnecting({
-                    host,
-                    modelId: block.modelId,
-                    sessionId: block.activeSessionId,
-                  });
-                },
-              })),
-              {
-                label: t("sidebar.newHost"),
-                icon: <Plus size={13} />,
-                separatorBefore: true,
-                onSelect: () => useDialogs.getState().openHost(),
-              },
-              {
-                label: t("pluginChat.executionSettings"),
-                separatorBefore: true,
-                icon: <Settings2 size={13} />,
-                onSelect: () => setExecutionOpen(remoteSession || "local"),
-              },
-            ]
-          : executionProfiles.map((item) => {
-              const remote = item.remote?.sessionId || item.sessionId;
-              return {
-                label: `${t(remote ? "pluginChat.remoteExecution" : "pluginChat.localExecution")} · ${item.name || item.model || item.id}`,
-                description: remote
-                  ? [remote, item.remote?.directory || item.cwd].filter(Boolean).join(" · ")
-                  : item.cwd || undefined,
-                checked: item.id === block.modelId,
-                disabled: block.mode === "readOnly" && unsupportedReadOnly(item.protocol),
-                icon: remote ? <Server size={13} /> : <Laptop size={13} />,
-                onSelect: () => update((previous) => ({ ...previous, modelId: item.id })),
-              };
-            })),
-        ...(!block.commands.target && !executionProfiles.length && block.commands.configure
-          ? [
-              {
-                label: configureLabel,
-                icon: <Settings2 size={13} />,
-                separatorBefore: !!block.commands.target || executionProfiles.length > 0,
-                onSelect: openConfig,
-              },
-            ]
-          : []),
-      ]}
-    />
-  );
   return (
     <section className={`plugin-chat plugin-chat--${presentation}`} aria-label={title}>
       {connecting ? (
@@ -644,6 +640,7 @@ export function PluginChat({
           busy={!!busy}
           error={error}
           onClose={() => setExecutionOpen(null)}
+          pickFolder={services?.pickFolder}
           onSave={async (input) => {
             const ok = await command(block.commands.target, {
               ...input,
@@ -893,108 +890,37 @@ export function PluginChat({
           ) : null}
         </section>
       ) : null}
-      <form
-        className="plugin-chat__composer"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void send();
-        }}
-      >
-        <label className="sr-only" htmlFor={inputId}>
-          {t("pluginChat.message")}
-        </label>
-        {presentation === "codex" ? (
-          <div className="plugin-chat__location-bar">
-            {locationControl}
-            <span title={locationDetail}>{locationDetail}</span>
-          </div>
-        ) : null}
-        <div className="plugin-chat__input-card">
-          <Textarea
-            id={inputId}
-            aria-label={t("pluginChat.message")}
-            placeholder={
-              block.title
-                ? t("pluginChat.placeholderNamed", { name: block.title })
-                : t("pluginChat.placeholder")
-            }
-            value={draft}
-            rows={3}
-            disabled={!block.configured}
-            onChange={(event) =>
-              setDrafts((previous) => ({
-                ...previous,
-                [block.activeSessionId]: event.target.value,
-              }))
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                if (!active && !busy) void send();
-              }
-            }}
-          />
-          <div className="plugin-chat__composer-foot">
-            {presentation === "codex" ? permissionPicker : modelPicker}
-            {presentation === "copilot" || presentation === "pi" ? locationControl : null}
-            {presentation === "claude" ? permissionPicker : null}
-            {presentation === "codex" ? modelPicker : null}
-            {active || preparing ? (
-              <IconButton
-                className="plugin-chat__send is-stopping"
-                label={preparing ? t("pluginChat.cancelInitialization") : t("pluginChat.stop")}
-                disabled={!!busy}
-                onClick={() => void command(block.commands.stop, {})}
-              >
-                <Square size={13} fill="currentColor" />
-              </IconButton>
-            ) : !block.configured || !agentReady ? (
-              <Button
-                className="plugin-chat__initialize"
-                size="sm"
-                disabled={!!busy || preparing}
-                onClick={() => {
-                  if (!block.configured) openConfig();
-                  else void command(block.commands.prepare, { modelId: block.modelId });
-                }}
-              >
-                {preparing
-                  ? t("pluginChat.initializing")
-                  : block.configured
-                    ? t("pluginChat.initialize")
-                    : t("pluginChat.configure")}
-              </Button>
-            ) : (
-              <IconButton
-                className="plugin-chat__send"
-                label={t("pluginChat.send")}
-                type="submit"
-                disabled={!!busy || !draft.trim() || !block.configured || readOnlyUnavailable}
-              >
-                <Send size={14} />
-              </IconButton>
-            )}
-          </div>
-        </div>
-        <div className="plugin-chat__composer-meta">
-          {presentation === "copilot" || presentation === "pi" ? (
-            <>
-              <span className="plugin-chat__identity" title={title}>
-                <BrandIcon size={12} aria-hidden="true" />
-                <span>{title}</span>
-              </span>
-              <span className="plugin-chat__meta-divider" aria-hidden="true" />
-              {permissionPicker}
-            </>
-          ) : null}
-          {presentation === "claude" ? locationControl : null}
-          <span className="sr-only" role="status" aria-live="polite">
-            {active
-              ? t(block.run?.status === "waiting" ? "pluginChat.waiting" : "pluginChat.streaming")
-              : t("pluginChat.enterHint")}
-          </span>
-        </div>
-      </form>
+      <PluginChatComposer
+        block={block}
+        title={title}
+        presentation={presentation}
+        BrandIcon={BrandIcon}
+        location={location}
+        locationDetail={locationDetail}
+        remoteSession={remoteSession}
+        targets={targets}
+        connectableHosts={connectableHosts}
+        canOpenHost={!services || !!services.openHost}
+        active={active}
+        preparing={preparing}
+        busy={!!busy}
+        agentReady={agentReady}
+        readOnlyUnavailable={readOnlyUnavailable}
+        selectedProtocol={profile?.protocol || primaryProtocol || undefined}
+        configureLabel={configureLabel}
+        draft={draft}
+        updateDraft={(value) =>
+          setDrafts((previous) => ({ ...previous, [block.activeSessionId]: value }))
+        }
+        selectModel={(modelId) => update((previous) => ({ ...previous, modelId }))}
+        setMode={setMode}
+        command={command}
+        connectHost={connectHost}
+        openHost={openHost}
+        openExecution={openExecution}
+        openConfig={openConfig}
+        send={send}
+      />
       {historyOpen ? (
         <PluginChatSessions
           sessions={block.sessions}
@@ -1021,6 +947,9 @@ export function PluginChat({
           managedTargets={!!block.commands.target}
           busy={!!busy}
           error={error}
+          sessions={sshSessions}
+          pickExecutable={services?.pickExecutable}
+          pickFolder={services?.pickFolder}
           onClose={() => {
             setConfigOpen(false);
             setError(null);

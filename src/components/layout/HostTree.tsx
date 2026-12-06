@@ -11,7 +11,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { usePanelViewState } from "@/lib/panels/viewState";
 import { HostPanelScope, useHostPanel } from "@/features/hosts/panel/context";
 import { useTranslation } from "react-i18next";
@@ -45,11 +45,26 @@ import {
 
 const HOST_MIME = "application/x-tunnelde-host";
 
+interface HostRowClick {
+  row: HTMLDivElement;
+  detail: number;
+  connectRequested: boolean;
+}
+
+function repeatsRowClick(event: MouseEvent<HTMLDivElement>, previous: HostRowClick | null) {
+  return (
+    event.detail > 1 &&
+    previous?.row === event.currentTarget &&
+    event.detail === previous.detail + 1
+  );
+}
+
 interface HostRowProps {
   host: Host;
   active: boolean;
   focused: boolean;
   onFocusRow: () => void;
+  lastRowClickRef: RefObject<HostRowClick | null>;
   depth?: number;
   canReorder: boolean;
   pluginCommands: readonly PluginContextCommand[];
@@ -62,6 +77,7 @@ function HostRow({
   active,
   focused,
   onFocusRow,
+  lastRowClickRef,
   depth = 0,
   canReorder,
   pluginCommands,
@@ -262,18 +278,35 @@ function HostRow({
         });
       }}
       onMouseDown={(event) => {
-        if (event.button !== 0 || event.detail < 2) return;
+        if (event.button !== 0 || !repeatsRowClick(event, lastRowClickRef.current)) return;
         if (event.target instanceof Element && event.target.closest("button, [role='menu']"))
           return;
-        // The first click may replace the details DOM. Prevent the next click's
-        // native word/range selection before it can span the new page content.
+        // Prevent native text selection on repeated clicks on this row.
         event.preventDefault();
       }}
       onClick={(event) => {
-        if (event.target instanceof Element && event.target.closest("button, [role='menu']"))
+        if (event.target instanceof Element && event.target.closest("button, [role='menu']")) {
+          lastRowClickRef.current = null;
           return;
+        }
+        const previous = lastRowClickRef.current;
+        // Native click counts can carry across adjacent rows. Require the
+        // preceding click to be on this row before treating it as a double click.
+        const repeated = repeatsRowClick(event, previous);
+        lastRowClickRef.current = {
+          row: event.currentTarget,
+          detail: event.detail,
+          connectRequested: repeated,
+        };
         onFocusRow();
-        if (event.detail > 1) return;
+        if (repeated) {
+          if (!previous?.connectRequested) {
+            if (clickTimer.current) clearTimeout(clickTimer.current);
+            clickTimer.current = null;
+            command("connect");
+          }
+          return;
+        }
         if (data.activation === "details") command("activate");
         else {
           if (clickTimer.current) clearTimeout(clickTimer.current);
@@ -282,14 +315,6 @@ function HostRow({
             void run({ operation: "activate", host: hostTarget(host.id) });
           }, 300);
         }
-      }}
-      onDoubleClick={(event) => {
-        if (event.target instanceof Element && event.target.closest("button, [role='menu']"))
-          return;
-        if (clickTimer.current) clearTimeout(clickTimer.current);
-        clickTimer.current = null;
-        onFocusRow();
-        command("connect");
       }}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -499,6 +524,7 @@ export function HostTree() {
 }
 function HostTreeView() {
   const { data, run, hostTarget, groupTarget } = useHostPanel();
+  const lastRowClickRef = useRef<HostRowClick | null>(null);
   const pluginCommands = data.commands;
   const { t } = useTranslation();
   const groups = data.groups,
@@ -681,6 +707,7 @@ function HostTreeView() {
   };
 
   const rowProps = (host: Host) => ({
+    lastRowClickRef,
     details: columns,
     focused: focusId === host.id,
     canReorder: canReorder && !host.source,

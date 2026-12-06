@@ -73,6 +73,37 @@ describe("LargeEditor", () => {
     expect(editor.changes.at(-1)?.[0]).toBe("零one\r\ntwo\r\nthree");
   });
 
+  it("themes the find panel and keeps it below application popovers", async () => {
+    const editor = mount("alpha beta");
+    await waitFor(() => expect(editor.view.current).not.toBeNull());
+    const view = editor.view.current!;
+    view.contentDOM.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "f", ctrlKey: true, bubbles: true, cancelable: true }),
+    );
+    const panel = await waitFor(() => {
+      const found = view.dom.querySelector<HTMLElement>(".cm-panel.cm-search");
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    const panels = panel.parentElement!;
+    const search = panel.querySelector<HTMLInputElement>(".cm-textfield[name=search]")!;
+    const label = panel.querySelector<HTMLLabelElement>("label")!;
+    const button = panel.querySelector<HTMLButtonElement>(".cm-button[name=next]")!;
+    const checkbox = panel.querySelector<HTMLInputElement>("input[type=checkbox]")!;
+    const close = panel.querySelector<HTMLButtonElement>("button[name=close]")!;
+    expect(getComputedStyle(panels).zIndex).toBe("2");
+    expect(getComputedStyle(panel).display).toBe("flex");
+    expect(getComputedStyle(panel).userSelect).toBe("none");
+    expect(getComputedStyle(search).userSelect).toBe("text");
+    expect(getComputedStyle(button).getPropertyValue("background")).toBe("var(--td-elevated)");
+    expect(getComputedStyle(button).getPropertyValue("color")).toBe("var(--td-text)");
+    expect(getComputedStyle(label).display).toBe("inline-flex");
+    expect(getComputedStyle(label).alignItems).toBe("center");
+    expect(getComputedStyle(checkbox).width).toBe("14px");
+    expect(getComputedStyle(close).width).toBe("28px");
+    expect(getComputedStyle(close).height).toBe("28px");
+  });
+
   it("keeps exact UTF-16 selections and surrogate boundaries across external replacement", async () => {
     const editor = mount("A😀中文\r\nZ");
     await waitFor(() => expect(editor.view.current).not.toBeNull());

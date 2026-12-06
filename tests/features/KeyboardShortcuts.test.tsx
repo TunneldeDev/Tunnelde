@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
-import { KeyboardShortcuts } from "@/features/settings/KeyboardShortcuts";
+import {
+  KeyboardShortcuts,
+  mainKeyboardShortcutsServices,
+} from "@/features/settings/KeyboardShortcuts";
 import { ShortcutConflictDialog } from "@/features/settings/ShortcutConflictDialog";
 import { SHORTCUT_COMMANDS } from "@/lib/keyboard/registry";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
@@ -31,6 +34,61 @@ const search = (value: string) =>
   });
 
 describe("KeyboardShortcuts", () => {
+  it("records search chords without dispatching them or changing their bindings", () => {
+    const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const run = vi.spyOn(shortcutActions, "runWorkbenchCommand").mockReturnValue(true);
+    const capture = (event: KeyboardEvent) => dispatchShortcuts(event);
+    window.addEventListener("keydown", capture, true);
+    try {
+      render(<KeyboardShortcuts />);
+      search("old search @source:built-in");
+      const recorder = screen.getByRole("button", { name: "Record shortcut" });
+      const input = screen.getByRole("textbox", { name: "Search commands or shortcuts" });
+      fireEvent.click(recorder);
+      expect(document.activeElement).toBe(recorder);
+      fireEvent.keyDown(recorder, { key: "Meta", metaKey: true });
+      fireEvent.keyDown(recorder, { key: ",", metaKey: true, isComposing: true });
+      const altGraph = new KeyboardEvent("keydown", { key: "e", altKey: true, bubbles: true });
+      vi.spyOn(altGraph, "getModifierState").mockReturnValue(true);
+      fireEvent(recorder, altGraph);
+      expect(input).toHaveProperty("value", "old search @source:built-in");
+      expect(recorder.getAttribute("aria-pressed")).toBe("true");
+
+      fireEvent.keyDown(recorder, { key: ",", code: "Comma", metaKey: true });
+      expect(input).toHaveProperty("value", '@key:"⌘+," @source:built-in');
+      expect(document.activeElement).toBe(input);
+      expect(screen.getAllByRole("listitem")).toHaveLength(1);
+      expect(screen.getByText("page.settings")).toBeTruthy();
+      expect(run).not.toHaveBeenCalled();
+      expect(useSettings.getState().update).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", capture, true);
+      run.mockRestore();
+      platform.mockRestore();
+    }
+  });
+
+  it.each(["Escape", "Tab", "blur"])("leaves the original search intact on %s", (key) => {
+    render(<KeyboardShortcuts />);
+    search("page.settings @source:built-in");
+    const recorder = screen.getByRole("button", { name: "Record shortcut" });
+    fireEvent.click(recorder);
+    if (key === "blur") fireEvent.blur(recorder);
+    else fireEvent.keyDown(recorder, { key });
+    expect(recorder.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("textbox", { name: "Search commands or shortcuts" })).toHaveProperty(
+      "value",
+      "page.settings @source:built-in",
+    );
+  });
+
+  it("ignores a delayed window write from before an explicit conflict search", () => {
+    const { openSearch } = useShortcutConflicts.getState();
+    openSearch("@is:conflict");
+    mainKeyboardShortcutsServices.setQuery("stale", 0);
+    expect(useShortcutConflicts.getState().query).toBe("@is:conflict");
+  });
+
   it("records occupied shortcuts before window capture routing and saves the conflict", async () => {
     const run = vi.spyOn(shortcutActions, "runWorkbenchCommand").mockReturnValue(true);
     const capture = (event: KeyboardEvent) => {

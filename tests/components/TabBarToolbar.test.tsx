@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { TabBarToolbar } from "@/components/layout/TabBarToolbar";
+
+const toolbarStyles = readFileSync("src/components/layout/tabBar.css", "utf8");
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -68,5 +71,40 @@ it("commits responsive overflow before the resize callback returns and retains c
     expect(disconnect).toHaveBeenCalledOnce();
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+it("does not animate responsive toolbar geometry but keeps decorative transitions", () => {
+  const style = document.createElement("style");
+  style.textContent = toolbarStyles;
+  document.head.append(style);
+  try {
+    const { container } = render(
+      <div className="tabbar-contributions">
+        <div className="tabbar-contribution">
+          <button>Action</button>
+          <div className="td-select__control" />
+        </div>
+      </div>,
+    );
+    for (const wrapper of container.querySelectorAll(
+      ".tabbar-contributions, .tabbar-contribution",
+    )) {
+      const css = getComputedStyle(wrapper);
+      expect(css.transition).toBe("none");
+      expect(css.animation).toBe("none");
+    }
+    for (const control of container.querySelectorAll("button, .td-select__control")) {
+      const css = getComputedStyle(control);
+      expect(css.transitionProperty.split(/\s*,\s*/)).toEqual([
+        "background-color",
+        "border-color",
+        "color",
+        "box-shadow",
+        "opacity",
+      ]);
+    }
+  } finally {
+    style.remove();
   }
 });

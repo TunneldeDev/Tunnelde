@@ -3,6 +3,7 @@ import type { FrontendProviderTarget } from "./contracts/frontend/providers";
 
 export function uiProviders(plugins: readonly PluginInfo[], target: FrontendProviderTarget) {
   return [...plugins]
+    .filter((plugin) => plugin.enabled !== false)
     .sort((a, b) => a.id.localeCompare(b.id))
     .flatMap((plugin) =>
       plugin.frontend &&

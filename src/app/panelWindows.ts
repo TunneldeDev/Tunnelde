@@ -131,8 +131,19 @@ export async function startPanelWindows(signal: AbortSignal) {
         current.pluginViews(failure),
         snapshot,
         pluginSidebars(usePlugins.getState().items).flatMap((item) => {
-          const owner = frontendRuntime.factoryOwner(item.pluginId, item.id);
-          return owner ? [{ panelId: item.view, viewId: item.id, owner }] : [];
+          const factory = frontendRuntime.factoryOwner(item.pluginId, item.id);
+          const legacy = factory ? undefined : frontendRuntime.legacyOwner(item.pluginId, item.id);
+          const owner = factory ?? legacy;
+          return owner
+            ? [
+                {
+                  panelId: item.view,
+                  viewId: item.id,
+                  owner,
+                  legacyActivation: !factory,
+                },
+              ]
+            : [];
         }),
         declarative.filter((item) => !!item.runtimeId),
         declarativeClient,

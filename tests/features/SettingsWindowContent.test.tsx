@@ -59,6 +59,7 @@ function projection(): SettingsProjection {
       showDetails: false,
       saving: false,
       query: "",
+      queryRequest: 0,
     },
     sources: { sources: [], configError: null, configLoading: false, ready: true },
     security: {

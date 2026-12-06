@@ -50,18 +50,20 @@ export function editorCommandMatches(path: string, extensions: readonly string[]
 }
 
 export function documentFormatters(path: string, plugins: readonly PluginInfo[]): EditorProvider[] {
-  return plugins.flatMap((plugin) =>
-    plugin.commands
-      .filter(
-        (command) =>
-          command.editor?.format && editorCommandMatches(path, command.editor.extensions),
-      )
-      .map((command) => ({
-        id: plugin.id,
-        command: command.id,
-        title: `${plugin.name}: ${command.title}`,
-      })),
-  );
+  return plugins
+    .filter((plugin) => plugin.enabled !== false)
+    .flatMap((plugin) =>
+      plugin.commands
+        .filter(
+          (command) =>
+            command.editor?.format && editorCommandMatches(path, command.editor.extensions),
+        )
+        .map((command) => ({
+          id: plugin.id,
+          command: command.id,
+          title: `${plugin.name}: ${command.title}`,
+        })),
+    );
 }
 
 /** A command invocation binds to one snapshot, even across consent and slow providers. */

@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   clearShortcutFilters,
   parseShortcutQuery,
+  recordShortcutQuery,
   toggleShortcutFilter,
 } from "@/lib/keyboard/query";
 import { shortcutCommands, shortcutFilter } from "@/lib/keyboard/registry";
@@ -83,4 +84,22 @@ it("combines modified, disabled bindings and source filters with ordinary text",
   expect(shortcutFilter(settings, "@is:unassigned", {}, commands, "Settings")).toBe(false);
   expect(shortcutFilter(settings, "@source:plugin", overrides, commands, "Settings")).toBe(false);
   expect(shortcutFilter(settings, "@is:modified", {}, commands, "Settings")).toBe(false);
+});
+
+it("replaces text and old recordings, preserves presets, and matches the whole binding", () => {
+  const commands = shortcutCommands();
+  const withF1 = commands.find((item) => item.id === "page.settings")!;
+  const withF10 = commands.find((item) => item.id === "keyboard.shortcuts")!;
+  const definitions = [withF1, withF10];
+  const overrides = { [withF1.id]: ["F1"], [withF10.id]: ["F10"] };
+  const query = recordShortcutQuery("old text @key:F2 @source:built-in @is:modified", "F1");
+  expect(query).toBe("@key:F1 @source:built-in @is:modified");
+  expect(clearShortcutFilters(query)).toBe("@key:F1");
+  expect(shortcutFilter(withF1, query, overrides, definitions, "Settings F1")).toBe(true);
+  expect(shortcutFilter(withF10, query, overrides, definitions, "Keyboard Shortcuts F10")).toBe(
+    false,
+  );
+  expect(shortcutFilter(withF10, "F1", overrides, definitions, "Keyboard Shortcuts F10")).toBe(
+    true,
+  );
 });

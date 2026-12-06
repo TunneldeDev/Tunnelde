@@ -133,6 +133,7 @@ export const api = {
     invoke<FilePreviewInfo>("file_preview_open", { id, providerId, path, sessionId }),
   filePreviewClose: (id: string) => invoke<void>("file_preview_close", { id }),
   mainWindowReady: () => invoke<void>("main_window_ready"),
+  panelWindowDiagnostics: () => invoke<unknown>("panel_window_diagnostics"),
   mainWindowSnapshot: () => invoke<string | null>("main_window_snapshot"),
   mainWindowSuspend: (token: number, snapshot: string | null) =>
     invoke<boolean>("main_window_suspend", { token, snapshot }),
@@ -270,6 +271,8 @@ export const api = {
   pluginStart: (id: string, permit: StartPermit | null) =>
     invoke<PluginInfo>("plugin_start", { id, permit }),
   pluginStop: (id: string) => invoke<PluginInfo>("plugin_stop", { id }),
+  pluginSetEnabled: (id: string, enabled: boolean) =>
+    invoke<PluginInfo>("plugin_set_enabled", { id, enabled }),
   pluginInstall: (path: string) => invoke<PluginInfo>("plugin_install", { path }),
   pluginInspect: (path: string) =>
     invoke<

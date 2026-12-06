@@ -12,7 +12,7 @@ import { isIpcError, type Host, type SshConnectRequest } from "@/lib/api/types";
 import type { ConnectionReview } from "@/lib/api/connections/review";
 import { useForwardingReadModel, useForwardingSessions } from "../data/readScope";
 import { useDialogs } from "@/store/dialogs";
-import type { ForwardInfo, ForwardRule, RevisionedRule } from "../model/contract";
+import type { ForwardGroup, ForwardInfo, ForwardRule, RevisionedRule } from "../model/contract";
 import { forwardingSavePayload, initialForwardRule } from "../model/payload";
 import { forwardingStore, useForwardingSnapshot } from "../data/store";
 import type { ForwardingAuthority } from "@/lib/extensions/forwarding/authority";
@@ -242,6 +242,18 @@ export function useForwardingController(host: Pick<Host, "id" | "name">) {
       },
     });
   };
+  const requestRemoveGroup = (group: ForwardGroup) => {
+    const target = structuredClone(group);
+    confirm({
+      title: t("forward.deleteGroupTitle"),
+      body: t("forward.deleteGroupBody", { name: target.name }),
+      confirmLabel: t("common.delete"),
+      danger: true,
+      onConfirm: async () => {
+        await run(target.id, () => actions.removeGroup(target), "remove");
+      },
+    });
+  };
   const stop = (rule: ForwardInfo | FrontendForwardingEntry, authority?: ForwardingAuthority) =>
     run(rule.id, () => actions.stop(rule, authority), "stop");
   const requestDisconnect = (authority?: ForwardingAuthority) => {
@@ -320,6 +332,7 @@ export function useForwardingController(host: Pick<Host, "id" | "name">) {
     },
     stop,
     requestRemove,
+    requestRemoveGroup,
     requestDisconnect,
     startTargets,
     connectAndStart: async (

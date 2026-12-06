@@ -17,6 +17,7 @@ import { useDialogs } from "@/store/dialogs";
 import { useHosts } from "@/store/hosts";
 import { usePlugins } from "@/store/plugins";
 import { usePluginSecurity } from "@/store/pluginSecurity";
+import type { Host } from "@/lib/api/types";
 import "@/styles/sharedMounts.css";
 
 interface Surface {
@@ -25,8 +26,22 @@ interface Surface {
   contributionId?: string;
   hostId?: string;
   visible?: boolean;
+  services?: SharedMountServices;
 }
 type Call = <T>(method: string, params?: object) => Promise<T>;
+export interface SharedMountServices {
+  runtimeId: string;
+  restricted: boolean;
+  permissions: readonly string[];
+  hosts: Host[];
+  call: Call;
+  confirm(options: {
+    title: string;
+    body: string;
+    confirmLabel: string;
+    danger?: boolean;
+  }): Promise<boolean>;
+}
 type Draft =
   { type: "group"; entry: MountEntry<MountGroup> } | { type: "rule"; entry: MountEntry<MountRule> };
 interface LegacyMount {
@@ -70,25 +85,47 @@ export function SharedMounts({
   contributionId,
   hostId,
   visible = true,
+  services,
 }: Surface) {
   const { t } = useTranslation();
-  const runtimeId = usePlugins(
+  const storeRuntimeId = usePlugins(
     (s) => s.items.find((p) => p.id === pluginId && p.status === "running")?.runtimeId,
   );
-  const restricted = usePluginSecurity((s) => s.state.restricted);
-  const permissions = usePluginSecurity((s) => s.state.grants[pluginId]);
-  const hosts = useHosts((s) => s.hosts);
+  const storeRestricted = usePluginSecurity((s) => s.state.restricted);
+  const storePermissions = usePluginSecurity((s) => s.state.grants[pluginId]);
+  const storeHosts = useHosts((s) => s.hosts);
+  const runtimeId = services?.runtimeId ?? storeRuntimeId;
+  const restricted = services?.restricted ?? storeRestricted;
+  const permissions = services?.permissions ?? storePermissions;
+  const hosts = services?.hosts ?? storeHosts;
   const saved = hosts.filter((h) => !h.source);
   const [selected, select] = useState("");
   const current = hostId ?? (saved.some((h) => h.id === selected) ? selected : saved[0]?.id);
   const call: Call = useCallback(
     (method, params = {}) =>
-      invoke("plugin_shared_mounts_action", {
-        surface: { pluginId, runtimeId, viewId, contributionId },
-        method,
-        params,
-      }),
-    [pluginId, runtimeId, viewId, contributionId],
+      services
+        ? services.call(method, params)
+        : invoke("plugin_shared_mounts_action", {
+            surface: { pluginId, runtimeId, viewId, contributionId },
+            method,
+            params,
+          }),
+    [pluginId, runtimeId, viewId, contributionId, services],
+  );
+  const confirmAction = useCallback(
+    (
+      options: { title: string; body: string; confirmLabel: string; danger?: boolean },
+      action: () => void,
+    ) => {
+      if (services) {
+        void services.confirm(options).then((accepted) => {
+          if (accepted) action();
+        });
+        return;
+      }
+      useDialogs.getState().confirm({ ...options, onConfirm: action });
+    },
+    [services],
   );
   if (
     restricted ||
@@ -116,6 +153,7 @@ export function SharedMounts({
           key={`${runtimeId}:${current}`}
           hostId={current}
           call={call}
+          confirm={confirmAction}
           visible={visible}
           write={permissions?.includes("mounts.write") ?? false}
         />
@@ -129,11 +167,16 @@ export function SharedMounts({
 function MountPanel({
   hostId,
   call,
+  confirm,
   write,
   visible,
 }: {
   hostId: string;
   call: Call;
+  confirm: (
+    options: { title: string; body: string; confirmLabel: string; danger?: boolean },
+    action: () => void,
+  ) => void;
   write: boolean;
   visible: boolean;
 }) {
@@ -217,18 +260,20 @@ function MountPanel({
       if (receipt) setOperation(await call<MountOperation>(method, params));
       else await call(method, params);
     });
-  const confirm = (
+  const confirmShared = (
     key: `mounts.shared.${"removeRule" | "removeGroup" | "migrate"}`,
     action: () => void,
     danger = false,
   ) =>
-    useDialogs.getState().confirm({
-      title: t(key),
-      body: t(`${key}Confirm`),
-      confirmLabel: t(key),
-      danger,
-      onConfirm: action,
-    });
+    confirm(
+      {
+        title: t(key),
+        body: t(`${key}Confirm`),
+        confirmLabel: t(key),
+        danger,
+      },
+      action,
+    );
   const save = () =>
     draft &&
     void run(async () => {
@@ -397,7 +442,7 @@ function MountPanel({
                         locked || !disconnected,
                       )}
                       {icon("mounts.shared.removeGroup", <Trash2 size={14} />, () =>
-                        confirm(
+                        confirmShared(
                           "mounts.shared.removeGroup",
                           () => mutate("mounts.groups.remove", { ...params, removeRules: true }),
                           true,
@@ -457,7 +502,7 @@ function MountPanel({
                             locked || !!state?.runtimeId || !!state?.desired,
                           )}
                           {icon("mounts.shared.removeRule", <Trash2 size={14} />, () =>
-                            confirm(
+                            confirmShared(
                               "mounts.shared.removeRule",
                               () => mutate("mounts.rules.remove", target),
                               true,
@@ -631,7 +676,7 @@ function MountPanel({
                   groups={snapshot.groups}
                   disabled={locked || !write}
                   convert={(group) =>
-                    confirm("mounts.shared.migrate", () =>
+                    confirmShared("mounts.shared.migrate", () =>
                       mutate(
                         "mounts.legacy.convert",
                         {

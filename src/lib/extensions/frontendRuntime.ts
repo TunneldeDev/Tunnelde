@@ -367,6 +367,33 @@ export function createFrontendRuntime(transport: FrontendTransport) {
       const { pluginId, runtimeId, generation, entry, sdkVersion } = runtime.session;
       return { pluginId, runtimeId, generation, entry, sdkVersion };
     },
+    /** Explicit isolated-registration candidate for legacy `activate` modules.
+     * The caller must not treat this as a singleton activation or factory. */
+    legacyOwner(
+      id: string,
+      viewId: string,
+      fingerprint?: string,
+    ): FrontendViewOwner | undefined {
+      const runtime = runtimes.get(id);
+      const contribution = runtime?.plugin.views.find((view) => view.id === viewId);
+      if (
+        !runtime?.activated ||
+        runtime.retiring ||
+        runtime.scope.signal.aborted ||
+        !runtime.session ||
+        !runtime.plugin.frontend?.legacyViewActivation ||
+        !runtime.views.has(viewId) ||
+        !transport.current(runtime.plugin) ||
+        (fingerprint !== undefined && runtime.plugin.fingerprint !== fingerprint) ||
+        contribution?.location !== "sidebar" ||
+        contribution.kind !== "component" ||
+        contribution.provider ||
+        contribution.allowFloating === false
+      )
+        return undefined;
+      const { pluginId, runtimeId, generation, entry, sdkVersion } = runtime.session;
+      return { pluginId, runtimeId, generation, entry, sdkVersion };
+    },
     token: (id: string) => runtimes.get(id)?.token,
     mountView,
     /** Admit a committed view only against its exact activated module and renderer. */

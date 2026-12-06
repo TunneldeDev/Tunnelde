@@ -30,6 +30,8 @@ pub(crate) struct ViewDescriptor {
     pub(crate) sdk_version: &'static str,
     pub(crate) title: String,
     pub(crate) allow_floating: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) legacy_activation: bool,
 }
 #[derive(Clone)]
 pub(crate) struct Source {
@@ -40,6 +42,7 @@ pub(crate) struct Source {
     runtime_id: String,
     title: String,
     allow_floating: bool,
+    legacy_activation: bool,
     provider: Option<ProviderSelection>,
 }
 pub(crate) async fn source(
@@ -47,8 +50,9 @@ pub(crate) async fn source(
     plugin: &str,
     runtime: &str,
     view: &str,
+    legacy_activation: bool,
 ) -> AppResult<Source> {
-    source_for(app, plugin, runtime, view, None).await
+    source_for(app, plugin, runtime, view, None, legacy_activation).await
 }
 async fn source_for(
     app: &AppHandle,
@@ -56,6 +60,7 @@ async fn source_for(
     runtime: &str,
     view: &str,
     provider: Option<ProviderSelection>,
+    legacy_activation: bool,
 ) -> AppResult<Source> {
     let state = app.state::<AppState>();
     let lease = state.plugins.invocation_lease(plugin, runtime)?;
@@ -78,14 +83,17 @@ async fn source_for(
                 }
         })
         .ok_or_else(|| AppError::validation("plugin.frontend.undeclaredContribution"))?;
-    let entry = owner
+    let frontend = owner
         .manifest
         .frontend
         .as_ref()
-        .ok_or_else(|| AppError::validation("plugin.frontend.unavailable"))?
-        .entry
-        .trim_start_matches("ui/")
-        .to_owned();
+        .ok_or_else(|| AppError::validation("plugin.frontend.unavailable"))?;
+    if legacy_activation && !frontend.legacy_view_activation {
+        return Err(AppError::validation(
+            "plugin.frontend.legacyViewActivationUnavailable",
+        ));
+    }
+    let entry = frontend.entry.trim_start_matches("ui/").to_owned();
     let registry = app.state::<Registry>();
     let modules = registry.modules.lock().unwrap_or_else(|e| e.into_inner());
     let activation = modules
@@ -105,6 +113,7 @@ async fn source_for(
         runtime_id: runtime.into(),
         title: contribution.title.clone(),
         allow_floating: contribution.allow_floating != Some(false),
+        legacy_activation,
         provider,
     })
 }
@@ -125,6 +134,7 @@ impl Source {
             sdk_version: UI_SDK_VERSION,
             title: self.title.clone(),
             allow_floating: self.allow_floating,
+            legacy_activation: self.legacy_activation,
         }
     }
     /// Ownership -> module -> security, the same order as opening a view. Keep
@@ -228,6 +238,18 @@ impl Source {
         source
     }
     #[cfg(test)]
+    pub(crate) fn test_legacy_source(
+        lease: Lease,
+        runtime: &str,
+        view: &str,
+        floating: bool,
+        activation: &str,
+    ) -> Self {
+        let mut source = Self::test_source(lease, runtime, view, floating, activation);
+        source.legacy_activation = true;
+        source
+    }
+    #[cfg(test)]
     pub(crate) fn test_source(
         lease: Lease,
         runtime: &str,
@@ -243,6 +265,7 @@ impl Source {
             runtime_id: runtime.into(),
             title: "Sample files".into(),
             allow_floating: floating,
+            legacy_activation: false,
             provider: None,
         }
     }

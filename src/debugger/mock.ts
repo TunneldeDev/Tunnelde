@@ -125,7 +125,12 @@ export function initializeFixture(input: DebugParameters) {
     hostId: host.id,
     name: `SOCKS5 ${i}`,
     listenHost: "127.0.0.1",
-    listenPort: 1080 + i,
+    listenPort: 7898 + i,
+    socksEnabled: i % 2 === 0,
+    httpPort: 7899 + i,
+    httpEnabled: false,
+    mixedPort: 7890 + i,
+    mixedEnabled: true,
     authMode: "none",
     authUsername: "",
     missPolicy: "remote",
@@ -160,6 +165,7 @@ export function fixturePlugin(): PluginInfo {
     commands: [{ id: "fixture.submit", title: "提交验收表单" }],
     views: [{ id: "default", title: "合成插件视图", kind: "blocks", location: "workspace" }],
     permissions: [],
+    enabled: true,
     status: parameters.preset === "error" ? "failed" : "running",
     error: parameters.preset === "error" ? "模拟插件错误" : null,
     runtimeId: "fixture-runtime",
@@ -569,6 +575,17 @@ export async function invokeFixture<T>(
     case "plugins_list":
       value = parameters.preset === "empty" ? [] : [fixturePlugin()];
       break;
+    case "plugin_set_enabled": {
+      const plugin = fixturePlugin();
+      value = {
+        ...plugin,
+        enabled: args.enabled === true,
+        status: "stopped",
+        runtimeId: null,
+      };
+      emit("plugin://state", value);
+      break;
+    }
     case "plugin_security":
     case "plugin_security_state":
       value = { restricted: true, grants: [], reviews: [], disabled: [] };
@@ -597,7 +614,7 @@ export async function invokeFixture<T>(
       value = { version: 1, items: [] };
       break;
     case "plugin_config":
-      value = { sources: [], nodePath: null };
+      value = { sources: [], nodePath: null, nodeSystemAllowed: false, disabled: [] };
       break;
     case "plugin_market_catalogue":
       value = { plugins: [], sources: [], errors: [] };

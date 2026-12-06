@@ -1,3 +1,4 @@
+import type { ProxyRoute } from "@/features/forwarding/model/proxy";
 import { create } from "zustand";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import type { Host } from "@/lib/api/types";
@@ -44,6 +45,11 @@ export interface HostDocument {
     name: string;
     listenHost: string;
     listenPort: number;
+    socksEnabled?: boolean;
+    httpPort?: number;
+    httpEnabled?: boolean;
+    mixedPort?: number;
+    mixedEnabled?: boolean;
     authMode: "none" | "password";
     authUsername: string;
     missPolicy: "direct" | "remote" | "reject";
@@ -51,18 +57,7 @@ export interface HostDocument {
     autoRetry: boolean;
   }>;
   proxyRoutes?: Array<{
-    route: {
-      id: string;
-      groupId: string;
-      name: string;
-      mode: "group" | "dedicated";
-      matchHost: string;
-      matchPort?: number | null;
-      targetHost: string;
-      targetPort: number;
-      bindHost?: string | null;
-      bindPort?: number | null;
-    };
+    route: Omit<ProxyRoute, "revision">;
     revision: string;
   }>;
 }

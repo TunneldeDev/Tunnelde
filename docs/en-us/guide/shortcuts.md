@@ -4,8 +4,12 @@ See [Search and filter presets](search.md) for funnel presets and qualifier exam
 
 Open **Settings → Keyboard Shortcuts**, use `Ctrl/Cmd+Shift+F12`, or search for
 “Keyboard Shortcuts” in the command palette. Search by command name, command id,
-context or key. Click a binding to replace it, or **+** to add an alternative;
-press the keys and choose Save. Conflicts are highlighted and can be retained.
+context or key. With an input method, search uses the committed text, not the
+candidate text. Choose **Record shortcut** next to search and press the keys to
+find exact bindings. This replaces the search text, preserves the existing menu
+filters, and neither executes nor changes the shortcut. Escape, Tab or moving
+focus away cancels the search recording. To edit a shortcut instead, click a
+binding to replace it, or **+** to add an alternative; press the keys and choose Save. Conflicts are highlighted and can be retained.
 When installing or updating a plugin introduces a conflict, choose a binding to
 keep, retain both, or open the conflict in settings. Choose the **filter button**
 at the right of the search field to insert filters; each menu item also shows its

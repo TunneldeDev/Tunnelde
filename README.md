@@ -59,7 +59,7 @@ Read the plugin overview in [English](docs/en-us/guide/plugins.md) or [简体中
 
 ## Development
 
-Contributions target `dev`; `main` contains stable releases. See [Contributing](CONTRIBUTING.md)
+Contributions target `dev`; `main` contains stable releases. See [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md)
 and development instructions in [English](README.en-us.md#development) or [简体中文](README.zh-cn.md#开发).
 
 贡献目标分支是 `dev`，`main` 为稳定发布分支。开发依赖、运行与检查命令见上述指南。

@@ -9,15 +9,17 @@ export function parsePluginSidebar(value: string): { pluginId: string; viewId: s
   return match ? { pluginId: match[1]!, viewId: match[2]! } : null;
 }
 export function pluginSidebars(plugins: PluginInfo[]) {
-  return plugins.flatMap((plugin) =>
-    plugin.runtime === "theme"
-      ? []
-      : (plugin.views ?? [])
-          .filter((view) => !view.provider && view.location === "sidebar")
-          .map((view) => ({
-            ...view,
-            view: pluginSidebarId(plugin.id, view.id),
-            pluginId: plugin.id,
-          })),
-  );
+  return plugins
+    .filter((plugin) => plugin.enabled !== false)
+    .flatMap((plugin) =>
+      plugin.runtime === "theme"
+        ? []
+        : (plugin.views ?? [])
+            .filter((view) => !view.provider && view.location === "sidebar")
+            .map((view) => ({
+              ...view,
+              view: pluginSidebarId(plugin.id, view.id),
+              pluginId: plugin.id,
+            })),
+    );
 }

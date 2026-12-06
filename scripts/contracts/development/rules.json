@@ -1,0 +1,1902 @@
+{
+  "async-split-resize": {
+    "assertion": "Coalesce pointer previews per frame, commit final pixels on release, and roll back on lost capture.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/Resizer.test.tsx",
+        "cases": [
+          "commits the release position and ignores a click with no movement",
+          "coalesces pointer bursts per frame and flushes the last pixel before committing",
+          "rolls back when pointer capture is lost, without committing or resizing on hover afterwards"
+        ]
+      }
+    ]
+  },
+  "async-task-ownership": {
+    "assertion": "Keep cancelled or revoked work out of admission and retain terminal diagnostic details.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/tasks/tests.rs",
+        "cases": [
+          "output_keeps_failure_detail_after_the_last_event_is_drained",
+          "blocked_stdin_and_full_queue_do_not_block_cancellation",
+          "revoked_before_start_never_polls_operation"
+        ]
+      }
+    ]
+  },
+  "beta-publication": {
+    "assertion": "Enforce Beta sequence 1–9, immutable retries, no Nightly and no Beta promotion to Latest.",
+    "checks": [
+      {
+        "runner": "release-tests",
+        "path": "scripts/release/tests/automation.lifecycle.test.mjs",
+        "cases": [
+          "Beta uses versioned manifests, its own immutable tag and does not become latest stable",
+          "beta.9 can be retried but a new source cannot allocate beta.10 or recycle historical numbers",
+          "all publishing entry points reject out-of-policy Beta tags before mutation",
+          "Beta reruns reuse their immutable tag rather than creating another commit"
+        ]
+      },
+      {
+        "runner": "release-tests",
+        "path": "scripts/release/tests/automation.publication.test.mjs",
+        "cases": [
+          "retired Nightly tags cannot create, resume or publish releases",
+          "older Beta recovery preserves newer versions and cannot change latest stable"
+        ]
+      }
+    ]
+  },
+  "bilingual-docs": {
+    "assertion": "Keep both development locale paths and bilingual repository submission entry points; keep temporary delivery records out; application translation keys and interpolation must agree.",
+    "checks": [
+      {
+        "runner": "docs-check",
+        "path": "scripts/ci/check-docs.mjs"
+      },
+      {
+        "runner": "i18n-check",
+        "path": "scripts/ci/check-i18n.mjs"
+      },
+      {
+        "runner": "repository-locales",
+        "path": "scripts/ci/check-repository-locales.mjs"
+      },
+      {
+        "runner": "ci-tests",
+        "path": "scripts/ci/check-repository-locales.test.mjs",
+        "cases": [
+          "accepts structurally equivalent English and Simplified Chinese entry points",
+          "rejects missing and orphaned Chinese issue forms",
+          "rejects structural drift, required-field changes and dropdown choice drift",
+          "rejects English-only text in localized issue forms",
+          "requires bilingual contact links, PR guidance, stale messages and root policies",
+          "the real repository gate passes"
+        ]
+      }
+    ],
+    "manual": {
+      "reason": "Matching paths, structures and language presence do not establish semantic equivalence across languages.",
+      "acceptance": "Compare the changed repository entry points or UI messages in both languages, including limits and conditions."
+    }
+  },
+  "collaborator-model-policy": {
+    "assertion": "Follow the maintainer-defined coding-subagent allowlist without bypassing a missing model.",
+    "manual": {
+      "reason": "The local contributor tooling, selected models and whether subagents ran are not observable from GitHub CI or a diff.",
+      "acceptance": "Check actual agent execution metadata when delegated; if the allowed model is unavailable, verify implementation proceeded without a substitute."
+    }
+  },
+  "core-api-compatibility": {
+    "assertion": "Compare actual discovery and native responses with the public schema, stable catalogue and previous SDK.",
+    "checks": [
+      {
+        "runner": "plugin-contract",
+        "path": "scripts/ci/check-plugin-contract.mjs"
+      },
+      {
+        "runner": "core-contract",
+        "path": "scripts/ci/check-core-contract.mjs"
+      },
+      {
+        "runner": "legacy-sdk",
+        "path": "scripts/ci/check-legacy-sdk.mjs"
+      }
+    ]
+  },
+  "credential-owner-cas": {
+    "assertion": "Separate proxy and host owners and commit secrets with original authority and compare-and-swap; stale or malformed data cannot revive previous authority.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/credentials/bindings/tests.rs",
+        "cases": [
+          "host_and_proxy_owners_are_distinct_and_records_never_accept_secret_payloads",
+          "competing_saves_have_one_cas_winner_and_loser_retires_only_its_own_item",
+          "slow_platform_write_does_not_hold_database_and_cannot_publish_after_owner_invalidation",
+          "malformed_metadata_fails_closed_instead_of_reviving_legacy_credential",
+          "stale_forget_cannot_erase_a_competing_published_password"
+        ]
+      }
+    ]
+  },
+  "debugger-admission": {
+    "assertion": "Validate debugger authentication, protocol and bounded scene parameters.",
+    "checks": [
+      {
+        "runner": "debugger-tests",
+        "path": "src-tauri/src/debugger/tests.rs",
+        "cases": [
+          "rejects_authentication_and_old_protocol",
+          "rejects_invalid_scene_parameters"
+        ]
+      }
+    ]
+  },
+  "design-review": {
+    "assertion": "Prefer incremental refinement and validate visual hierarchy, typographic quality, themes and realistic widths.",
+    "manual": {
+      "reason": "Perceived hierarchy, intentional visual tradeoffs and OS-rendered typography cannot be determined from a JSX or snapshot test.",
+      "acceptance": "Inspect wide and narrow layouts in both themes; show that controls do not collide and that the smallest sufficient change preserves the intended hierarchy."
+    }
+  },
+  "development-rule-enforcement": {
+    "assertion": "Register bilingual rule sources and guard changes with real required CI evidence; allow a manual portion only with explicit acceptance.",
+    "checks": [
+      {
+        "runner": "rule-gate",
+        "path": "scripts/ci/check-dev-rules.mjs"
+      },
+      {
+        "runner": "ci-tests",
+        "path": "scripts/ci/check-dev-rules.test.mjs",
+        "cases": [
+          "rejects unclassified, edited and obsolete sections",
+          "rejects cases outside the CI test target and steps that cannot block both branches",
+          "manual coverage must state why and specify observable acceptance",
+          "requires corresponding sources in both languages",
+          "puts the primary policy link in the opening paragraphs and rule in the first section",
+          "the real repository gate runs, including required CI wiring"
+        ]
+      }
+    ],
+    "manual": {
+      "reason": "CI cannot determine whether a prose assertion and its test have the same meaning.",
+      "acceptance": "Review the violation case or type boundary and verify it rejects the actual documented violation, not just a related input."
+    }
+  },
+  "diagnostic-privacy": {
+    "assertion": "Reject forged diagnostic routing, redact credential fields and preserve safe error references.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/diagnostics/tests.rs",
+        "cases": [
+          "legacy_and_structured_entries_validate_and_cannot_override_identity",
+          "structured_context_redacts_nested_credentials_and_url_secrets",
+          "rejects_oversized_deep_or_forged_routing_parameters_before_emitting"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/unifiedErrorDiagnostics.test.tsx",
+        "cases": [
+          "uses the same safe reference in diagnostics and toast details",
+          "keeps the specific validation key while presenting the generic category"
+        ]
+      }
+    ]
+  },
+  "dialog-focus": {
+    "assertion": "Keep focus in the active dialog, restore the opener, and let a child Select consume Escape before its parent.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/Dialog.test.tsx",
+        "cases": [
+          "focuses a usable input and traps Tab while ignoring hidden and excluded controls",
+          "recovers focus from outside and restores the opener on close",
+          "uses Escape to dismiss a child Select before closing the dialog"
+        ]
+      }
+    ]
+  },
+  "editor-buffer-fence": {
+    "assertion": "Read or write only the matching live buffer identity and revision, with bounded Unicode-safe pages.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/app/pluginEditorBufferData.test.ts",
+        "cases": [
+          "returns unavailable metadata for closed, loading, errored and disconnected buffers",
+          "reads a large buffer in bounded scalar-aligned pages and reaches EOF",
+          "rejects invalid page bounds and never bisects a surrogate pair",
+          "uses exact identity/version for read and write across edits, disconnects and reopening"
+        ]
+      }
+    ]
+  },
+  "editor-syntax-lifetime": {
+    "assertion": "Fence syntax scheduling to live requests, preserve active-slot capacity and fall back when a provider is revoked.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/editorSyntaxSchedulerIntegration.test.ts",
+        "cases": [
+          "bounds real calls across repeated edits and highlights the latest state",
+          "does not free the active slot on unmount and can resume after remount"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/editorSyntaxProviderFallback.test.ts",
+        "cases": [
+          "skips a revoked first provider and invokes an authorized second"
+        ]
+      }
+    ]
+  },
+  "file-browser-provider-fence": {
+    "assertion": "Preserve native rows during provider fallback and reject stale navigation or duplicate mounts.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/FileBrowserSurface.test.tsx",
+        "cases": [
+          "composes live host rows, preserves their DOM on restore and fences the old context",
+          "rejects stale navigation after a pane revision, close, provider stop and restricted mode",
+          "keeps native rows available for inline edits and recovers after provider render failure",
+          "rejects duplicate host-list mounts and restores the same native row owner"
+        ]
+      }
+    ]
+  },
+  "file-highlights": {
+    "assertion": "Validate semantic-tone DTOs and never interpret plugin label text as markup.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/fileHighlightContributions.test.ts",
+        "cases": [
+          "accepts detached native DTOs with semantic tones and null optional fields",
+          "does not interpret plugin text as markup"
+        ]
+      }
+    ]
+  },
+  "file-preview-lifetime": {
+    "assertion": "Retain a renderer and ticket across presentation moves; close and target changes retire the original resource.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/FilePreviewDomain.test.tsx",
+        "cases": [
+          "docks, repositions and undocks the same decoded renderer and native ticket",
+          "closing the preview group releases resources and reopening retains the panel geometry",
+          "a late media open cannot resurrect a closed docked preview",
+          "switching remote targets and revoking a renderer retires only its original resource"
+        ]
+      }
+    ]
+  },
+  "file-read-lifetime": {
+    "assertion": "Read the exact file and session, release tickets on cancellation and late admission, and never deliver partial failed reads.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/fileReadResources.test.ts",
+        "cases": [
+          "captures the exact session and path and retains unsettled IPC after cancellation",
+          "releases a native ticket both before registration and after a late open",
+          "releases failed range reads and does not deliver partial text"
+        ]
+      }
+    ]
+  },
+  "forwarding-domain": {
+    "assertion": "Share transports only within the exact host and group; grouped mutations are revisioned and atomic; disconnect excludes other groups and hosts.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/forwarding/groups/tests.rs",
+        "cases": [
+          "membership_is_host_scoped_revisioned_and_preserves_automation",
+          "failed_grouped_save_rolls_back_endpoints_membership_and_revision"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/forwarding/connections/tests.rs",
+        "cases": [
+          "pool_keys_share_only_within_the_exact_host_and_group"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/forwarding/disconnect/tests.rs",
+        "cases": [
+          "explicit_disconnect_pauses_pending_siblings_but_never_other_groups_hosts_or_ungrouped_rules"
+        ]
+      }
+    ]
+  },
+  "forwarding-origin-consent": {
+    "assertion": "Require original consent and exact captured rule/runtime; ignore late cancelled acquisitions and keep disconnect targets fixed.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/WindowForwardingConfirmationScope.test.tsx",
+        "cases": [
+          "acquires original consent before rendering any destructive approval; Cancel retires a late acquisition",
+          "passes exact original token and captured rule/runtime despite read-model refresh, and keeps consent until actual completion",
+          "keeps disconnect batch targets and original consent stable while reporting an individual failure"
+        ]
+      }
+    ]
+  },
+  "forwarding-provider-fence": {
+    "assertion": "Keep the child attachment bound to selected exact provider; revoked or old callbacks cannot fall back to main or gain write access.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/windowForwardingProvider.test.tsx",
+        "cases": [
+          "loads only the selected native child and maps all write continuations to that exact attachment",
+          "snapshots read-only grant hints and does not promote declared or mutated metadata into write access",
+          "retires original callbacks on owner replacement even if the old action service still exists",
+          "denies all retained callbacks after selection retirement or view disposal, without main fallback"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/ForwardingProviderFactory.test.tsx",
+        "cases": [
+          "preserves a real main provider factory draft through native staging and back without reactivating the singleton",
+          "never reactivates a no-createView legacy module in the destination or discards the still-mounted source draft"
+        ]
+      }
+    ]
+  },
+  "forwarding-reader-owner": {
+    "assertion": "Refresh the singleton native forwarding readers, not a display copy or arbitrary command.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/app/forwardingRefreshActions.test.ts",
+        "cases": [
+          "refreshes the actual singleton native readers, not the satellite's display copy or an arbitrary command"
+        ]
+      }
+    ]
+  },
+  "forwarding-scope-state": {
+    "assertion": "Capture an unsaved draft without triggering save/reconnect; do not restore it to another host or replay an in-flight save.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/ForwardingViewState.test.tsx",
+        "cases": [
+          "captures external host selection and incomplete rule fields without saving or reconnecting",
+          "does not restore another host's rule or group draft into the destination host",
+          "rejects group work in flight rather than replaying its save in a destination"
+        ]
+      }
+    ]
+  },
+  "forwarding-start-receipt": {
+    "assertion": "Fence replay, prompt ownership, cancellation and retries by the exact start request.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/forwarding/start/receipt/tests.rs",
+        "cases": [
+          "replay_conflict_and_one_prompt_are_atomic",
+          "cancel_and_expiry_signal_inflight_work_and_reject_late_commit",
+          "lost_ui_cannot_be_replaced_or_used_after_heartbeat_deadline",
+          "releasing_an_old_document_never_claims_or_cancels_an_unowned_request"
+        ]
+      }
+    ]
+  },
+  "frontend-plugin-trust": {
+    "assertion": "Activate only an admitted runtime and keep runtime revisions, module paths and URL revocation isolated.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/app/pluginActivationBridge.test.ts",
+        "cases": [
+          "loads an admitted frontend before the native start response, without starting engines",
+          "uses current pushed state immediately and deduplicates the exact runtime",
+          "bounds unfinished work and releases slots after completion"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/frontend/tests.rs",
+        "cases": [
+          "paths_allow_only_bounded_local_modules_and_assets",
+          "registry_serves_only_approved_snapshots_and_revokes_old_module_urls"
+        ]
+      }
+    ]
+  },
+  "helper-negotiation": {
+    "assertion": "Compare declared helper availability and admission receipts against pinned real helper binaries.",
+    "checks": [
+      {
+        "runner": "helper-discovery",
+        "path": "src-tauri/src/plugins/runners/capabilities/compatibility.rs",
+        "cases": [
+          "current_selected_helper_discovery_matches_host_contract"
+        ]
+      },
+      {
+        "runner": "helper-admission",
+        "path": "src-tauri/src/plugins/runners/admission/tests.rs",
+        "cases": [
+          "selected_helper_admission_protocol_matches_host_contract"
+        ]
+      }
+    ]
+  },
+  "history-provider": {
+    "assertion": "Keep history operations scoped to the live native context and recheck read, write and execution grants.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/HistorySurface.test.tsx",
+        "cases": [
+          "composes the persistent native rows and fences retained contexts after restore or close",
+          "separates read, write and execution permissions and rechecks a delayed confirmation",
+          "blocks stale revisions, immediate source changes, revocation and stopped providers"
+        ]
+      }
+    ]
+  },
+  "host-columns": {
+    "assertion": "Isolate providers, preserve scalar values, sort missing values last and retain preferences when a provider is absent.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/hostColumns.test.ts",
+        "cases": [
+          "keeps plugin IDs isolated, indexes once and preserves zero, false and empty text",
+          "sorts typed values naturally with absent values last in both directions",
+          "reconciles absent providers without erasing preferences and pins host identity"
+        ]
+      }
+    ]
+  },
+  "host-details": {
+    "assertion": "Compose per-host contributions and remove stopped/revoked providers; validate mount-contribution permissions.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/HostDetailsSections.test.tsx",
+        "cases": [
+          "composes ordinary sections and switches the single mount contributor for the current host",
+          "unmounts revoked, stopped and restricted contributions"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/host_details/tests.rs",
+        "cases": [
+          "accepts_interactive_mount_contribution_and_requires_its_permissions",
+          "rejects_missing_views_duplicate_ids_and_provider_reuse"
+        ]
+      }
+    ]
+  },
+  "host-fields": {
+    "assertion": "Enforce native host field schema, original revision and current grants.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/host_fields/tests.rs",
+        "cases": [
+          "host_field_wait_rechecks_revocation_and_preserves_original_cas",
+          "native_fields_writes_preserve_plugin_schema_and_original_cas",
+          "native_origin_does_not_supply_a_missing_host_write_grant"
+        ]
+      }
+    ]
+  },
+  "host-forwarding-start": {
+    "assertion": "Use exact request-owned forwarding operations, cancel the captured request and release its document lease on reload.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/ForwardStartGate.test.tsx",
+        "cases": [
+          "queries pending requests without needing an event, shows captured endpoints, and cancels the exact request",
+          "handles a native event and releases the document lease before the actual application reload",
+          "uses only request-owned native operations and the captured jump list"
+        ]
+      }
+    ]
+  },
+  "host-list": {
+    "assertion": "Accept only atomic, bounded known-host batches and preserve other owners on replacement or revocation.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/host_list/tests.rs",
+        "cases": [
+          "validates_atomic_batches_and_rejects_unknown_hosts",
+          "replacement_revocation_and_runtime_boundaries_preserve_other_owners",
+          "invalid_batch_is_atomic_and_quotas_use_domain_errors"
+        ]
+      }
+    ]
+  },
+  "host-menu": {
+    "assertion": "Bound host commands, expose only public advisory metadata and recheck selected host and permission after consent.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/pluginHostMenu.test.ts",
+        "cases": [
+          "requires executable plugins and hosts.read, with deterministic bounded composition",
+          "projects only public advisory metadata and captures the selected host after consent",
+          "does not execute deleted hosts or replaced plugin menu entries",
+          "rechecks host changes and plugin permission changes after the approval prompt"
+        ]
+      }
+    ]
+  },
+  "host-navigator-natively-retained": {
+    "assertion": "Retain host search, focused row and collapsed groups through native restore.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/HostPanelWindow.test.tsx",
+        "cases": [
+          "preserves search, collapsed groups and focused row through native capture/restore"
+        ]
+      }
+    ]
+  },
+  "host-row-activation": {
+    "assertion": "Connect on a host-row double click only when the consecutive clicks land on the same row; clicks across rows remain separate selections in tree and table views.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/HostTree.test.tsx",
+        "cases": [
+          "treats rapid clicks on different hosts as separate selections in tree view",
+          "treats rapid clicks on different hosts as separate selections in table view"
+        ]
+      }
+    ]
+  },
+  "host-storage-location": {
+    "assertion": "Validate host storage-location requests and responses against the public schema and SDK.",
+    "checks": [
+      {
+        "runner": "storage-locations-contract",
+        "path": "scripts/ci/check-storage-locations-contract.mjs"
+      }
+    ]
+  },
+  "host-storage-recovery": {
+    "assertion": "Validate the actual host storage reconciliation contract without exposing private data.",
+    "checks": [
+      {
+        "runner": "storage-recovery-contract",
+        "path": "scripts/ci/check-storage-recovery-contract.mjs"
+      }
+    ]
+  },
+  "host-transfer-consent": {
+    "assertion": "Require encrypted exports for secrets, explicitly confirm generated passwords, and surface import conflicts before applying.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/HostTransferDialogs.test.tsx",
+        "cases": [
+          "requires encryption for credentials but allows plain configuration export",
+          "generates a password without exporting until explicitly saved",
+          "cancelling password confirmation preserves the same password and requires explicit confirmation again",
+          "highlights conflicting import rows and updates their explanation for copy mode"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/hosts/transfer/files/tests.rs",
+        "cases": [
+          "strict_plain_schema_rejects_credentials_and_payload_rejects_dangling_secrets",
+          "secret_exports_cannot_bypass_encryption",
+          "stale_cancelled_and_conflicting_imports_leave_no_keys_or_rows"
+        ]
+      }
+    ]
+  },
+  "host-window-actions": {
+    "assertion": "Native host display and actions keep exact target identity, recheck confirmation and do not mutate source-owned hosts.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/HostPanelWindow.test.tsx",
+        "cases": [
+          "projects only display metadata and rotates target incarnations across edits/deletion/recreation",
+          "rejects stale target mutations, revalidates after revealing main and never edits source-owned hosts",
+          "revalidates destructive confirmation after the main-owned dialog is opened"
+        ]
+      }
+    ]
+  },
+  "live-file-browser": {
+    "assertion": "Publish only committed browser state, preserve the scope on refresh and retire it on source changes; check current permissions.",
+    "checks": [
+      {
+        "runner": "file-browser-contract",
+        "path": "scripts/ci/check-file-browser-contract.mjs"
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/app/pluginFileBrowserContract.test.ts",
+        "cases": [
+          "checks cancellation and live authorization on the real bridge before dispatch"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/FileBrowserSurface.test.tsx",
+        "cases": [
+          "publishes committed native browsers under StrictMode and retires frames on hide, source switch and close",
+          "retains the scope on directory refresh but retires it on source or remote-session changes"
+        ]
+      }
+    ]
+  },
+  "live-preview-reader": {
+    "assertion": "Compare native preview metadata with the schema and SDK, and keep private preview resources separate.",
+    "checks": [
+      {
+        "runner": "file-preview-contract",
+        "path": "scripts/ci/check-file-preview-contract.mjs"
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/FilePreviewDomain.test.tsx",
+        "cases": [
+          "the command opens an empty preview panel without silently reopening a saved remote file"
+        ]
+      }
+    ]
+  },
+  "local-api-contract": {
+    "assertion": "Validate actual local host responses against versioned schemas and track stable declaration changes.",
+    "checks": [
+      {
+        "runner": "local-api-contract",
+        "path": "scripts/ci/check-local-api-contract.mjs"
+      }
+    ]
+  },
+  "local-api-forwarding": {
+    "assertion": "Reject malformed requests and maintain bounded resumable keyset pages without leaking private forwarding fields.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/automation/domains/forwarding/tests.rs",
+        "cases": [
+          "parameters_reject_unknown_fields_wrong_types_and_out_of_budget_tokens",
+          "live_keyset_pages_survive_deleted_continuations_and_keep_private_fields_out",
+          "byte_budget_returns_a_progressing_continuation_without_dropping_rules",
+          "cancelled_read_stops_before_entering_persistence"
+        ]
+      }
+    ]
+  },
+  "local-api-stability": {
+    "assertion": "Reject drift in frozen local API input, data, errors, discovery and scope while allowing additions to experimental surfaces.",
+    "checks": [
+      {
+        "runner": "ci-tests",
+        "path": "scripts/ci/check-local-api-stability.test.mjs",
+        "cases": [
+          "finite stable declaration preserves every historical data/input/error field",
+          "frozen historical fixtures, stable discovery and method scope cannot silently change",
+          "stable discovery requires method lifecycle metadata but tolerates future experimental methods",
+          "producer validation rejects stability regression without weakening the frozen method"
+        ]
+      }
+    ]
+  },
+  "monitor-provider": {
+    "assertion": "Retain sampling across render changes, reject old context actions, pause inactive surfaces and reauthorize reads.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/MonitorProvider.test.tsx",
+        "cases": [
+          "retains the same native chart nodes and sampler through provider restoration",
+          "samples without Charts, rejects retained refreshes after new data and pauses inactive pages",
+          "reauthorizes token, selection and read permissions without requiring write permissions"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/MonitorDashboard.test.tsx",
+        "cases": [
+          "commits resize only on release and rolls a preview back on Escape",
+          "shows persistence failures and rejects foreign drag data without changing layout"
+        ]
+      }
+    ]
+  },
+  "native-chat-mode": {
+    "assertion": "Bind readiness and initialization to the selected target and permission mode; do not dispatch Enter first or lose the draft.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginChatInitialization.test.tsx",
+        "cases": [
+          "requires initialization for the selected permission mode and sends that mode to the plugin",
+          "shows initialization instead of Send, blocks Enter, then preserves the draft for a verified target"
+        ]
+      }
+    ]
+  },
+  "native-chat-owner": {
+    "assertion": "Use the reviewed main-window connection and edited dialog response without forwarding credentials or running an unowned editor.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginChatConnectHost.test.tsx",
+        "cases": [
+          "replies with the reviewed main-window session and never forwards credentials"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginChatDialogHost.test.tsx",
+        "cases": [
+          "returns only the edited main-window config to the native command bridge",
+          "rejects a dialog for a plugin that is not running without mounting an editor"
+        ]
+      }
+    ]
+  },
+  "native-drag-grant": {
+    "assertion": "Keep drag grants exact-source, opaque, bounded and single-use; reject stale grant after reload or transfer.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/tests.rs",
+        "cases": [
+          "drags_are_opaque_bounded_single_use_and_do_not_transfer_authority",
+          "pointer_drag_release_and_cancel_require_the_exact_source_and_are_single_use",
+          "drag_renewal_extends_only_the_exact_live_source_grant",
+          "drag_release_rechecks_blocking_actions_reload_and_transfer_incarnations"
+        ]
+      }
+    ]
+  },
+  "native-editor-admission": {
+    "assertion": "Reject unregistered prefixed editors and revoke editor resource registration on reload.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/editor_pages/tests.rs",
+        "cases": [
+          "prefixes_are_not_admission_and_reload_revokes_registration"
+        ]
+      }
+    ]
+  },
+  "native-file-page": {
+    "assertion": "Enforce an acknowledged tab and exact session before file owner effects; reject forged paths and stale contribution identities.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/fileWindowActions.test.ts",
+        "cases": [
+          "requires a live acknowledged file tab before any owner effect",
+          "rejects unbound and dedicated sessions before opening editor or showing main",
+          "rediscovers plugin menu authority rather than executing a supplied stale fingerprint",
+          "does not accept a forged local launch path or foreign clipboard source"
+        ]
+      }
+    ]
+  },
+  "native-file-save-recovery": {
+    "assertion": "Keep host cleanup retry state authoritative and do not replace it with a stale snapshot.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/store/editorCleanup.test.ts",
+        "cases": [
+          "ignores an older snapshot arriving after a reconnect refresh",
+          "retains a failed cleanup task after retry and refreshes from the native journal"
+        ]
+      }
+    ]
+  },
+  "native-host-actions": {
+    "assertion": "Admit host effects only against the bound host and closed command grammar, independently of view movement.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/host_pages/tests.rs",
+        "cases": [
+          "host_actions_cannot_escape_the_bound_host_or_command_grammar",
+          "admission_identity_and_movement_are_independent"
+        ]
+      }
+    ]
+  },
+  "native-panel-acceptance": {
+    "assertion": "Native physical window moves and real SSH/FUSE continuity require packaged-app acceptance separate from synthetic tests.",
+    "manual": {
+      "reason": "CI protocol fixtures do not represent OS input, mixed-DPI physical drag, live endpoint topology or the actual user credential store.",
+      "acceptance": "Follow the physical input matrix in the native acceptance guide, preserve the installed build identity and verify the documented session/lease evidence with each real move."
+    }
+  },
+  "native-plugin-list-actions": {
+    "assertion": "Reject plugin list install payloads at the closed native action grammar.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/actions/plugins/tests.rs",
+        "cases": [
+          "commands_are_closed_and_never_accept_install_payloads"
+        ]
+      }
+    ]
+  },
+  "native-resource-rpc": {
+    "assertion": "Use dedicated native document requests; cancel late reservations, retire every attachment and reject former owners.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/nativePluginViewClient.test.ts",
+        "cases": [
+          "uses only the dedicated native document gateway, with no raw IPC or singleton activation secret",
+          "cancels a late reservation without dispatch when caller abort wins",
+          "disposal cancels active calls, closes attachments exactly once and discards late results"
+        ]
+      }
+    ]
+  },
+  "native-save-transport": {
+    "assertion": "Run the selected native helper against real desktop save and recovery decoders without replaying the original contents.",
+    "checks": [
+      {
+        "runner": "native-save-roundtrip",
+        "path": "src-tauri/src/ssh/files/native_save/compatibility.rs",
+        "cases": [
+          "selected_file_save_helper_executes_and_recovers_original_host_operations"
+        ]
+      },
+      {
+        "runner": "native-save-recovery",
+        "path": "src-tauri/src/ssh/files/native_save/compatibility.rs",
+        "cases": [
+          "selected_file_save_helper_recovers_the_durable_service_without_replaying_content"
+        ]
+      }
+    ]
+  },
+  "native-settings-actions": {
+    "assertion": "Keep settings actions in the closed grammar; obtain secrets privately and reject injected plaintext or a replaced owner.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/SettingsWindowGrammar.test.ts",
+        "cases": [
+          "keeps every main Settings handler in the closed native grammar"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/SettingsWindowOwnerActions.test.ts",
+        "cases": [
+          "obtains password only from the private owner reader, not the action job",
+          "rejects injected plaintext fields rather than treating the action as credential authority",
+          "rejects a closed or replaced owner after an in-flight private read"
+        ]
+      }
+    ]
+  },
+  "native-settings-draft": {
+    "assertion": "Keep the private draft on exact transfer; no non-settings or stale lease can read credentials.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/settings_pages/tests.rs",
+        "cases": [
+          "private_draft_follows_exact_transfer_but_never_public_state",
+          "bounds_reload_and_non_settings_leases_cannot_expose_credentials",
+          "main_secret_reader_requires_main_document_and_current_registered_owner"
+        ]
+      }
+    ]
+  },
+  "native-terminal-admission": {
+    "assertion": "Bind a concrete terminal only through main and separate exact-generation stream input/output authority.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/terminal/tests.rs",
+        "cases": [
+          "only_main_binds_a_live_concrete_resource_not_an_arbitrary_prefixed_panel",
+          "exact_document_and_generation_control_input_and_output_separately",
+          "grammar_rejects_arbitrary_ssh_selectors_and_unknown_operations"
+        ]
+      }
+    ]
+  },
+  "natively-staged-plugin-view": {
+    "assertion": "Promote the same staged component and attachment without reactivation; opt-in legacy registration must stay isolated.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/NativePluginPanel.test.tsx",
+        "cases": [
+          "renders an explicitly opted-in legacy registration through the isolated path",
+          "waits for real staged restoration and promotes the same component, DOM node and attachment without reactivation",
+          "retirement aborts the pending scoped factory and cannot acknowledge a late restored tree"
+        ]
+      }
+    ]
+  },
+  "openssh-import": {
+    "assertion": "Preview and admit only a current OpenSSH source; preserve jump dependencies, and roll back invalid route imports.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/hosts/ssh_config/service_tests.rs",
+        "cases": [
+          "production_discovery_imports_jump_dependencies_and_repeats_without_overwrite",
+          "source_revision_change_and_cancelled_admission_never_publish",
+          "route_failure_rolls_back_hosts_and_credential_rows",
+          "preview_blocks_unknown_jumps_cycles_conflicts_and_invalid_manual_host_fields"
+        ]
+      }
+    ]
+  },
+  "output-and-keys-scope": {
+    "assertion": "Restrict output and known-host actions to the current exact panel and bounded command grammar.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/tests.rs",
+        "cases": [
+          "output_actions_are_closed_panel_scoped_and_migration_fenced",
+          "output_projection_has_a_separate_byte_bound_without_relaxing_draft_capsules",
+          "known_host_action_grammar_is_bounded_and_only_admitted_for_its_own_panel"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/components/ToastActions.test.tsx",
+        "cases": [
+          "keeps actionable errors visible until their log action succeeds"
+        ]
+      }
+    ]
+  },
+  "panel-diagnostics": {
+    "assertion": "Reject sensitive fields and invalid build/scale data in panel diagnostic evidence.",
+    "checks": [
+      {
+        "runner": "ci-tests",
+        "path": "scripts/ci/panel-diagnostics.test.mjs",
+        "cases": [
+          "accepts a complete negative-coordinate mixed-DPI snapshot",
+          "rejects sensitive fields, invalid SHA and non-positive scales"
+        ]
+      }
+    ]
+  },
+  "panel-lease-fence": {
+    "assertion": "Transfer via prepare/ready/commit with exact document and lease fencing, and revoke stale authority on reload or interruption.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/tests.rs",
+        "cases": [
+          "transfers_are_prepare_ready_commit_with_exact_document_and_lease_fences",
+          "cancellation_timeout_and_destination_reload_restore_source_authority",
+          "reloads_revoke_old_document_generations_without_stealing_other_window_views",
+          "reordered_checkpoints_cannot_replace_a_newer_draft_and_revision_resets_on_ownership_change",
+          "crashed_source_recovers_latest_prepared_state_and_crashed_destination_never_steals"
+        ]
+      }
+    ]
+  },
+  "panel-model-projection": {
+    "assertion": "Keep read models bounded and out of metadata; retain cleanup fences on document reload.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/read_models/tests.rs",
+        "cases": [
+          "projections_are_scoped_revisioned_bounded_and_never_in_metadata",
+          "removal_preserves_direct_native_cleanup_fences_across_main_reload",
+          "native_actions_freeze_transfers_across_reload_until_cleanup_finishes"
+        ]
+      }
+    ]
+  },
+  "panel-presentation-effects": {
+    "assertion": "Require the real source to claim a presentation effect, retain admitted cleanup fences and report only valid completion.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/presentation_jobs/tests.rs",
+        "cases": [
+          "only_real_source_claims_once_and_reply_waits_for_admitted_effect_completion",
+          "admitted_effect_is_not_released_by_cancel_timeout_close_rollback_or_panel_reuse",
+          "admission_rechecks_consent_and_supported_presentation_and_never_uses_main_cache",
+          "set_returns_actual_source_metadata_and_mismatched_completion_does_not_commit"
+        ]
+      }
+    ]
+  },
+  "persisted-log-notes": {
+    "assertion": "Verify actual persisted log projection, pages and SDK wire compatibility.",
+    "checks": [
+      {
+        "runner": "logging-contract",
+        "path": "scripts/ci/check-logging-contract.mjs"
+      }
+    ]
+  },
+  "plugin-enablement": {
+    "assertion": "Persist plugin enablement, block disabled activation and contributions, and expose installed-list filtering and toggling.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/runtime/activation/execution/planning/tests.rs",
+        "cases": [
+          "disabled_root_or_dependency_cannot_be_planned"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/config/tests.rs",
+        "cases": [
+          "save_load_preserves_runtime_consent_and_custom_sources",
+          "rejects_invalid_or_duplicate_disabled_plugin_ids"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginListWindow.test.tsx",
+        "cases": [
+          "filters installed plugins by enablement and relays an enable action"
+        ]
+      }
+    ],
+    "manual": {
+      "reason": "Synthetic component tests and activation planning do not prove that a running native runtime and its transient contributions stop before the disabled state is persisted.",
+      "acceptance": "Disable a running plugin in a native build; verify its runtime stops and its commands, views and contributions disappear, restart to confirm the choice persists, then enable it and verify it remains stopped until explicitly started."
+    }
+  },
+  "plugin-bus-transport": {
+    "assertion": "Keep SDK-level message delivery interoperable across two actual isolated plugin processes.",
+    "checks": [
+      {
+        "runner": "actual-sdk-bus",
+        "path": "src-tauri/src/plugins/bus/integration.rs",
+        "cases": [
+          "native_bus_exchanges_messages_between_live_sdk_processes"
+        ]
+      }
+    ]
+  },
+  "plugin-configuration": {
+    "assertion": "Preserve dirty drafts and original revision, subscribe before reads, and do not save implicitly on restore.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginConfigurationView.test.tsx",
+        "cases": [
+          "retains a dirty draft and its original revision when a remount observes a newer saved document",
+          "subscribes before its first read and ignores unrelated configuration notices",
+          "preserves section query and open-group drafts through capture without automatically saving"
+        ]
+      }
+    ]
+  },
+  "plugin-marketplace": {
+    "assertion": "Keep data-only packs free of execution consent, require consent for code and reject silent same-ID source replacement.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginsMarketplace.test.tsx",
+        "cases": [
+          "installs a pure theme pack with its theme contributions and no executable-code confirmation",
+          "opens a dedicated detail workspace tab and asks before installing executable code",
+          "keeps independent same-ID publishers visible without allowing silent source replacement"
+        ]
+      }
+    ]
+  },
+  "plugin-permission-prompts": {
+    "assertion": "Isolate permission prompts by caller and artifact, reject stale approval, and keep permission reviews gated on pending work.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/store/pluginSecurity.test.ts",
+        "cases": [
+          "cancels one caller without dismissing another caller's permission prompt",
+          "closes the prompt when its last caller cancels and rejects stale approvals",
+          "does not share a permission prompt across replaced contents or changed declarations"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginSecurity.test.tsx",
+        "cases": [
+          "does not show a permission modal without an explicit pending execution request",
+          "explains each requested capability and Node process access before allowing execution"
+        ]
+      }
+    ]
+  },
+  "plugin-storage-observation": {
+    "assertion": "Check native plugin storage snapshot and Unicode limits against the SDK.",
+    "checks": [
+      {
+        "runner": "storage-contract",
+        "path": "scripts/ci/check-storage-contract.mjs"
+      }
+    ]
+  },
+  "plugin-view-cancellation": {
+    "assertion": "Drop stale render replies and late permission results on unmount or restart without loading a stopped plugin.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginViewPage.test.tsx",
+        "cases": [
+          "binds rendering to its runtime and drops a late response after a same-package restart",
+          "cancels a refresh waiting for consent on unmount and ignores late approval",
+          "clears retired view blocks when stopped and never renders a stopped plugin"
+        ]
+      }
+    ]
+  },
+  "plugin-view-provider": {
+    "assertion": "Keep native workspace content and ownership when selecting or revoking a provider; reject missing or duplicate surfaces.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/ProviderSurface.test.tsx",
+        "cases": [
+          "selects no provider implicitly and keeps the same editor DOM and owner across selection and restore",
+          "falls back when native grants are revoked and rejects an old renderer after a fingerprint change",
+          "rejects missing and duplicate workspace surfaces"
+        ]
+      }
+    ]
+  },
+  "presentation-ownership": {
+    "assertion": "Move or hide live content without discarding drafts or acquiring another resource.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/SidebarDock.test.tsx",
+        "cases": [
+          "collapses and restores a docked AI panel through its activity icon while preserving its DOM, draft and split",
+          "discovers contributed chat sidebars and preserves their live draft when docked and restored"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/tests.rs",
+        "cases": [
+          "closing_returns_multiple_panels_to_hidden_main_without_disconnecting_resources"
+        ]
+      }
+    ]
+  },
+  "preview-native-handle": {
+    "assertion": "Promote the staged preview handle without reopening; retire previous owners and keep ticket metadata private.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/preview/tests.rs",
+        "cases": [
+          "staged_handle_promotes_without_reopening_and_previous_owner_loses_access",
+          "cancellation_reload_replacement_and_aba_never_revive_handles",
+          "target_is_exact_and_ticket_metadata_never_appears_in_snapshot"
+        ]
+      }
+    ]
+  },
+  "process-provider": {
+    "assertion": "Keep process sampling scoped, preserve native rows, and revalidate write permission at confirmation.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/ProcessesProvider.test.tsx",
+        "cases": [
+          "keeps native nodes and sampling through restoration and rejects retained operations",
+          "supports omitted entries, shared query state and read-only access",
+          "checks current write permission at confirmation and displays the failure in host chrome"
+        ]
+      }
+    ]
+  },
+  "profile-content": {
+    "assertion": "Emit and consume bounded public profile segments without breaking the SDK contract.",
+    "checks": [
+      {
+        "runner": "profile-content",
+        "path": "scripts/ci/check-profile-content.mjs"
+      }
+    ]
+  },
+  "profile-metadata": {
+    "assertion": "Keep public metadata bounded and API/SDK-compatible; invalidate superseded native reads.",
+    "checks": [
+      {
+        "runner": "profile-contract",
+        "path": "scripts/ci/check-profile-contract.mjs"
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/store/settingsProfiles.test.ts",
+        "cases": [
+          "coalesces change events during reads and rejects the superseded response",
+          "queues an authoritative refresh after a mutation and rejects reads begun before it"
+        ]
+      }
+    ]
+  },
+  "profile-mutations": {
+    "assertion": "Validate actual public profile mutations against the SDK and preserve confirmed state when mutations fail.",
+    "checks": [
+      {
+        "runner": "profile-mutations",
+        "path": "scripts/ci/check-profile-mutations.mjs"
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/store/settingsProfiles.test.ts",
+        "cases": [
+          "keeps confirmed snapshots and selection after a save or delete fails",
+          "prevents overlapping mutations and preserves active selection when renaming another profile"
+        ]
+      }
+    ]
+  },
+  "public-file-content": {
+    "assertion": "Validate native file content responses and bounded SDK segments against the declared contract.",
+    "checks": [
+      {
+        "runner": "file-content-contract",
+        "path": "scripts/ci/check-file-content-contract.mjs"
+      }
+    ]
+  },
+  "public-preference-contract": {
+    "assertion": "Generate/check public preference data from the authoritative definitions and return stable validation errors.",
+    "checks": [
+      {
+        "runner": "preferences-check",
+        "path": "scripts/contracts/preferences/generate.mjs"
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/preferenceErrors.test.ts",
+        "cases": [
+          "keeps the public field path and explains stale revisions"
+        ]
+      }
+    ]
+  },
+  "public-source-move": {
+    "assertion": "Claim move work once in the exact source document; recheck policy before commit and preserve the source if interrupted.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/moves/tests.rs",
+        "cases": [
+          "admission_is_exact_owner_ready_destination_and_interaction_fenced",
+          "only_source_claims_once_and_commit_not_coordinator_cache_completes_reply",
+          "policy_is_rechecked_at_claim_prepare_and_acknowledged_commit",
+          "source_or_destination_document_loss_retires_pending_moves_and_preserves_prepared_source_draft"
+        ]
+      }
+    ]
+  },
+  "public-window-boundary": {
+    "assertion": "Advertise only permission-checked native window operations; reject unsafe closes and reap cancelled window creation.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/public/tests.rs",
+        "cases": [
+          "discovery_and_metadata_advertise_only_permission_checked_native_capabilities",
+          "close_never_targets_coordinator_unready_active_handoffs_or_consent",
+          "cancellation_reaps_both_late_construction_and_sent_but_unconsumed_creation_results"
+        ]
+      }
+    ]
+  },
+  "quick-access": {
+    "assertion": "Preserve native keyboard entry, focus and options when injecting a result provider.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/QuickAccessProvider.test.tsx",
+        "cases": [
+          "composes the same native option and restores without replacing its DOM",
+          "keeps input, presets, escape and native keyboard invocation when Entries are omitted",
+          "returns focus to the query when pagination controls disappear"
+        ]
+      }
+    ]
+  },
+  "proxy-route-editor-title": {
+    "assertion": "Distinguish the add and edit actions in the proxy route editor heading.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/forwarding-section/proxy.test.tsx",
+        "cases": [
+          "saves independent proxy port switches and displays enabled runtime endpoints",
+          "edits a legacy proxy route into a port list and preserves requested ports"
+        ]
+      }
+    ]
+  },
+  "real-platform-cache-and-helper": {
+    "assertion": "Do not claim that a local or simulated helper or debugger proves public installation, signing or availability on every platform.",
+    "manual": {
+      "reason": "Those claims depend on the user system or a deployed external helper/artifact and cannot be proven by a checked-in fixture alone.",
+      "acceptance": "Use the documented platform/runtime and actual helper artifact, inspect its identity and report unavailable target environments without claiming a pass."
+    }
+  },
+  "proxy-listeners": {
+    "assertion": "Bind only enabled proxy ports with all-or-nothing startup, preserve listener settings through storage and host transfer, and enforce HTTP authentication and shared routing for HTTP and SOCKS5.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/contract/tests.rs",
+        "cases": [
+          "listeners_validate_enabled_ports_only_for_conflicts"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/runtime/tests.rs",
+        "cases": [
+          "listener_binding_skips_disabled_ports_and_rolls_back_on_conflict",
+          "mixed_routes_preserve_distinct_http_and_socks_request_ports"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/http/tests.rs",
+        "cases": [
+          "absolute_form_streams_body_and_keeps_proxy_credentials_local",
+          "connect_preserves_buffered_bytes_and_relays_both_ways",
+          "rejects_missing_auth_and_invalid_target_before_dialing"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/repository/tests.rs",
+        "cases": [
+          "legacy_storage_retains_socks_port_and_defaults_new_listeners_off"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/hosts/transfer/tests.rs",
+        "cases": [
+          "one_host_round_trip_includes_dependencies_and_remaps_all_relationships_without_secrets"
+        ]
+      }
+    ]
+  },
+  "release-acceptance": {
+    "assertion": "Review the exact promotion head and accept the signed public package and real installed upgrades before the applicable release.",
+    "manual": {
+      "reason": "A simulated or locally rebuilt artifact cannot certify behavior and user prompts on real public packages, signing identities and OS versions.",
+      "acceptance": "Match the artifacts to the release tag and exact CI head, then record the documented platform install, OTA/rollback and launch observations before claiming acceptance."
+    }
+  },
+  "release-pr-policy": {
+    "assertion": "Reject incomplete or stale exact-head commit lists and validate conventional titles and every retained subject.",
+    "checks": [
+      {
+        "runner": "release-tests",
+        "path": "scripts/release/tests/automation.lifecycle.test.mjs",
+        "cases": [
+          "contributions target dev, and invalid titles fail on the actual head",
+          "PR policy validates all retained subjects while allowing commit bodies and trailers",
+          "PR policy rejects truncated, changed and duplicate commit history",
+          "consistent but stale snapshots never approve a different generated head"
+        ]
+      }
+    ]
+  },
+  "release-promotion": {
+    "assertion": "Bind stable releases to reviewed promotion metadata, merge ancestry and the exact immutable tag.",
+    "checks": [
+      {
+        "runner": "release-tests",
+        "path": "scripts/release/tests/automation.lifecycle.test.mjs",
+        "cases": [
+          "main migration skips publication and stable preparation requires reviewed promotion metadata",
+          "stable releases tag the exact reviewed merge while retaining the original dev ancestry",
+          "stable merge validation refuses squash, rebase, unreviewed content and broken ancestry"
+        ]
+      },
+      {
+        "runner": "release-tests",
+        "path": "scripts/release/tests/automation.publication.test.mjs",
+        "cases": [
+          "direct tag publication validates all manifests, notes and branch ancestry",
+          "required checks stay bound to Actions and main protection has no bypass"
+        ]
+      }
+    ]
+  },
+  "release-recovery-authorization": {
+    "assertion": "Do not delete public release history or reuse numbers without explicit authorization and verified replacement provenance.",
+    "manual": {
+      "reason": "GitHub CI does not observe the intent or authorization for an administrator action performed outside repository automation.",
+      "acceptance": "Obtain explicit authorization, back up metadata and tag history, verify replacement source and rebuild the exact replacement before publishing."
+    }
+  },
+  "repository-hygiene": {
+    "assertion": "Reject tracked local build artifacts, user paths and unapproved private key material.",
+    "checks": [
+      {
+        "runner": "tracked-tree",
+        "path": "scripts/ci/check-tree.sh"
+      }
+    ]
+  },
+  "responsive-toolbar": {
+    "assertion": "Apply overflow at resize time without layout animation; retain original controls and invocable overflow actions.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/TabBarToolbar.test.tsx",
+        "cases": [
+          "commits responsive overflow before the resize callback returns and retains controls",
+          "does not animate responsive toolbar geometry but keeps decorative transitions"
+        ]
+      }
+    ]
+  },
+  "retained-panel-drag": {
+    "assertion": "Preserve a suspended panel location, keep at most one panel slot and do not guess the drop target after a native geometry error.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/localPanelWorkspace.test.ts",
+        "cases": [
+          "keeps every panel exactly once and prunes empty split branches under repeated presentation changes",
+          "hides without deleting slots or split geometry and reveal restores the exact group"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/sourcePanelPresentation.test.ts",
+        "cases": [
+          "hide retains floating/group location and metadata while reveal or set changes only source presentation"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/panelWindowDrag.test.ts",
+        "cases": [
+          "never guesses outside on a native geometry error and reports the failure",
+          "retires late grants after teardown and never moves after a late hit-test reply",
+          "does not opt an unsupported panel into native movement"
+        ]
+      }
+    ]
+  },
+  "review-and-isolation": {
+    "assertion": "Keep separate logical commits and isolate unrelated edits; only clean a branch/worktree when a human knows it is no longer needed.",
+    "manual": {
+      "reason": "The semantic grouping of commits, severity judgments, whether work is ready for a beta and whether local or other in-progress work is still needed are human context.",
+      "acceptance": "Review the exact PR head and commit scopes; confirm no unrelated edits, all known blocking defects resolved, reviewed exceptions tracked, and obsolete work preserved or explicitly safe to remove."
+    }
+  },
+  "rpc-cancellation": {
+    "assertion": "Cancel the native-owned future via actual SDK control frames while preserving the next reply.",
+    "checks": [
+      {
+        "runner": "actual-sdk-cancellation",
+        "path": "src-tauri/src/plugins/host/inbound/integration_tests.rs",
+        "cases": [
+          "current_sdk_control_frames_cancel_native_owned_futures_and_preserve_next_reply"
+        ]
+      }
+    ]
+  },
+  "runner-identity": {
+    "assertion": "Reject foreign or malformed admission/artifact receipts and do not claim a runner has exited when launch is uncertain.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/runners/admission/tests.rs",
+        "cases": [
+          "strict_receipts_reject_wrong_identity_schema_state_fields_and_duplicates"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/runners/artifacts/tests.rs",
+        "cases": [
+          "strict_receipts_bind_task_permit_nonce_and_never_grant_cleanup"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/runners/repository/tests.rs",
+        "cases": [
+          "uncertain_launch_not_found_and_unresponsive_never_claim_exit"
+        ]
+      }
+    ]
+  },
+  "scope-consent": {
+    "assertion": "Open prompts once for the original scope, reject stale replies, and do not replace another dialog.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/nativePluginUi.test.ts",
+        "cases": [
+          "shows once, approves only once and does not repeat a still-listed prompt",
+          "replies false on cancellation and cannot approve the stale callback",
+          "never replaces an existing host dialog and reports busy",
+          "withdraws revoked or expired prompts without sending approval"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginSecurity.test.tsx",
+        "cases": [
+          "does not show a permission modal without an explicit pending execution request"
+        ]
+      }
+    ]
+  },
+  "sdk-adopter-lifecycle": {
+    "assertion": "Adopters release subscriptions on disposal, honor documented runtime guards and avoid making guarantees for untested third-party environments.",
+    "manual": {
+      "reason": "Host tests cannot prove that an external plugin calls its cleanup or uses an approved dependency and deployment configuration.",
+      "acceptance": "For the affected adopter verify subscription setup, cancellation, cleanup, and stale-identity handling in its actual host/SDK integration."
+    }
+  },
+  "shared-layout": {
+    "assertion": "Preview splitter changes without remounting content or persisting, batch the final commit, and restore on cancellation.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/SplitIntersections.test.tsx",
+        "cases": [
+          "previews a cross in both axes without remounting or persisting, then commits one batch",
+          "updates the workspace split tree and its subscribers in one transaction",
+          "restores the latest controlled ratios on cancellation rather than stale gesture origins"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/components/PanelLayout.test.tsx",
+        "cases": [
+          "does not send duplicate commit callbacks for stationary splitter clicks"
+        ]
+      }
+    ]
+  },
+  "shared-mount-rules": {
+    "assertion": "Read public shared snapshots, release hidden view listeners, and mutate the exact current rule revision and mount instance.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/SharedMounts.test.tsx",
+        "cases": [
+          "renders the same snapshot read-only and releases listeners when hidden",
+          "passes the current rule revision and mount instance and refreshes the operation receipt"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginMounts.test.tsx",
+        "cases": [
+          "mounts read-only through the selected session and requires confirmation to force unmount",
+          "keeps the selected machine pinned after disconnect instead of switching to another host"
+        ]
+      }
+    ]
+  },
+  "signed-release-build": {
+    "assertion": "Verify macOS archives against the pinned product identifier and persistent signer.",
+    "checks": [
+      {
+        "runner": "release-tests",
+        "path": "scripts/release/tests/macos-signing.test.mjs",
+        "cases": [
+          "release signing requires a persistent certificate and its pinned fingerprint",
+          "bundle verification requires the pinned signer and identifier, even if signature integrity passes",
+          "both macOS release architectures receive the persistent certificate without ad-hoc fallback"
+        ]
+      }
+    ]
+  },
+  "socks-route-matching": {
+    "assertion": "Choose routes in the documented host and port order, validate bounded port lists and ranges, and retain requested ports unless a target override is set.",
+    "checks": [
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/socks/tests.rs",
+        "cases": [
+          "priority_is_fixed_and_longest_wildcard_wins",
+          "lists_and_ranges_match_with_single_port_overrides_and_any_port_fallback",
+          "most_specific_host_prefix_wins_within_the_port_class"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/contract/tests.rs",
+        "cases": [
+          "route_ports_preserve_legacy_json_and_validate_new_selectors"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/services/proxy/runtime/tests.rs",
+        "cases": [
+          "mixed_routes_preserve_distinct_http_and_socks_request_ports"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/forwarding-section/proxy.test.tsx",
+        "cases": [
+          "edits a legacy proxy route into a port list and preserves requested ports"
+        ]
+      }
+    ]
+  },
+  "source-line-limit": {
+    "assertion": "Reject in-scope source and test files exceeding 1,000 lines with or without a final newline.",
+    "checks": [
+      {
+        "runner": "file-size-gate",
+        "path": "scripts/ci/check-file-size.mjs"
+      },
+      {
+        "runner": "ci-tests",
+        "path": "scripts/ci/check-file-size.test.mjs",
+        "cases": [
+          "source limit accepts 1000 lines and rejects 1001 even without a final newline"
+        ]
+      }
+    ]
+  },
+  "status-contribution": {
+    "assertion": "Subscribe before the host snapshot; discard delayed contributions and do not publish after disposal.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/store/statusBar.test.ts",
+        "cases": [
+          "subscribes before its snapshot and ignores delayed snapshots and events",
+          "restores contributions from the host after remount and refreshes security changes",
+          "does not publish an in-flight response after disposal"
+        ]
+      }
+    ]
+  },
+  "status-presentation": {
+    "assertion": "Render contribution labels as plain text, use the host-issued click identity and break sort ties deterministically.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/PluginStatusItem.test.tsx",
+        "cases": [
+          "renders plain text with plugin identity and no clickable control for informational items",
+          "executes the host-issued click identity and prevents duplicate pending clicks",
+          "orders priorities descending with locale-independent ID tie breaking"
+        ]
+      }
+    ]
+  },
+  "tab-contribution": {
+    "assertion": "Keep scoped tab-bar contributions and disregard old-owner disposal.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/TabBarContributions.test.tsx",
+        "cases": [
+          "registers scoped core content, replaces it and ignores an old owner's late disposal"
+        ]
+      }
+    ]
+  },
+  "terminal-provider": {
+    "assertion": "Transfer screen/input ownership without replacing native DOM and retire plugin subscriptions on revocation.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/TerminalSurface.test.tsx",
+        "cases": [
+          "moves the same screen and input into a provider and back, then rejects retained contexts",
+          "cleans subscriptions even if the plugin forgets, and fences reads on stop or revocation",
+          "survives StrictMode lifecycle replay without duplicating subscriptions or replacing its screen"
+        ]
+      }
+    ]
+  },
+  "terminal-window-stream": {
+    "assertion": "Use a closed document-scoped broker and exact lease; removing a local listener does not end the underlying stream.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/terminalWindowClient.test.ts",
+        "cases": [
+          "uses only the closed document-scoped broker and exact lease, never arbitrary SSH IPC",
+          "receives packets before attach resolves and retires only the local listener, not the stream"
+        ]
+      }
+    ]
+  },
+  "theme-contributions": {
+    "assertion": "Install themes without starting a runtime, retain unavailable choices, and apply safe normalized preview colors.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/FileIconThemeSetting.test.tsx",
+        "cases": [
+          "offers installed themes and preserves an unavailable selection until the user changes it",
+          "updates file views after installation, theme changes and removal without starting a runtime"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/themes.test.ts",
+        "cases": [
+          "uses resolved system defaults and safe normalized preview colors"
+        ]
+      }
+    ]
+  },
+  "titlebar-controls": {
+    "assertion": "Drag empty tab space without intercepting native window control actions.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/WindowTitleBar.test.tsx",
+        "cases": [
+          "allows dragging and double click on empty tab space while buttons keep their own actions",
+          "drags an empty group header while fixed group action buttons stay interactive",
+          "keeps native macOS traffic lights and supports dragging the existing tab row"
+        ]
+      }
+    ]
+  },
+  "transfer-throughput": {
+    "assertion": "Exclude resumed bytes from throughput and expire stalled samples.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/fileNavigation.test.ts",
+        "cases": [
+          "does not count resumed bytes and expires stalled throughput",
+          "retains the overall baseline after the rolling window advances"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/store/transfers.test.ts",
+        "cases": [
+          "keeps the original average across pause/resume while resetting the rolling window"
+        ]
+      }
+    ]
+  },
+  "ui-sdk-imports": {
+    "assertion": "Preserve historical UI exports with supported type-only domain boundaries.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/uiContractCompatibility.test.ts",
+        "cases": [
+          "resolves every public domain and legacy import without declaration errors",
+          "preserves historical exports with only the documented experimental target widening",
+          "keeps the compatibility entry export-only and domains free of runtime or private imports"
+        ]
+      }
+    ]
+  },
+  "updater-channel": {
+    "assertion": "Expose only Stable and Beta, and discard a superseded update history response.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/UpdateSettings.test.tsx",
+        "cases": [
+          "offers only Stable and Beta channels and persists the selection",
+          "localizes failure details and hides them when the selected channel changes"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/ReleaseHistoryPanel.test.tsx",
+        "cases": [
+          "discards a late response from a previously selected channel"
+        ]
+      }
+    ]
+  },
+  "user-habits": {
+    "assertion": "Only visible floats persist geometry; keep habits private and writes ordered without clearing live editors.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/useFloatingPanel.test.tsx",
+        "cases": [
+          "never persists hidden/docked geometry during resize and clears inline geometry on docking"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/store/habits.test.ts",
+        "cases": [
+          "serializes changes so a slow write cannot replace a newer position",
+          "clears only the next-start workspace snapshot and preserves current editors",
+          "restores private floating geometry without changing public workspace records"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/store/habitDetails.test.ts",
+        "cases": [
+          "projects only the requested settings fields, without network credentials",
+          "projects known workspace fields and excludes arbitrary tab state"
+        ]
+      }
+    ]
+  },
+  "verify-release-versions": {
+    "assertion": "Keep package and build version manifests consistent.",
+    "checks": [
+      {
+        "runner": "version-check",
+        "path": "scripts/release/version.mjs"
+      }
+    ]
+  },
+  "view-resource-disposal": {
+    "assertion": "Acquire only after commit, retire scopes and dispose late subscriptions while asynchronous work stays counted.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/views/mount.test.ts",
+        "cases": [
+          "does not acquire during construction and creates a fresh lifetime after committed-effect replay",
+          "closes forgotten work immediately while charging late asynchronous cleanup to the module",
+          "notifies the mounted owner on module retirement and detaches its subscriptions"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/eventLifecycle.test.ts",
+        "cases": [
+          "disposes a late registration without recovering an abandoned view",
+          "releases all subscriptions even when a disposer or error reporter throws"
+        ]
+      }
+    ]
+  }
+}
