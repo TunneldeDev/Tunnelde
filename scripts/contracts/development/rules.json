@@ -1771,6 +1771,19 @@
       }
     ]
   },
+  "terminal-live-resize": {
+    "assertion": "Fit the terminal grid before the resized page header paints, without deferring the fit or reconnecting; keep preference changes frame-coalesced.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/terminal-page/settings.test.tsx",
+        "cases": [
+          "fits the terminal grid in the resize notification before paint",
+          "coalesces font metrics and renderer layout work into a frame and cancels it on unmount"
+        ]
+      }
+    ]
+  },
   "terminal-provider": {
     "assertion": "Transfer screen/input ownership without replacing native DOM and retire plugin subscriptions on revocation.",
     "checks": [
