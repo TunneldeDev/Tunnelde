@@ -409,7 +409,7 @@
   "docs/en-us/development/ui-surface-catalog.md": {
     "UI/UX surface catalog": {"digest": "fdf60336e50f52b3a2c9a032b23eb1c7a4db20f2aab404d229d279749135f437", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "UI/UX surface catalog › Shared rules": {"digest": "8f8d746e7c9ea9542299326d7f01dae1fcce80eaa067c49d1809990221a6edab", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "UI/UX surface catalog › Surface registry": {"digest": "855ac883a066a52efdce4dc5a21eae3ee5cc01b4382a2d877b0c0aee346775eb", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-row-activation", "proxy-route-editor-title", "plugin-enablement"]},
+    "UI/UX surface catalog › Surface registry": {"digest": "270d49097b27ded194fdabd34301254795a19aa6d23fa6f5c4cb758235c124be", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement"]},
     "UI/UX surface catalog › Change and acceptance record": {"digest": "354c7b3b16a2aba17fa43ce435b35e463a67e7aeebcbc1fcf0a4fee33f824c4c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "plugin-enablement"]},
     "UI/UX surface catalog › Usage habit management": {"digest": "51eb7e1d8b4485efd85db8c47262d4ec156d03cd064f429cd8f26d0bb03d4640", "rules": ["design-review", "user-habits"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions": {"digest": "c0c19b790e45b3abedd1be12fe8ccf9cb646674d45dbcd2189e8184dddda8372", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
@@ -843,7 +843,7 @@
   "docs/zh-cn/development/ui-surface-catalog.md": {
     "功能界面与 UI/UX 风格台账": {"digest": "f500473b372132bdb0048e97d0bc6347b41f7f4a20747fa2c9e16454a0a7d41c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "功能界面与 UI/UX 风格台账 › 全局规则": {"digest": "f7082d4afa8bb2a73e4c4f72e84cca1bbdcc30c073090ad5a3df9c8bad15a126", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "cb86921a32dd09d5c60cbb20924d730152d25c86aba0a1d422d8f0b8f15c11a9", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-row-activation", "proxy-route-editor-title", "plugin-enablement"]},
+    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "b6cda7d015adf025bbe1f7b6dae366a7cac0f43e7eb381081fdec5cf2555c8f6", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement"]},
     "功能界面与 UI/UX 风格台账 › 修改与验收记录": {"digest": "df42f8b845d4701c63f88e337fcde74e0c3365fd8ff176a40f7cdcd7df7da572", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "plugin-enablement"]},
     "功能界面与 UI/UX 风格台账 › 使用习惯管理": {"digest": "c175f307a835ed2ef4a31cc3809e417951518bbe6aeafdf96da2adf0032dd0e1", "rules": ["design-review", "user-habits"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定": {"digest": "4e7fe3d9d75203b24d7450ff3cb8d4887c845f00d0c44192ac316f5765458d8d", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},

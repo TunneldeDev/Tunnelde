@@ -470,6 +470,20 @@
       }
     ]
   },
+  "host-detail-heading-flow": {
+    "assertion": "Keep the host identity and actions as separate wrapping groups, wrap long identity text and keep each heading action available.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/HostDetailPage.test.tsx",
+        "cases": [
+          "lets the host identity and actions reflow without hiding buttons",
+          "renders the complete production metadata and injected sections, routing all effects explicitly",
+          "preserves discovery-host restrictions and offers an explicit saved copy"
+        ]
+      }
+    ]
+  },
   "host-details": {
     "assertion": "Compose per-host contributions and remove stopped/revoked providers; validate mount-contribution permissions.",
     "checks": [
