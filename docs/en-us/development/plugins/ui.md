@@ -372,9 +372,13 @@ absent, and the returned cleanup is bound to that view scope. The singleton
 module remains active once in the coordinator. This is an explicit registration
 contract, not a replay of singleton activation: plugins must not perform
 commands, subscriptions, network work or other singleton side effects in this
-mode. Legacy views have no capture/restore contract, so cross-window movement
-uses the existing per-instance state-loss consent. Public discovery still reports
-`viewFactories.nativeWindows: false`.
+mode. Only the requested view may register in the isolated call; an activation that
+registers multiple views or performs singleton work must migrate to a factory
+instead. Unsupported or unmodified legacy views stay in their source window.
+Legacy views have no capture/restore contract: a non-reset incoming capsule is
+rejected, and a supported cross-window move requires explicit per-instance
+state-loss consent (cancel retains the original tree and draft). Public discovery
+still reports `viewFactories.nativeWindows: false`.
 
 ### Native document binding (host-internal)
 
@@ -514,9 +518,10 @@ ordinary sidebar contribution and `allowFloating`, and publishes only a closed
 module/display descriptor in the private window snapshot; it never publishes the
 activation token, fingerprint, permissions or document identity. A `plugin:` prefix
 alone does not opt in. The frontend exposes candidates only for its exact selected
-factory renderer, not a legacy `views.register` renderer, a provider or another
-location. Registration is idempotent for the same module; replacement requires
-retirement first. Explicit withdrawal checks the exact runtime/generation and approval revision,
+factory renderer or explicitly opted-in isolated legacy registration, not an
+unmodified legacy `views.register` renderer, a provider or another location.
+Registration is idempotent for the same module; replacement requires retirement
+first. Explicit withdrawal checks the exact runtime/generation and approval revision,
 so late cleanup cannot withdraw a replacement, including a reopened module in
 the same runtime. The revision is a stale-approval marker, not a bearer credential. Activation closure/replacement and plugin
 retirement invalidate approval, cancel pending handoffs and erase the old capsule
@@ -578,9 +583,9 @@ the existing tree and drafts, and no empty destination is created before consent
 Ordinary checkpoints never prompt or silently reset, and actual capture errors,
 timeouts or oversized state are never downgraded to reset offers. Multiple
 captureless children are collected; any genuine capture failure takes priority.
-Legacy registered renderers without `createView` still require their separate
-native adapter/lifecycle integration; they remain unsupported for cross-window
-moves rather than being falsely advertised as lossless.
+Legacy registered renderers without `createView` can use the separate opt-in
+isolated registration path above. Without that opt-in, cross-window movement
+remains unsupported and the original view stays in place.
 
 This is not yet the public independent-window renderer capability. The allowlist
 is explicit, never inferred from read permissions or get/list names. Full resource
