@@ -79,7 +79,7 @@ export type SettingsCalls = {
     "load" | "changeDraft" | "schedule" | "cancel" | "pick" | "open",
     "storage_"
   > &
-  Methods<KeyboardShortcutsServices, "setQuery" | "toggleFilter" | "change", "shortcuts_"> &
+  Methods<KeyboardShortcutsServices, "setQuery" | "change", "shortcuts_"> &
   Methods<PluginSourceServices, "load" | "change" | "test", "sources_"> &
   Methods<
     PluginSecurityServices,

@@ -1962,6 +1962,8 @@
     "title": "Keyboard Shortcuts",
     "hint": "Search commands and record shortcuts. Changes save automatically. File, editor and terminal shortcuts apply only in their own view. Control shell chords remain available in terminals.",
     "search": "Search commands or shortcuts",
+    "searchRecord": "Record shortcut",
+    "searchRecordHint": "Press a shortcut to find its bindings. Escape cancels.",
     "modified": "Modified",
     "resetAll": "Reset all shortcuts",
     "resetBody": "Restore all application shortcuts to their defaults?",

@@ -37,14 +37,15 @@ macOS editing defaults translate desktop gestures into terminal input:
 | Command + Backspace    | Ctrl+U              | Delete towards line start |
 | Command + Delete       | Ctrl+K              | Delete towards line end   |
 
-The remote shell or application ultimately interprets these sequences. These defaults follow the
-terminal editing conventions used by desktop editors. Search for the Terminal category in keyboard
-settings to override or disable individual bindings. Other platforms have no extra defaults for
-these commands. With enhanced input active, native protocol encoding takes precedence over these
-legacy defaults. An explicit user binding or advanced rule can opt into an editing command.
-Input method composition, AltGr, ordinary cursor keys and unhandled modifiers
-remain with xterm. Command+C/V remains copy/paste, Command+A selects the terminal buffer;
-Control+C can still interrupt a process.
+The remote shell or application ultimately interprets these sequences. In particular, the range
+removed by Command+Backspace depends on what the application does with Ctrl+U. The Command
+line-editing bindings send the same control bytes even in Kitty mode, so they also work in tools
+such as Pi without remapping the Command modifier globally. The Option word-movement defaults
+still defer to enhanced input; explicit user bindings or advanced rules can opt in to the editing
+commands. Search for the Terminal category in keyboard settings to override or disable individual
+bindings. Other platforms have no extra defaults for these commands. Input method composition,
+AltGr, ordinary cursor keys and unhandled modifiers remain with xterm. Command+C/V remains
+copy/paste, Command+A selects the terminal buffer, and Control+C can still interrupt a process.
 
 There are two independent clipboard settings under Terminal → Copy and paste:
 

@@ -293,7 +293,6 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
       storage_pick: mainStorageSettingsServices.pick,
       storage_open: mainStorageSettingsServices.open,
       shortcuts_setQuery: mainKeyboardShortcutsServices.setQuery,
-      shortcuts_toggleFilter: mainKeyboardShortcutsServices.toggleFilter,
       shortcuts_change: mainKeyboardShortcutsServices.change,
       sources_load: mainPluginSourceServices.load,
       sources_change: mainPluginSourceServices.change,

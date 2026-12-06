@@ -429,8 +429,7 @@ function composition(
         services={{
           ...capture,
           useData: () => useData().shortcuts,
-          setQuery: (query) => effect("shortcuts_setQuery", query),
-          toggleFilter: (key, value) => effect("shortcuts_toggleFilter", key, value),
+          setQuery: (query, request) => effect("shortcuts_setQuery", query, request),
           change: method("shortcuts_change"),
           confirm,
         }}

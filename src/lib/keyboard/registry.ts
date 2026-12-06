@@ -1,3 +1,4 @@
+import { searchText } from "@/lib/search/query";
 import type { PluginInfo } from "@/lib/api/types";
 import { parseShortcutQuery } from "./query";
 
@@ -370,7 +371,15 @@ export function shortcutFilter(
   definitions: readonly ShortcutCommand[],
   text: string,
 ): boolean {
-  const { states, source, plugins, text: needle } = parseShortcutQuery(query);
+  const { states, source, plugins, key, text: needle } = parseShortcutQuery(query);
+  if (
+    key !== undefined &&
+    !bindingsFor(item.id, overrides, undefined, definitions).some(
+      (binding) =>
+        searchText(displayShortcut(normalizeShortcut(binding) ?? binding)) === searchText(key),
+    )
+  )
+    return false;
   if (states.has("modified") && !Object.hasOwn(overrides, item.id)) return false;
   if (states.has("unassigned") && bindingsFor(item.id, overrides, undefined, definitions).length)
     return false;

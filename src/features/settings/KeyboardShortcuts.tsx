@@ -5,7 +5,6 @@ import { useDialogs } from "@/store/dialogs";
 import { useShortcutConflicts } from "@/store/shortcutConflicts";
 import { useViewState, useBackgroundGuard } from "@/lib/session/viewState";
 import { shortcutCommands } from "@/lib/keyboard/registry";
-import { toggleShortcutFilter } from "@/lib/keyboard/query";
 import { toast } from "@/store/toasts";
 import i18n from "@/i18n/i18n";
 import {
@@ -21,6 +20,7 @@ export const mainKeyboardShortcutsServices: KeyboardShortcutsServices = {
     const settings = useSettings((s) => s.settings),
       saving = useSettings((s) => s.saving);
     const query = useShortcutConflicts((s) => s.query);
+    const queryRequest = useShortcutConflicts((s) => s.request);
     return {
       plugins,
       definitions,
@@ -29,14 +29,14 @@ export const mainKeyboardShortcutsServices: KeyboardShortcutsServices = {
       showDetails: settings.showShortcutDetails ?? false,
       saving,
       query,
+      queryRequest,
     };
   },
   useViewState,
   useBusyGuard: useBackgroundGuard,
-  setQuery: (query) => useShortcutConflicts.getState().search(query),
-  toggleFilter: (key, value) => {
+  setQuery: (query, request) => {
     const owner = useShortcutConflicts.getState();
-    owner.search(toggleShortcutFilter(owner.query, key, value));
+    if (request === owner.request) owner.search(query);
   },
   change: (change) => {
     const owner = useSettings.getState();

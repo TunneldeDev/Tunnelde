@@ -106,8 +106,6 @@ pub(crate) enum SettingsOperation {
     StorageOpen,
     #[serde(rename = "shortcuts_setQuery")]
     ShortcutsSetQuery,
-    #[serde(rename = "shortcuts_toggleFilter")]
-    ShortcutsToggleFilter,
     #[serde(rename = "shortcuts_change")]
     ShortcutsChange,
     #[serde(rename = "sources_load")]

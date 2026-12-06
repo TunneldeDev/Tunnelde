@@ -141,6 +141,37 @@ function scopedServices(): TerminalViewServices {
   };
 }
 
+it("keeps Command editing keys local to an isolated terminal's Kitty input route", async () => {
+  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  try {
+    const services = { ...scopedServices(), isolatedShortcuts: true };
+    const view = render(<TerminalPageView sessionId="satellite" active services={services} />);
+    await waitFor(() => expect(keyboard).toHaveLength(1));
+    Object.assign(instances[0]!, { _core: { coreService: { kittyKeyboard: { flags: 15 } } } });
+    const host = view.container.querySelector(".terminal-host")!;
+    const target = host.appendChild(document.createElement("textarea"));
+    const hook = vi.fn((event: KeyboardEvent) => keyboard[0]!(event));
+    target.addEventListener("keydown", hook);
+    target.addEventListener("keyup", hook);
+    expect(
+      fireEvent.keyDown(target, {
+        key: "Backspace",
+        code: "Backspace",
+        metaKey: true,
+        cancelable: true,
+      }),
+    ).toBe(false);
+    expect(fireEvent.keyUp(target, { key: "Backspace", code: "Backspace", cancelable: true })).toBe(
+      false,
+    );
+    expect(hook.mock.calls.at(-1)?.[0].type).toBe("keyup");
+    expect(hook).toHaveLastReturnedWith(false);
+    expect(services.io.sshWrite).toHaveBeenCalledExactlyOnceWith("satellite", encodeBase64("\x15"));
+  } finally {
+    platform.mockRestore();
+  }
+});
+
 it("keeps input flowing during a live checkpoint and skips a save overtaken by output", async () => {
   const services = scopedServices();
   const view = render(<TerminalPageView sessionId="satellite" active services={services} />);
