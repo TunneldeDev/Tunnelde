@@ -1730,10 +1730,13 @@ after publication rather than emitting a result from a retired view.
 
 These changes preserve frozen public v1 request/response shapes and the
 existing permissions. `resources.identify` and `resources.snapshot` share the
-staging-safe policy; `resources.release` remains committed-only. They do not
-admit raw arbitrary invoke, do not make factoryless/legacy plugin presentation
-movable, and do not replace the remaining physical pointer, Windows/Linux,
-mixed-DPI, real SSH/FUSE or final acceptance work tracked by the rollout issue.
+staging-safe policy; `resources.release` remains committed-only. After resolving
+a resource, release must recheck the exact view and request before disposal, and
+keep the native worker scopes through delayed mount admission and cleanup.
+Cancellation before admission prevents disposal; after admission it suppresses
+delivery without interrupting cleanup. This does not admit arbitrary raw invoke,
+expand legacy view support beyond opt-in, or establish physical input and
+installed SSH/FUSE acceptance.
 
 Native declarative chat and mount blocks use the same exact view token and
 target as their renderer. Staged views may read their session/host projections

@@ -1248,9 +1248,10 @@ profile 写入在串行写入器和数据库准入中重复检查。配置与插
 
 这些改动保持冻结的 public v1 请求／响应与既有权限。`resources.identify` 与
 `resources.snapshot` 共用 staging-safe 策略，`resources.release` 仍为
-committed-only。它们不开放任意 invoke，也不让 factoryless／legacy 插件视图变为
-可移动；物理指针、Windows／Linux、混合 DPI、真实 SSH／FUSE 与最终验收仍由
-rollout issue 跟踪。
+committed-only。解析资源后，释放前必须重新校验精确视图及原请求，并在挂载延迟准入和
+清理期间保留原生 worker 的作用域。准入前取消会阻止释放；准入后取消只抑制结果交付，
+不会中断清理。这不开放任意原始 invoke，不把旧视图支持扩展到显式 opt-in 之外，也不
+代表已通过物理输入和安装版 SSH／FUSE 验收。
 
 Native declarative 的 chat/mount block 与其 renderer 使用同一精确 view token 和
 target。staged view 可以读取 session/host 投影，但不能执行 mount 或 chat 副作用；

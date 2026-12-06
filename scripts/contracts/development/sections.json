@@ -156,7 +156,7 @@
     "Shared panel layouts › Closing connection consumers › Native host metadata mutations": {"digest": "629ac86a7a86d8c5d12b87b33417efbe36013f7e1438b124b8c3965f3f9e0bd3", "rules": ["host-window-actions", "native-host-actions"]},
     "Shared panel layouts › Closing connection consumers › Native plugin host and group management": {"digest": "393fed0917f2da647be633661b772abe9dda099bd781fbcae23d0b90d4efb293", "rules": ["host-fields", "host-list", "native-host-actions"]},
     "Shared panel layouts › Closing connection consumers › Durable native preference commit and publication": {"digest": "329f7204f2eccf4cbe300d4a1514f57a4106d5ce00fbc67daf0b7c019437d099", "rules": ["public-preference-contract", "native-settings-actions"]},
-    "Shared panel layouts › Closing connection consumers › Native resource RPC admission": {"digest": "7ca669def66c49f868f775131fca32c379f4328463bf390eb265018fa287aa0f", "rules": ["native-resource-rpc"]},
+    "Shared panel layouts › Closing connection consumers › Native resource RPC admission": {"digest": "08e20bb5dcd7ff39a2d6cb83de4b9138b7daf5db199b35d3a94e2b379948e690", "rules": ["native-resource-rpc"]},
     "Shared panel layouts › Closing connection consumers › Native chat lifecycle ownership": {"digest": "44ee1d2e5f82ac01a1b701b478f8e40cf8ff4b748a232e220535376413bc27fa", "rules": ["native-chat-owner", "native-chat-mode"]},
     "Shared panel layouts › Closing connection consumers › Installed-build lifecycle diagnostics": {"digest": "289aeb6d6d3b2d425f390956312f8c84bb58e9b01f41dad4754943564c261bc1", "rules": ["panel-diagnostics", "native-panel-acceptance"]},
     "Shared panel layouts › Panel entry points and floating tab-strip dragging": {"digest": "0dc8f82b3e35d6309a5d15623f9b9cad42a2159ff84287ac1a99b39087a2abe2", "rules": ["titlebar-controls", "native-drag-grant", "user-habits", "presentation-ownership", "retained-panel-drag"]}
@@ -584,7 +584,7 @@
     "公共面板布局 › 关闭连接消费者 › 原生插件主机元数据写入": {"digest": "2806646049cdfbc579560a9b8633e6060f408c0a2ce4214d7fc2c9516f9fdde5", "rules": ["host-window-actions", "native-host-actions"]},
     "公共面板布局 › 关闭连接消费者 › 原生插件主机与分组管理": {"digest": "8d3e221ad5c8d1472e74b9a69ebe0e9f9aee154633ae1f8aab1774633cf9a0c1", "rules": ["host-fields", "host-list", "native-host-actions"]},
     "公共面板布局 › 关闭连接消费者 › 原生偏好更新的持久化与发布": {"digest": "092e4433bc2790298e5e14b24acdcf5a6e80e149643be1df307b3efd7bb29421", "rules": ["public-preference-contract", "native-settings-actions"]},
-    "公共面板布局 › 关闭连接消费者 › 原生资源 RPC 准入": {"digest": "2b4f71c965e6941d6ce99fb9f1b0edc62c340a29cd0d8474173523d5debfacf6", "rules": ["native-resource-rpc"]},
+    "公共面板布局 › 关闭连接消费者 › 原生资源 RPC 准入": {"digest": "99884f10095fdb2242b6ef20359c51f0788cbf561fc833caf18bfb0c79bc127c", "rules": ["native-resource-rpc"]},
     "公共面板布局 › 关闭连接消费者 › 原生 chat 生命周期所有权": {"digest": "3f2fe5f78af3886810d3fc1dae47c2bb59e2b3c54cd44b7b94c7f62dc1d08067", "rules": ["native-chat-owner", "native-chat-mode"]},
     "公共面板布局 › 关闭连接消费者 › 安装版生命周期诊断": {"digest": "00610197398a4271c5b84f727cb4d60ec0ad2a7d700f8ff4633f6d530694c721", "rules": ["panel-diagnostics", "native-panel-acceptance"]},
     "公共面板布局 › 面板入口与小窗拖动约定": {"digest": "99d93f2183aeca03cc645a606c138669569e0947d845fc62fb4e21be749b5963", "rules": ["titlebar-controls", "native-drag-grant", "user-habits", "presentation-ownership", "retained-panel-drag"]}

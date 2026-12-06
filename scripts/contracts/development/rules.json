@@ -851,7 +851,7 @@
     ]
   },
   "native-resource-rpc": {
-    "assertion": "Use dedicated native document requests; cancel late reservations, retire every attachment and reject former owners.",
+    "assertion": "Use dedicated native document requests; cancel late reservations, retire every attachment and reject former owners, and stop cancelled releases before disposal without interrupting admitted cleanup.",
     "checks": [
       {
         "runner": "web-tests",
@@ -861,6 +861,16 @@
           "cancels a late reservation without dispatch when caller abort wins",
           "disposal cancels active calls, closes attachments exactly once and discards late results"
         ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/plugins/runtime/lifecycle/rpc.rs",
+        "cases": ["native_release_never_polls_disposal_after_request_cancellation"]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/plugin_views/tests/ownership.rs",
+        "cases": ["staged_resource_reads_are_admitted_but_release_requires_commit"]
       }
     ]
   },
