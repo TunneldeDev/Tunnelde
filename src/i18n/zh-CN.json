@@ -1962,6 +1962,8 @@
     "title": "键盘快捷键",
     "hint": "搜索命令并录入快捷键，修改自动保存。文件、编辑器和终端快捷键仅在对应视图生效，终端保留常用 Control 按键。",
     "search": "搜索命令或快捷键",
+    "searchRecord": "录制快捷键",
+    "searchRecordHint": "按下组合键即可查找对应绑定，按 Esc 取消。",
     "modified": "已修改",
     "resetAll": "恢复全部快捷键",
     "resetBody": "将所有应用快捷键恢复为默认设置？",

@@ -325,43 +325,93 @@ describe("terminal clipboard", () => {
     }
   });
 
-  it("sends macOS editing commands as input through the real SSH callback, never paste", async () => {
-    const original = Object.getOwnPropertyDescriptor(navigator, "platform");
-    Object.defineProperty(navigator, "platform", { configurable: true, value: "MacIntel" });
+  it.each([0, 15])(
+    "routes macOS Command editing keys exactly once through SSH with Kitty flags %d",
+    async (flags) => {
+      const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+      try {
+        const view = render(<TerminalPage sessionId="s1" active />);
+        await waitFor(() => expect(keyboard).toHaveLength(1));
+        const instance = instances[0]!;
+        Object.assign(instance, { _core: { coreService: { kittyKeyboard: { flags } } } });
+        const host = instance.open.mock.calls[0]![0] as HTMLElement;
+        expect(view.container.contains(host)).toBe(true);
+        const target = host.appendChild(document.createElement("textarea"));
+        // Dispatch through the real DOM shortcut provider, then xterm's hook.
+        for (const type of ["keydown", "keyup"] as const)
+          target.addEventListener(type, (event) => void keyboard[0]!(event));
+        const bindings = [
+          ["ArrowLeft", "\x01"],
+          ["ArrowRight", "\x05"],
+          ["Backspace", "\x15"],
+          ["Delete", "\x0b"],
+        ] as const;
+        for (const [index, [key, bytes]] of bindings.entries()) {
+          const down = new KeyboardEvent("keydown", {
+            key,
+            code: key,
+            metaKey: true,
+            bubbles: true,
+            cancelable: true,
+          });
+          expect(fireEvent(target, down), `${key} pressed`).toBe(false);
+          // The physical release can arrive after the modifier has been released.
+          const up = new KeyboardEvent("keyup", {
+            key,
+            code: key,
+            bubbles: true,
+            cancelable: true,
+          });
+          expect(fireEvent(target, up), `${key} released`).toBe(false);
+          await waitFor(() => expect(apiMock.sshWrite).toHaveBeenCalledTimes(index + 1));
+          expect(apiMock.sshWrite).toHaveBeenLastCalledWith("s1", encodeBase64(bytes));
+        }
+        expect(instance.input.mock.calls).toEqual(bindings.map(([, bytes]) => [bytes, true]));
+        expect(instance.paste).not.toHaveBeenCalled();
+        expect(fireEvent.keyDown(target, { key: "F2", code: "F2", metaKey: true })).toBe(true);
+        expect(fireEvent.keyUp(target, { key: "F2", code: "F2", metaKey: true })).toBe(true);
+        expect(
+          fireEvent.keyDown(target, { key: "ArrowLeft", metaKey: true, isComposing: true }),
+        ).toBe(true);
+        expect(instance.input).toHaveBeenCalledTimes(bindings.length);
+      } finally {
+        platform.mockRestore();
+      }
+    },
+  );
+
+  it("lets users disable and rebind Command editing in Kitty mode", async () => {
+    const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
     try {
+      useSettings.setState({
+        settings: {
+          ...DEFAULT_SETTINGS,
+          keyboardShortcuts: {
+            "terminal.lineStart": [],
+            "terminal.lineEnd": ["Meta+Shift+ArrowRight"],
+          },
+        },
+      });
       render(<TerminalPage sessionId="s1" active />);
       await waitFor(() => expect(keyboard).toHaveLength(1));
-      for (const [key, expected, modifier] of [
-        ["ArrowLeft", "\x01", "metaKey"],
-        ["ArrowRight", "\x05", "metaKey"],
-        ["ArrowLeft", "\x1bb", "altKey"],
-        ["ArrowRight", "\x1bf", "altKey"],
-        ["Backspace", "\x15", "metaKey"],
-        ["Delete", "\x0b", "metaKey"],
-      ] as const) {
-        const event = new KeyboardEvent("keydown", { key, [modifier]: true, cancelable: true });
-        expect(keyboard[0]!(event)).toBe(false);
-        expect(event.defaultPrevented).toBe(true);
-        await waitFor(() =>
-          expect(apiMock.sshWrite).toHaveBeenLastCalledWith("s1", encodeBase64(expected)),
+      Object.assign(instances[0]!, { _core: { coreService: { kittyKeyboard: { flags: 15 } } } });
+      const press = (key: string, shiftKey = false) =>
+        keyboard[0]!(
+          new KeyboardEvent("keydown", { key, metaKey: true, shiftKey, cancelable: true }),
         );
-      }
-      expect(instances[0]!.paste).not.toHaveBeenCalled();
-      const composing = new KeyboardEvent("keydown", {
-        key: "ArrowLeft",
-        metaKey: true,
-        isComposing: true,
-      });
-      const before = apiMock.sshWrite.mock.calls.length;
-      expect(keyboard[0]!(composing)).toBe(true);
-      expect(apiMock.sshWrite).toHaveBeenCalledTimes(before);
+      expect(press("ArrowLeft")).toBe(true);
+      expect(press("ArrowRight")).toBe(true);
+      expect(instances[0]!.input).not.toHaveBeenCalled();
+      expect(press("ArrowRight", true)).toBe(false);
+      await waitFor(() =>
+        expect(apiMock.sshWrite).toHaveBeenCalledExactlyOnceWith("s1", encodeBase64("\x05")),
+      );
     } finally {
-      if (original) Object.defineProperty(navigator, "platform", original);
-      else Reflect.deleteProperty(navigator, "platform");
+      platform.mockRestore();
     }
   });
 
-  it("lets negotiated keyboard encoding own editing defaults unless the user customizes them", async () => {
+  it("lets negotiated keyboard encoding own Option editing defaults unless the user customizes them", async () => {
     const original = Object.getOwnPropertyDescriptor(navigator, "platform");
     Object.defineProperty(navigator, "platform", { configurable: true, value: "MacIntel" });
     try {
@@ -372,7 +422,7 @@ describe("terminal clipboard", () => {
       const press = () =>
         new KeyboardEvent("keydown", {
           key: "ArrowLeft",
-          metaKey: true,
+          altKey: true,
           cancelable: true,
         });
       expect(keyboard[0]!(press())).toBe(true);
@@ -381,20 +431,20 @@ describe("terminal clipboard", () => {
         useSettings.setState({
           settings: {
             ...useSettings.getState().settings,
-            keyboardShortcuts: { "terminal.lineStart": ["Meta+ArrowLeft"] },
+            keyboardShortcuts: { "terminal.wordLeft": ["Alt+ArrowLeft"] },
           },
         }),
       );
       expect(keyboard[0]!(press())).toBe(false);
-      expect(apiMock.sshWrite).toHaveBeenLastCalledWith("s1", encodeBase64("\x01"));
+      expect(apiMock.sshWrite).toHaveBeenLastCalledWith("s1", encodeBase64("\x1bb"));
       act(() =>
         useSettings.setState({
           settings: {
             ...useSettings.getState().settings,
             keyboardShortcuts: {},
             shortcutRules: {
-              "terminal.lineStart": {
-                "Meta+ArrowLeft": { priority: 100, propagation: "continue" },
+              "terminal.wordLeft": {
+                "Alt+ArrowLeft": { priority: 100, propagation: "continue" },
               },
             },
           },
