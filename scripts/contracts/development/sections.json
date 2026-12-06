@@ -409,13 +409,14 @@
   "docs/en-us/development/ui-surface-catalog.md": {
     "UI/UX surface catalog": {"digest": "fdf60336e50f52b3a2c9a032b23eb1c7a4db20f2aab404d229d279749135f437", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "UI/UX surface catalog › Shared rules": {"digest": "8f8d746e7c9ea9542299326d7f01dae1fcce80eaa067c49d1809990221a6edab", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "UI/UX surface catalog › Surface registry": {"digest": "855ac883a066a52efdce4dc5a21eae3ee5cc01b4382a2d877b0c0aee346775eb", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-row-activation", "proxy-route-editor-title", "plugin-enablement"]},
+    "UI/UX surface catalog › Surface registry": {"digest": "270d49097b27ded194fdabd34301254795a19aa6d23fa6f5c4cb758235c124be", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement"]},
     "UI/UX surface catalog › Change and acceptance record": {"digest": "354c7b3b16a2aba17fa43ce435b35e463a67e7aeebcbc1fcf0a4fee33f824c4c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "plugin-enablement"]},
     "UI/UX surface catalog › Usage habit management": {"digest": "51eb7e1d8b4485efd85db8c47262d4ec156d03cd064f429cd8f26d0bb03d4640", "rules": ["design-review", "user-habits"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions": {"digest": "c0c19b790e45b3abedd1be12fe8ccf9cb646674d45dbcd2189e8184dddda8372", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions › Process pagination and height": {"digest": "74688de43d6aa7a5a66881dd7b70ca4a8f389f90e02c80f35d9e18b40e1d03a7", "rules": ["process-provider", "design-review"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions › Process actions and performance details": {"digest": "4dc41c4a05be6d1d98017ee219c972cdb9521bee5b19b5c87498331a944ab2c5", "rules": ["process-provider", "design-review"]},
-    "UI/UX surface catalog › Network connection test timings": {"digest": "68d48d6fe362a9100a5e6406148aaa3a22c2bc95a26a0f85c519d9953c75930b", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]}
+    "UI/UX surface catalog › Network connection test timings": {"digest": "68d48d6fe362a9100a5e6406148aaa3a22c2bc95a26a0f85c519d9953c75930b", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "UI/UX surface catalog › Terminal panel resize": {"digest": "8dacbcc353ec012e5748f45dbb4ca6b36b4eecab04ff1d9ad35ad5ff5a5b4dc1", "rules": ["terminal-live-resize"]}
   },
   "docs/en-us/development/user-habits.md": {
     "User habit persistence and management": {"digest": "b05c65b271f491db6038dc4b5f39a2ecae548282850c22f7ff87a450efc2927e", "rules": ["user-habits"]}
@@ -843,13 +844,14 @@
   "docs/zh-cn/development/ui-surface-catalog.md": {
     "功能界面与 UI/UX 风格台账": {"digest": "f500473b372132bdb0048e97d0bc6347b41f7f4a20747fa2c9e16454a0a7d41c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "功能界面与 UI/UX 风格台账 › 全局规则": {"digest": "f7082d4afa8bb2a73e4c4f72e84cca1bbdcc30c073090ad5a3df9c8bad15a126", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "cb86921a32dd09d5c60cbb20924d730152d25c86aba0a1d422d8f0b8f15c11a9", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-row-activation", "proxy-route-editor-title", "plugin-enablement"]},
+    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "b6cda7d015adf025bbe1f7b6dae366a7cac0f43e7eb381081fdec5cf2555c8f6", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement"]},
     "功能界面与 UI/UX 风格台账 › 修改与验收记录": {"digest": "df42f8b845d4701c63f88e337fcde74e0c3365fd8ff176a40f7cdcd7df7da572", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "plugin-enablement"]},
     "功能界面与 UI/UX 风格台账 › 使用习惯管理": {"digest": "c175f307a835ed2ef4a31cc3809e417951518bbe6aeafdf96da2adf0032dd0e1", "rules": ["design-review", "user-habits"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定": {"digest": "4e7fe3d9d75203b24d7450ff3cb8d4887c845f00d0c44192ac316f5765458d8d", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定 › 进程分页与高度": {"digest": "932db37e30d8b5f8038614d70b5d2c16861ace03d21e2db5ecaa1d84441b553e", "rules": ["process-provider", "design-review"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定 › 进程操作和性能明细": {"digest": "32687459c75b73970ba551d06dc15db125a77429f0a352bba1915c5b721f02dc", "rules": ["process-provider", "design-review"]},
-    "功能界面与 UI/UX 风格台账 › 网络连接测试数值": {"digest": "35cded460043c25aea132636e049bee8b0daed58d787f4dbc8e659f0bee5e26f", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]}
+    "功能界面与 UI/UX 风格台账 › 网络连接测试数值": {"digest": "35cded460043c25aea132636e049bee8b0daed58d787f4dbc8e659f0bee5e26f", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
+    "功能界面与 UI/UX 风格台账 › 终端面板尺寸变化": {"digest": "5830a1ae5185916f5be48bc87e94c81ece9e7156117243014e541847f5ef28f7", "rules": ["terminal-live-resize"]}
   },
   "docs/zh-cn/development/user-habits.md": {
     "使用习惯持久化与管理": {"digest": "77a223edb0ff6db2f7e2c9655eedefb59fef0a3a97922d53015fa2fe79959250", "rules": ["user-habits"]}
