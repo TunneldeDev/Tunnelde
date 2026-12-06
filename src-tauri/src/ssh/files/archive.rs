@@ -2,7 +2,7 @@
 //! creates each staging file, owns its journal, verifies sources and publishes
 //! each destination. The archive worker only reads sources or fills those
 //! already-created, empty staging files; it never extracts arbitrary paths.
-use super::*;
+use crate::ssh::files::internal::*;
 use std::io::{Cursor, Read};
 use std::sync::Mutex;
 use tokio::sync::{oneshot, OnceCell};

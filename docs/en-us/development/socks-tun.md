@@ -4,50 +4,69 @@
 
 ## Protocol boundary
 
-A proxy group owns one authenticated SSH transport and one local SOCKS5
-listener. A client connects to that listener and sends a SOCKS5 `CONNECT`
-request. Domain-address requests are forwarded unchanged to the SSH server
-through `direct-tcpip`, so the remote host resolves the destination. The local
-hosts file and DNS configuration are not consulted or modified.
+A proxy group shares one authenticated SSH transport across its enabled local
+listeners: SOCKS5 (`listenPort` / `socksEnabled`), HTTP (`httpPort` /
+`httpEnabled`) and Mixed (`mixedPort` / `mixedEnabled`). Each has its own port
+and switch, and all share the bind IP and group credentials. At least one port
+must be enabled, and enabled port numbers must be distinct. A new group in the
+UI uses loopback without authentication and enables only Mixed at `7890`;
+SOCKS5 `7898` and HTTP `7899` are off. Mixed detects SOCKS5 by its version byte
+and otherwise accepts an HTTP request.
 
-The implementation supports greeting, no authentication, username/password
-authentication, IPv4, IPv6 and domain destinations. TCP `CONNECT` is the only
-supported command in the first release. `BIND` and `UDP ASSOCIATE` return a
-stable SOCKS reply and are not silently treated as TCP.
+SOCKS5 accepts TCP `CONNECT` with IPv4, IPv6 and domain targets. `BIND` and
+`UDP ASSOCIATE` return a SOCKS error. HTTP accepts HTTP/1.0 and HTTP/1.1
+absolute-form requests for `http://` destinations and `CONNECT` tunnels for
+HTTPS and other TCP traffic. Ordinary HTTP uses one request per client
+connection and streams the body in both directions. The proxy derives the
+upstream `Host` header from the request URI and removes proxy credentials and
+hop-by-hop headers before forwarding.
 
-The default group listener is loopback-only and unauthenticated. A non-loopback
-listener must use username/password authentication; the UI and runtime surface
-an exposure warning. Handshake, connection setup, idle connections, concurrent
-connections and route counts are bounded.
+Non-loopback listeners require username/password authentication; the UI and
+runtime report exposure. SOCKS5 uses its username/password method and HTTP uses
+Basic `Proxy-Authorization` (missing or invalid credentials receive `407`).
+Handshakes, header size, connection setup, idle time, concurrency and route
+counts are bounded. The core listeners run in the app's Rust/Tokio process.
 
 ## Route matching
 
-Routes belong to a proxy group. Their matching order is fixed:
+All listeners use the same route selection and miss policy. SSH destinations
+retain domain names until `direct-tcpip`; no hosts file or DNS settings change.
+Matching order is fixed:
 
-1. exact domain and port;
+1. exact domain and a matching port selector;
 2. exact domain, any port;
-3. longest `*.example.com` wildcard and port;
+3. longest `*.example.com` wildcard and a matching port selector;
 4. longest wildcard, any port;
-5. longest CIDR prefix and port;
+5. longest CIDR prefix and a matching port selector;
 6. longest CIDR, any port;
 7. the group's miss policy.
 
 Wildcards are limited to the `*.example.com` form. `example.com` does not match
-its subdomains. Regular expressions are not accepted. A match sends the
-configured target to the SSH server; when the target fields are omitted the
-original requested destination is retained.
+its subdomains. Regular expressions are not accepted. The editor accepts a
+single port, a comma-separated list, or inclusive ranges such as
+`80, 443, 8000-8010`. Empty means any port. Each rule accepts up to 64 entries
+with ports in `1–65535`. For equally specific hosts, a single-port rule wins
+over a list or range; ties keep the existing route order.
+
+The API accepts legacy `matchPort` or `matchPorts` (an array of numbers and
+`{start, end}` objects), not both when the array is nonempty. A match sends the
+configured `targetHost` to the SSH server. Set `targetPort` to override the
+requested port; omit it or pass `null` to keep the requested port. Existing
+routes retain their configured target port.
 
 The miss policy is `direct`, `remote` or `reject`; `direct` is the default.
 `remote` preserves the original domain for SSH resolution. `reject` returns a
-connection-refused SOCKS reply. A group and its routes share one SSH transport;
-a `dedicated` route instead owns a separate local TCP listener. Dedicated listen
+connection-refused SOCKS reply or HTTP `403`. A `dedicated` route owns a separate
+local SOCKS5 listener. Dedicated listen
 fields accept bindable IP addresses only. If a user enters a hostname, the
 client may resolve it to a local address and show the final connectable address.
 
 ## Runtime and observation
 
-Starting a group establishes its SSH transport, the group listener and any
-dedicated listeners. Stopping the group, disconnecting its SSH session,
+Starting a group establishes its SSH transport, all enabled group listeners and
+any dedicated listeners. A bind failure leaves none of the group listeners
+active. Runtime snapshots expose `socksEndpoint`, `httpEndpoint` and
+`mixedEndpoint`; disabled listeners have no endpoint. Stopping the group, disconnecting its SSH session,
 revoking the owning plugin generation or quitting the application closes the
 listeners and all active connections. A group revision change is rejected while
 the group is running. A manual stop or explicit disconnect pauses automatic
@@ -64,7 +83,8 @@ TUN is an optional traffic adapter rather than part of the core proxy runtime.
 The host owns groups, rules, miss policy, SSH sessions, authorization, status and
 connection observation. The adapter owns the platform TUN device, routes, DNS
 integration and a user-space TCP/IP stack, and forwards traffic to the group's
-local SOCKS5 endpoint.
+local SOCKS5 or Mixed endpoint using SOCKS5. TUN prefers the dedicated group
+SOCKS5 port and falls back to Mixed; an HTTP-only group cannot attach.
 
 A TUN session is bound to one host or proxy group. Switching host or group
 requires re-enabling the adapter. DNS modes are:
@@ -109,7 +129,9 @@ Host migration uses `tunnelde-hosts` version 2 when proxy groups or routes are
 present. Version 1 documents continue to import. A document without proxy data
 is exported as version 1. Version 2 includes proxy groups and routes, remaps
 host and group identities on import, and excludes plaintext passwords, SSH
-handles and runtime sessions. Password verifier material travels only inside the
+handles and runtime sessions. Enabled flags and port numbers round-trip. Older
+stored groups and version 2 documents without the new fields keep their
+original SOCKS5 `listenPort` enabled; HTTP and Mixed remain off. Password verifier material travels only inside the
 existing authenticated encrypted envelope. A plain export omits it. A
 password-protected export keeps its existing authenticated encrypted envelope.
 A password-authenticated group imported without verifier material remains a

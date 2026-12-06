@@ -57,6 +57,7 @@ interface PluginsStore {
     onError?: (error: unknown) => void,
   ) => Promise<boolean>;
   uninstall: (id: string) => Promise<void>;
+  setEnabled: (id: string, enabled: boolean) => Promise<void>;
   start: (id: string) => Promise<void>;
   stop: (id: string) => Promise<void>;
   run: (id: string, command: string) => Promise<void>;
@@ -306,6 +307,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
         id,
         async (signal, startedAt) => {
           const info = get().items.find((item) => item.id === id);
+          if (info?.enabled === false) throw new Error("plugin.disabled");
           if (info?.runtime === "theme") return null;
           const plan = isTauri()
             ? await api.pluginActivationPlan(id, info?.fingerprint ?? "")
@@ -405,6 +407,20 @@ export const usePlugins = create<PluginsStore>((set, get) => {
           notifyError(error, { domain: "plugins", operation: "uninstall" });
         }
       }),
+
+    setEnabled: (id, enabled) =>
+      operate(
+        id,
+        async () => {
+          try {
+            const info = await api.pluginSetEnabled(id, enabled);
+            get().apply(info);
+          } catch (error) {
+            notifyError(error, { domain: "plugins", operation: "setEnabled" });
+          }
+        },
+        "stop",
+      ),
 
     execute: async (id, command, input, parentSignal) => {
       if (operations.has(id)) throw new Error("plugin.api.busy");

@@ -496,10 +496,10 @@
   font-size: 20px;
 }
 .known-hosts-toolbar {
+  width: 100%;
   display: flex;
   gap: 8px;
   margin-block: 16px;
-  max-width: 520px;
 }
 .known-hosts-toolbar input {
   flex: 1;

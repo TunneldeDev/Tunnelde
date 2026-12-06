@@ -60,6 +60,22 @@
   text-align: center;
 }
 
+.plugins-sidebar__filter {
+  display: flex;
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--td-border);
+}
+
+.plugins-sidebar__filter .td-segmented {
+  width: 100%;
+}
+
+.plugins-sidebar__filter .td-segmented__item {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .plugins-sidebar > .plugin-list,
 .plugins-sidebar__market {
   display: block;
@@ -470,6 +486,7 @@
   overflow-wrap: anywhere;
   line-height: 1.8;
   font-size: 13px;
+  /* Long-form reading measure, not a page or form width cap. */
   max-width: 900px;
 }
 .plugin-markdown > :first-child {
@@ -589,7 +606,7 @@
 }
 .plugin-theme-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 240px));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 12px;
 }
 .plugin-theme {

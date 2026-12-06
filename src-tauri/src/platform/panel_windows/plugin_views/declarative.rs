@@ -344,6 +344,7 @@ pub(super) async fn open(
             )
             .map_err(native::invalid)?;
     }
+    let has = |permission: &str| plugin.permissions.iter().any(|item| item == permission);
     Ok(json!({
         "token": token,
         "pluginId": descriptor.plugin_id,
@@ -352,6 +353,13 @@ pub(super) async fn open(
         "viewId": descriptor.view_id,
         "title": descriptor.title,
         "renderer": descriptor.renderer,
+        "capabilities": {
+            "hostsRead": has("hosts.read"),
+            "mountsRead": has("mounts.read"),
+            "mountsWrite": has("mounts.write"),
+            "mountsHostDetails": has("mounts.hostDetails"),
+            "uiTrusted": has("ui.trusted"),
+        },
     }))
 }
 pub(super) async fn render(

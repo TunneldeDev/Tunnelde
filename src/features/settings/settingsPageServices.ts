@@ -9,7 +9,7 @@ export interface SettingsPageData {
   settings: Settings;
   defaults: Settings;
   platform: string;
-  plugins: Pick<PluginInfo, "id" | "name" | "configuration">[];
+  plugins: Pick<PluginInfo, "id" | "name" | "configuration" | "enabled">[];
   error: string | null;
   saving: boolean;
   updatesBusy: boolean;

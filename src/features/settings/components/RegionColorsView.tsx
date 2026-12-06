@@ -23,12 +23,12 @@ export function RegionColorsView({
   services,
 }: {
   settings: Settings;
-  plugins: Pick<PluginInfo, "id" | "name" | "author" | "themes">[];
+  plugins: Pick<PluginInfo, "id" | "name" | "author" | "themes" | "enabled">[];
   services: RegionColorsServices;
 }) {
   const { t } = useTranslation();
   const theme = useResolvedTheme(settings.theme);
-  const installed = plugins.filter((plugin) => plugin.themes?.length);
+  const installed = plugins.filter((plugin) => plugin.enabled !== false && plugin.themes?.length);
   const active = [
     ...BUILTIN_THEMES.map((preset) => ({ id: preset.id as string, preset })),
     ...installed.flatMap((plugin) =>

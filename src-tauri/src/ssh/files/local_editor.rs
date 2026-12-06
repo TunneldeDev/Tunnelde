@@ -1,7 +1,7 @@
 //! Local editor transactions, with only staging cleanup persisted across restarts.
-use super::*;
 use crate::platform::editor_file::{self as native, Identity};
 use crate::services::files::write;
+use crate::ssh::files::internal::*;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::fs::File;

@@ -1,12 +1,36 @@
 import { normalizeChatBlock, type PluginChatBlock } from "./pluginChat";
 
+export type PluginFieldType = "text" | "password" | "textarea" | "select" | "multiselect";
+
 export interface PluginField {
   id: string;
-  type: "text" | "password" | "textarea" | "select";
+  type: PluginFieldType;
   label: string;
   value: string;
   placeholder: string;
   options: { value: string; label: string }[];
+}
+
+/** `multiselect` values cross the transport as a JSON array of option values. */
+export function parseMultiValue(value: unknown): string[] | null {
+  if (typeof value !== "string") return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return null;
+  }
+  return Array.isArray(parsed) && parsed.every((item) => typeof item === "string")
+    ? (parsed as string[])
+    : null;
+}
+
+/** Canonical form: declared option order, duplicates and unknown values removed. */
+export function canonicalMultiValue(value: unknown, options: readonly { value: string }[]): string {
+  const selected = new Set(parseMultiValue(value) ?? []);
+  return JSON.stringify(
+    options.filter((option) => selected.has(option.value)).map((option) => option.value),
+  );
 }
 
 export interface PluginFormBlock {
@@ -108,7 +132,7 @@ export function normalizeBlocks(value: unknown): PluginBlock[] {
           !fieldId ||
           fieldIds.has(fieldId) ||
           !text(field.label) ||
-          !["text", "password", "textarea", "select"].includes(String(field.type))
+          !["text", "password", "textarea", "select", "multiselect"].includes(String(field.type))
         )
           continue;
         const optionValues = new Set<string>();
@@ -127,14 +151,25 @@ export function normalizeBlocks(value: unknown): PluginBlock[] {
             optionValues.add(option.value);
             return [{ value: option.value, label: text(option.label) }];
           });
-        if (field.type === "select" && options.length === 0) continue;
-        const value =
-          typeof field.value === "string" ? field.value.slice(0, PLUGIN_INPUT_MAX_BYTES) : "";
+        if ((field.type === "select" || field.type === "multiselect") && options.length === 0)
+          continue;
+        const rawValue = Array.isArray(field.value)
+          ? JSON.stringify(field.value)
+          : typeof field.value === "string"
+            ? field.value.slice(0, PLUGIN_INPUT_MAX_BYTES)
+            : "";
         fields.push({
           id: fieldId,
           type: field.type as PluginField["type"],
           label: text(field.label),
-          value: field.type === "select" && !optionValues.has(value) ? options[0]!.value : value,
+          value:
+            field.type === "select"
+              ? optionValues.has(rawValue)
+                ? rawValue
+                : options[0]!.value
+              : field.type === "multiselect"
+                ? canonicalMultiValue(rawValue, options)
+                : rawValue,
           placeholder: text(field.placeholder),
           options,
         });

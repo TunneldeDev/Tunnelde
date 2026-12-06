@@ -59,6 +59,11 @@ response and checks the method's metadata and permissions. The separate frozen
 [core v1 contracts](../../../../tests/fixtures/plugin-compat/core-v1.json) define the other
 stable methods. New fields may be added; consumers must ignore fields they do not know.
 
+`api.describe` also reports `view.fields`, the declarative view field types this host
+renders. Check it before using a newer field type; unknown types are dropped. A
+`multiselect` field's value is a JSON array string of declared option values, and the host
+submits it in declared option order.
+
 ## Stable core behavior
 
 | Method           | Permission      | Input and result                                                                                                      |

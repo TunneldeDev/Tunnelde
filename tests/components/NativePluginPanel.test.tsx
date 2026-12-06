@@ -7,8 +7,9 @@ import { NativePluginPanel } from "@/components/layout/NativePluginPanel";
 import { createWindowViews, installWindowViews, useWindowViews } from "@/lib/panels/windowViews";
 import type { PanelWindowClient } from "@/lib/panels/windowClient";
 import type { NativePanelSnapshot, NativePluginViewDescriptor } from "@/lib/panels/windowProtocol";
-import type { FrontendViewContext } from "@/lib/extensions/uiSdk";
+import type { FrontendContext, FrontendViewContext } from "@/lib/extensions/uiSdk";
 import { usePanelWindows } from "@/store/panelWindows";
+import { useDialogs } from "@/store/dialogs";
 const descriptor: NativePluginViewDescriptor = {
   panelId: "plugin:sample:files",
   revision: "approved",
@@ -29,6 +30,7 @@ const snapshot = (
 const stops: (() => void)[] = [];
 afterEach(() => {
   cleanup();
+  useDialogs.getState().close();
   for (const stop of stops.splice(0)) stop();
   usePanelWindows.setState({
     available: false,
@@ -109,6 +111,86 @@ it("mounts the main source through the scoped native factory and captures its ac
   await vi.waitFor(() => expect(f.transport.close).toHaveBeenCalledExactlyOnceWith("exact-child"));
   expect(f.dispose).toHaveBeenCalledOnce();
 });
+it("renders an explicitly opted-in legacy registration through the isolated path", async () => {
+  const legacyDescriptor = { ...descriptor, legacyActivation: true };
+  const activate = vi.fn((context: FrontendContext) => {
+    context.views.register("files", () => (
+      <input aria-label="Legacy draft" defaultValue="legacy native view" />
+    ));
+  });
+  const open = vi.fn(async () => ({ ...legacyDescriptor, token: "legacy-child" }));
+  const transport = {
+    load: vi.fn(async () => ({ activate })),
+    close: vi.fn(async () => {}),
+    call: vi.fn(async () => null as never),
+  };
+  const client = {
+    windowId: "main",
+    control: vi.fn(async () => null),
+    pluginViews: vi.fn(() => ({ open, transport })),
+  } as unknown as PanelWindowClient;
+  const views = createWindowViews(client);
+  stops.push(installWindowViews(views));
+  usePanelWindows.setState({
+    available: true,
+    windowId: "main",
+    snapshot: {
+      windows: [],
+      transfers: [],
+      panels: [lease],
+      pluginViews: [legacyDescriptor],
+    },
+  });
+  await views.reconcile({
+    windows: [],
+    transfers: [],
+    panels: [lease],
+    pluginViews: [legacyDescriptor],
+  });
+  render(
+    <NativePanelView panelId={legacyDescriptor.panelId}>
+      <NativePluginPanel panelId={legacyDescriptor.panelId} />
+    </NativePanelView>,
+  );
+  const input = await screen.findByRole("textbox", { name: "Legacy draft" });
+  fireEvent.change(input, { target: { value: "edited legacy draft" } });
+  expect(open).toHaveBeenCalledExactlyOnceWith(
+    { kind: "owned", lease },
+    "sample",
+    "r1",
+    "files",
+    true,
+  );
+  expect(activate).toHaveBeenCalledOnce();
+  // Checkpoints must never silently reset a captureless legacy renderer.
+  await expect(views.checkpoint(legacyDescriptor.panelId)).rejects.toThrow("viewStateUnavailable");
+  expect(useDialogs.getState().dialog.kind).toBe("none");
+  const cancelled = views.captureForMove(legacyDescriptor.panelId);
+  const rejection = expect(cancelled).rejects.toThrow("cancelled");
+  await vi.waitFor(() => expect(useDialogs.getState().dialog.kind).toBe("confirm"));
+  useDialogs.getState().close();
+  await rejection;
+  expect(screen.getByRole("textbox", { name: "Legacy draft" })).toBe(input);
+  expect(input).toHaveProperty("value", "edited legacy draft");
+  expect(transport.close).not.toHaveBeenCalled();
+  const accepted = views.captureForMove(legacyDescriptor.panelId);
+  await vi.waitFor(() => expect(useDialogs.getState().dialog.kind).toBe("confirm"));
+  const dialog = useDialogs.getState().dialog;
+  if (dialog.kind !== "confirm") throw new Error("missing consent");
+  await dialog.onConfirm();
+  expect(await accepted).toEqual({
+    version: 1,
+    view: {
+      version: 1,
+      fields: {
+        "plugin.factory": { version: 1, pluginId: "sample", viewId: "files", reset: true },
+      },
+    },
+    dom: { version: 1, scroll: {}, focus: null },
+  });
+  expect(activate).toHaveBeenCalledOnce();
+});
+
 it("waits for real staged restoration and promotes the same component, DOM node and attachment without reactivation", async () => {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
