@@ -1,6 +1,6 @@
 import { Keyboard, Pencil, Plus, RotateCcw, Settings2, X } from "lucide-react";
-import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ShortcutSearchToolbar } from "./ShortcutSearchToolbar";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ParseKeys } from "i18next";
 import { Button, IconButton } from "@/components/ui/form/Button";
@@ -13,6 +13,8 @@ import type { MenuAction } from "@/components/ui/overlay/Menu";
 import {
   parseShortcutQuery,
   clearShortcutFilters,
+  recordShortcutQuery,
+  toggleShortcutFilter,
   type ShortcutFilterKey,
 } from "@/lib/keyboard/query";
 import {
@@ -37,20 +39,41 @@ export interface KeyboardShortcutsData {
   showDetails: boolean;
   saving: boolean;
   query: string;
+  queryRequest: number;
 }
 export interface KeyboardShortcutsServices {
   useData(): KeyboardShortcutsData;
   useViewState: SettingsControlState;
   useBusyGuard(busy: boolean): void;
-  setQuery(value: string): void;
-  toggleFilter(key: ShortcutFilterKey, value: string): void;
+  setQuery(value: string, request: number): void;
   change(change: ShortcutSettingsChange): Promise<boolean>;
   confirm(options: ConfirmOptions): void;
 }
 export function KeyboardShortcutsView({ services }: { services: KeyboardShortcutsServices }) {
   const { t } = useTranslation();
-  const { definitions, plugins, overrides, rules, showDetails, saving, query } = services.useData();
-  const { setQuery, useViewState, useBusyGuard } = services;
+  const {
+    definitions,
+    plugins,
+    overrides,
+    rules,
+    showDetails,
+    saving,
+    query: ownerQuery,
+    queryRequest,
+  } = services.useData();
+  const { useViewState, useBusyGuard } = services;
+  // The satellite receives query publications asynchronously. Only an explicit
+  // open/review request can replace a newer local query, not an old echo.
+  const [queryDraft, setQueryDraft] = useViewState<{ request: number; value: string }>(
+    "settings:shortcuts:query",
+    { request: queryRequest, value: ownerQuery },
+  );
+  const query = queryDraft.request === queryRequest ? queryDraft.value : ownerQuery;
+  const setQuery = (value: string) => {
+    if (value === query) return;
+    setQueryDraft({ request: queryRequest, value });
+    services.setQuery(value, queryRequest);
+  };
   const [advancedId, setAdvanced] = useViewState<string | null>(
     "settings:shortcuts:advanced",
     null,
@@ -77,13 +100,12 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
   const filters = parseShortcutQuery(query);
   const modifiedOnly = filters.states.has("modified");
   const hasFilters = !!(filters.states.size || filters.source || filters.plugins.length);
-  const toggleFilter = useCallback(
-    (key: ShortcutFilterKey, value: string) => {
-      services.toggleFilter(key, value);
-      requestSearchFocus((request) => request + 1);
-    },
-    [services],
-  );
+  const toggleFilter = (key: ShortcutFilterKey, value: string) => {
+    setQuery(toggleShortcutFilter(query, key, value));
+    requestSearchFocus((request) => request + 1);
+  };
+  const [recordRequest, setRecordRequest] = useState<number | null>(null);
+  const recording = recordRequest === queryRequest;
   const filterItems: MenuAction[] = [
     ...(["conflict", "modified", "unassigned"] as const).map((value) => ({
       label: t(`shortcuts.filters.${value}`),
@@ -188,7 +210,8 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
   return (
     <section className="shortcuts" aria-label={t("shortcuts.title" as ParseKeys)}>
       <p className="shortcuts__hint">{t("shortcuts.hint" as ParseKeys)}</p>
-      <SearchToolbar
+      <ShortcutSearchToolbar
+        key={queryRequest}
         className="shortcuts__toolbar"
         inputRef={input}
         value={query}
@@ -200,6 +223,41 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
         filterLabel={t("shortcuts.filters.title")}
         actions={
           <>
+            <Button
+              size="sm"
+              variant={recording ? "primary" : "secondary"}
+              leading={<Keyboard size={14} />}
+              aria-pressed={recording}
+              aria-describedby={hintId}
+              data-shortcut-recorder={recording ? "" : undefined}
+              onClick={(event) => {
+                setRecordRequest(recording ? null : queryRequest);
+                if (!recording) event.currentTarget.focus();
+              }}
+              onBlur={() => setRecordRequest(null)}
+              onKeyDown={(event) => {
+                if (!recording) return;
+                const key = event.nativeEvent;
+                if (key.isComposing || key.keyCode === 229 || key.getModifierState("AltGraph"))
+                  return;
+                if (key.key === "Tab" && !key.ctrlKey && !key.metaKey && !key.altKey) {
+                  setRecordRequest(null);
+                  return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                if (key.repeat) return;
+                if (key.key !== "Escape") {
+                  const binding = recordShortcut(key);
+                  if (!binding) return;
+                  setQuery(recordShortcutQuery(query, displayShortcut(binding)));
+                }
+                setRecordRequest(null);
+                requestSearchFocus((request) => request + 1);
+              }}
+            >
+              {t("shortcuts.searchRecord")}
+            </Button>
             <label className="settings-modified-filter">
               <input
                 type="checkbox"
@@ -250,8 +308,8 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
           ]}
         />
       </div>
-      <p className="shortcuts__filter-hint" id={hintId}>
-        {t("shortcuts.filters.hint")}
+      <p className="shortcuts__filter-hint" id={hintId} aria-live="polite">
+        {t(recording ? "shortcuts.searchRecordHint" : "shortcuts.filters.hint")}
       </p>
       <div className="shortcuts__list" role="list" aria-label={t("shortcuts.title" as ParseKeys)}>
         {filtered.length === 0 && (

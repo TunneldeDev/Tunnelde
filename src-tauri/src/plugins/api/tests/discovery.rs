@@ -230,6 +230,11 @@ fn emit_discovery_contract_response() {
     let response = describe_api();
     assert_eq!(response["version"], 1);
     assert!(response["methods"].as_array().unwrap().len() > 1);
+    assert!(response["view"]["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|field| field == "multiselect"));
     if let Some(path) = std::env::var_os("TUNNELDE_API_CONTRACT_OUTPUT") {
         std::fs::write(path, serde_json::to_vec(&response).unwrap()).unwrap();
     }

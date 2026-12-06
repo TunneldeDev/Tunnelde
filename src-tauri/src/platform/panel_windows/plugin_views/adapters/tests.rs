@@ -82,6 +82,30 @@ fn prefix_is_not_approval_and_only_main_can_admit_an_exact_floating_contribution
     }
 }
 #[test]
+fn legacy_activation_is_an_explicit_descriptor_flag_not_singleton_authority() {
+    let (mut r, main, _) = setup();
+    let lease = Lease {
+        id: "sample".into(),
+        generation: 4,
+        fingerprint: "private-fingerprint".into(),
+        permissions: vec!["ui.trusted".into()],
+    };
+    let (descriptor, changed) = r
+        .register_plugin_adapter(
+            "main",
+            &main,
+            Source::test_legacy_source(lease, "runtime", "files", true, "private-activation"),
+        )
+        .unwrap();
+    assert!(changed);
+    assert!(descriptor.view.legacy_activation);
+    let serialized = json!(r.plugin_adapters()).to_string();
+    assert!(serialized.contains("\"legacyActivation\":true"));
+    assert!(!serialized.contains("private-activation"));
+    assert!(!serialized.contains("private-fingerprint"));
+}
+
+#[test]
 fn retirement_cancels_handoff_and_erases_capsules_without_releasing_admitted_effects() {
     let (mut r, main, target) = setup();
     r.register_plugin_adapter("main", &main, source(4, "runtime", true))

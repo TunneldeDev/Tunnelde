@@ -206,6 +206,45 @@ it("restores browser state in main while retaining existing store-driven detail-
   });
 });
 
+it("filters installed plugins by enablement and relays an enable action", async () => {
+  const setEnabled = vi.fn(async () => {});
+  const installed = (id: string, name: string, enabled: boolean) =>
+    ({
+      id,
+      name,
+      version: "1.0.0",
+      description: null,
+      path: `/plugins/${id}`,
+      apiVersion: 1,
+      enabled,
+      status: "stopped",
+      error: null,
+      commands: [],
+      views: [],
+      permissions: [],
+    }) as PluginInfo;
+  usePlugins.setState({
+    ...originalPlugins,
+    items: [
+      installed("active", "Active plugin", true),
+      installed("paused", "Paused plugin", false),
+    ],
+    busyIds: [],
+    setEnabled,
+    load: vi.fn(async () => {}),
+  });
+  useMarketplace.setState({ scope: "installed", statusFilter: "all", page: 0 });
+  render(<PluginsSection sidebar />);
+
+  expect(screen.getByText("Active plugin", { selector: "strong" })).toBeTruthy();
+  expect(screen.getByText("Paused plugin", { selector: "strong" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "Disabled" }));
+  expect(screen.queryByText("Active plugin", { selector: "strong" })).toBeNull();
+  expect(screen.getByText("Paused plugin", { selector: "strong" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Enable" }));
+  await waitFor(() => expect(setEnabled).toHaveBeenCalledWith("paused", true));
+});
+
 it("keeps main-owned local-install dialogs alive when the browser is removed", async () => {
   const frame = (browser: boolean) => (
     <>

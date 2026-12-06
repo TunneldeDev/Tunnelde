@@ -550,6 +550,7 @@ export interface PluginConfig {
   sources: MarketSource[];
   nodePath: string | null;
   nodeSystemAllowed: boolean;
+  disabled?: string[];
 }
 export interface MarketCatalogue {
   source: MarketSource;
@@ -595,6 +596,7 @@ export interface PluginInfo {
   commands: PluginCommand[];
   views: PluginView[];
   permissions: string[];
+  enabled?: boolean;
   status: PluginStatus;
   error: string | null;
   path: string;
@@ -602,7 +604,7 @@ export interface PluginInfo {
   /** Internal process-bound invocation identity. Never persisted or granted by plugins. */
   runtimeId?: string | null;
   runtime?: "node" | "wasm" | "theme" | "declarative" | "frontend";
-  frontend?: { entry: string; sdk: string } | null;
+  frontend?: { entry: string; sdk: string; legacyViewActivation?: boolean } | null;
   themes?: PluginTheme[];
   fileIconThemes?: PluginFileIconTheme[];
   filePreviews?: PluginFilePreview[];

@@ -10,7 +10,6 @@ import {
 } from "@/features/settings/components/KeyboardShortcutsView";
 import { changeShortcutSettings } from "@/features/settings/data/shortcutMutations";
 import { SHORTCUT_COMMANDS, type ShortcutCommand } from "@/lib/keyboard/registry";
-import { toggleShortcutFilter } from "@/lib/keyboard/query";
 
 vi.mock("@/store/settings", () => {
   throw new Error("Shortcut view imported main settings owner");
@@ -37,6 +36,7 @@ function fixture() {
     showDetails: false,
     saving: false,
     query: "page.settings",
+    queryRequest: 0,
   }));
   const captured = new Map<string, unknown>();
   const services: KeyboardShortcutsServices = {
@@ -49,10 +49,9 @@ function fixture() {
       return [value, setValue];
     },
     useBusyGuard: vi.fn(),
-    setQuery: vi.fn((query) => state.setState({ query })),
-    toggleFilter: vi.fn((key, value) =>
-      state.setState((s) => ({ query: toggleShortcutFilter(s.query, key, value) })),
-    ),
+    setQuery: vi.fn((query, request) => {
+      if (request === state.getState().queryRequest) state.setState({ query });
+    }),
     change: vi.fn(async () => true),
     confirm: vi.fn(),
   };
@@ -64,6 +63,58 @@ beforeEach(async () => {
 });
 
 describe("keyboard settings document-local boundary", () => {
+  it("keeps IME preedit local, commits once, and ignores late same-request projections", async () => {
+    const owner = fixture();
+    owner.state.setState({
+      definitions: SHORTCUT_COMMANDS.map((command) =>
+        command.id === "page.settings" ? { ...command, title: "设置" } : command,
+      ),
+    });
+    const setQuery = vi.mocked(owner.services.setQuery).mockImplementation(() => {});
+    owner.mount();
+    const search = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Search commands or shortcuts",
+    });
+    search.setSelectionRange(0, search.value.length);
+    fireEvent.compositionStart(search);
+    fireEvent.input(search, { target: { value: "s" }, isComposing: true });
+    fireEvent.input(search, { target: { value: "shezhi" }, isComposing: true });
+    act(() => owner.state.setState({ query: "old echo" }));
+    expect(search.value).toBe("shezhi");
+    expect(screen.getByText("page.settings")).toBeTruthy();
+    expect(setQuery).not.toHaveBeenCalled();
+
+    // WebKit can fire compositionend before final input changes the DOM.
+    await act(async () => {
+      fireEvent.compositionEnd(search, { data: "设置" });
+      fireEvent.input(search, { target: { value: "设置" } });
+    });
+    expect(setQuery.mock.calls).toEqual([["设置", 0]]);
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("设置")).toBeTruthy();
+    act(() => owner.state.setState({ query: "page.settings" }));
+    expect(search.value).toBe("设置");
+
+    search.setSelectionRange(2, 2);
+    fireEvent.compositionStart(search);
+    fireEvent.input(search, { target: { value: "设置pin" }, isComposing: true });
+    await act(async () => fireEvent.compositionEnd(search, { data: "" }));
+    expect(search.value).toBe("设置");
+    expect(setQuery).toHaveBeenCalledOnce();
+
+    fireEvent.compositionStart(search);
+    fireEvent.input(search, { target: { value: "设置pin" }, isComposing: true });
+    await act(async () => {
+      fireEvent.compositionEnd(search, { data: "拼" });
+      owner.state.setState({ query: "@is:conflict", queryRequest: 1 });
+    });
+    expect(setQuery).toHaveBeenCalledOnce();
+    expect(screen.getByRole("textbox", { name: "Search commands or shortcuts" })).toHaveProperty(
+      "value",
+      "@is:conflict",
+    );
+  });
+
   it("captures a recorded binding across remount and retains the recorder after a rejected save", async () => {
     const owner = fixture();
     const view = owner.mount();
@@ -120,7 +171,7 @@ describe("keyboard settings document-local boundary", () => {
     owner.state.setState({ overrides: { "page.settings": ["Mod+Y"] } });
     owner.mount();
     fireEvent.click(screen.getByRole("checkbox", { name: "Modified" }));
-    expect(owner.services.toggleFilter).toHaveBeenCalledWith("is", "modified");
+    expect(owner.services.setQuery).toHaveBeenCalledWith("page.settings @is:modified", 0);
     expect(screen.getByRole("textbox", { name: "Search commands or shortcuts" })).toHaveProperty(
       "value",
       "page.settings @is:modified",

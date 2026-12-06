@@ -1,0 +1,208 @@
+{
+  "actual-sdk-bus": {
+    "job": "rust",
+    "step": "Check actual SDK cancellation against native request lifetime",
+    "kind": "ignored-cargo",
+    "command": "cargo test --manifest-path src-tauri/Cargo.toml --lib native_bus_exchanges_messages_between_live_sdk_processes -- --ignored"
+  },
+  "actual-sdk-cancellation": {
+    "job": "rust",
+    "step": "Check actual SDK cancellation against native request lifetime",
+    "kind": "ignored-cargo",
+    "command": "cargo test --manifest-path src-tauri/Cargo.toml --lib current_sdk_control_frames_cancel_native_owned_futures_and_preserve_next_reply -- --ignored"
+  },
+  "ci-tests": {
+    "job": "web",
+    "step": "Test CI checks",
+    "kind": "node-test",
+    "command": "pnpm test:ci",
+    "expandsTo": "node --test scripts/ci/*.test.mjs"
+  },
+  "core-contract": {
+    "job": "rust",
+    "step": "Check stable plugin discovery contract",
+    "kind": "script",
+    "command": "node scripts/ci/check-core-contract.mjs \"$RUNNER_TEMP/plugin-api-describe.json\" \"$RUNNER_TEMP/plugin-core.json\""
+  },
+  "debugger-tests": {
+    "job": "rust",
+    "step": "Check opt-in debugger adapter",
+    "kind": "cargo",
+    "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::"
+  },
+  "docs-check": {
+    "job": "web",
+    "step": "Check documentation",
+    "kind": "script",
+    "command": "pnpm docs:check",
+    "expandsTo": "node scripts/ci/check-docs.mjs"
+  },
+  "file-browser-contract": {
+    "job": "rust",
+    "step": "Check actual browser bridge against schema and SDK",
+    "kind": "script",
+    "command": "node scripts/ci/check-file-browser-contract.mjs \"$RUNNER_TEMP/file-browser.json\" .tmp/ci/file-browser-consumer/sdk"
+  },
+  "file-content-contract": {
+    "job": "rust",
+    "step": "Check actual native file content against schema and SDK",
+    "kind": "script",
+    "command": "node scripts/ci/check-file-content-contract.mjs \"$RUNNER_TEMP/plugin-file-content.json\" .tmp/ci/file-content-consumer/sdk"
+  },
+  "file-preview-contract": {
+    "job": "rust",
+    "step": "Check actual preview bridge against schema and SDK",
+    "kind": "script",
+    "command": "node scripts/ci/check-file-preview-contract.mjs \"$RUNNER_TEMP/file-preview.json\" .tmp/ci/file-preview-consumer/sdk"
+  },
+  "file-size-gate": {
+    "job": "web",
+    "step": "Check source file size",
+    "kind": "script",
+    "command": "pnpm check:file-size",
+    "expandsTo": "node scripts/ci/check-file-size.mjs"
+  },
+  "helper-admission": {
+    "job": "rust",
+    "step": "Check actual helper admission receipts against host recovery",
+    "kind": "ignored-cargo",
+    "command": "TUNNELDE_TEST_RUNNER_HELPER=\"$PWD/src-tauri/target/debug/tunnelde-agent\" cargo test --manifest-path src-tauri/Cargo.toml selected_helper_admission_protocol_matches_host_contract -- --ignored"
+  },
+  "helper-discovery": {
+    "job": "rust",
+    "step": "Check current helper output against host decoder",
+    "kind": "ignored-cargo",
+    "command": "TUNNELDE_TEST_RUNNER_HELPER=\"$PWD/src-tauri/target/debug/tunnelde-agent\" cargo test --manifest-path src-tauri/Cargo.toml current_selected_helper_discovery_matches_host_contract -- --ignored"
+  },
+  "i18n-check": {
+    "job": "web",
+    "step": "Check translation catalogues",
+    "kind": "script",
+    "command": "pnpm i18n:check",
+    "expandsTo": "node scripts/ci/check-i18n.mjs"
+  },
+  "legacy-sdk": {
+    "job": "rust",
+    "step": "Check stable plugin discovery contract",
+    "kind": "script",
+    "command": "node scripts/ci/check-legacy-sdk.mjs \"$RUNNER_TEMP/plugin-core.json\""
+  },
+  "local-api-contract": {
+    "job": "rust",
+    "step": "Check actual local automation API contracts",
+    "kind": "script",
+    "command": "node scripts/ci/check-local-api-contract.mjs \"$RUNNER_TEMP/local-api.json\""
+  },
+  "logging-contract": {
+    "job": "rust",
+    "step": "Check actual persisted logs against schema and SDK",
+    "kind": "script",
+    "command": "node scripts/ci/check-logging-contract.mjs \"$RUNNER_TEMP/plugin-logs.json\" .tmp/ci/logging-consumer/sdk"
+  },
+  "native-save-recovery": {
+    "job": "rust",
+    "step": "Check actual native saves against desktop transport and recovery decoder",
+    "kind": "ignored-cargo",
+    "command": "TUNNELDE_TEST_FILE_SAVE_HELPER=\"$PWD/src-tauri/target/debug/tunnelde-agent\" cargo test --manifest-path src-tauri/Cargo.toml --lib selected_file_save_helper_recovers_the_durable_service_without_replaying_content -- --ignored"
+  },
+  "native-save-roundtrip": {
+    "job": "rust",
+    "step": "Check actual native saves against desktop transport and recovery decoder",
+    "kind": "ignored-cargo",
+    "command": "TUNNELDE_TEST_FILE_SAVE_HELPER=\"$PWD/src-tauri/target/debug/tunnelde-agent\" cargo test --manifest-path src-tauri/Cargo.toml --lib selected_file_save_helper_executes_and_recovers_original_host_operations -- --ignored"
+  },
+  "plugin-contract": {
+    "job": "rust",
+    "step": "Check stable plugin discovery contract",
+    "kind": "script",
+    "command": "node scripts/ci/check-plugin-contract.mjs \"$RUNNER_TEMP/plugin-api-describe.json\""
+  },
+  "preferences-check": {
+    "job": "web",
+    "step": "Check public preference contracts",
+    "kind": "script",
+    "command": "node scripts/contracts/preferences/generate.mjs --check"
+  },
+  "profile-content": {
+    "job": "rust",
+    "step": "Check actual large profile contents against schema and SDK",
+    "kind": "script",
+    "command": "node scripts/ci/check-profile-content.mjs \"$RUNNER_TEMP/plugin-profile-content.json\" .tmp/ci/profile-content-consumer/sdk"
+  },
+  "profile-contract": {
+    "job": "rust",
+    "step": "Check actual profile metadata against schema and SDK",
+    "kind": "script",
+    "command": "node scripts/ci/check-profile-contract.mjs \"$RUNNER_TEMP/plugin-profiles.json\" .tmp/ci/profile-consumer/sdk"
+  },
+  "profile-mutations": {
+    "job": "rust",
+    "step": "Check actual profile mutations against schema and SDK",
+    "kind": "script",
+    "command": "node scripts/ci/check-profile-mutations.mjs \"$RUNNER_TEMP/plugin-profile-mutations.json\" .tmp/ci/profile-mutation-consumer/sdk"
+  },
+  "release-tests": {
+    "job": "web",
+    "step": "Test release automation",
+    "kind": "node-test",
+    "command": "node --test scripts/release/tests/*.test.mjs"
+  },
+  "rule-gate": {
+    "job": "web",
+    "step": "Check development rules",
+    "kind": "script",
+    "command": "pnpm check:dev-rules",
+    "expandsTo": "node scripts/ci/check-dev-rules.mjs"
+  },
+  "repository-locales": {
+    "job": "web",
+    "step": "Check repository locales",
+    "kind": "script",
+    "command": "pnpm check:repository-locales",
+    "expandsTo": "node scripts/ci/check-repository-locales.mjs"
+  },
+  "rust-tests": {
+    "job": "rust",
+    "step": "Test",
+    "kind": "cargo",
+    "command": "cargo test --manifest-path src-tauri/Cargo.toml"
+  },
+  "storage-contract": {
+    "job": "rust",
+    "step": "Check actual plugin storage against schema and SDK",
+    "kind": "script",
+    "command": "node scripts/ci/check-storage-contract.mjs \"$RUNNER_TEMP/plugin-storage.json\" .tmp/ci/storage-consumer/sdk"
+  },
+  "storage-locations-contract": {
+    "job": "rust",
+    "step": "Check actual storage locations against schema and SDK",
+    "kind": "script",
+    "command": "node scripts/ci/check-storage-locations-contract.mjs \"$RUNNER_TEMP/host-storage-locations.json\" .tmp/ci/storage-locations-consumer/sdk"
+  },
+  "storage-recovery-contract": {
+    "job": "rust",
+    "step": "Check actual storage recovery against schema and SDK",
+    "kind": "script",
+    "command": "node scripts/ci/check-storage-recovery-contract.mjs \"$RUNNER_TEMP/host-storage-recovery.json\" .tmp/ci/storage-recovery-consumer/sdk"
+  },
+  "tracked-tree": {
+    "job": "hygiene",
+    "step": "Check tracked files",
+    "kind": "script",
+    "command": "bash scripts/ci/check-tree.sh"
+  },
+  "version-check": {
+    "job": "web",
+    "step": "Check version manifests",
+    "kind": "script",
+    "command": "pnpm version:check",
+    "expandsTo": "node scripts/release/version.mjs check"
+  },
+  "web-tests": {
+    "job": "web",
+    "step": "Test",
+    "kind": "vitest",
+    "command": "pnpm test",
+    "expandsTo": "vitest run"
+  }
+}

@@ -6,6 +6,7 @@ Tunnelde supports independently distributed extensions for commands, views, them
 icons and previews. Browse the marketplace to discover extensions, or install a local
 folder or ZIP from the Plugins sidebar. Each extension describes its capabilities,
 required application version and permissions; available extensions can change over time.
+Installed extensions can be disabled temporarily without uninstalling them.
 
 Press **F1**, type `>` and search for a command or view from an installed extension.
 Opening the command list does not start the extension. Executing code may require approval.

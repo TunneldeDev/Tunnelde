@@ -64,6 +64,19 @@ it("withdraws factory approvals when selection no longer advertises a native can
   expect(client.unregisterAdapter).toHaveBeenCalledExactlyOnceWith(descriptor);
   expect(client.registerAdapter).not.toHaveBeenCalled();
 });
+it("passes explicit legacy activation only when the candidate opts in", async () => {
+  const client = { registerAdapter: vi.fn(), unregisterAdapter: vi.fn() };
+  const legacyDescriptor = { ...descriptor, legacyActivation: true };
+  await synchronizePluginAdapters(
+    client,
+    { ...snapshot([]), pluginViews: [], panels: snapshot().panels },
+    [{ ...candidate, legacyActivation: true }],
+  );
+  expect(client.registerAdapter).toHaveBeenCalledWith("sample", "r1", "files", true);
+  expect(client.unregisterAdapter).not.toHaveBeenCalled();
+  expect(legacyDescriptor.legacyActivation).toBe(true);
+});
+
 it("admits factoryless JSON views through a separate exact-runtime client", async () => {
   const native = { registerAdapter: vi.fn(), unregisterAdapter: vi.fn() };
   const declarative = {

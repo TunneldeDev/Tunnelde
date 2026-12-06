@@ -1729,10 +1729,53 @@ before and after their bounded workers. Registry-style contributions recheck
 after publication rather than emitting a result from a retired view.
 
 These changes preserve frozen public v1 request/response shapes and the
-existing permissions. They do not admit raw arbitrary invoke, do not make
-factoryless/legacy plugin presentation movable, and do not replace the remaining
-physical pointer, Windows/Linux, mixed-DPI, real SSH/FUSE or final acceptance
-work tracked by the rollout issue.
+existing permissions. `resources.identify` and `resources.snapshot` share the
+staging-safe policy; `resources.release` remains committed-only. They do not
+admit raw arbitrary invoke, do not make factoryless/legacy plugin presentation
+movable, and do not replace the remaining physical pointer, Windows/Linux,
+mixed-DPI, real SSH/FUSE or final acceptance work tracked by the rollout issue.
+
+Native declarative chat and mount blocks use the same exact view token and
+target as their renderer. Staged views may read their session/host projections
+but cannot run mount or chat effects. After commit, mount calls use the closed
+native call gateway; chat render/run use the declarative owner gateway. The
+connection prompt stays in the main document so credentials and host-key review
+never enter the satellite. The main-owned dialog reauthorizes the original
+native origin before returning a session summary. Closing or retiring the view
+rejects late dialog, render and run replies; already-admitted cleanup keeps its
+effect fence. This does not claim complete legacy renderer or cross-platform
+input acceptance.
+
+### Native chat lifecycle ownership
+
+Native declarative chat render/run and target discovery use the exact view token
+and a closed native call gateway. Chat configuration, execution-target editing
+and connection prompts stay in the main document. The satellite submits only a
+bounded display/command context and receives an applied marker plus a fresh
+render; edited API keys, picker results and session choices never return to it.
+Rust reauthorizes the original native origin before merging the main-owned edit
+into the exact plugin command and again before acknowledging success. Closing or
+retiring the view rejects late dialog, render and run replies. This does not make
+factoryless/legacy renderers movable or close the remaining platform acceptance
+items.
+
+### Installed-build lifecycle diagnostics
+
+Startup logs include the package version, exact Git commit (`build_sha`) and a
+tracked-file dirty marker (`build_dirty`). Panel move logs correlate
+`move_id`, `offer_id`, panel ID, source/target window, previous/committed
+generation and cancellation reason. Pointer-drag logs use a separate
+non-authoritative `drag_trace_id`; the native drag token is never logged.
+Native drop resolution records the cursor coordinate space, cursor position,
+resolved target and registered window scale factors. The About page can copy a
+redacted native snapshot containing the same build, window, panel, monitor,
+pending-move and drag-trace fields for an acceptance report.
+
+These fields make installed-build recurrence reports attributable to one source
+snapshot and one move/drag attempt. Documents, panel contents, credentials,
+activation tokens and pointer grants remain outside the trace. Automated tests
+still do not replace physical Windows/Linux, multi-display or mixed-DPI
+acceptance.
 
 ## Panel entry points and floating tab-strip dragging
 

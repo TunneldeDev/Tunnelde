@@ -12,6 +12,7 @@ export function fileMenuCommands(
 ): FileMenuContribution[] {
   const result: FileMenuContribution[] = [];
   for (const plugin of plugins) {
+    if (plugin.enabled === false) continue;
     if (plugin.runtime === "theme" || plugin.runtime === "declarative") continue;
     for (const command of plugin.commands) {
       const menu = command.fileMenu;

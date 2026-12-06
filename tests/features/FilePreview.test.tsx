@@ -74,7 +74,11 @@ describe("file preview", () => {
     useFilePreview.getState().show("C:\\notes.txt");
     render(<FilePreview />);
     await screen.findByRole("textbox");
-    fireEvent.click(screen.getByRole("button", { name: "Edit text" }));
+    const edit = screen.getByRole("button", { name: "Edit text" });
+    const dock = screen.getByRole("button", { name: "Dock preview" });
+    expect(edit.classList.contains("td-btn--md")).toBe(true);
+    expect(edit.className).toBe(dock.className);
+    fireEvent.click(edit);
     expect(open).toHaveBeenCalledWith("C:\\notes.txt");
     expect(api.openLocalPath).not.toHaveBeenCalled();
     expect(useFilePreview.getState().file).toBeNull();

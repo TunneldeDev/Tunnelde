@@ -1,5 +1,13 @@
 # Development and UX conventions
 
+## First rule: enforce development rules in code
+
+**When adding or changing a development rule, or fixing a violation, implement every automatable constraint in the same change and run its enforcement in required CI. Do not rely on documentation, prompts, or review checklists alone.** Prefer types, shared entry points, and validation over allowing an invalid state. Use static checks, contract tests, or behavior tests to catch violations. Reuse effective checks and demonstrate both passing behavior and a representative failure.
+
+When a rule changes, update both language sources and the [rule inventory](../../../scripts/contracts/development/), then run `pnpm check:dev-rules` and the enforcing tests. For the genuinely manual portion, document why and specify observable acceptance criteria; do not classify missing automation as manual. The inventory gate validates coverage records, sources, and CI wiring, not the meaning of prose or the strength of test assertions.
+
+`pnpm check:file-size` enforces the 1,000-line source and test file limit. Split oversized files rather than raising the limit or exempting individual files.
+
 These conventions apply to built-in features and plugin contributions. Keep this
 page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 
@@ -18,6 +26,10 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
   follow. Distinguish headings, group labels, content rows and their actions.
 - Responsive toolbars switch to their final layout before paint; do not animate
   control positions or sizes as windows/panels resize. Preserve controls and actions.
+- Forms own width through their container and grid; fields fill their grid columns.
+  Do not stack fixed `max-width` values on sibling fields. Handle resizing with
+  `minmax(0, 1fr)`, `min-width: 0` and single-column breakpoints instead. See
+  [Shared UI controls](ui-controls.md#form-width-and-responsive-constraints).
 - In space-constrained dialogs, place ordinary explanation behind a nearby help
   icon/tooltip. Spacious settings pages may show inline secondary text. Never hide
   security consent, destructive consequences, validation errors or recovery steps
@@ -67,7 +79,9 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 - Review the generated stable promotion PR, its exact-head CI and the final
   package/upgrade evidence before merging. A published Beta and separate Release
   acceptance marker are not required.
-- Keep English and Chinese development guidance and UI translations aligned.
+- Keep English and Chinese development guidance, UI translations and repository
+  submission entry points aligned, including issue forms, contact links, PR
+  guidance, contribution/security policies and automated thread messages.
   Document real limitations instead of marking partially implemented work done.
 - Coding subagents may use only `deepseek-ai/DeepSeek-V4.1-Flash` unless the
   maintainer explicitly changes the allowlist. If unavailable, work directly;

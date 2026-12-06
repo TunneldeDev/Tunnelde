@@ -56,6 +56,8 @@ export function boundTo(
   return plugin.sourceId === source.id && plugin.sourceUrl === source.url;
 }
 
+export type PluginStatusFilter = "all" | "enabled" | "disabled";
+
 interface MarketplaceStore {
   config: PluginConfig;
   ready: boolean;
@@ -70,8 +72,10 @@ interface MarketplaceStore {
   query: string;
   tag: string;
   page: number;
+  statusFilter: PluginStatusFilter;
   setTag: (tag: string) => void;
   setPage: (page: number) => void;
+  setStatusFilter: (filter: PluginStatusFilter) => void;
   scope: "installed" | "market" | "updates";
   selected: string | null;
   setQuery: (value: string) => void;
@@ -220,8 +224,10 @@ export const useMarketplace = create<MarketplaceStore>((set, get) => {
     setQuery: (query) => set({ query, page: 0 }),
     tag: "",
     page: 0,
+    statusFilter: "all",
     setTag: (tag) => set({ tag, page: 0 }),
     setPage: (page) => set({ page: Number.isFinite(page) ? Math.max(0, Math.trunc(page)) : 0 }),
+    setStatusFilter: (statusFilter) => set({ statusFilter, page: 0 }),
     setScope: (scope) => set({ scope, page: 0 }),
     select: (selected) => set({ selected }),
     load: async (refresh = false) => {

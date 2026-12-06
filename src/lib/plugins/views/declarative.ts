@@ -3,8 +3,10 @@ import { usePlugins } from "@/store/plugins";
 import { authorizePluginAction } from "@/store/pluginSecurity";
 import { PluginInvocationCancelled, withPluginInvocation } from "../commands/runtime";
 import {
+  canonicalMultiValue,
   normalizeBlocks,
   normalizeResult,
+  parseMultiValue,
   PLUGIN_INPUT_MAX_BYTES,
   viewTitle,
   type PluginBlock,
@@ -118,11 +120,18 @@ export function createDeclarativeViewOwner(pluginId: string, viewId: string) {
           const value = Object.prototype.hasOwnProperty.call(request.values, field.id)
             ? request.values[field.id]
             : field.value;
-          if (
-            typeof value !== "string" ||
-            (field.type === "select" && !field.options.some((option) => option.value === value))
-          )
+          if (typeof value !== "string") throw new Error("plugin.frontend.viewStateUnavailable");
+          if (field.type === "select" && !field.options.some((option) => option.value === value))
             throw new Error("plugin.frontend.viewStateUnavailable");
+          if (field.type === "multiselect") {
+            const selected = parseMultiValue(value);
+            if (
+              !selected ||
+              selected.some((item) => !field.options.some((option) => option.value === item))
+            )
+              throw new Error("plugin.frontend.viewStateUnavailable");
+            return [field.id, canonicalMultiValue(value, field.options)];
+          }
           return [field.id, value];
         }),
       );

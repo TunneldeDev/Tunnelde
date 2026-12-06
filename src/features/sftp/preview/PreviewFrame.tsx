@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { SidebarPortal } from "@/components/layout/SidebarDock";
 import { PanelHeader } from "@/components/layout/WorkbenchPanel";
 import { Dialog } from "@/components/ui/overlay/Dialog";
-import { Button, IconButton } from "@/components/ui/form/Button";
+import { Button } from "@/components/ui/form/Button";
 import { createPersistentSurface } from "@/lib/extensions/persistentSurface";
 import type { PreviewPresentation } from "@/store/filePreview";
 import "./previewPanel.css";
@@ -55,13 +55,18 @@ export function PreviewFrame({
       ) : (
         <SidebarPortal view="filePreview">
           <section className="sidebar file-preview-panel" aria-label={title}>
-            <PanelHeader view="filePreview" managed>
-              <div className="sidebar__actions">
-                {actions}
-                <IconButton label={t("preview.undock")} onClick={onUndock}>
-                  <SquareArrowOutUpRight size={14} />
-                </IconButton>
-              </div>
+            <PanelHeader view="filePreview" managed tabBarActions>
+              {actions}
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-label={t("preview.undock")}
+                title={t("preview.undock")}
+                onClick={onUndock}
+                leading={<SquareArrowOutUpRight size={14} />}
+              >
+                {t("preview.undock")}
+              </Button>
             </PanelHeader>
             <div className="file-preview-panel__body">
               <Body />

@@ -161,6 +161,142 @@ function decorationFor(type: string) {
   return decoration;
 }
 
+const searchPanelTheme = EditorView.theme({
+  // A find panel belongs to the editor surface. Keep it below application
+  // popovers, which are portalled above the workbench (for example encoding).
+  ".cm-panels": {
+    zIndex: "2",
+    background: "var(--td-panel)",
+    color: "var(--td-text)",
+    borderColor: "var(--td-border)",
+  },
+  ".cm-panel.cm-search": {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "6px 8px",
+    padding: "8px 42px 8px 8px",
+    background: "var(--td-panel)",
+    borderBottom: "1px solid var(--td-border)",
+    fontFamily: "var(--td-ui-font)",
+    fontSize: "11.5px",
+    lineHeight: "1.45",
+    userSelect: "none",
+  },
+  ".cm-panel.cm-search input, .cm-panel.cm-search button, .cm-panel.cm-search label": {
+    margin: "0",
+  },
+  ".cm-panel.cm-search .cm-textfield": {
+    flex: "1 1 180px",
+    width: "auto",
+    minWidth: "120px",
+    maxWidth: "320px",
+    height: "26px",
+    padding: "0 8px",
+    border: "1px solid var(--td-border)",
+    borderRadius: "var(--td-radius-sm)",
+    background: "var(--td-elevated)",
+    color: "var(--td-text)",
+    fontFamily: "var(--td-mono)",
+    fontSize: "12px",
+    userSelect: "text",
+  },
+  ".cm-panel.cm-search .cm-textfield:hover": {
+    borderColor: "var(--td-border-strong)",
+  },
+  ".cm-panel.cm-search .cm-textfield:focus": {
+    outline: "none",
+    borderColor: "var(--td-accent)",
+    boxShadow: "var(--td-focus)",
+  },
+  ".cm-panel.cm-search .cm-button": {
+    height: "26px",
+    padding: "0 9px",
+    border: "1px solid var(--td-border)",
+    borderRadius: "var(--td-radius-sm)",
+    background: "var(--td-elevated)",
+    color: "var(--td-text)",
+    fontFamily: "var(--td-ui-font)",
+    fontSize: "11.5px",
+    fontWeight: "500",
+    lineHeight: "1",
+    whiteSpace: "nowrap",
+  },
+  ".cm-panel.cm-search .cm-button:hover": {
+    borderColor: "var(--td-border-strong)",
+    background: "var(--td-raised)",
+  },
+  ".cm-panel.cm-search .cm-button:active": {
+    background: "var(--td-active)",
+  },
+  ".cm-panel.cm-search label": {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "5px",
+    color: "var(--td-muted)",
+    fontSize: "11.5px",
+    whiteSpace: "nowrap",
+    cursor: "default",
+    userSelect: "none",
+  },
+  ".cm-panel.cm-search input[type=checkbox]": {
+    appearance: "none",
+    display: "grid",
+    placeContent: "center",
+    flex: "0 0 14px",
+    width: "14px",
+    height: "14px",
+    margin: "0",
+    border: "1px solid var(--td-border-strong)",
+    borderRadius: "3px",
+    background: "var(--td-elevated)",
+    color: "var(--td-accent-foreground, #fff)",
+    cursor: "default",
+  },
+  ".cm-panel.cm-search input[type=checkbox]:checked": {
+    borderColor: "var(--td-accent)",
+    background: "var(--td-accent)",
+  },
+  ".cm-panel.cm-search input[type=checkbox]:checked::after": {
+    content: '""',
+    width: "7px",
+    height: "4px",
+    borderLeft: "1.5px solid currentColor",
+    borderBottom: "1.5px solid currentColor",
+    transform: "rotate(-45deg) translateY(-1px)",
+  },
+  ".cm-panel.cm-search input[type=checkbox]:focus-visible": {
+    outline: "none",
+    boxShadow: "var(--td-focus)",
+  },
+  ".cm-panel.cm-search [name=close]": {
+    position: "absolute",
+    top: "6px",
+    right: "7px",
+    display: "grid",
+    placeItems: "center",
+    width: "28px",
+    height: "28px",
+    padding: "0",
+    border: "1px solid transparent",
+    borderRadius: "var(--td-radius-sm)",
+    background: "transparent",
+    color: "var(--td-muted)",
+    fontFamily: "var(--td-ui-font)",
+    fontSize: "18px",
+    lineHeight: "1",
+    cursor: "default",
+  },
+  ".cm-panel.cm-search [name=close]:hover": {
+    borderColor: "var(--td-border)",
+    background: "var(--td-hover)",
+    color: "var(--td-text)",
+  },
+  ".cm-panel.cm-search [name=close]:active": {
+    background: "var(--td-active)",
+  },
+});
+
 function tokenSet(
   tokens: readonly EditorToken[],
   map: EditorTextMap,
@@ -349,6 +485,7 @@ export function CodeEditorSurface({
             ),
           ),
           search({ top: true }),
+          searchPanelTheme,
           keymap.of([
             { key: "Mod-z", run: () => callbacks.current.onUndo() },
             { key: "Mod-Shift-z", run: () => callbacks.current.onRedo() },
@@ -419,11 +556,6 @@ export function CodeEditorSurface({
             ".cm-matchingBracket": {
               backgroundColor: "var(--td-accent-soft)",
               outline: "1px solid var(--td-accent)",
-            },
-            ".cm-panels": {
-              background: "var(--td-panel)",
-              color: "var(--td-text)",
-              borderColor: "var(--td-border)",
             },
             // The document is a full-bleed surface, not a rounded input field.
             ".cm-content": {

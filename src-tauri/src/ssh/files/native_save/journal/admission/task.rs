@@ -74,8 +74,8 @@ impl Task {
                 })
             })
             && roots.iter().all(|scope| {
-                scope.paths.len() % 2 == 0
-                    && scope.paths.chunks_exact(2).all(|spellings| {
+                scope.paths.len().is_multiple_of(2)
+                    && scope.paths.as_chunks::<2>().0.iter().all(|spellings| {
                         endpoints.iter().any(|endpoint| {
                             endpoint.remote.as_ref() == Some(&scope.destination)
                                 && endpoint.path == spellings[0]

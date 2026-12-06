@@ -1,7 +1,7 @@
 # Temporary russh CLOSE acknowledgment patch
 
-Base: crates.io `russh` **0.65.1**, crate SHA-256
-`94be3d86c71b9ed220a675c405e35c7a02565a009bf8da2e9cc13a700320a5c5`.
+Base: crates.io `russh` **0.65.4**, crate SHA-256
+`569d8c45e20c123af2fc5ecb4803fde0a98572449ba4c24ed97741d7b02fedf7`.
 Apache-2.0; the upstream license is included as `LICENSE.txt`.
 
 The published crate removes a locally closed channel from the encrypted channel
@@ -9,6 +9,12 @@ map. Its established-channel guard then discards the peer's CLOSE acknowledgment
 leaving the channel receiver and reference alive until the entire SSH session
 ends. Waiting for actual cleanup therefore deadlocks; enqueueing CLOSE or a
 fixed timeout is not evidence of settlement.
+
+Since 0.65.1 upstream answers a peer CLOSE through `Encrypted::close_from_peer`
+and added `CommonSession::is_pending_channel_open`. The local patch keeps the
+reply but replaces that helper with `Encrypted::receive_close`, and tracks
+confirmed local closes in `Encrypted::closing_channels` so exactly one
+acknowledgment is accepted.
 
 Local changes are limited to `src/session.rs`, `src/client/encrypted.rs`,
 `src/server/encrypted.rs` and the extra `Encrypted` test initializers in

@@ -1,13 +1,13 @@
 [package]
 name = "tunnelde"
-version = "2.10.0"
+version = "2.11.0"
 description = "Desktop SSH and SFTP workstation with a plugin system"
 authors = ["quyansiyuanwang"]
 license = "GPL-3.0-only"
 repository = "https://github.com/TunneldeDev/Tunnelde"
 edition = "2021"
 default-run = "tunnelde"
-rust-version = "1.82"
+rust-version = "1.92"
 
 [features]
 default = []
@@ -19,14 +19,14 @@ name = "tunnelde_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.7.4", features = [] }
+tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
 fontdb = { version = "=0.24.0", default-features = false, features = ["fs", "fontconfig"] }
-tauri = { version = "2.12.5", features = ["tray-icon", "image-png"] }
-tauri-plugin-dialog = "2.8.4"
+tauri = { version = "2.13.0", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2.9.0"
 raw-window-handle = "0.6.2"
-tauri-plugin-opener = "2.7.2"
+tauri-plugin-opener = "2.7.3"
 tauri-plugin-single-instance = "2.5.5"
 tauri-plugin-updater = "2.14.1"
 tauri-plugin-window-state = "2.5.0"
@@ -52,7 +52,9 @@ sha2 = "0.10.9"
 argon2 = "0.5.3"
 chacha20poly1305 = "0.10.1"
 zeroize = { version = "1.8", features = ["derive", "serde"] }
-hyper-util = { version = "0.1.20", features = ["client-proxy", "client-proxy-system"] }
+hyper = { version = "1", features = ["client", "server", "http1"] }
+http-body-util = "0.1"
+hyper-util = { version = "0.1.20", features = ["client-proxy", "client-proxy-system", "tokio"] }
 percent-encoding = "2.3.2"
 encoding_rs = "0.8.44"
 chardetng = "1.0.0"

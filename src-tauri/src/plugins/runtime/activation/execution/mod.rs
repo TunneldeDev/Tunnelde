@@ -1,6 +1,7 @@
 mod admission;
 mod cleanup;
 pub(in crate::plugins) mod coordination;
+mod enabled;
 mod execute;
 mod planning;
 mod preflight;

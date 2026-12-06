@@ -114,6 +114,7 @@ function composition(
             <FileIconThemeSettingView
               {...props}
               themes={data.plugins
+                .filter((plugin) => plugin.enabled !== false)
                 .flatMap((plugin) =>
                   (plugin.fileIconThemes ?? []).map((theme) => ({
                     id: `${plugin.id}:${theme.id}`,
@@ -428,8 +429,7 @@ function composition(
         services={{
           ...capture,
           useData: () => useData().shortcuts,
-          setQuery: (query) => effect("shortcuts_setQuery", query),
-          toggleFilter: (key, value) => effect("shortcuts_toggleFilter", key, value),
+          setQuery: (query, request) => effect("shortcuts_setQuery", query, request),
           change: method("shortcuts_change"),
           confirm,
         }}
@@ -500,7 +500,7 @@ function composition(
     return (
       <PluginConfigurationSectionView
         {...props}
-        plugins={useData().plugins.filter((p) => p.configuration)}
+        plugins={useData().plugins.filter((p) => p.enabled !== false && p.configuration)}
         services={configuration}
       />
     );

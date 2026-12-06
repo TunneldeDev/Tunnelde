@@ -288,6 +288,25 @@ export function createView(context) {
 视图模块的顶层代码可能随每次实例导入重新执行，请勿在顶层执行单例副作用；单例工作
 只能由 `activate` 持有。这仍是受信任的进程内模块，不是 JavaScript 沙箱。
 
+### 旧注册渲染器的隔离注册（显式 opt-in）
+
+只在 `activate` 中调用 `context.views.register` 的旧模块，可以显式启用隔离原生呈现：
+
+```json
+"frontend": {
+  "entry": "ui/index.mjs",
+  "sdk": "^0.1.0",
+  "legacyViewActivation": true
+}
+```
+
+宿主会在子视图会话中运行 `activate`，绝不传入 singleton token。该上下文只接受对当前请求的
+sidebar component view 注册；`commands.register` 会抛错，background task 和 provider slot
+不存在，返回的 cleanup 绑定到该视图作用域。singleton 模块仍只在协调器激活一次。这是显式
+注册契约，不是重放 singleton activation：插件不得在此模式执行命令、订阅、网络或其他单例副作用。
+旧视图没有 capture/restore 契约，因此跨窗迁移仍使用现有逐实例状态丢失确认。公开发现仍报告
+`viewFactories.nativeWindows: false`。
+
 ### 原生文档绑定（宿主内部）
 
 私有 `panel_window_plugin_view` 传输将子模块绑定到原生调用方的已注册窗口、当前文档、

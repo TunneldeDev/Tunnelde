@@ -1,13 +1,13 @@
 import { matchesCommand, type ShortcutOverrides } from "@/lib/keyboard/registry";
 
-const sequences = [
-  ["terminal.lineStart", "\x01"],
-  ["terminal.lineEnd", "\x05"],
-  ["terminal.wordLeft", "\x1bb"],
-  ["terminal.wordRight", "\x1bf"],
-  ["terminal.deleteLineStart", "\x15"],
-  ["terminal.deleteLineEnd", "\x0b"],
-] as const;
+const sequences = {
+  "terminal.lineStart": { bytes: "\x01", enhanced: true },
+  "terminal.lineEnd": { bytes: "\x05", enhanced: true },
+  "terminal.wordLeft": { bytes: "\x1bb", enhanced: false },
+  "terminal.wordRight": { bytes: "\x1bf", enhanced: false },
+  "terminal.deleteLineStart": { bytes: "\x15", enhanced: true },
+  "terminal.deleteLineEnd": { bytes: "\x0b", enhanced: true },
+} as const;
 
 /** Translate desktop editing gestures to terminal input, not bracketed paste.
  * Defaults are macOS-only; overrides remain available on every platform.
@@ -25,7 +25,8 @@ export function terminalEditingSequence(
     event.getModifierState("AltGraph")
   )
     return null;
-  return sequences.find(([id]) => matchesCommand(event, id, overrides))?.[1] ?? null;
+  const id = Object.keys(sequences).find((command) => matchesCommand(event, command, overrides));
+  return id ? terminalSequenceFor(id) : null;
 }
 
 export function terminalSequenceFor(
@@ -33,8 +34,9 @@ export function terminalSequenceFor(
   enhancedKeyboard = false,
   customized = false,
 ): string | null {
-  // Native protocol encoding wins over legacy desktop defaults. An explicit
-  // user binding/rule can still opt into the shell editing command.
-  if (enhancedKeyboard && !customized) return null;
-  return sequences.find(([command]) => command === id)?.[1] ?? null;
+  if (!Object.hasOwn(sequences, id)) return null;
+  const sequence = sequences[id as keyof typeof sequences];
+  // The macOS Command line-editing actions intentionally send their control
+  // bytes even in Kitty mode. Option defaults still defer to native encoding.
+  return !enhancedKeyboard || sequence.enhanced || customized ? sequence.bytes : null;
 }

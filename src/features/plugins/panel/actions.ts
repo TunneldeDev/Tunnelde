@@ -69,5 +69,17 @@ export async function executePluginListCommand(
       });
       return true;
     }
+    case "setEnabled": {
+      const value = resolve();
+      if (
+        !value?.installed ||
+        (value.installed.enabled !== false) === command.enabled ||
+        usePlugins.getState().busyIds.includes(value.id) ||
+        useMarketplace.getState().tasks[value.id]
+      )
+        throw new Error("pluginSecurity.changed");
+      await usePlugins.getState().setEnabled(value.id, command.enabled);
+      return true;
+    }
   }
 }

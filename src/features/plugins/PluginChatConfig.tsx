@@ -4,6 +4,7 @@ import { FolderOpen, Plus, Trash2 } from "lucide-react";
 import { api, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import { useSsh } from "@/store/ssh";
+import type { SshSession } from "@/lib/api/types";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Field, Input, Switch } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
@@ -34,13 +35,16 @@ function SessionChoice({
   label,
   value,
   onChange,
+  sessions: providedSessions,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  sessions?: SshSession[];
 }) {
   const { t } = useTranslation();
-  const sessions = useSsh((state) => state.sessions);
+  const storeSessions = useSsh((state) => state.sessions);
+  const sessions = providedSessions ?? storeSessions;
   const options = sessions.map((session) => ({
     value: session.id,
     label: session.title || session.address,
@@ -103,12 +107,14 @@ function StringList({
   values,
   onChange,
   session = false,
+  sessions,
   onBrowse,
 }: {
   label: string;
   values: string[];
   onChange: (values: string[]) => void;
   session?: boolean;
+  sessions?: SshSession[];
   onBrowse?: () => void;
 }) {
   const { t } = useTranslation();
@@ -121,6 +127,7 @@ function StringList({
             <SessionChoice
               label={`${label} ${index + 1}`}
               value={value}
+              sessions={sessions}
               onChange={(next) => onChange(values.map((item, at) => (at === index ? next : item)))}
             />
           ) : (
@@ -172,6 +179,9 @@ export function PluginChatConfigDialog({
   error,
   onClose,
   onSave,
+  sessions,
+  pickExecutable: pickExecutableService,
+  pickFolder: pickFolderService,
 }: {
   config?: PluginChatConfig;
   title?: string;
@@ -181,6 +191,9 @@ export function PluginChatConfigDialog({
   error: string | null;
   onClose: () => void;
   onSave: (draft: ChatConfigDraft) => Promise<boolean>;
+  sessions?: SshSession[];
+  pickExecutable?: (title: string) => Promise<string | null>;
+  pickFolder?: (title: string) => Promise<string | null>;
 }) {
   const { t } = useTranslation();
   // Secrets exist only in this mounted editor; the plugin stores them in the OS credential vault.
@@ -194,8 +207,8 @@ export function PluginChatConfigDialog({
     setPickerError(null);
     try {
       const value = await (kind === "file"
-        ? api.pluginPickExecutable(label)
-        : api.pluginPickFolder(label));
+        ? (pickExecutableService ?? api.pluginPickExecutable)(label)
+        : (pickFolderService ?? api.pluginPickFolder)(label));
       if (value) apply(value);
     } catch (cause) {
       setPickerError(presentError(cause));
@@ -462,6 +475,7 @@ export function PluginChatConfigDialog({
                               <SessionChoice
                                 label={t("pluginChat.remoteSession")}
                                 value={item.remote.sessionId}
+                                sessions={sessions}
                                 onChange={(sessionId) =>
                                   profile(item.id, { remote: { ...item.remote!, sessionId } })
                                 }
@@ -565,6 +579,7 @@ export function PluginChatConfigDialog({
               label={t("pluginChat.sessionIds")}
               values={draft.scope.sessionIds}
               session
+              sessions={sessions}
               onChange={(sessionIds) =>
                 setDraft((current) => ({ ...current, scope: { ...current.scope, sessionIds } }))
               }
@@ -576,6 +591,7 @@ export function PluginChatConfigDialog({
                   <SessionChoice
                     label={`${t("pluginChat.remoteSession")} ${index + 1}`}
                     value={root.sessionId}
+                    sessions={sessions}
                     onChange={(sessionId) =>
                       setDraft((current) => ({
                         ...current,

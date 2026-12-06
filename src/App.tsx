@@ -10,6 +10,8 @@ import { presentError } from "@/lib/api/errors";
 import { toast } from "@/store/toasts";
 import { useWorkspace } from "@/store/workspace";
 import { NodeRuntimeGate } from "@/features/plugins/NodeRuntimeSection";
+import { PluginChatConnectHost } from "@/app/PluginChatConnectHost";
+import { PluginChatDialogHost } from "@/app/PluginChatDialogHost";
 import { ForwardStartGate } from "@/features/forwarding/start/ForwardStartGate";
 import {
   PluginPermissionGate,
@@ -74,6 +76,8 @@ export function App() {
       <PluginPermissionGate />
       <PluginRecoveryPrompt />
       <ForwardStartGate />
+      <PluginChatConnectHost />
+      <PluginChatDialogHost />
     </>
   );
 }
