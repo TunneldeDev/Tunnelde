@@ -10,7 +10,15 @@ import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 
 import { terminalTheme } from "@/features/terminal/terminalTheme";
 
-import { apiMock, contextLoss, eventMock, inputs, instances, webglInstances } from "./support";
+import {
+  apiMock,
+  contextLoss,
+  eventMock,
+  fitTerminal,
+  inputs,
+  instances,
+  webglInstances,
+} from "./support";
 
 describe("live terminal settings", () => {
   it("waits for the requested glyphs and rejects a font load that finishes after a newer choice", async () => {
@@ -41,6 +49,52 @@ describe("live terminal settings", () => {
     expect(terminal.options.fontFamily).toContain("IBM Plex Mono");
     expect(terminal.options.fontSize).toBe(19);
     expect(instances).toHaveLength(1);
+  });
+
+  it("fits the terminal grid in the resize notification before paint", async () => {
+    let resize!: () => void;
+    let width = 640;
+    let height = 384;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(notify: ResizeObserverCallback) {
+          resize = () => notify([], this);
+        }
+        observe(element: Element) {
+          Object.defineProperties(element, {
+            clientWidth: { get: () => width },
+            clientHeight: { get: () => height },
+          });
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    render(<TerminalPage sessionId="s1" active={false} />);
+    await waitFor(() => expect(inputs).toHaveLength(1));
+    const terminal = instances[0]!;
+    fitTerminal.mockImplementation(() => {
+      terminal.cols = width / 8;
+      terminal.rows = height / 16;
+    });
+    vi.mocked(requestAnimationFrame).mockClear();
+    apiMock.sshResize.mockClear();
+    width = 320;
+    height = 352;
+    resize();
+    // Inspect state in the same task; flushing another animation frame would
+    // hide the mismatch between the resized header and the previous grid.
+    expect([terminal.cols, terminal.rows]).toEqual([40, 22]);
+    expect(apiMock.sshResize).toHaveBeenCalledWith("s1", 40, 22);
+    expect(requestAnimationFrame).not.toHaveBeenCalled();
+    expect(apiMock.sshAttach).toHaveBeenCalledTimes(1);
+
+    width = 0; // An inactive/hidden pane has no new grid geometry.
+    resize();
+    expect([terminal.cols, terminal.rows]).toEqual([40, 22]);
+    expect(apiMock.sshResize).toHaveBeenCalledTimes(1);
+    expect(terminal.dispose).not.toHaveBeenCalled();
   });
 
   it("coalesces font metrics and renderer layout work into a frame and cancels it on unmount", async () => {
