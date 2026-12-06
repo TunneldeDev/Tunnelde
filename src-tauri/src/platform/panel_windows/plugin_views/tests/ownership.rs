@@ -62,11 +62,28 @@ fn staged_resource_reads_are_admitted_but_release_requires_commit() {
         .native_view_call("target", &f.target, "destination", release, f.now)
         .is_err());
 
-    f.commit(&id);
+    let lease = f.commit(&id);
     let (_, call) =
         f.r.native_view_call("target", &f.target, "destination", release, f.now)
             .unwrap();
+    assert!(f
+        .r
+        .native_view_resource("main", &f.main, "source", f.now)
+        .is_err());
+    assert!(f
+        .r
+        .native_view_resource("target", &f.target, "destination", f.now)
+        .is_ok());
+    let retired = f.r.retire_native_views("sample", 5);
+    assert!(retired.iter().any(|token| token == "destination"));
+    assert!(f
+        .r
+        .native_view_resource("target", &f.target, "destination", f.now)
+        .is_err());
+    // Retirement revokes new admissions but cannot free a running disposal.
+    assert!(f.r.native_view_busy(&lease.panel_id));
     f.r.settle_native_view_call(&call);
+    assert!(!f.r.native_view_busy(&lease.panel_id));
 }
 
 #[test]
