@@ -138,5 +138,6 @@ System monitoring selects native remote collectors for Linux, Windows and macOS.
 The terminal page header (`features/terminal/TerminalPage.tsx`) is separate from the tab strip.
 It wraps the font picker and session actions as the pane narrows. Fit the character grid to the
 CSS-sized terminal surface in the same resize notification, before paint, so the grid never shows
-the previous size under the reflowed header. Font and renderer preference changes remain
-frame-coalesced.
+the previous size under the reflowed header. The surface owns its inline size through CSS
+containment; the previous xterm grid width must not become the page's intrinsic width and delay
+header reflow across frames. Font and renderer preference changes remain frame-coalesced.

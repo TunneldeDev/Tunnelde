@@ -1,5 +1,6 @@
 import "./support";
 
+import { readFileSync } from "node:fs";
 import { act, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
@@ -95,6 +96,27 @@ describe("live terminal settings", () => {
     expect([terminal.cols, terminal.rows]).toEqual([40, 22]);
     expect(apiMock.sshResize).toHaveBeenCalledTimes(1);
     expect(terminal.dispose).not.toHaveBeenCalled();
+  });
+
+  it("does not let xterm's previous intrinsic width delay the page header reflow", () => {
+    // JSDOM does not calculate intrinsic sizing, so guard the ownership
+    // boundary that keeps xterm's stale grid width out of the page's min-content
+    // calculation. The browser resize checks exercise the resulting geometry.
+    const style = document.createElement("style");
+    style.textContent = readFileSync("src/styles/app.css", "utf8");
+    document.head.append(style);
+    try {
+      const { container } = render(<TerminalPage sessionId="s1" active={false} />);
+      const page = container.querySelector<HTMLElement>(".terminal-page")!;
+      const surface = container.querySelector<HTMLElement>(".terminal-surface")!;
+      expect(getComputedStyle(page).display).toBe("flex");
+      expect(getComputedStyle(page).minWidth).toBe("0");
+      expect(getComputedStyle(surface).width).toBe("100%");
+      expect(getComputedStyle(surface).minWidth).toBe("0");
+      expect(getComputedStyle(surface).contain).toBe("inline-size");
+    } finally {
+      style.remove();
+    }
   });
 
   it("coalesces font metrics and renderer layout work into a frame and cancels it on unmount", async () => {
