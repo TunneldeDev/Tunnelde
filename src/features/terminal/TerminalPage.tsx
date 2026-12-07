@@ -672,9 +672,10 @@ export function TerminalPageView({
         .catch(fail);
     }
 
-    observer = new ResizeObserver(() => {
-      runtime?.requestLayout();
-    });
+    // The header reflows in this paint. Fit the grid now as well; another
+    // animation frame would leave the old grid beneath the resized header.
+    // Observe the CSS-sized surface, not the xterm screen that fit() resizes.
+    observer = new ResizeObserver(fit);
     observer.observe(element);
 
     // Late font swaps change glyph widths; re-measure once they settle.

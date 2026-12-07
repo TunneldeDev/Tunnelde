@@ -6,6 +6,29 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.11.1](https://github.com/TunneldeDev/Tunnelde/compare/v2.11.0...v2.11.1) - 2026-12-07
+
+### 更新概览 | Highlights
+
+- reflow narrow host details headings
+- **terminal:** fit the grid before resized header paints
+- **terminal:** reflow the toolbar immediately on resize
+
+<details open>
+<summary>详细变更 | Details (3)</summary>
+
+### 修复 | Fix
+
+- reflow narrow host details headings ([#644](https://github.com/TunneldeDev/Tunnelde/pull/644), [19d2659](https://github.com/TunneldeDev/Tunnelde/commit/19d2659ddddca39e2feb7ff0c0bfea9eb6f6045c)) @quyansiyuanwang
+- **terminal:** fit the grid before resized header paints ([#644](https://github.com/TunneldeDev/Tunnelde/pull/644)) @quyansiyuanwang
+- **terminal:** reflow the toolbar immediately on resize ([#646](https://github.com/TunneldeDev/Tunnelde/pull/646)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.11.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.10.0...v2.11.0) - 2026-12-06
 
 ### 更新概览 | Highlights
