@@ -163,6 +163,42 @@ async fn terminal_ui_actions_are_closed_and_bound_to_the_exact_panel_not_a_sessi
         .request_action(MAIN, &main, &other, request, now)
         .is_err());
 }
+
+#[tokio::test]
+async fn successful_terminal_disconnect_acknowledges_after_its_own_panel_retires() {
+    use super::super::actions::{ActionResult, TerminalCommand, ViewAction};
+    let (mut registry, main, _, _, lease, _receiver) = fixture();
+    let now = Instant::now();
+    let id = registry
+        .request_action(
+            MAIN,
+            &main,
+            &lease,
+            ViewAction::Terminal {
+                command: TerminalCommand::Disconnect {},
+            },
+            now,
+        )
+        .unwrap();
+    let jobs = registry.claim_actions(MAIN, &main, now).unwrap();
+    assert_eq!(jobs.len(), 1);
+    registry.remove_panel(MAIN, &main, &lease.panel_id).unwrap();
+    registry
+        .complete_action(
+            MAIN,
+            &main,
+            &id,
+            ActionResult::Done { value: Value::Null },
+            now,
+        )
+        .unwrap();
+    assert!(matches!(
+        registry.action_result(MAIN, &main, &id, now).unwrap(),
+        Some(ActionResult::Done { value }) if value.is_null()
+    ));
+    assert!(registry.action_result(MAIN, &main, &id, now).is_err());
+}
+
 #[tokio::test]
 async fn unsupported_terminal_provider_blocks_outgoing_moves_but_never_blocks_return_to_main() {
     let (mut registry, main, target, _, lease, _receiver) = fixture();
