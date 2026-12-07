@@ -5,6 +5,7 @@ const {
   eventMock,
   instances,
   inputs,
+  fitTerminal,
   keyboard,
   copyMock,
   webglInstances,
@@ -27,6 +28,8 @@ const {
   eventMock: { onSshData: vi.fn(), onSshClosed: vi.fn() },
   instances: [] as Array<{
     options: Record<string, unknown>;
+    rows: number;
+    cols: number;
     focus: ReturnType<typeof vi.fn>;
     write: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
@@ -42,6 +45,7 @@ const {
     unicode: { activeVersion: string; register: ReturnType<typeof vi.fn> };
   }>,
   inputs: [] as Array<(data: string) => void>,
+  fitTerminal: vi.fn<() => void>(),
   keyboard: [] as Array<(event: KeyboardEvent) => boolean>,
   copyMock: vi.fn(),
   webglState: { failLoad: false },
@@ -60,7 +64,7 @@ vi.mock("@/lib/api/ipc", () => ({ api: apiMock, events: eventMock, isTauri: () =
 vi.mock("@/lib/session/clipboard", () => ({ copyText: copyMock }));
 vi.mock("@xterm/addon-fit", () => ({
   FitAddon: class {
-    fit = vi.fn();
+    fit = fitTerminal;
   },
 }));
 vi.mock("@xterm/addon-serialize", () => ({
@@ -230,6 +234,7 @@ export {
   contextLoss,
   copyMock,
   eventMock,
+  fitTerminal,
   inputs,
   instances,
   keyboard,

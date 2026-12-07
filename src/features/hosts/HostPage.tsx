@@ -64,13 +64,15 @@ export function HostPageView({
   return (
     <div className="page host-page">
       <header className="host-head">
-        <span
-          className="host-head__dot"
-          style={host.color ? { background: host.color } : undefined}
-        />
-        <div className="host-head__text">
-          <h1 className="host-head__title">{host.name}</h1>
-          <p className="host-head__meta">{hostSubtitle(host.username, host.host, host.port)}</p>
+        <div className="host-head__identity">
+          <span
+            className="host-head__dot"
+            style={host.color ? { background: host.color } : undefined}
+          />
+          <div className="host-head__text">
+            <h1 className="host-head__title">{host.name}</h1>
+            <p className="host-head__meta">{hostSubtitle(host.username, host.host, host.port)}</p>
+          </div>
         </div>
         <div className="host-head__actions">
           <IconButton

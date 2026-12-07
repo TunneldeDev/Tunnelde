@@ -1,4 +1,5 @@
 import "@/i18n/i18n";
+import { readFileSync } from "node:fs";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { HostPageView, type HostPageServices } from "@/features/hosts/HostPage";
@@ -51,6 +52,8 @@ it("renders the complete production metadata and injected sections, routing all 
   const labels = [
     [/^Connect$/, "connect"],
     [/^Files$/, "sftp"],
+    [/^Open monitor$/, "monitor"],
+    [/^Processes$/, "processes"],
     [/^Add to favorites$/, "favorite"],
     [/^Edit$/, "edit"],
     [/^Delete$/, "remove"],
@@ -59,6 +62,49 @@ it("renders the complete production metadata and injected sections, routing all 
   for (const [name, key] of labels) {
     fireEvent.click(screen.getByRole("button", { name }));
     expect(effects[key]).toHaveBeenCalledOnce();
+  }
+});
+it("lets the host identity and actions reflow without hiding buttons", () => {
+  // JSDOM does not lay out boxes; check the cascade on the production markup.
+  const style = document.createElement("style");
+  style.textContent = readFileSync("src/styles/app.css", "utf8");
+  document.head.append(style);
+  try {
+    const { container } = render(<HostPageView host={host} hostCount={1} services={services()} />);
+    const header = container.querySelector("header")!;
+    expect(getComputedStyle(header).display).toBe("flex");
+    expect(getComputedStyle(header).flexWrap).toBe("wrap");
+
+    expect(header.children).toHaveLength(2);
+    const identity = header.children[0]!;
+    const actions = header.children[1]!;
+    expect(identity.contains(screen.getByRole("heading", { name: host.name }))).toBe(true);
+    const address = screen.getByText("dev@server.invalid:2222");
+    expect(identity.contains(address)).toBe(true);
+    expect(identity.querySelector(".host-head__dot")).not.toBeNull();
+    expect(getComputedStyle(identity).minWidth).toBe("0");
+    const textStyle = getComputedStyle(address.parentElement!);
+    expect(textStyle.minWidth).toBe("0");
+    expect(textStyle.overflowWrap).toBe("anywhere");
+    expect(getComputedStyle(actions).display).toBe("flex");
+    expect(getComputedStyle(actions).flexWrap).toBe("wrap");
+    expect(getComputedStyle(actions).maxWidth).toBe("100%");
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(8);
+    for (const button of buttons) {
+      expect(button.parentElement).toBe(actions);
+      expect(getComputedStyle(button).flexShrink).toBe("0");
+    }
+    const monitor = screen.getByRole("button", { name: "Open monitor" });
+    // A single action also needs to fit when the scrollbar takes up part of the narrow pane.
+    const monitorStyle = getComputedStyle(monitor);
+    expect(monitorStyle.maxWidth).toBe("100%");
+    expect(monitorStyle.whiteSpace).toBe("normal");
+    expect(monitorStyle.overflowWrap).toBe("anywhere");
+    expect(monitorStyle.height).toBe("auto");
+    expect(getComputedStyle(monitor.querySelector(".td-btn__icon")!).flexShrink).toBe("0");
+  } finally {
+    style.remove();
   }
 });
 it("preserves discovery-host restrictions and offers an explicit saved copy", () => {

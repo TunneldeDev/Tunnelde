@@ -470,6 +470,20 @@
       }
     ]
   },
+  "host-detail-heading-flow": {
+    "assertion": "Keep the host identity and actions as separate wrapping groups, wrap long identity text and keep each heading action available.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/HostDetailPage.test.tsx",
+        "cases": [
+          "lets the host identity and actions reflow without hiding buttons",
+          "renders the complete production metadata and injected sections, routing all effects explicitly",
+          "preserves discovery-host restrictions and offers an explicit saved copy"
+        ]
+      }
+    ]
+  },
   "host-details": {
     "assertion": "Compose per-host contributions and remove stopped/revoked providers; validate mount-contribution permissions.",
     "checks": [
@@ -1753,6 +1767,20 @@
         "path": "tests/components/TabBarContributions.test.tsx",
         "cases": [
           "registers scoped core content, replaces it and ignores an old owner's late disposal"
+        ]
+      }
+    ]
+  },
+  "terminal-live-resize": {
+    "assertion": "Fit the terminal grid before the resized page header paints, keep its stale intrinsic width out of page reflow, and keep preference changes frame-coalesced without reconnecting.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/terminal-page/settings.test.tsx",
+        "cases": [
+          "fits the terminal grid in the resize notification before paint",
+          "does not let xterm's previous intrinsic width delay the page header reflow",
+          "coalesces font metrics and renderer layout work into a frame and cancels it on unmount"
         ]
       }
     ]
