@@ -78,9 +78,13 @@ export function activate(context) {
 和 `/`，以 `ui/` 开头、`.mjs` 结尾，禁止空路径段、`.` 和 `..`。
 
 公开宿主组件包括 Button、IconButton、Field、Input、Textarea、Switch、SearchField 和
-EmptyState，继承宿主主题。SearchField 预设与应用统一使用强制 `@field:value` 筛选语法。
-公开 SDK 类型描述组件参数、资源作用域及前端上下文。自定义 CSS 应限定选择器范围；
-此版本不隔离 DOM 或 CSS。
+EmptyState。独立组件视图默认在 Shadow DOM 中渲染，通过 Shadow Host 继承宿主 CSS 变量。
+提供者贡献默认保留宿主 DOM，以集成宿主所有的界面插槽；可通过 `isolation: "shadow"`
+为提供者视图显式启用隔离；
+清单视图可声明 `styles: ["index.css"]`，路径相对于插件 `ui/` 目录，并仅注入该视图的 Shadow Root。提供者视图声明样式时必须显式使用 `isolation: "shadow"`；light DOM 视图（`isolation: "none"`）不能声明隔离样式。
+`isolation: "none"` 可用于依赖宿主全局 DOM/CSS 的旧视图。CSS-in-JS 应将样式插入视图的
+Shadow Root；弹层和 portal 也必须使用该根。Shadow DOM 只隔离样式，不是安全沙箱，可信
+JavaScript 仍可访问宿主 DOM。
 
 ## 信任与生命周期
 
@@ -91,7 +95,7 @@ EmptyState，继承宿主主题。SearchField 预设与应用统一使用强制 
 
 宿主在同一次读取中计算包摘要并捕获资源字节，批准与摘要、运行代次绑定；修改已安装文件
 需要重新批准。停止、权限变化和 WebView 销毁都会撤销本地协议地址。每个插件资源限制
-8 MiB，最多 16 个所有者合计 32 MiB；快照和协议请求另有并发限制。
+32 MiB，最多 16 个所有者合计 128 MiB；快照和协议请求另有并发限制。
 资源使用明确的 MIME 白名单，不提供 HTML 文档。生产 CSP 允许插件本地模块协议，
 不开放任意网络脚本或 blob 脚本。
 

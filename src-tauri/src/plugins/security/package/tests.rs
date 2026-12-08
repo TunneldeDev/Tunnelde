@@ -25,11 +25,26 @@ fn captured_assets_match_the_approved_digest_and_do_not_follow_later_edits() {
 fn frontend_capture_limits_are_independent_of_package_fingerprint_limits() {
     let root = std::env::temp_dir().join(format!("tunnelde-ui-size-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(root.join("ui")).unwrap();
+    std::fs::write(root.join("ui/asset.bin"), vec![0; MAX_FRONTEND_BYTES]).unwrap();
+    assert!(frontend_snapshot(&root, "ui/").is_ok());
     std::fs::write(root.join("ui/asset.bin"), vec![0; MAX_FRONTEND_BYTES + 1]).unwrap();
     assert!(fingerprint(&root).is_ok());
     assert_eq!(
         frontend_snapshot(&root, "ui/").err().unwrap().to_string(),
         "plugin.frontend.assetsTooLarge"
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn frontend_size_preview_reports_assets_above_execution_limit() {
+    let root =
+        std::env::temp_dir().join(format!("tunnelde-ui-preview-size-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(root.join("ui")).unwrap();
+    std::fs::write(root.join("ui/asset.bin"), vec![0; MAX_FRONTEND_BYTES + 1]).unwrap();
+    assert_eq!(
+        frontend_size(&root).unwrap(),
+        (MAX_FRONTEND_BYTES + 1) as u64
     );
     std::fs::remove_dir_all(root).unwrap();
 }

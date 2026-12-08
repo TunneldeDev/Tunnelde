@@ -43,6 +43,8 @@ fn inspects_bare_and_wrapped_plugin_folders_without_installing() {
     let root = temp_root("inspect-folders");
     let source = root.join("source");
     write_plugin(&source);
+    std::fs::create_dir_all(source.join("ui/built")).unwrap();
+    std::fs::write(source.join("ui/built/index.mjs"), "12345").unwrap();
 
     for candidate in [&source, &root] {
         let inspected = inspect(candidate.to_str().unwrap()).expect("inspect folder");
@@ -50,6 +52,7 @@ fn inspects_bare_and_wrapped_plugin_folders_without_installing() {
         assert_eq!(inspected.name, "Demo");
         assert_eq!(inspected.version, "0.1.0");
         assert_eq!(inspected.main, "index.js");
+        assert_eq!(inspected.frontend_asset_bytes, 5);
     }
     assert!(source.join("index.js").exists());
     assert_eq!(std::fs::read_dir(&root).expect("source parent").count(), 1);
@@ -73,9 +76,21 @@ fn inspects_root_and_wrapped_zip_packages() {
         assert_eq!(inspected.id, "demo");
         assert_eq!(inspected.api_version, manifest::API_VERSION);
         assert_eq!(inspected.version, "0.1.0");
+        assert_eq!(inspected.frontend_asset_bytes, 0);
         assert_eq!(std::fs::read(archive).expect("unchanged package"), original);
     }
-    assert_eq!(std::fs::read_dir(&root).expect("package parent").count(), 2);
+    let with_ui = root.join("with-ui.zip");
+    write_archive_entries(
+        &with_ui,
+        &[
+            (manifest::MANIFEST_FILE, MANIFEST),
+            ("index.js", ""),
+            ("ui/built/index.mjs", "1234567"),
+        ],
+    );
+    let inspected = inspect(with_ui.to_str().unwrap()).expect("inspect archive assets");
+    assert_eq!(inspected.frontend_asset_bytes, 7);
+    assert_eq!(std::fs::read_dir(&root).expect("package parent").count(), 3);
     let _ = std::fs::remove_dir_all(&root);
 }
 

@@ -128,6 +128,51 @@ fn paths_allow_only_bounded_local_modules_and_assets() {
     }
     assert!(mime("page.html").is_none());
     assert_eq!(mime("index.mjs"), Some("text/javascript; charset=utf-8"));
+    assert_eq!(mime("index.css"), Some("text/css; charset=utf-8"));
+}
+
+#[test]
+fn registry_enforces_the_128_mib_aggregate_frontend_limit() {
+    let registry = Registry::default();
+    let mut accepted = Vec::new();
+    for index in 0..4 {
+        let lease = Lease {
+            id: format!("owner-{index}"),
+            fingerprint: "a".repeat(64),
+            permissions: vec!["ui.trusted".into()],
+            generation: 1,
+        };
+        let snapshot = FrontendSnapshot {
+            directories: Default::default(),
+            digest: lease.fingerprint.clone(),
+            assets: BTreeMap::new(),
+            bytes: 32 * 1024 * 1024,
+        };
+        let (token, _) = registry
+            .insert(lease, snapshot, |_| Ok(()), |_, _| Ok(()))
+            .unwrap();
+        accepted.push(token);
+    }
+    let overflow = Lease {
+        id: "overflow".into(),
+        fingerprint: "b".repeat(64),
+        permissions: vec!["ui.trusted".into()],
+        generation: 1,
+    };
+    let snapshot = FrontendSnapshot {
+        directories: Default::default(),
+        digest: overflow.fingerprint.clone(),
+        assets: BTreeMap::new(),
+        bytes: 1,
+    };
+    assert_eq!(
+        registry
+            .insert(overflow, snapshot, |_| Ok(()), |_, _| Ok(()))
+            .unwrap_err()
+            .to_string(),
+        "plugin.frontend.busy"
+    );
+    assert_eq!(accepted.len(), 4);
 }
 
 #[test]

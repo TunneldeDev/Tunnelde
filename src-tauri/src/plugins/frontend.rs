@@ -18,6 +18,8 @@ pub(crate) mod requests;
 pub(crate) mod views;
 
 pub const UI_SDK_VERSION: &str = "0.1.0";
+const MAX_FRONTEND_OWNERS: usize = 16;
+const MAX_FRONTEND_TOTAL_BYTES: usize = 128 * 1024 * 1024;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -135,8 +137,8 @@ impl Registry {
             .values()
             .filter(|m| m.view.is_none() && m.lease.id != lease.id)
             .count()
-            >= 16
-            || bytes + snapshot.bytes > 32 * 1024 * 1024
+            >= MAX_FRONTEND_OWNERS
+            || bytes + snapshot.bytes > MAX_FRONTEND_TOTAL_BYTES
         {
             return Err(AppError::validation("plugin.frontend.busy"));
         }
