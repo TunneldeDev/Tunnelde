@@ -1,6 +1,6 @@
 # Plugin frontend extensibility — implementation record
 
-**Status:** implementation and automated checks complete; native visual acceptance remains outstanding.
+**Status:** host and SDK changes merged; native installation and core interaction verified for example 1.0.1. Dark-theme contrast and additional integration coverage remain open.
 **Updated:** 2026-12-08
 
 ## Objective
@@ -39,7 +39,11 @@ Expand trusted plugin UI authoring so maintainers can install ordinary npm UI/bu
 - [x] Run full host `pnpm check`, `pnpm check:dev-rules`, 12 Rust `frontend_` tests plus 2 focused folder/archive inspection tests, and SDK `npm run verify`.
 - [x] Prepare a separately identifiable macOS dev app using a temporary Tauri config (`dev.tunnelde.uiacceptance`) and a separate data directory; verify the window title and isolated empty plugin registry.
 - [x] Use the actual dev app local picker to load a staged SDK package containing only the manifest and built ESM/CSS resources; native preview showed the correct example/version, trusted-code notice, 0.11 MiB size and 32 MiB limit.
-- [ ] After explicit user confirmation, install and run the example in the isolated dev app; check wide/narrow view, light/dark theme, typography, focus/keyboard, component interaction and CSS leakage/portals. Current native window is correctly identified and remains on the install preview. The plugin is not installed.
+- [x] Merge host [PR #661](https://github.com/TunneldeDev/Tunnelde/pull/661) into `dev` at `0063cfd` and SDK [PR #1](https://github.com/TunneldeDev/Tunnelde-plugin-sdk/pull/1) into `main` at `1f63c11`.
+- [x] Fix the bundled example's missing command registrations, add a generated-bundle assertion, bump to 1.0.1, and push SDK commit [`770a704`](https://github.com/TunneldeDev/Tunnelde-plugin-sdk/commit/770a704).
+- [x] After user confirmation, install, trust, and start 1.0.1 through the isolated native app. Verify the Shoelace input, click and keyboard behavior, `Hello` command, two sidebar widths, and both theme appearances.
+- [ ] Follow up on dark-theme contrast in the example. Its text follows the host foreground while the Shoelace card stays white.
+- [ ] Extend native coverage to deliberate host-side CSS leakage probes, a body-level portal fixture, and the real-host `inspect-host` path. Verify provider views after wiring their registrations into the bundled example.
 
 ## Acceptance and evidence
 
@@ -51,7 +55,13 @@ Automated evidence:
 - Rust `frontend_` filter: 12 passed; focused local folder/archive inspection tests: 2 passed, including frontend size reporting from both sources.
 - `git diff --check`: passed in both checkouts at last review.
 
-Manual acceptance is still required because jsdom does not implement WebKit Shadow DOM rendering, native fonts, physical panel resizing, macOS focus behavior or Web Component overlays/portals. The native macOS dev build and isolated local-install preview are now verified; screenshot/accessibility evidence confirms the displayed bundle size is 0.11 MiB and the limit 32 MiB. On confirmation, install/run the SDK example, confirm `ui/built/index.css` affects only its view, inspect light and dark themes, narrow/wide layouts, keyboard focus and Shoelace interactions, and verify body-level overlay behavior. Installing the trusted frontend through the GUI executes its JavaScript; stop at the visible Install button until the user explicitly approves that action.
+Native macOS evidence:
+
+- App: `Tunnelde UI Acceptance` (`dev.tunnelde.uiacceptance`), isolated data at `/tmp/tunnelde-plugin-ui-acceptance`. The dev app was built from feature sources with build stamp `553e1f2` and a dirty tree before the host squash merge. The exact merge revision was not rebuilt for the native check.
+- Installation: the local folder picker preview showed `Trusted UI example` 1.0.1, 0.11 MiB of UI assets and a 32 MiB limit. The app installed it into the isolated data directory, initially showed it stopped, prompted for trust on Start, then showed it running after approval. The staged and installed ESM/CSS SHA-256 digests matched. The folder route passed after moving aside a manually staged copy at the install destination. Native ZIP installation was not retried after clearing that destination.
+- Runtime: the Shoelace name field rendered in `UI example`, a click changed `Hello there · 0` to `Hello there · 1`, typing `Ada` updated the button to `Hello Ada · 1`, Tab moved focus from the field to the button with a visible focus ring, and Return incremented the count to 2. `UI example: Hello` returned `Hello from the shared UI runtime`.
+- Appearance: narrowing the sidebar wrapped the heading and kept the input and button visible. The light theme had readable text. In the dark theme, the pale heading, description, and field label had poor contrast on the white Shoelace card. The isolated app was left with the light theme, the example sidebar open, and 1.0.1 running.
+- Coverage limits: adjacent host UI showed no obvious visual restyling during the example run. This is a visual spot check alongside the automated stylesheet-scoping tests. The example has no body-level portal. The isolated app has no configured hosts for `inspect-host`, and the Vite entry registers the standalone view and both commands but omits the declared `desktop` and `files` provider views.
 
 ## Why not unlimited plugin size?
 
