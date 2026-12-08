@@ -4,7 +4,12 @@ import { copyText } from "@/lib/session/clipboard";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import { useBackgroundGuard } from "@/lib/session/viewState";
 import { usePanelViewStateBridge } from "@/lib/panels/viewState";
-import { normalizeBlocks, normalizeResult, type PluginBlock } from "@/lib/plugins/pluginView";
+import {
+  normalizeBlocks,
+  normalizeRefreshInterval,
+  normalizeResult,
+  type PluginBlock,
+} from "@/lib/plugins/pluginView";
 import type { DeclarativePluginView } from "@/lib/plugins/views/declarative";
 import type { NativeViewProps } from "@/lib/panels/useNativeReadModel";
 import type { NativeDeclarativeViewDescriptor } from "@/lib/panels/windowProtocol";
@@ -28,6 +33,7 @@ function normalized(payload: unknown): DeclarativePluginView {
     revision: crypto.randomUUID(),
     title: typeof record.title === "string" ? record.title : "",
     blocks: normalizeBlocks(record.blocks),
+    refreshIntervalMs: normalizeRefreshInterval(record.refreshIntervalMs),
   };
 }
 
@@ -190,6 +196,19 @@ export function DeclarativeNativeView({
       disposed = true;
     };
   }, [attached, nativeCall, view]);
+  const refresh = useCallback(
+    (interactive = false) => {
+      void interactive;
+      setLoading(true);
+      setError(null);
+      return native
+        .render(record, i18n.resolvedLanguage ?? i18n.language)
+        .then((payload) => setView(normalized(payload)))
+        .catch((cause) => setError(String(cause)))
+        .finally(() => setLoading(false));
+    },
+    [i18n.language, i18n.resolvedLanguage, native, record],
+  );
   if (!descriptor) return null;
   return (
     <DeclarativeSecretDraftScope client={client} record={record}>
@@ -197,17 +216,10 @@ export function DeclarativeNativeView({
         pluginId={descriptor.pluginId}
         viewId={descriptor.viewId}
         view={view}
+        visible={visible}
         loading={loading}
         error={error}
-        onRefresh={() => {
-          setLoading(true);
-          setError(null);
-          void native
-            .render(record, i18n.resolvedLanguage ?? i18n.language)
-            .then((payload) => setView(normalized(payload)))
-            .catch((cause) => setError(String(cause)))
-            .finally(() => setLoading(false));
-        }}
+        onRefresh={refresh}
         services={{
           useViewState: usePanelViewStateBridge,
           useSecretState: useDeclarativeSecretDraft,

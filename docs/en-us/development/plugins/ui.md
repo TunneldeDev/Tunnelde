@@ -29,6 +29,16 @@ directions, with explicit checks for additive experimental target-union widening
 Historical fixtures remain unchanged. The UI SDK remains experimental 0.1.0;
 this does not promote it to stable or change RPC method names.
 
+## Host-rendered view refresh
+
+Declarative JSON views may return `refreshIntervalMs` at the view root to request
+periodic refresh while the view is visible. The host accepts integer intervals from
+5,000 through 120,000 milliseconds; invalid or absent values disable polling. The host
+cancels the timer when the view is hidden or unmounted and waits for each refresh to
+finish before scheduling the next one. A form action may set `refreshOnSuccess: true`
+to reload the view after its command succeeds. Both fields are optional; older hosts
+ignore them and retain the manual refresh control.
+
 ## Manifest and module
 
 A pure frontend plugin needs no Node runtime. Existing Node, WASM and declarative

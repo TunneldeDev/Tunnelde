@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeBlocks, normalizeResult, viewTitle } from "@/lib/plugins/pluginView";
+import {
+  normalizeBlocks,
+  normalizeRefreshInterval,
+  normalizeResult,
+  viewTitle,
+} from "@/lib/plugins/pluginView";
 
 describe("normalizeBlocks", () => {
   it("mount controls are native, unique and discard plugin-supplied executable fields", () => {
@@ -26,6 +31,12 @@ describe("normalizeBlocks", () => {
     ]);
 
     expect(blocks.map((block) => block.type)).toEqual(["heading", "text", "kv", "table"]);
+  });
+
+  it("normalizes opt-in refresh intervals within the host safety bounds", () => {
+    expect(normalizeRefreshInterval(15_000)).toBe(15_000);
+    for (const value of [4_999, 120_001, 15_000.5, "15000", null])
+      expect(normalizeRefreshInterval(value)).toBeNull();
   });
 
   it("drops unknown and malformed blocks", () => {
@@ -88,7 +99,7 @@ describe("normalizeBlocks", () => {
         },
       ],
       actions: [
-        { id: "run", label: "Run", command: "run" },
+        { id: "run", label: "Run", command: "run", refreshOnSuccess: true },
         { id: "run", label: "Again", command: "run" },
       ],
     };
@@ -100,7 +111,7 @@ describe("normalizeBlocks", () => {
         { id: "source", value: "  a\n  " },
         { id: "unit", value: "s", options: [{ value: "s", label: "Seconds" }] },
       ],
-      actions: [{ id: "run", label: "Run", command: "run" }],
+      actions: [{ id: "run", label: "Run", command: "run", refreshOnSuccess: true }],
     });
   });
 

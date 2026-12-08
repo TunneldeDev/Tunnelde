@@ -1226,6 +1226,27 @@
       }
     ]
   },
+  "plugin-view-refresh": {
+    "assertion": "Bound declarative view polling to visible lifetimes and refresh opted-in actions only after success.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/DeclarativePluginView.test.tsx",
+        "cases": [
+          "refreshes after a successful action that opts in",
+          "polls only while visible and cancels the timer when hidden",
+          "does not refresh while a form action is in flight"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/pluginView.test.ts",
+        "cases": [
+          "normalizes opt-in refresh intervals within the host safety bounds"
+        ]
+      }
+    ]
+  },
   "presentation-ownership": {
     "assertion": "Move or hide live content without discarding drafts or acquiring another resource.",
     "checks": [

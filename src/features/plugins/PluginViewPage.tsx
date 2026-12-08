@@ -156,12 +156,13 @@ function PluginViewContent({ pluginId, viewId, embedded, visible }: PluginViewPa
       viewId={viewId}
       embedded={embedded}
       view={view}
+      visible={visible}
       loading={loading}
       error={error}
-      onRefresh={() => {
+      onRefresh={(interactive = false) => {
         setLoading(true);
         setError(null);
-        void load(true);
+        return load(interactive);
       }}
       services={{
         run: (request, signal) => {
