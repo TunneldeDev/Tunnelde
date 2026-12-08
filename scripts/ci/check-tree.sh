@@ -5,10 +5,15 @@
 
 set -euo pipefail
 
+repo_root="${TUNNELDE_CHECK_TREE_ROOT:-.}"
+cd "$repo_root"
 status=0
 
 while IFS= read -r path; do
   case "$path" in
+    .tmp/plugin-frontend-ecosystem-plan.md)
+      # This explicitly requested tracked plan is the sole .tmp exception.
+      ;;
     .tmp/* | */.tmp/* | node_modules/* | */node_modules/* | \
       src-tauri/target/* | target/* | dist/* | */dist/* | \
       coverage/* | release/* | artifacts/*)
