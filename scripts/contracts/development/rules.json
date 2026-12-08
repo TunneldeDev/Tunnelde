@@ -722,6 +722,23 @@
       }
     ]
   },
+  "marketplace-filter-completion": {
+    "assertion": "Keep marketplace search qualifiers visible, offer completion only for fixed fields and finite values, and never enumerate dynamic tag values into filter UI.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginListWindow.test.tsx",
+        "cases": [
+          "offers fixed search fields and values without loading catalogue tag values",
+          "filters installed plugins by enablement and relays an enable action"
+        ]
+      }
+    ],
+    "manual": {
+      "reason": "JSDOM assertions cannot verify OS font metrics, caret alignment, theme contrast or popover placement at real panel widths.",
+      "acceptance": "Inspect the marketplace search at wide and narrow widths in light and dark themes; confirm qualifier highlighting stays aligned with the caret, completion remains keyboard usable, and no dynamic tag values appear in the filter menu or suggestions."
+    }
+  },
   "monitor-provider": {
     "assertion": "Retain sampling across render changes, reject old context actions, pause inactive surfaces and reauthorize reads.",
     "checks": [

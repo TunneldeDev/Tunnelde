@@ -1,5 +1,13 @@
 import { Funnel, Search, X } from "lucide-react";
-import { useImperativeHandle, useRef, type InputHTMLAttributes, type Ref } from "react";
+import {
+  useImperativeHandle,
+  useId,
+  useRef,
+  useState,
+  type InputHTMLAttributes,
+  type Ref,
+  type KeyboardEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
 import { IconButton } from "./Button";
@@ -12,6 +20,33 @@ import {
 } from "@/lib/search/query";
 import { cn } from "@/lib/text/format";
 import "./searchField.css";
+
+export interface SearchCompletionField {
+  key: string;
+  label: string;
+  values?: readonly { value: string; label: string }[];
+}
+
+function queryParts(query: string) {
+  const parts: { text: string; filter: boolean }[] = [];
+  const pattern = /(^|\s)(-?@[\w-]+:(?:"(?:\\.|[^"])*"|[^\s]+))/g;
+  let offset = 0;
+  for (const match of query.matchAll(pattern)) {
+    const start = match.index! + match[1]!.length;
+    if (start > offset) parts.push({ text: query.slice(offset, start), filter: false });
+    parts.push({ text: match[2]!, filter: true });
+    offset = start + match[2]!.length;
+  }
+  if (offset < query.length) parts.push({ text: query.slice(offset), filter: false });
+  return parts;
+}
+
+function lastQueryToken(query: string) {
+  const match = /(?:^|\s)([^\s]*)$/.exec(query);
+  return match
+    ? { start: query.length - match[1]!.length, value: match[1]! }
+    : { start: query.length, value: "" };
+}
 
 export interface SearchPreset {
   key: string;
@@ -26,6 +61,8 @@ export function SearchFilterMenu({
   onChange,
   presets = [],
   items,
+  extraItems = [],
+  filterActive = false,
   focusInput,
   label,
   disabled,
@@ -35,6 +72,8 @@ export function SearchFilterMenu({
   onChange: (value: string) => void;
   presets?: readonly SearchPreset[];
   items?: MenuAction[];
+  extraItems?: MenuAction[];
+  filterActive?: boolean;
   focusInput?: () => void;
   label?: string;
   disabled?: boolean;
@@ -69,6 +108,7 @@ export function SearchFilterMenu({
       separatorBefore: preset.separatorBefore,
       onSelect: () => change(toggleSearchFilter(query, preset.key, preset.value, preset.exclusive)),
     })),
+    ...extraItems,
     {
       label: t("searchUi.clearFilters"),
       separatorBefore: true,
@@ -83,7 +123,8 @@ export function SearchFilterMenu({
       trigger={<Funnel size={14} aria-hidden="true" />}
       className={cn(
         "td-search__filter",
-        (items?.some((item) => item.checked) ?? parsed.filters.length > 0) && "is-active",
+        (items?.some((item) => item.checked) ?? (parsed.filters.length > 0 || filterActive)) &&
+          "is-active",
       )}
       menuClassName="td-search__presets"
       items={actions}
@@ -99,6 +140,9 @@ export interface SearchFieldProps extends Omit<
   onChange: (value: string) => void;
   presets?: readonly SearchPreset[];
   filterItems?: MenuAction[];
+  filterExtraItems?: MenuAction[];
+  filterActive?: boolean;
+  completions?: readonly SearchCompletionField[];
   inputRef?: Ref<HTMLInputElement>;
   inputClassName?: string;
   filterLabel?: string;
@@ -111,6 +155,9 @@ export function SearchField({
   onChange,
   presets,
   filterItems,
+  filterExtraItems,
+  filterActive,
+  completions = [],
   filterLabel,
   filterKeys,
   className,
@@ -120,18 +167,124 @@ export function SearchField({
 }: SearchFieldProps) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
+  const completionId = useId();
+  const [focused, setFocused] = useState(false);
+  const [highlighted, setHighlighted] = useState(0);
+  const [composing, setComposing] = useState(false);
+  const token = lastQueryToken(value);
+  const fieldMatch = /^-?@([\w-]*)$/i.exec(token.value);
+  const valueMatch = /^-?@([\w-]+):(.*)$/i.exec(token.value);
+  const valueField = valueMatch
+    ? completions.find((field) => field.key.toLowerCase() === valueMatch[1]!.toLowerCase())
+    : undefined;
+  const suggestions = valueField
+    ? (valueField.values ?? [])
+        .filter(({ value }) => value.toLowerCase().startsWith(valueMatch![2]!.toLowerCase()))
+        .map((option) => ({
+          key: `${valueField.key}:${option.value}`,
+          syntax: `@${valueField.key}:${option.value} `,
+          label: option.label,
+        }))
+    : fieldMatch
+      ? completions
+          .filter((field) => field.key.toLowerCase().startsWith(fieldMatch[1]!.toLowerCase()))
+          .map((field) => ({ key: field.key, syntax: `@${field.key}:`, label: field.label }))
+      : !token.value && focused
+        ? completions.map((field) => ({
+            key: field.key,
+            syntax: `@${field.key}:`,
+            label: field.label,
+          }))
+        : [];
+  const showSuggestions = focused && suggestions.length > 0;
+  const chooseSuggestion = (syntax: string) => {
+    onChange(`${value.slice(0, token.start)}${syntax}`);
+    setHighlighted(0);
+    input.current?.focus();
+  };
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    props.onKeyDown?.(event);
+    if (event.defaultPrevented || !showSuggestions) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setHighlighted(
+        (current) =>
+          (current + (event.key === "ArrowDown" ? 1 : suggestions.length - 1)) % suggestions.length,
+      );
+    } else if (event.key === "Enter" && suggestions[highlighted]) {
+      event.preventDefault();
+      chooseSuggestion(suggestions[highlighted]!.syntax);
+    } else if (event.key === "Escape") {
+      setFocused(false);
+    }
+  };
   useImperativeHandle(inputRef, () => input.current!);
   return (
     <div className={cn("td-search", className)} role="search">
       <Search size={14} aria-hidden="true" />
-      <input
-        {...props}
-        className={cn("td-input", inputClassName)}
-        type={props.type ?? "text"}
-        ref={input}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      <span className={cn("td-search__input-wrap", composing && "is-composing")}>
+        <span className="td-search__query-display" aria-hidden="true">
+          {queryParts(value).map((part, index) =>
+            part.filter ? (
+              <span className="td-search__query-filter" key={index}>
+                {part.text}
+              </span>
+            ) : (
+              <span key={index}>{part.text}</span>
+            ),
+          )}
+        </span>
+        <input
+          {...props}
+          onKeyDown={handleKeyDown}
+          className={cn("td-input", inputClassName)}
+          type={props.type ?? "text"}
+          ref={input}
+          value={value}
+          aria-expanded={showSuggestions}
+          aria-controls={showSuggestions ? completionId : undefined}
+          aria-activedescendant={showSuggestions ? `${completionId}-${highlighted}` : undefined}
+          onFocus={(event) => {
+            props.onFocus?.(event);
+            setFocused(true);
+          }}
+          onBlur={(event) => {
+            props.onBlur?.(event);
+            window.setTimeout(() => setFocused(false), 120);
+          }}
+          onCompositionStart={(event) => {
+            props.onCompositionStart?.(event);
+            setComposing(true);
+          }}
+          onCompositionEnd={(event) => {
+            props.onCompositionEnd?.(event);
+            setComposing(false);
+          }}
+          onChange={(event) => {
+            onChange(event.target.value);
+            setHighlighted(0);
+          }}
+        />
+        {showSuggestions ? (
+          <div className="td-search__completions" id={completionId} role="listbox">
+            {suggestions.map((suggestion, index) => (
+              <button
+                type="button"
+                role="option"
+                id={`${completionId}-${index}`}
+                aria-selected={index === highlighted}
+                className={index === highlighted ? "is-active" : undefined}
+                key={suggestion.key}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => chooseSuggestion(suggestion.syntax)}
+              >
+                <span className="td-search__completion-syntax">{suggestion.syntax.trim()}</span>
+                <span>{suggestion.label}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </span>
       {value && (
         <IconButton
           size="sm"
@@ -153,6 +306,8 @@ export function SearchField({
         onChange={onChange}
         presets={presets}
         items={filterItems}
+        extraItems={filterExtraItems}
+        filterActive={filterActive}
         focusInput={() => input.current?.focus()}
       />
     </div>

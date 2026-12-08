@@ -91,7 +91,7 @@ describe("keyboard settings document-local boundary", () => {
     });
     expect(setQuery.mock.calls).toEqual([["设置", 0]]);
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    expect(screen.getByText("设置")).toBeTruthy();
+    expect(screen.getByText("设置", { selector: "strong" })).toBeTruthy();
     act(() => owner.state.setState({ query: "page.settings" }));
     expect(search.value).toBe("设置");
 
