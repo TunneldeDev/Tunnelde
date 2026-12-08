@@ -13,7 +13,7 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 
 ## Product and presentation
 
-- Search filters keep recognized query qualifiers visible and offer completion for fixed fields and bounded values. Do not enumerate high-cardinality metadata such as marketplace tags into filter menus or completion lists; allow explicit typing or choosing a tag from its result card instead.
+- Every built-in filter uses the shared `SearchField` for visible query qualifiers and field/value completion. Fields come from that filter’s declared keys; bounded values come from its presets or explicit completion configuration. Never enumerate high-cardinality metadata such as marketplace tags into filter menus or completion lists; allow explicit typing or choosing a tag from its result card instead.
 
 - Refine the existing design incrementally. Avoid broad visual redesigns when a
   small hierarchy, spacing or alignment fix resolves the problem.

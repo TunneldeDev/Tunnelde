@@ -157,7 +157,7 @@ export function SearchField({
   filterItems,
   filterExtraItems,
   filterActive,
-  completions = [],
+  completions,
   filterLabel,
   filterKeys,
   className,
@@ -172,10 +172,37 @@ export function SearchField({
   const [highlighted, setHighlighted] = useState(0);
   const [composing, setComposing] = useState(false);
   const token = lastQueryToken(value);
+  const completionKeys = [
+    ...new Set([...(filterKeys ?? []), ...(presets ?? []).map((item) => item.key)]),
+  ];
+  const presetValues = new Map<string, Map<string, string>>();
+  for (const preset of presets ?? []) {
+    const key = preset.key.replace(/^@/, "").toLowerCase();
+    if (!preset.value || key === "tag") continue;
+    const values = presetValues.get(key) ?? new Map<string, string>();
+    values.set(preset.value, preset.label);
+    presetValues.set(key, values);
+  }
+  const automaticCompletions: SearchCompletionField[] = completionKeys.map((key) => {
+    const normalizedKey = key.replace(/^@/, "").toLowerCase();
+    const entries = [...(presetValues.get(normalizedKey)?.entries() ?? [])];
+    return {
+      key: normalizedKey,
+      label: t(`searchUi.${normalizedKey}`, { defaultValue: normalizedKey }),
+      ...(entries.length > 0 && entries.length <= 20
+        ? { values: entries.map(([completionValue, label]) => ({ value: completionValue, label })) }
+        : {}),
+    };
+  });
+  const completionFields = completions
+    ? automaticCompletions.map(
+        (field) => completions.find((item) => item.key.toLowerCase() === field.key) ?? field,
+      )
+    : automaticCompletions;
   const fieldMatch = /^-?@([\w-]*)$/i.exec(token.value);
   const valueMatch = /^-?@([\w-]+):(.*)$/i.exec(token.value);
   const valueField = valueMatch
-    ? completions.find((field) => field.key.toLowerCase() === valueMatch[1]!.toLowerCase())
+    ? completionFields.find((field) => field.key.toLowerCase() === valueMatch[1]!.toLowerCase())
     : undefined;
   const suggestions = valueField
     ? (valueField.values ?? [])
@@ -186,11 +213,11 @@ export function SearchField({
           label: option.label,
         }))
     : fieldMatch
-      ? completions
+      ? completionFields
           .filter((field) => field.key.toLowerCase().startsWith(fieldMatch[1]!.toLowerCase()))
           .map((field) => ({ key: field.key, syntax: `@${field.key}:`, label: field.label }))
       : !token.value && focused
-        ? completions.map((field) => ({
+        ? completionFields.map((field) => ({
             key: field.key,
             syntax: `@${field.key}:`,
             label: field.label,
