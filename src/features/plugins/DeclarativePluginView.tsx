@@ -1,5 +1,5 @@
 import { RefreshCw } from "lucide-react";
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { EmptyState } from "@/components/ui/display/Misc";
@@ -40,6 +40,7 @@ export function DeclarativePluginView({
   loading,
   error,
   onRefresh,
+  visible = true,
   services,
   reportFailure,
   errorAction,
@@ -52,7 +53,8 @@ export function DeclarativePluginView({
   view: DeclarativePluginView | null;
   loading: boolean;
   error: string | null;
-  onRefresh: () => void;
+  onRefresh: (interactive?: boolean) => void | Promise<void>;
+  visible?: boolean;
   services: DeclarativeViewServices;
   reportFailure: (cause: unknown) => void;
   errorAction: ReactNode;
@@ -60,6 +62,36 @@ export function DeclarativePluginView({
   renderDomainBlock: (block: PluginBlock) => ReactNode;
 }) {
   const { t } = useTranslation();
+  const [busyForms, setBusyForms] = useState<Set<string>>(() => new Set());
+  const onFormBusyChange = useCallback((formId: string, busy: boolean) => {
+    setBusyForms((previous) => {
+      if (previous.has(formId) === busy) return previous;
+      const next = new Set(previous);
+      if (busy) next.add(formId);
+      else next.delete(formId);
+      return next;
+    });
+  }, []);
+  useEffect(() => {
+    const interval = view?.refreshIntervalMs;
+    if (!visible || loading || busyForms.size > 0 || !interval) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+    const schedule = () => {
+      if (cancelled) return;
+      timer = setTimeout(() => {
+        void Promise.resolve()
+          .then(() => onRefresh(false))
+          .catch(() => undefined)
+          .finally(schedule);
+      }, interval);
+    };
+    schedule();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [busyForms.size, loading, onRefresh, view?.refreshIntervalMs, visible]);
   const chatOnly = !!view?.blocks.length && view.blocks.every((block) => block.type === "chat");
 
   return (
@@ -78,8 +110,8 @@ export function DeclarativePluginView({
             variant="ghost"
             size="sm"
             leading={<RefreshCw size={13} />}
-            disabled={loading}
-            onClick={onRefresh}
+            disabled={loading || busyForms.size > 0}
+            onClick={() => onRefresh(true)}
           >
             {t("pluginView.refresh")}
           </Button>
@@ -120,6 +152,8 @@ export function DeclarativePluginView({
                   revision={view.revision}
                   services={services}
                   reportFailure={reportFailure}
+                  onRefresh={onRefresh}
+                  onBusyChange={onFormBusyChange}
                   errorAction={errorAction}
                   copyResult={copyResult}
                 />
@@ -200,6 +234,8 @@ function PluginToolForm({
   revision,
   services,
   reportFailure,
+  onRefresh,
+  onBusyChange,
   errorAction,
   copyResult,
 }: {
@@ -209,6 +245,8 @@ function PluginToolForm({
   revision: string;
   services: DeclarativeViewServices;
   reportFailure: (cause: unknown) => void;
+  onRefresh: (interactive?: boolean) => void | Promise<void>;
+  onBusyChange: (formId: string, busy: boolean) => void;
   errorAction: ReactNode;
   copyResult: (text: string) => void | Promise<unknown>;
 }) {
@@ -246,8 +284,9 @@ function PluginToolForm({
     () => () => {
       ++generation.current;
       invocation.current?.abort();
+      onBusyChange(block.id, false);
     },
-    [],
+    [block.id, onBusyChange],
   );
 
   const fieldValue = (field: PluginField) => {
@@ -273,6 +312,7 @@ function PluginToolForm({
     const controller = new AbortController();
     invocation.current = controller;
     setBusy(action.id);
+    onBusyChange(block.id, true);
     setError(null);
     try {
       const response = await services.run(
@@ -285,7 +325,10 @@ function PluginToolForm({
         },
         controller.signal,
       );
-      if (generation.current === current) setResult(response);
+      if (generation.current === current) {
+        setResult(response);
+        if (action.refreshOnSuccess) void onRefresh(false);
+      }
     } catch (cause) {
       if (
         isPluginInvocationCancelled(cause) ||
@@ -309,6 +352,7 @@ function PluginToolForm({
       if (generation.current === current) {
         pending.current = false;
         setBusy(null);
+        onBusyChange(block.id, false);
       }
     }
   };

@@ -369,6 +369,7 @@
   "docs/en-us/development/plugins/ui.md": {
     "Trusted frontend plugins": {"digest": "e14754f237815c641d67500890b25e4f1c243b4ac227e6b155a11b0662288571", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
     "Trusted frontend plugins › Contract organization": {"digest": "e3485c3c526e852cf2b89fcbfe3ccd1c40f9d90b22d7523e53e44b0f7a391420", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "Trusted frontend plugins › Host-rendered view refresh": {"digest": "ad7ce2d1ac566b44533d49d020b43b455fb6d7795957b835a3534bc8947fbef2", "rules": ["plugin-view-refresh"]},
     "Trusted frontend plugins › Manifest and module": {"digest": "4eb8a8ce770d7b7a6e39d0aff0869c93964db525456c4479e8b8b81a71834b98", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
     "Trusted frontend plugins › Trust and lifetime": {"digest": "9db9726c56a8683d7c29788cf06142d3414f1c6e87741d816e0a5a9a7a3ebdaa", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
     "Trusted frontend plugins › Forwarding presentation providers": {"digest": "980ce8dfeed7cd1ce72ab663bd045e3baa225283dc13992745b3e00fb8bda107", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
@@ -803,6 +804,7 @@
   "docs/zh-cn/development/plugins/ui.md": {
     "可信前端插件": {"digest": "9c8616abc1cde21500ed9b6e1d0634f0552da84bd641fd790227f541adcfdc44", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
     "可信前端插件 › 契约文件分类": {"digest": "e2c9552ae87a82a5dc96663d51e6a32c927b82c2a6d8f5d3eafc2e9ba08a7629", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
+    "可信前端插件 › 宿主渲染视图刷新": {"digest": "4f81bec36cb86cedb63273b76326e6a54d3666b0b43f4c534aed07c36ec80b14", "rules": ["plugin-view-refresh"]},
     "可信前端插件 › 清单和模块": {"digest": "d37c54a059ef980cb3bf3591f5c158aec3cb974c1e20e4be2de1bc3dfbc24548", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
     "可信前端插件 › 信任与生命周期": {"digest": "be71e935345f609c8c420b6173a783381d18cd7dc4736a9cbe1e6ccd114ea25d", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},
     "可信前端插件 › 端口转发表现提供者": {"digest": "2f00575fcc071bcbb24dd25a56eb68071ced759f3e70ef0b5256b54770e723d7", "rules": ["frontend-plugin-trust", "native-resource-rpc", "natively-staged-plugin-view", "ui-sdk-imports"]},

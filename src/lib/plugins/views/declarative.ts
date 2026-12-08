@@ -6,6 +6,7 @@ import {
   canonicalMultiValue,
   normalizeBlocks,
   normalizeResult,
+  normalizeRefreshInterval,
   parseMultiValue,
   PLUGIN_INPUT_MAX_BYTES,
   viewTitle,
@@ -18,6 +19,7 @@ export interface DeclarativePluginView {
   revision: string;
   title: string;
   blocks: PluginBlock[];
+  refreshIntervalMs: number | null;
 }
 export interface DeclarativeFormRequest {
   revision: string;
@@ -85,6 +87,7 @@ export function createDeclarativeViewOwner(pluginId: string, viewId: string) {
           revision: crypto.randomUUID(),
           title: viewTitle(payload),
           blocks: normalizeBlocks(record.blocks),
+          refreshIntervalMs: normalizeRefreshInterval(record.refreshIntervalMs),
         };
         // Retire pending UI waits before publishing a replacement incarnation.
         // Already-dispatched plugin effects are not claimed to have rolled back.

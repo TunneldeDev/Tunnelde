@@ -37,7 +37,7 @@ export interface PluginFormBlock {
   type: "form";
   id: string;
   fields: PluginField[];
-  actions: { id: string; label: string; command: string }[];
+  actions: { id: string; label: string; command: string; refreshOnSuccess?: boolean }[];
 }
 
 export type PluginBlock =
@@ -49,6 +49,13 @@ export type PluginBlock =
   | { type: "table"; columns: string[]; rows: string[][] }
   | PluginFormBlock
   | PluginChatBlock;
+
+/** Polling is opt-in and bounded to avoid plugin-controlled request storms. */
+export function normalizeRefreshInterval(value: unknown): number | null {
+  return Number.isInteger(value) && Number(value) >= 5_000 && Number(value) <= 120_000
+    ? Number(value)
+    : null;
+}
 
 export const PLUGIN_INPUT_MAX_BYTES = 256 * 1024;
 export const PLUGIN_RESULT_MAX_BYTES = 1024 * 1024;
@@ -186,7 +193,9 @@ export function normalizeBlocks(value: unknown): PluginBlock[] {
           const label = text(action.label);
           if (!actionId || !command || !label || actionIds.has(actionId)) return [];
           actionIds.add(actionId);
-          return [{ id: actionId, command, label }];
+          return [
+            { id: actionId, command, label, refreshOnSuccess: action.refreshOnSuccess === true },
+          ];
         });
       if (actions.length) {
         blocks.push({ type: "form", id, fields, actions });

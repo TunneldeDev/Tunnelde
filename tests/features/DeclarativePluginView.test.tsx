@@ -64,6 +64,7 @@ function fixture() {
   const view: Model = {
     revision: "incarnation:1",
     title: "Shared renderer",
+    refreshIntervalMs: null,
     blocks: [
       { type: "heading", text: "Heading" },
       { type: "text", text: "Body text" },
@@ -84,7 +85,9 @@ function fixture() {
             options: [],
           },
         ],
-        actions: [{ id: "save", label: "Save", command: "not-sent-to-owner" }],
+        actions: [
+          { id: "save", label: "Save", command: "not-sent-to-owner", refreshOnSuccess: false },
+        ],
       },
     ],
   };
@@ -103,7 +106,7 @@ function fixture() {
       errorAction={<span>Consent owner slot</span>}
     />
   );
-  return { run, busy, copy, refresh, domain, failure, element, view };
+  return { run, busy, copy, refresh, domain, failure, element, view, services };
 }
 describe("declarative renderer effect boundary", () => {
   it("uses all block types and explicit owner slots without loading main-window effects", () => {
@@ -128,6 +131,72 @@ describe("declarative renderer effect boundary", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(f.refresh).toHaveBeenCalledTimes(1);
     expect(f.run).not.toHaveBeenCalled();
+  });
+  it("refreshes after a successful action that opts in", async () => {
+    const f = fixture();
+    const form = f.view.blocks.find((block) => block.type === "form");
+    if (form?.type !== "form") throw new Error("missing form");
+    form.actions[0]!.refreshOnSuccess = true;
+    render(f.element());
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByLabelText("Result");
+    expect(f.refresh).toHaveBeenCalledExactlyOnceWith(false);
+  });
+  it("polls only while visible and cancels the timer when hidden", async () => {
+    vi.useFakeTimers();
+    const f = fixture();
+    f.view.refreshIntervalMs = 5_000;
+    const page = render(f.element());
+    await act(async () => vi.advanceTimersByTimeAsync(5_000));
+    expect(f.refresh).toHaveBeenCalledExactlyOnceWith(false);
+    page.rerender(
+      <DeclarativePluginView
+        pluginId="plugin"
+        viewId="main"
+        view={f.view}
+        visible={false}
+        loading={false}
+        error={null}
+        onRefresh={f.refresh}
+        services={f.services}
+        reportFailure={f.failure}
+        copyResult={f.copy}
+        renderDomainBlock={f.domain}
+        errorAction={<span>Consent owner slot</span>}
+      />,
+    );
+    await act(async () => vi.advanceTimersByTimeAsync(10_000));
+    expect(f.refresh).toHaveBeenCalledTimes(1);
+    page.unmount();
+    vi.useRealTimers();
+  });
+  it("does not refresh while a form action is in flight", async () => {
+    vi.useFakeTimers();
+    const f = fixture();
+    f.view.refreshIntervalMs = 5_000;
+    let finish!: (value: { text: string; title: string; error: boolean }) => void;
+    f.run.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const page = render(f.element());
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(f.run).toHaveBeenCalledOnce();
+      await act(async () => vi.advanceTimersByTimeAsync(5_000));
+      expect(f.refresh).not.toHaveBeenCalled();
+      await act(async () => {
+        finish({ text: "Saved", title: "", error: false });
+      });
+      expect(screen.getByLabelText("Result")).toBeTruthy();
+      await act(async () => vi.advanceTimersByTimeAsync(5_000));
+      expect(f.refresh).toHaveBeenCalledExactlyOnceWith(false);
+    } finally {
+      page.unmount();
+      vi.useRealTimers();
+    }
   });
   it("retains injected drafts/results across remount and forwards IDs rather than command strings", async () => {
     const f = fixture();
