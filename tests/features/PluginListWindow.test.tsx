@@ -238,11 +238,45 @@ it("filters installed plugins by enablement and relays an enable action", async 
 
   expect(screen.getByText("Active plugin", { selector: "strong" })).toBeTruthy();
   expect(screen.getByText("Paused plugin", { selector: "strong" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("radio", { name: "Disabled" }));
+  fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Disabled" }));
+  expect(
+    (screen.getByRole("textbox", { name: "Search plugins" }) as HTMLInputElement).value,
+  ).toContain("@status:disabled");
   expect(screen.queryByText("Active plugin", { selector: "strong" })).toBeNull();
   expect(screen.getByText("Paused plugin", { selector: "strong" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Enable" }));
   await waitFor(() => expect(setEnabled).toHaveBeenCalledWith("paused", true));
+});
+
+it("offers fixed search fields and values without loading catalogue tag values", () => {
+  useMarketplace.setState({
+    scope: "market",
+    catalogues: {
+      qa: {
+        source,
+        entries: [{ ...entry, tags: ["dynamic-secret-tag"] }],
+        checkedAt: 1,
+        stale: false,
+        error: null,
+      },
+    },
+  });
+  render(<PluginsSection sidebar />);
+  const input = screen.getByRole("textbox", { name: "Search plugins" }) as HTMLInputElement;
+  fireEvent.focus(input);
+  expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
+  expect(screen.queryByRole("option", { name: /dynamic-secret-tag/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));
+  expect(screen.queryByRole("menuitem", { name: /dynamic-secret-tag/ })).toBeNull();
+  fireEvent.keyDown(input, { key: "Escape" });
+  fireEvent.change(input, { target: { value: "@st" } });
+  fireEvent.focus(input);
+  fireEvent.click(screen.getByRole("option", { name: /@status:/ }));
+  expect(input.value).toBe("@status:");
+  expect(screen.getByRole("option", { name: /@status:enabled/ })).toBeTruthy();
+  expect(screen.getByRole("option", { name: /@status:disabled/ })).toBeTruthy();
+  expect(screen.queryByRole("option", { name: /dynamic-secret-tag/ })).toBeNull();
 });
 
 it("keeps main-owned local-install dialogs alive when the browser is removed", async () => {

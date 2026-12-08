@@ -13,8 +13,8 @@ import {
 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { SearchField } from "@/components/ui/form/SearchField";
-import { Segmented } from "@/components/ui/form/Segmented";
-import { parseSearchQuery } from "@/lib/search/query";
+import { parseSearchQuery, rewriteSearchFilters, toggleSearchFilter } from "@/lib/search/query";
+import type { MenuAction } from "@/components/ui/overlay/Menu";
 import { OverlayScrollArea } from "@/components/ui/display/OverlayScrollArea";
 import {
   matchesPlugin,
@@ -160,14 +160,31 @@ export function PluginsBrowser({
     ),
   );
   const search = query.trim();
-  const parsed = parseSearchQuery(query, ["tag", "name", "id", "author"]);
-  const matches = (p: Parameters<typeof matchesPlugin>[0]) => matchesPlugin(p, parsed, tag);
-  const installedItems = items.filter(
-    (plugin) =>
-      matches(plugin) &&
-      (statusFilter === "all" ||
-        (statusFilter === "enabled" ? plugin.enabled !== false : plugin.enabled === false)),
-  );
+  const parsed = parseSearchQuery(query, ["tag", "name", "id", "author", "status"]);
+  const queryStatus = parsed.filters.find((filter) => filter.key === "status")?.values[0];
+  const activeStatus =
+    queryStatus === "enabled" || queryStatus === "disabled" ? queryStatus : statusFilter;
+  const contentQuery = {
+    ...parsed,
+    filters: parsed.filters.filter((filter) => filter.key !== "status"),
+  };
+  const matches = (p: Parameters<typeof matchesPlugin>[0]) => matchesPlugin(p, contentQuery, tag);
+  const matchesStatus = (plugin: { enabled?: boolean }) =>
+    activeStatus === "all" ||
+    (activeStatus === "enabled" ? plugin.enabled !== false : plugin.enabled === false);
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    const nextStatus = parseSearchQuery(next, ["status"]).filters.find((f) => f.key === "status")
+      ?.values[0];
+    setStatusFilter(nextStatus === "enabled" || nextStatus === "disabled" ? nextStatus : "all");
+  };
+  const chooseStatus = (next: "all" | "enabled" | "disabled") => {
+    const withoutStatus = rewriteSearchFilters(query, ["status"], () => null);
+    const nextQuery =
+      next === "all" ? withoutStatus : toggleSearchFilter(withoutStatus, "status", next, true);
+    changeQuery(nextQuery);
+  };
+  const installedItems = items.filter((plugin) => matches(plugin) && matchesStatus(plugin));
   const rows =
     scope === "installed"
       ? installedItems.map((p) => ({
@@ -177,7 +194,15 @@ export function PluginsBrowser({
           installed: p,
         }))
       : (scope === "updates" ? updates : entries)
-          .filter(({ entry }) => matches(entry))
+          .filter(
+            ({ entry, source }) =>
+              matches(entry) &&
+              (activeStatus === "all" ||
+                items.some(
+                  (plugin) =>
+                    plugin.id === entry.id && boundTo(plugin, source) && matchesStatus(plugin),
+                )),
+          )
           .map(({ entry, source }) => ({
             info: entry,
             entry,
@@ -195,7 +220,7 @@ export function PluginsBrowser({
   }, [page, currentPage, setPage]);
   useEffect(() => {
     document.getElementById(`${id}-list`)?.scrollTo?.({ top: 0 });
-  }, [currentPage, query, tag, scope, statusFilter, id]);
+  }, [currentPage, query, tag, scope, activeStatus, id]);
   const tabs = [
     { key: "market", label: t("plugins.marketplace"), count: null },
     { key: "installed", label: t("plugins.installedTab"), count: items.length },
@@ -236,17 +261,44 @@ export function PluginsBrowser({
         <SearchField
           aria-label={t("plugins.search")}
           data-panel-focus="plugins.search"
-          filterKeys={["tag", "name", "id", "author"]}
+          filterKeys={["tag", "name", "id", "author", "status"]}
           placeholder={t("market.queryHint")}
           value={query}
-          onChange={setQuery}
+          onChange={changeQuery}
+          completions={[
+            { key: "name", label: t("searchUi.name") },
+            { key: "id", label: t("searchUi.id") },
+            { key: "author", label: t("searchUi.author") },
+            { key: "tag", label: t("market.tags") },
+            {
+              key: "status",
+              label: t("plugins.statusFilter"),
+              values: [
+                { value: "enabled", label: t("plugins.enabled") },
+                { value: "disabled", label: t("plugins.disabled") },
+              ],
+            },
+          ]}
           presets={[
             { key: "name", value: "", label: t("searchUi.name") },
             { key: "id", value: "", label: t("searchUi.id") },
             { key: "author", value: "", label: t("searchUi.author") },
-            ...[...new Set([...entries.map(({ entry }) => entry), ...items].flatMap(pluginTags))]
-              .sort()
-              .map((tag) => ({ key: "tag", value: tag, label: tag })),
+          ]}
+          filterActive={activeStatus !== "all"}
+          filterExtraItems={[
+            ...(
+              [
+                ["all", t("plugins.filterAll")],
+                ["enabled", t("plugins.enabled")],
+                ["disabled", t("plugins.disabled")],
+              ] as const
+            ).map(([value, label], index): MenuAction => ({
+              label,
+              separatorBefore: index === 0,
+              checkable: "radio",
+              checked: activeStatus === value,
+              onSelect: () => chooseStatus(value),
+            })),
           ]}
         />
       </div>
@@ -289,20 +341,6 @@ export function PluginsBrowser({
           </button>
         ))}
       </div>
-      {scope === "installed" ? (
-        <div className="plugins-sidebar__filter">
-          <Segmented
-            label={t("plugins.statusFilter")}
-            value={statusFilter}
-            options={[
-              { value: "all", label: t("plugins.filterAll") },
-              { value: "enabled", label: t("plugins.enabled") },
-              { value: "disabled", label: t("plugins.disabled") },
-            ]}
-            onChange={setStatusFilter}
-          />
-        </div>
-      ) : null}
       <OverlayScrollArea
         className="plugins-browser__list"
         data-panel-scroll="plugins.list"
@@ -370,7 +408,7 @@ export function PluginsBrowser({
         {rows.length === 0 && !configLoading && loading.length === 0 && ready && !configError ? (
           <p className="plugins-sidebar__empty">
             {t(
-              search || tag || (scope === "installed" && statusFilter !== "all")
+              search || tag || activeStatus !== "all"
                 ? "common.noResults"
                 : scope === "installed"
                   ? "plugins.empty"
