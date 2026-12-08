@@ -75,14 +75,18 @@ export async function checkPullRequest({ github, context, number, expectedHead, 
   } catch (error) {
     problem = error.message;
   }
-  await github.rest.repos.createCommitStatus({
-    ...repo,
-    sha: pr.head.sha,
-    context: POLICY_CONTEXT,
-    state: problem ? "failure" : "success",
-    description: (problem || success).slice(0, 140),
-    target_url: `${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId}`,
-  });
+  // pull_request_target publishes this as a native Actions check named by the job.
+  // Keep a commit status for release/dispatch callers that do not create that check.
+  if (context.eventName !== "pull_request_target") {
+    await github.rest.repos.createCommitStatus({
+      ...repo,
+      sha: pr.head.sha,
+      context: POLICY_CONTEXT,
+      state: problem ? "failure" : "success",
+      description: (problem || success).slice(0, 140),
+      target_url: `${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId}`,
+    });
+  }
   if (problem) throw new Error(problem);
 }
 
