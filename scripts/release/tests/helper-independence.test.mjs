@@ -54,6 +54,14 @@ test("pull-request CI runs only for a non-draft reviewable head", () => {
   );
 });
 
+test("PR policy runs on the ordinary pull_request event without checking out PR code", () => {
+  const policy = read(".github/workflows/pr-policy.yml");
+  assert.match(policy, /pull_request:\n\s+branches: \[main, dev\]/);
+  assert.doesNotMatch(policy, /pull_request_target/);
+  assert.match(policy, /Read the base branch policy; never check out or execute PR code/);
+  assert.match(policy, /ref: \$\{\{ github\.event\.pull_request\.base\.ref \|\| 'dev' \}\}/);
+});
+
 test("branch protection contexts are produced by named Actions jobs", () => {
   const actionJobs = new Set();
   for (const path of [".github/workflows/ci.yml", ".github/workflows/pr-policy.yml"]) {

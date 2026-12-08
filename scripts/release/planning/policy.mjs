@@ -75,9 +75,9 @@ export async function checkPullRequest({ github, context, number, expectedHead, 
   } catch (error) {
     problem = error.message;
   }
-  // pull_request_target publishes this as a native Actions check named by the job.
-  // Keep a commit status for release/dispatch callers that do not create that check.
-  if (context.eventName !== "pull_request_target") {
+  // pull_request publishes this as a native Actions check named by the job.
+  // Keep commit statuses for release/dispatch callers that do not create that check.
+  if (context.eventName !== "pull_request") {
     await github.rest.repos.createCommitStatus({
       ...repo,
       sha: pr.head.sha,

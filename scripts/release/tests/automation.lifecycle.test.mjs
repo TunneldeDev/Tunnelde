@@ -390,11 +390,11 @@ test("contributions target dev, and invalid titles fail on the actual head", asy
   await assert.rejects(checkPullRequest({ ...bad, number: 15 }), /Contributions target dev/);
 });
 
-test("pull request target policy uses the native Actions check without writing a duplicate status", async () => {
+test("pull request policy uses the native Actions check without writing a duplicate status", async () => {
   const f = fixture();
   await checkPullRequest({
     ...f,
-    context: { ...context, eventName: "pull_request_target" },
+    context: { ...context, eventName: "pull_request" },
     number: 15,
   });
   assert.equal(
