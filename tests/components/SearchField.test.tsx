@@ -93,6 +93,36 @@ describe("shared search field", () => {
     expect(screen.getByRole("option", { name: /@is:hidden/ })).toBeTruthy();
   });
 
+  it("completes a mode-prefixed query and preserves the result list relationship", () => {
+    function CompletionFixture() {
+      const [value, setValue] = useState(">");
+      return (
+        <SearchField
+          aria-label="Search fixture"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="results"
+          value={value}
+          completionQuery=""
+          filterQuery=""
+          filterKeys={["ext"]}
+          onChange={setValue}
+          onFilterChange={(query) => setValue(`>${query}`)}
+        />
+      );
+    }
+
+    render(<CompletionFixture />);
+    const input = screen.getByRole("combobox", { name: "Search fixture" }) as HTMLInputElement;
+    fireEvent.focus(input);
+    const controls = input.getAttribute("aria-controls") ?? "";
+    expect(controls).toContain("results");
+    expect(controls.split(" ")).toHaveLength(2);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(input.value).toBe(">@ext:");
+  });
+
   it("disables presets and clear actions along with the input", () => {
     render(<Fixture disabled />);
     expect((screen.getByRole("textbox") as HTMLInputElement).disabled).toBe(true);

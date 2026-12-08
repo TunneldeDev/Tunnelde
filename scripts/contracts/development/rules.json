@@ -736,7 +736,14 @@
       {
         "runner": "web-tests",
         "path": "tests/components/SearchField.test.tsx",
-        "cases": ["offers shared field and bounded value completions while excluding dynamic tags"]
+        "cases": [
+          "offers shared field and bounded value completions while excluding dynamic tags"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/components/CommandPalette.test.tsx",
+        "cases": ["keeps explicit host mode and requires typing dynamic tag values"]
       }
     ],
     "manual": {

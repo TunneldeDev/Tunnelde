@@ -1,5 +1,6 @@
 import { Funnel, Search, X } from "lucide-react";
 import {
+  useEffect,
   useImperativeHandle,
   useId,
   useRef,
@@ -146,7 +147,13 @@ export interface SearchFieldProps extends Omit<
   inputRef?: Ref<HTMLInputElement>;
   inputClassName?: string;
   filterLabel?: string;
+  clearLabel?: string;
   filterKeys?: readonly string[];
+  completionQuery?: string;
+  filterQuery?: string;
+  onFilterChange?: (value: string) => void;
+  completionNavigation?: boolean;
+  completionValuesOnEmpty?: boolean;
 }
 
 /** One focus ring around icon, input and presets; native input semantics stay intact. */
@@ -159,7 +166,13 @@ export function SearchField({
   filterActive,
   completions,
   filterLabel,
+  clearLabel,
   filterKeys,
+  completionQuery,
+  filterQuery,
+  onFilterChange,
+  completionNavigation = false,
+  completionValuesOnEmpty = false,
   className,
   inputClassName,
   inputRef,
@@ -167,11 +180,20 @@ export function SearchField({
 }: SearchFieldProps) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
+  const blurTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const completionId = useId();
   const [focused, setFocused] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
   const [composing, setComposing] = useState(false);
-  const token = lastQueryToken(value);
+  useEffect(
+    () => () => {
+      if (blurTimeout.current !== undefined) clearTimeout(blurTimeout.current);
+    },
+    [],
+  );
+  const completionText = completionQuery ?? value;
+  const token = lastQueryToken(completionText);
+  const completionOffset = value.length - completionText.length;
   const completionKeys = [
     ...new Set([...(filterKeys ?? []), ...(presets ?? []).map((item) => item.key)]),
   ];
@@ -194,11 +216,7 @@ export function SearchField({
         : {}),
     };
   });
-  const completionFields = completions
-    ? automaticCompletions.map(
-        (field) => completions.find((item) => item.key.toLowerCase() === field.key) ?? field,
-      )
-    : automaticCompletions;
+  const completionFields = completions ?? automaticCompletions;
   const fieldMatch = /^-?@([\w-]*)$/i.exec(token.value);
   const valueMatch = /^-?@([\w-]+):(.*)$/i.exec(token.value);
   const valueField = valueMatch
@@ -217,19 +235,51 @@ export function SearchField({
           .filter((field) => field.key.toLowerCase().startsWith(fieldMatch[1]!.toLowerCase()))
           .map((field) => ({ key: field.key, syntax: `@${field.key}:`, label: field.label }))
       : !token.value && focused
-        ? completionFields.map((field) => ({
-            key: field.key,
-            syntax: `@${field.key}:`,
-            label: field.label,
-          }))
+        ? completionFields.flatMap((field) =>
+            completionValuesOnEmpty && field.values?.length
+              ? field.values.map((option) => ({
+                  key: `${field.key}:${option.value}`,
+                  syntax: `@${field.key}:${option.value} `,
+                  label: option.label,
+                }))
+              : [{ key: field.key, syntax: `@${field.key}:`, label: field.label }],
+          )
         : [];
   const showSuggestions = focused && suggestions.length > 0;
   const chooseSuggestion = (syntax: string) => {
-    onChange(`${value.slice(0, token.start)}${syntax}`);
+    onChange(`${value.slice(0, completionOffset + token.start)}${syntax}`);
     setHighlighted(0);
     input.current?.focus();
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (
+      completionNavigation &&
+      showSuggestions &&
+      !event.nativeEvent.isComposing &&
+      event.nativeEvent.keyCode !== 229
+    ) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        setHighlighted(
+          (current) =>
+            (current + (event.key === "ArrowDown" ? 1 : suggestions.length - 1)) %
+            suggestions.length,
+        );
+        return;
+      }
+      if (event.key === "Enter" && suggestions[highlighted]) {
+        event.preventDefault();
+        event.stopPropagation();
+        chooseSuggestion(suggestions[highlighted]!.syntax);
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setFocused(false);
+        return;
+      }
+    }
     props.onKeyDown?.(event);
     if (event.defaultPrevented || !showSuggestions) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -268,16 +318,26 @@ export function SearchField({
           type={props.type ?? "text"}
           ref={input}
           value={value}
-          aria-expanded={showSuggestions}
-          aria-controls={showSuggestions ? completionId : undefined}
-          aria-activedescendant={showSuggestions ? `${completionId}-${highlighted}` : undefined}
+          aria-expanded={showSuggestions || props["aria-expanded"] || false}
+          aria-controls={
+            [showSuggestions ? completionId : undefined, props["aria-controls"]]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+          aria-activedescendant={
+            showSuggestions ? `${completionId}-${highlighted}` : props["aria-activedescendant"]
+          }
           onFocus={(event) => {
             props.onFocus?.(event);
+            if (blurTimeout.current !== undefined) clearTimeout(blurTimeout.current);
             setFocused(true);
           }}
           onBlur={(event) => {
             props.onBlur?.(event);
-            window.setTimeout(() => setFocused(false), 120);
+            blurTimeout.current = setTimeout(() => {
+              blurTimeout.current = undefined;
+              setFocused(false);
+            }, 120);
           }}
           onCompositionStart={(event) => {
             props.onCompositionStart?.(event);
@@ -289,6 +349,7 @@ export function SearchField({
           }}
           onChange={(event) => {
             onChange(event.target.value);
+            setFocused(true);
             setHighlighted(0);
           }}
         />
@@ -315,7 +376,7 @@ export function SearchField({
       {value && (
         <IconButton
           size="sm"
-          label={t("searchUi.clear")}
+          label={clearLabel ?? t("searchUi.clear")}
           disabled={props.disabled || props.readOnly}
           onClick={() => {
             onChange("");
@@ -329,8 +390,8 @@ export function SearchField({
         disabled={props.disabled || props.readOnly}
         filterKeys={filterKeys}
         label={filterLabel}
-        query={value}
-        onChange={onChange}
+        query={filterQuery ?? value}
+        onChange={onFilterChange ?? onChange}
         presets={presets}
         items={filterItems}
         extraItems={filterExtraItems}
