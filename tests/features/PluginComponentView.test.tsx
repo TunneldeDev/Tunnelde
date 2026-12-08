@@ -63,7 +63,7 @@ const plugin = {
   runtime: "frontend",
   frontend: { entry: "ui/index.mjs", sdk: "^0.1.0" },
   commands: [],
-  views: [{ id: "main", title: "Main", kind: "component" }],
+  views: [{ id: "main", title: "Main", kind: "component", isolation: "none" }],
   permissions: ["ui.trusted"],
 } as PluginInfo;
 
@@ -76,6 +76,22 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   frontendRuntime.dispose();
+});
+
+it("renders default component views inside an isolated shadow root", async () => {
+  usePlugins.setState({
+    items: [{ ...plugin, views: [{ id: "main", title: "Main", kind: "component" }] }],
+  });
+  fixture.activate.mockImplementation((ctx: FrontendContext) => {
+    ctx.views.register("main", () => <button>Shadow content</button>);
+  });
+  const { container } = render(<PluginComponentView pluginId={plugin.id} viewId="main" />);
+  await waitFor(() =>
+    expect(container.querySelector(".plugin-view-shadow-host")?.shadowRoot?.textContent).toContain(
+      "Shadow content",
+    ),
+  );
+  expect(document.body.textContent).not.toContain("Shadow content");
 });
 
 it("reports missing registered views after activation instead of loading indefinitely", async () => {
@@ -384,7 +400,13 @@ it("keeps nested terminal validation and its scope live while a workbench provid
     permissions: ["ui.trusted", "sessions.read", "ssh.exec"],
     views: [
       { ...plugin.views[0]!, provider: "workbench" },
-      { id: "terminal", title: "Terminal", kind: "component", provider: "terminal" },
+      {
+        id: "terminal",
+        title: "Terminal",
+        kind: "component",
+        provider: "terminal",
+        isolation: "none",
+      },
     ],
   } as PluginInfo;
   usePlugins.setState({ items: [providerPlugin] });

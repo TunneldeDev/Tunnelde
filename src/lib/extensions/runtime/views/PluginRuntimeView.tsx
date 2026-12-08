@@ -10,6 +10,8 @@ import type { FrontendViewProps } from "../../contracts/frontend/views";
 import type { ResourceScope } from "../scopes/contracts";
 import { createViewMount } from "./mount";
 import { LegacyPanelView } from "./LegacyPanelView";
+import { ShadowPluginView } from "./ShadowPluginView";
+import { usePlugins } from "@/store/plugins";
 
 export interface ViewValidation {
   check(): boolean;
@@ -85,6 +87,14 @@ export function PluginRuntimeView({
   captureLegacyState?: boolean;
 }) {
   const { pluginId, viewId } = viewProps;
+  const contribution = usePlugins((state) =>
+    state.items.find((item) => item.id === pluginId)?.views.find((view) => view.id === viewId),
+  );
+  const isolated =
+    contribution?.kind === "component" &&
+    (contribution.isolation === "shadow" ||
+      (contribution.isolation !== "none" && !contribution.provider));
+  const styles = contribution?.styles ?? [];
   const mount = useMemo(
     () =>
       createViewMount(
@@ -116,15 +126,17 @@ export function PluginRuntimeView({
   const resources = useSyncExternalStore(mount.subscribe, mount.snapshot, mount.snapshot);
   useEffect(() => mount.activate(), [mount]);
   return resources ? (
-    <MountedView
-      View={View}
-      resources={resources}
-      viewProps={viewProps}
-      validation={validation}
-      onFailure={onFailure}
-      onMounted={onMounted}
-      captureLegacyState={captureLegacyState}
-    />
+    <ShadowPluginView pluginId={pluginId} styles={styles} isolated={isolated}>
+      <MountedView
+        View={View}
+        resources={resources}
+        viewProps={viewProps}
+        validation={validation}
+        onFailure={onFailure}
+        onMounted={onMounted}
+        captureLegacyState={captureLegacyState}
+      />
+    </ShadowPluginView>
   ) : (
     fallback
   );

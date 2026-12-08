@@ -66,3 +66,33 @@ describe("native plugin package drops", () => {
     expect(dispose).toHaveBeenCalledOnce();
   });
 });
+
+test("shows frontend bundle size and blocks packages above the execution limit", async () => {
+  mock.inspect.mockResolvedValue({ ...plugin, frontendAssetBytes: 33 * 1024 * 1024 });
+  const { container } = render(
+    <aside className="plugins-sidebar">
+      <LocalPluginInstall request={0} />
+    </aside>,
+  );
+  await waitFor(() => expect(mock.listen).toHaveBeenCalledOnce());
+  const onDrop = mock.listen.mock.calls[0]![0] as (event: unknown) => void;
+  const original = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: () => container.querySelector("aside"),
+  });
+  try {
+    act(() =>
+      onDrop({
+        payload: { type: "drop", paths: ["/tmp/large-plugin"], position: { x: 1, y: 1 } },
+      }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toContain("33.00 MiB");
+    expect((screen.getByRole("button", { name: "Install" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  } finally {
+    if (original) Object.defineProperty(document, "elementFromPoint", original);
+    else Reflect.deleteProperty(document, "elementFromPoint");
+  }
+});

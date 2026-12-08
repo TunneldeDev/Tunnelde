@@ -278,7 +278,14 @@ export const api = {
     invoke<
       Pick<
         PluginInfo,
-        "id" | "name" | "version" | "permissions" | "apiVersion" | "runtime" | "themes"
+        | "id"
+        | "name"
+        | "version"
+        | "permissions"
+        | "apiVersion"
+        | "runtime"
+        | "themes"
+        | "frontendAssetBytes"
       >
     >("plugin_inspect", { path }),
   pluginPickFolder: (title?: string) =>

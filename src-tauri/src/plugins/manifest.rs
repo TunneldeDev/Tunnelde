@@ -11,6 +11,10 @@ pub const API_VERSION: u32 = 1;
 pub const DEPENDENCY_API_VERSION: u32 = 2;
 pub const MANIFEST_FILE: &str = "tunnelde-plugin.json";
 
+fn is_zero(value: &u64) -> bool {
+    *value == 0
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginCommand {
@@ -111,6 +115,12 @@ pub struct PluginView {
     pub icon: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
+    /// Defaults to shadow-root style isolation for frontend component views.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub isolation: Option<String>,
+    /// CSS assets relative to ui/, injected only into this view's shadow root.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub styles: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -207,6 +217,9 @@ pub struct PluginManifest {
     pub traffic_adapters: Vec<TrafficAdapter>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frontend: Option<super::frontend::FrontendManifest>,
+    /// Computed only for local install previews; ignored when reading manifests.
+    #[serde(default, skip_deserializing, skip_serializing_if = "is_zero")]
+    pub frontend_asset_bytes: u64,
 }
 
 pub(super) fn valid_tags(tags: &[String]) -> bool {
@@ -475,6 +488,30 @@ impl PluginManifest {
                 || (view.kind.as_deref() == Some("sharedMounts")
                     && !super::host_details::permits_native_mounts(self))
                 || (view.kind.as_deref() == Some("component") && self.frontend.is_none())
+                || view
+                    .isolation
+                    .as_deref()
+                    .is_some_and(|mode| mode != "none" && mode != "shadow")
+                || (view.isolation.is_some() && view.kind.as_deref() != Some("component"))
+                || (!view.styles.is_empty() && view.kind.as_deref() != Some("component"))
+                || (!view.styles.is_empty()
+                    && (view.isolation.as_deref() == Some("none")
+                        || (view.provider.is_some()
+                            && view.isolation.as_deref() != Some("shadow"))))
+                || view.styles.len() > 32
+                || view.styles.iter().any(|style| {
+                    style.len() > 240
+                        || !style.ends_with(".css")
+                        || style.contains('\\')
+                        || style.split('/').any(|part| {
+                            part.is_empty()
+                                || matches!(part, "." | "..")
+                                || !part.bytes().all(|b| {
+                                    b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.')
+                                })
+                        })
+                        || entry_path(dir, &format!("ui/{style}")).is_err()
+                })
                 || view.provider.as_deref().is_some_and(|target| {
                     !matches!(
                         target,

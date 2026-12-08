@@ -9,6 +9,8 @@ import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility"
 import { usePlugins } from "@/store/plugins";
 import { toast } from "@/store/toasts";
 
+const MAX_FRONTEND_BYTES = 32 * 1024 * 1024;
+
 export function LocalPluginInstall({ request }: { request: number }) {
   const { t } = useTranslation();
   const [path, setPath] = useState<string | null>(null),
@@ -123,7 +125,12 @@ export function LocalPluginInstall({ request }: { request: number }) {
             </Button>
             <Button
               variant="primary"
-              disabled={!preview || !supportsManifestVersion(preview.apiVersion) || busy}
+              disabled={
+                !preview ||
+                !supportsManifestVersion(preview.apiVersion) ||
+                (preview.frontendAssetBytes ?? 0) > MAX_FRONTEND_BYTES ||
+                busy
+              }
               onClick={() => void install()}
             >
               {t(busy ? "plugins.installing" : "plugins.install")}
@@ -153,6 +160,23 @@ export function LocalPluginInstall({ request }: { request: number }) {
                 runtime: preview.runtime ?? "node",
               })}
             </p>
+            {preview.frontendAssetBytes ? (
+              <p
+                className={
+                  preview.frontendAssetBytes > MAX_FRONTEND_BYTES ? "panel__error" : "settings-hint"
+                }
+                role={preview.frontendAssetBytes > MAX_FRONTEND_BYTES ? "alert" : undefined}
+              >
+                {t(
+                  preview.frontendAssetBytes > MAX_FRONTEND_BYTES
+                    ? "market.frontendAssetsTooLarge"
+                    : "market.frontendAssetsSize",
+                  {
+                    size: (preview.frontendAssetBytes / (1024 * 1024)).toFixed(2),
+                  },
+                )}
+              </p>
+            ) : null}
             {preview.themes?.length ? (
               <div className="plugin-install-themes">
                 <span>{t("plugins.themes")}</span>

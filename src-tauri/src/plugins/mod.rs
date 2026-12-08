@@ -604,7 +604,10 @@ const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
 pub fn inspect(source: &str) -> AppResult<PluginManifest> {
     let source = Path::new(source);
     if source.is_dir() {
-        return manifest::load(&locate_manifest_dir(source)?);
+        let dir = locate_manifest_dir(source)?;
+        let mut manifest = manifest::load(&dir)?;
+        manifest.frontend_asset_bytes = security::frontend_size(&dir)?;
+        return Ok(manifest);
     }
     if !is_archive(source) {
         return Err(AppError::validation("plugin.manifest.unreadable"));
@@ -612,7 +615,11 @@ pub fn inspect(source: &str) -> AppResult<PluginManifest> {
     let temporary = std::env::temp_dir().join(format!("tunnelde-inspect-{}", uuid::Uuid::new_v4()));
     let result = extract_archive(source, &temporary)
         .and_then(|()| locate_manifest_dir(&temporary))
-        .and_then(|directory| manifest::load(&directory));
+        .and_then(|directory| {
+            let mut manifest = manifest::load(&directory)?;
+            manifest.frontend_asset_bytes = security::frontend_size(&directory)?;
+            Ok(manifest)
+        });
     let _ = std::fs::remove_dir_all(&temporary);
     result
 }

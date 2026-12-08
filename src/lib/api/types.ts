@@ -501,6 +501,10 @@ export interface PluginView {
   location?: "sidebar" | "workspace";
   kind?: "chat" | "blocks" | "component" | "sharedMounts";
   icon?: string;
+  /** Defaults to Shadow DOM for component views; none is a compatibility opt-out. */
+  isolation?: "shadow" | "none";
+  /** CSS paths relative to the plugin ui/ directory. */
+  styles?: string[];
   provider?:
     | "hostList"
     | "workbench"
@@ -605,6 +609,7 @@ export interface PluginInfo {
   runtimeId?: string | null;
   runtime?: "node" | "wasm" | "theme" | "declarative" | "frontend";
   frontend?: { entry: string; sdk: string; legacyViewActivation?: boolean } | null;
+  frontendAssetBytes?: number;
   themes?: PluginTheme[];
   fileIconThemes?: PluginFileIconTheme[];
   filePreviews?: PluginFilePreview[];

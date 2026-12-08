@@ -110,7 +110,25 @@ fn frontend_entry_requires_explicit_trust_and_supports_pure_and_combined_runtime
         load(&root)
     };
     assert!(save(&value).is_ok());
+    std::fs::write(root.join("ui/main.css"), ":host{color:red}").unwrap();
+    value["views"][0]["styles"] = serde_json::json!(["main.css"]);
+    assert!(save(&value).is_ok());
+    value["views"][0]["isolation"] = "none".into();
+    assert!(save(&value).is_err());
+    value["views"][0]["styles"] = serde_json::json!([]);
+    assert!(save(&value).is_ok());
+    value["views"][0]["isolation"] = "lightdom".into();
+    assert!(save(&value).is_err());
+    value["views"][0]["isolation"] = "shadow".into();
+    value["views"][0]["styles"] = serde_json::json!(["../outside.css"]);
+    assert!(save(&value).is_err());
+    value["views"][0]["styles"] = serde_json::json!(["missing.css"]);
+    assert!(save(&value).is_err());
+    value["views"][0]["styles"] = serde_json::json!(["main.css"]);
+    value["views"][0]["isolation"] = "none".into();
     value["views"][0]["provider"] = "workbench".into();
+    assert!(save(&value).is_err());
+    value["views"][0]["isolation"] = "shadow".into();
     assert!(save(&value).is_ok());
     value["views"][0]["provider"] = "hostList".into();
     assert!(save(&value).is_err());

@@ -89,10 +89,14 @@ approved `ui/` assets. Entry paths use ASCII letters, numbers, `.`, `_`, `-` and
 `/`, start with `ui/`, end with `.mjs`, and cannot contain empty or dot segments.
 
 Host components include Button, IconButton, Field, Input, Textarea, Switch,
-SearchField and EmptyState. They inherit the host theme. SearchField presets use
-the same mandatory `@field:value` syntax as the application. Component props,
-resource scopes and frontend context are described by the public SDK types.
-Custom CSS must scope its selectors; this version does not isolate DOM or CSS.
+SearchField and EmptyState. Standalone component views render in Shadow DOM by default and
+inherit host CSS variables through the shadow host. Provider contributions remain in
+the host DOM by default because their slots integrate host-owned surfaces; set
+`isolation: "shadow"` to opt a provider view into isolation. A view may declare
+`styles: ["index.css"]`; paths are relative to the plugin `ui/` directory and are
+injected only into that view’s Shadow Root. Provider views declaring styles must explicitly use `isolation: "shadow"`; a light-DOM view (`isolation: "none"`) cannot declare scoped styles. CSS-in-JS
+must target the view Shadow Root, as must popovers and portals. Shadow DOM isolates
+styles, not trusted JavaScript: plugin code can still access the host DOM.
 
 ## Trust and lifetime
 
@@ -106,7 +110,7 @@ or remove already evaluated JavaScript. Restart in `--safe-mode` or
 The host hashes and captures the same package bytes. Approval is bound to that
 digest and runtime generation; changing installed files requires new approval.
 Local protocol URLs are revoked on stop, permission change and WebView teardown.
-Module assets are bounded to 8 MiB per package and 32 MiB across at most 16 owners;
+Module assets are bounded to 32 MiB per package and 128 MiB across at most 16 owners;
 snapshot work and protocol requests have separate concurrency limits. Assets use
 an explicit MIME allowlist and no HTML document transport. Production CSP permits
 the local module protocol, not arbitrary network scripts or blob scripts.
