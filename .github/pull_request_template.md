@@ -1,4 +1,9 @@
-<!-- English: Write 1–3 sentences explaining the change and its purpose. Squash uses this as its commit body. All commit subjects must follow Conventional Commits so rebase merging also remains safe. -->
-<!-- 中文：用 1–3 句话说明改动及目的。Squash 合并时用作提交正文；所有提交标题须遵循 Conventional Commits，以确保 rebase 合并也保持安全。 -->
-<!-- English: Add one short validation sentence when relevant. Keep detailed logs in CI. -->
-<!-- 中文：如相关，补充一句简短验证说明；详细日志留在 CI。 -->
+## Summary / 概要
+
+<!-- What changed and why? 1–3 sentences. Squash uses this as the commit body. Use Conventional Commits for the PR title and commit subjects. -->
+<!-- 改了什么，为什么改？用 1–3 句话说明。Squash 合并时会使用这里的内容作为提交正文。PR 标题和提交标题须遵循 Conventional Commits。 -->
+
+## Checks / 检查
+
+<!-- List the relevant checks you ran, or explain briefly if none apply. -->
+<!-- 列出已运行的相关检查；如不适用，简要说明。 -->

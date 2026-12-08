@@ -390,6 +390,19 @@ test("contributions target dev, and invalid titles fail on the actual head", asy
   await assert.rejects(checkPullRequest({ ...bad, number: 15 }), /Contributions target dev/);
 });
 
+test("pull request policy uses the native Actions check without writing a duplicate status", async () => {
+  const f = fixture();
+  await checkPullRequest({
+    ...f,
+    context: { ...context, eventName: "pull_request" },
+    number: 15,
+  });
+  assert.equal(
+    f.calls.some((call) => call.status),
+    false,
+  );
+});
+
 test("PR policy validates all retained subjects while allowing commit bodies and trailers", async () => {
   const f = fixture({
     pr: {

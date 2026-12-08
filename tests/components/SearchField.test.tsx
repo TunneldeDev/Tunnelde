@@ -61,6 +61,68 @@ describe("shared search field", () => {
     expect(input.value).toBe('tag:"a,b"');
   });
 
+  it("offers shared field and bounded value completions while excluding dynamic tags", () => {
+    function CompletionFixture() {
+      const [value, setValue] = useState("");
+      return (
+        <SearchField
+          aria-label="Search fixture"
+          value={value}
+          onChange={setValue}
+          filterKeys={["tag", "type", "is"]}
+          presets={[
+            { key: "tag", value: "Production", label: "Production" },
+            { key: "type", value: "file", label: "Files" },
+            { key: "type", value: "folder", label: "Folders" },
+            { key: "is", value: "hidden", label: "Hidden files" },
+          ]}
+        />
+      );
+    }
+
+    render(<CompletionFixture />);
+    const input = screen.getByRole("textbox", { name: "Search fixture" }) as HTMLInputElement;
+    fireEvent.focus(input);
+    expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /@type:/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Production/ })).toBeNull();
+    fireEvent.change(input, { target: { value: "@type:" } });
+    expect(screen.getByRole("option", { name: /@type:file/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /@type:folder/ })).toBeTruthy();
+    fireEvent.change(input, { target: { value: "@is:" } });
+    expect(screen.getByRole("option", { name: /@is:hidden/ })).toBeTruthy();
+  });
+
+  it("completes a mode-prefixed query and preserves the result list relationship", () => {
+    function CompletionFixture() {
+      const [value, setValue] = useState(">");
+      return (
+        <SearchField
+          aria-label="Search fixture"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="results"
+          value={value}
+          completionQuery=""
+          filterQuery=""
+          filterKeys={["ext"]}
+          onChange={setValue}
+          onFilterChange={(query) => setValue(`>${query}`)}
+        />
+      );
+    }
+
+    render(<CompletionFixture />);
+    const input = screen.getByRole("combobox", { name: "Search fixture" }) as HTMLInputElement;
+    fireEvent.focus(input);
+    const controls = input.getAttribute("aria-controls") ?? "";
+    expect(controls).toContain("results");
+    expect(controls.split(" ")).toHaveLength(2);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(input.value).toBe(">@ext:");
+  });
+
   it("disables presets and clear actions along with the input", () => {
     render(<Fixture disabled />);
     expect((screen.getByRole("textbox") as HTMLInputElement).disabled).toBe(true);

@@ -723,7 +723,7 @@
     ]
   },
   "marketplace-filter-completion": {
-    "assertion": "Keep marketplace search qualifiers visible, offer completion only for fixed fields and finite values, and never enumerate dynamic tag values into filter UI.",
+    "assertion": "All built-in SearchField filters keep recognized query qualifiers visible and offer completion for declared fields and bounded values. Never enumerate high-cardinality metadata such as marketplace tags into filter UI.",
     "checks": [
       {
         "runner": "web-tests",
@@ -732,6 +732,18 @@
           "offers fixed search fields and values without loading catalogue tag values",
           "filters installed plugins by enablement and relays an enable action"
         ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/components/SearchField.test.tsx",
+        "cases": [
+          "offers shared field and bounded value completions while excluding dynamic tags"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/components/CommandPalette.test.tsx",
+        "cases": ["keeps explicit host mode and requires typing dynamic tag values"]
       }
     ],
     "manual": {
