@@ -482,14 +482,28 @@ export function PluginsBrowser({
                 >
                   {source?.name ?? installed?.sourceId ?? t("market.local")}
                 </span>
-                {entry && source && (!installed || update) ? (
+                {tasks[info.id] ? (
+                  <Button
+                    size="sm"
+                    disabled={tasks[info.id]!.cancelling}
+                    onClick={() =>
+                      run({
+                        operation: "cancelInstall",
+                        target: target(origin, info.id),
+                        taskId: tasks[info.id]!.taskId,
+                      })
+                    }
+                  >
+                    {t(tasks[info.id]!.cancelling ? "plugins.node.cancelling" : "market.cancel")}
+                  </Button>
+                ) : entry && source && (!installed || update) ? (
                   <Button
                     size="sm"
                     variant="primary"
                     disabled={busy || !supportsManifestVersion(entry.apiVersion)}
                     onClick={() => run({ operation: "install", target: target(origin, info.id) })}
                   >
-                    {t(busy ? "plugins.installing" : update ? "market.update" : "plugins.install")}
+                    {t(update ? "market.update" : "plugins.install")}
                   </Button>
                 ) : scope === "installed" && installed ? (
                   <Button

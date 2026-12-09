@@ -294,3 +294,52 @@ it("keeps main-owned local-install dialogs alive when the browser is removed", a
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it("relays installation cancellation from a floating list and reflects its pending state", async () => {
+  const cancel = vi.fn(async () => {});
+  useMarketplace.setState({
+    tasks: { [entry.id]: { taskId: "download-a", phase: "connecting", received: 0, total: null } },
+    cancel,
+  });
+  const data = pluginListSource.snapshot();
+  const action = vi.fn(async (_lease, request) => executePluginListCommand(request.command));
+  const client = { action } as unknown as PanelWindowClient;
+  const lease = { panelId: "plugins", windowId: "satellite", generation: 4 };
+  const controller = createPanelViewState();
+  const frame = () => (
+    <PanelInteractionScope value={{ client, lease, staged: false }}>
+      <PanelViewStateScope controller={controller}>
+        <WindowPluginsSection data={pluginListSource.snapshot()} />
+      </PanelViewStateScope>
+    </PanelInteractionScope>
+  );
+  const view = render(frame());
+  fireEvent.click(screen.getByRole("button", { name: "Cancel download" }));
+  await waitFor(() => expect(cancel).toHaveBeenCalledWith(entry.id));
+  expect(action).toHaveBeenCalledWith(lease, {
+    kind: "plugins",
+    command: {
+      operation: "cancelInstall",
+      target: data.targets[pluginListKey("qa", entry.id)],
+      taskId: "download-a",
+    },
+  });
+  act(() => useMarketplace.setState({ cancelling: [entry.id] }));
+  view.rerender(frame());
+  expect((screen.getByRole("button", { name: "Cancelling…" }) as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+});
+
+it("rejects cancellation from an earlier installation after a retry starts", async () => {
+  const cancel = vi.fn(async () => {});
+  useMarketplace.setState({
+    tasks: { [entry.id]: { taskId: "download-b", phase: "connecting", received: 0, total: null } },
+    cancel,
+  });
+  const target = pluginListSource.snapshot().targets[pluginListKey("qa", entry.id)]!;
+  await expect(
+    executePluginListCommand({ operation: "cancelInstall", target, taskId: "download-a" }),
+  ).rejects.toThrow("pluginSecurity.changed");
+  expect(cancel).not.toHaveBeenCalled();
+});

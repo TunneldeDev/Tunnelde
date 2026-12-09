@@ -25,6 +25,7 @@ export interface PluginListTarget {
 export type PluginListCommand =
   | { operation: "refresh" | "localInstall" | "settings" | "openDirectory" }
   | { operation: "open" | "keep" | "install"; target: PluginListTarget }
+  | { operation: "cancelInstall"; target: PluginListTarget; taskId: string }
   | { operation: "setEnabled"; target: PluginListTarget; enabled: boolean };
 export interface PluginBrowserData {
   config: { sources: MarketSource[] };
@@ -36,7 +37,7 @@ export interface PluginBrowserData {
   configLoading: boolean;
   items: DisplayPlugin[];
   busyIds: string[];
-  tasks: Record<string, boolean>;
+  tasks: Record<string, { taskId: string; cancelling: boolean }>;
   active: string | null;
   targets: Record<string, PluginListTarget>;
 }

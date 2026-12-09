@@ -45,6 +45,12 @@ export async function executePluginListCommand(
       if (!current) throw new Error("pluginSecurity.changed");
       useWorkspace.getState().keepTab(`extension:${current.origin}:${current.id}`);
       return true;
+    case "cancelInstall": {
+      if (!current || useMarketplace.getState().tasks[current.id]?.taskId !== command.taskId)
+        throw new Error("pluginSecurity.changed");
+      await useMarketplace.getState().cancel(current.id);
+      return true;
+    }
     case "install": {
       const validate = () => {
         const value = resolve();
