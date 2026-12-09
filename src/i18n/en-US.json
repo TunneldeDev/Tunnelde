@@ -2717,6 +2717,8 @@
     }
   },
   "configuration": {
+    "saveHint": "Click Save to apply plugin settings.",
+    "noSettings": "This plugin does not declare any settings.",
     "title": "Plugin configuration",
     "hint": "Edit declared plugin settings without starting the plugin. Save changes explicitly; store credentials through the secrets API.",
     "search": "Search plugin settings",

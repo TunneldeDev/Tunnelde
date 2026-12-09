@@ -11,10 +11,12 @@ export function ConfigurationFormView({
   query,
   visible,
   services,
+  groupId,
 }: {
   plugin: ConfigurationPlugin;
   services: ConfigurationServices;
   query: string;
+  groupId?: string;
   visible: boolean;
 }) {
   const { t } = useTranslation();
@@ -82,7 +84,7 @@ export function ConfigurationFormView({
             return (
               <section
                 key={group.id}
-                hidden={!groupFields.length}
+                hidden={!groupFields.length || (!!groupId && group.id !== groupId)}
                 className="plugin-configuration__group"
                 aria-label={group.title}
               >

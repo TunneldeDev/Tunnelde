@@ -1,6 +1,6 @@
 # Plugin configuration
 
-The optional manifest `configuration` contribution provides plugin-owned settings. Users can edit them under **Settings → Plugins → Plugin configuration** without starting or approving plugin code. Groups are collapsed until opened. Both settings searches support `@plugin:identifier`, `@group:general` and `@id:field`, with filter presets in the funnel menu. Changes require **Save**. Conflicts keep the draft and require review; they are never retried automatically.
+The optional manifest `configuration` contribution provides plugin-owned settings. Settings → Plugins lists every installed plugin, including disabled plugins. Select a plugin and then a group in the navigation to edit its declared fields without starting or approving plugin code. Plugins without a declaration show an empty-settings explanation. The overview keeps plugin groups collapsed until opened; matching search results open automatically. Both settings searches support `@plugin:identifier`, `@group:general` and `@id:field`, with filter presets in the funnel menu. Group navigation preserves drafts across groups. Changes require **Save**. Conflicts keep the draft and require review; they are never retried automatically.
 
 Configuration is application-wide per plugin identifier, stored inside the relocatable **Plugin data** category. Uninstalling preserves it. Application preference Profiles and the stable `storage.*` key/value API retain their existing behavior. Credentials belong in `secrets.*`, not configuration defaults or values.
 

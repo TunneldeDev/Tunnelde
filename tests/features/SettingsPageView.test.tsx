@@ -187,3 +187,44 @@ it("recovers a failed search result without unmounting the search input", async 
   expect(screen.getByRole("textbox", { name: "Search settings" })).toBe(search);
   expect(search.value).toBe("@section:editor");
 });
+
+it("navigates installed plugins and groups, including disabled and unconfigured plugins", () => {
+  const owner = fixture("plugins");
+  owner.data.plugins = [
+    {
+      id: "formatter",
+      name: "Formatter",
+      enabled: false,
+      configuration: {
+        version: 1,
+        groups: [{ id: "style", title: "Code style" }],
+        fields: [
+          {
+            id: "semi",
+            group: "style",
+            title: "Semicolons",
+            default: true,
+            schema: { type: "boolean" },
+          },
+        ],
+      },
+    },
+    { id: "plain", name: "Plain plugin", configuration: undefined },
+  ];
+  const renderConfiguration = vi.fn(owner.services.renderConfiguration);
+  owner.services.renderConfiguration = renderConfiguration;
+  render(<SettingsPageView services={owner.services} />);
+  fireEvent.click(screen.getByRole("button", { name: "Formatter" }));
+  expect(renderConfiguration.mock.lastCall?.[0].selection).toEqual({ pluginId: "formatter" });
+  expect(screen.queryByTestId("special-plugins")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Code style" }));
+  expect(renderConfiguration.mock.lastCall?.[0].selection).toEqual({
+    pluginId: "formatter",
+    groupId: "style",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Plain plugin" }));
+  expect(renderConfiguration.mock.lastCall?.[0].selection).toEqual({ pluginId: "plain" });
+  fireEvent.click(screen.getByRole("button", { name: /^Plugins$/ }));
+  expect(renderConfiguration.mock.lastCall?.[0].selection).toBeNull();
+  expect(screen.getByTestId("special-plugins")).toBeTruthy();
+});

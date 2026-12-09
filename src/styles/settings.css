@@ -211,6 +211,11 @@
 .settings__nav-item {
   flex: 0 0 auto;
 }
+.settings__nav-item--group {
+  padding-inline-start: 36px;
+  font-size: 11px;
+  color: var(--td-muted);
+}
 .settings__nav-item--child {
   padding-inline-start: 24px;
   font-size: 12px;
@@ -491,7 +496,8 @@
     white-space: nowrap;
     padding-inline: 10px;
   }
-  .settings__nav-item--child {
+  .settings__nav-item--child:not(.settings__nav-item--plugin),
+  .settings__nav-item--group {
     display: none;
   }
   .settings-toolbar {

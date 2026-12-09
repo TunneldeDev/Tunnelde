@@ -743,7 +743,9 @@
       {
         "runner": "web-tests",
         "path": "tests/components/CommandPalette.test.tsx",
-        "cases": ["keeps explicit host mode and requires typing dynamic tag values"]
+        "cases": [
+          "keeps explicit host mode and requires typing dynamic tag values"
+        ]
       }
     ],
     "manual": {
@@ -908,12 +910,16 @@
       {
         "runner": "rust-tests",
         "path": "src-tauri/src/plugins/runtime/lifecycle/rpc.rs",
-        "cases": ["native_release_never_polls_disposal_after_request_cancellation"]
+        "cases": [
+          "native_release_never_polls_disposal_after_request_cancellation"
+        ]
       },
       {
         "runner": "rust-tests",
         "path": "src-tauri/src/platform/panel_windows/plugin_views/tests/ownership.rs",
-        "cases": ["staged_resource_reads_are_admitted_but_release_requires_commit"]
+        "cases": [
+          "staged_resource_reads_are_admitted_but_release_requires_commit"
+        ]
       }
     ]
   },
@@ -1169,7 +1175,7 @@
     ]
   },
   "plugin-configuration": {
-    "assertion": "Preserve dirty drafts and original revision, subscribe before reads, and do not save implicitly on restore.",
+    "assertion": "Navigate every installed plugin and its declared groups, preserve dirty drafts and original revisions, subscribe before reads, and save only explicitly.",
     "checks": [
       {
         "runner": "web-tests",
@@ -1177,7 +1183,16 @@
         "cases": [
           "retains a dirty draft and its original revision when a remount observes a newer saved document",
           "subscribes before its first read and ignores unrelated configuration notices",
-          "preserves section query and open-group drafts through capture without automatically saving"
+          "preserves section query and open-group drafts through capture without automatically saving",
+          "opens a selected plugin and group without starting code and retains drafts when changing groups",
+          "shows plugins without declared settings and automatically opens matching search results"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/SettingsPageView.test.tsx",
+        "cases": [
+          "navigates installed plugins and groups, including disabled and unconfigured plugins"
         ]
       }
     ]
