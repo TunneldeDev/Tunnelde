@@ -21,7 +21,7 @@ import { PluginsSidebar } from "@/features/plugins/PluginsSidebar";
 import { usePlugins } from "@/store/plugins";
 import { useMarketplace } from "@/store/marketplace";
 import { useWorkspace } from "@/store/workspace";
-import { config, deferred, plugin, themePack } from "../fixtures/plugins";
+import { catalogue, config, deferred, entry, plugin, themePack } from "../fixtures/plugins";
 
 beforeEach(async () => {
   vi.clearAllMocks();
@@ -58,6 +58,24 @@ describe("installed plugins sidebar", () => {
       expect(mock.api.pluginInstall).toHaveBeenCalledWith("C:/plugins/formatter.zip"),
     );
   });
+  it("offers cancellation directly on a marketplace row while installation is active", async () => {
+    const cancel = vi.fn(async () => {});
+    useMarketplace.setState({
+      catalogues: { official: catalogue() },
+      load: vi.fn(async () => {}),
+      tasks: { [entry.id]: { taskId: "install-1", phase: "downloading", received: 10, total: 20 } },
+      cancel,
+    });
+    usePlugins.setState({ items: [], load: vi.fn(async () => {}) });
+    render(<PluginsSidebar />);
+    fireEvent.click(screen.getByRole("tab", { name: "Marketplace" }));
+    const row = await screen.findByText("Formatter", { selector: "strong" });
+    fireEvent.click(
+      within(row.closest("article")!).getByRole("button", { name: "Cancel download" }),
+    );
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith(entry.id));
+  });
+
   it("pages large lists and resets to the first page when filtering tags", async () => {
     mock.api.pluginsList.mockResolvedValue(
       Array.from({ length: 55 }, (_, i) => ({

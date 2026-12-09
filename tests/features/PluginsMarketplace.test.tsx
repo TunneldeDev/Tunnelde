@@ -175,9 +175,11 @@ describe("conventional marketplace sidebar", () => {
     });
     expect(useMarketplace.getState().install(entry, official, false)).toBe(first);
     await waitFor(() => expect(mock.api.marketplaceDownload).toHaveBeenCalledTimes(2));
+    expect(within(getRow()).queryByRole("button", { name: "Install" })).toBeNull();
     expect(
-      (within(getRow()).getByRole("button", { name: "Installing…" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      (within(getRow()).getByRole("button", { name: "Cancel download" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
     await act(async () => {
       a.resolve({ ...plugin, version: "2.0.0" });
       await first;

@@ -2009,5 +2009,25 @@
         ]
       }
     ]
+  },
+  "marketplace-install-cancellation": {
+    "assertion": "Active marketplace installations expose cancellation in integrated and floating lists, disable repeated cancellation, and reject stale task identities after retry.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginsSection.test.tsx",
+        "cases": [
+          "offers cancellation directly on a marketplace row while installation is active"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/PluginListWindow.test.tsx",
+        "cases": [
+          "relays installation cancellation from a floating list and reflects its pending state",
+          "rejects cancellation from an earlier installation after a retry starts"
+        ]
+      }
+    ]
   }
 }
