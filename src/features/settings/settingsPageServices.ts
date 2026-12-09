@@ -39,7 +39,12 @@ export interface SettingsPageServices {
   selectSection(section: SettingsSection): void;
   renderProfiles(props: { hasDraft: boolean; onApplied(): void }): ReactNode;
   renderSpecial(section: SettingsSpecialSection, options?: { expanded?: boolean }): ReactNode;
-  renderConfiguration(props: { query: string; hidden: boolean; visible: boolean }): ReactNode;
+  renderConfiguration(props: {
+    query: string;
+    hidden: boolean;
+    visible: boolean;
+    selection?: { pluginId: string; groupId?: string } | null;
+  }): ReactNode;
   renderPreferenceSurface(props: ComponentProps<typeof PreferenceSurface>): ReactNode;
   renderProtectedRow(props: PreferenceRowProps): ReactNode;
   fields: PreferenceFieldsServices;

@@ -207,7 +207,7 @@
     "Background task extensions": {"digest": "014bfc69ce3f1cb55899cd31d11538b79689d68f3f74737149abef046ec21de8", "rules": ["async-task-ownership", "presentation-ownership"]}
   },
   "docs/en-us/development/plugins/configuration.md": {
-    "Plugin configuration": {"digest": "0b116a1369f293d0d14ef8cfde4519e09f4e32ad5c0e6546e03ec70ee02500c8", "rules": ["plugin-configuration"]},
+    "Plugin configuration": {"digest": "ec5b7d8d61a6d4ab65604e5cf2c1288fcc87e3dbc83207813afd66eac77a61a5", "rules": ["plugin-configuration"]},
     "Plugin configuration › Manifest and schema": {"digest": "900dbd8d55bdd64f52c9a1cacad38fcc2f304321aeed8449f54ab466ba2a6723", "rules": ["plugin-configuration"]},
     "Plugin configuration › Owned API and concurrency": {"digest": "c99dd15928e39807307235aadb8565ef36587510939f8286cbfaf1cad6e4f511", "rules": ["plugin-configuration"]},
     "Plugin configuration › Explicit upgrades and recovery": {"digest": "62a039e6d60d96957480a41a8dfcd757b0814dda82bce7ba32879abae90f206f", "rules": ["plugin-configuration"]},
@@ -410,7 +410,7 @@
   "docs/en-us/development/ui-surface-catalog.md": {
     "UI/UX surface catalog": {"digest": "fdf60336e50f52b3a2c9a032b23eb1c7a4db20f2aab404d229d279749135f437", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "UI/UX surface catalog › Shared rules": {"digest": "8f8d746e7c9ea9542299326d7f01dae1fcce80eaa067c49d1809990221a6edab", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "UI/UX surface catalog › Surface registry": {"digest": "31df0a0c2796d1fcb53cc086d4551764afe91517eea53d77d2d03ff8dc3fdb37", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement", "marketplace-filter-completion", "marketplace-install-cancellation"]},
+    "UI/UX surface catalog › Surface registry": {"digest": "0d57e7c2fc94f157e5b4d81a37ae53f864e5312d4d30caad18cd44f756a2b636", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement", "marketplace-filter-completion", "marketplace-install-cancellation", "plugin-configuration"]},
     "UI/UX surface catalog › Change and acceptance record": {"digest": "0b8f67815b817afba189dd942b391b8112d72e19e1064a9b509b8e0d3d449983", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "plugin-enablement", "marketplace-filter-completion"]},
     "UI/UX surface catalog › Usage habit management": {"digest": "51eb7e1d8b4485efd85db8c47262d4ec156d03cd064f429cd8f26d0bb03d4640", "rules": ["design-review", "user-habits"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions": {"digest": "c0c19b790e45b3abedd1be12fe8ccf9cb646674d45dbcd2189e8184dddda8372", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
@@ -637,7 +637,7 @@
     "后台任务扩展": {"digest": "36bd60679512474e933687a09cf6f2b930efcfc26a695752ea4fcf5123c0f72a", "rules": ["async-task-ownership", "presentation-ownership"]}
   },
   "docs/zh-cn/development/plugins/configuration.md": {
-    "插件配置": {"digest": "3dabe27284a6641809b58f87bc3b08a0cff1ecb4a901b101ee6c820503118068", "rules": ["plugin-configuration"]},
+    "插件配置": {"digest": "6c155b957affb3269d702296e8029b0e36b14aad77ee7995092b620660fb8045", "rules": ["plugin-configuration"]},
     "插件配置 › Manifest 与 Schema": {"digest": "e0f71ecff36396ae7c136f7364df78e5dff4932ff0d19318cb0a3c80e938775a", "rules": ["plugin-configuration"]},
     "插件配置 › 自有 API 与并发": {"digest": "02fbc4ec71079783b1a9fc9ede94989e78b72db51250894331074cf4a38b580e", "rules": ["plugin-configuration"]},
     "插件配置 › 明确升级与恢复": {"digest": "0815d7d44341b05fd442c0256541357964ed6b099b3316b7a3024d2991c2804c", "rules": ["plugin-configuration"]},
@@ -846,7 +846,7 @@
   "docs/zh-cn/development/ui-surface-catalog.md": {
     "功能界面与 UI/UX 风格台账": {"digest": "f500473b372132bdb0048e97d0bc6347b41f7f4a20747fa2c9e16454a0a7d41c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "功能界面与 UI/UX 风格台账 › 全局规则": {"digest": "f7082d4afa8bb2a73e4c4f72e84cca1bbdcc30c073090ad5a3df9c8bad15a126", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "24cfe1ac1246fd2827f6538e092509f288b3fe96b84ee3c2dc4f7de91aa32427", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement", "marketplace-filter-completion", "marketplace-install-cancellation"]},
+    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "953b10a77feb7f2b83bf5d31ae4e0e1dc51f5e3d9bdc5e818fbbbaab13d59672", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement", "marketplace-filter-completion", "marketplace-install-cancellation", "plugin-configuration"]},
     "功能界面与 UI/UX 风格台账 › 修改与验收记录": {"digest": "8d88e269bec28b977ddb1dd285c5a563cdf43221a7913449132bf3b1dcac801b", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "plugin-enablement", "marketplace-filter-completion"]},
     "功能界面与 UI/UX 风格台账 › 使用习惯管理": {"digest": "c175f307a835ed2ef4a31cc3809e417951518bbe6aeafdf96da2adf0032dd0e1", "rules": ["design-review", "user-habits"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定": {"digest": "4e7fe3d9d75203b24d7450ff3cb8d4887c845f00d0c44192ac316f5765458d8d", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},

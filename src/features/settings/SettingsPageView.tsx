@@ -51,6 +51,13 @@ export function SettingsPageView({
   const theme = useResolvedTheme(settings.theme);
   const { update, reset, confirm, selectSection } = services;
   const [query, setQuery] = services.useViewState("settings:query", "");
+  const [pluginSelection, setPluginSelection] = services.useViewState<{
+    pluginId: string;
+    groupId?: string;
+  } | null>("settings:pluginSelection", null);
+  const selectedPlugin = plugins.some((plugin) => plugin.id === pluginSelection?.pluginId)
+    ? pluginSelection
+    : null;
   const [modifiedOnly, setModifiedOnly] = services.useViewState("settings:modified", false);
   const [seenSettingsRequest, setSeenSettingsRequest] = services.useViewState(
     "settings:seenRequest",
@@ -65,10 +72,18 @@ export function SettingsPageView({
     // for the current category. Merely switching tabs preserves the search.
     if (settingsRequest !== seenSettingsRequest) {
       setSeenSettingsRequest(settingsRequest);
+      setPluginSelection(null);
       setQuery("");
       setModifiedOnly(false);
     }
-  }, [settingsRequest, seenSettingsRequest, setSeenSettingsRequest, setQuery, setModifiedOnly]);
+  }, [
+    settingsRequest,
+    seenSettingsRequest,
+    setSeenSettingsRequest,
+    setQuery,
+    setModifiedOnly,
+    setPluginSelection,
+  ]);
   useLayoutEffect(() => {
     if (shortcutRequest !== seenShortcutRequest) {
       setSeenShortcutRequest(shortcutRequest);
@@ -85,7 +100,7 @@ export function SettingsPageView({
   const settingsId = useId();
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = 0;
-  }, [section, query, modifiedOnly, settingsRequest]);
+  }, [section, query, modifiedOnly, settingsRequest, pluginSelection]);
   const clearNumberDrafts = (keys: readonly string[]) =>
     setResetVersions((previous) => {
       const next = { ...previous };
@@ -131,6 +146,7 @@ export function SettingsPageView({
   };
   const showSection = (target: SettingsSection) => {
     selectSection(target);
+    setPluginSelection(null);
     clearFilters();
   };
   return (
@@ -158,7 +174,7 @@ export function SettingsPageView({
           })),
           { key: "id", value: "", label: t("searchUi.id") },
           ...plugins
-            .filter((plugin) => plugin.enabled !== false && plugin.configuration)
+            .filter((plugin) => plugin.configuration)
             .map((plugin) => ({ key: "plugin", value: plugin.id, label: plugin.name })),
           { key: "group", value: "", label: t("configuration.groupFilter") },
         ]}
@@ -188,7 +204,13 @@ export function SettingsPageView({
         {error ? (
           <span className="settings-message is-error">{error}</span>
         ) : (
-          t(saving ? "settings.saving" : "settings.autoSavedHint")
+          t(
+            selectedPlugin && section === "plugins" && !filtering
+              ? "configuration.saveHint"
+              : saving
+                ? "settings.saving"
+                : "settings.autoSavedHint",
+          )
         )}
       </div>
       <div className="settings__content">
@@ -203,6 +225,40 @@ export function SettingsPageView({
               >
                 {t(SECTION_LABELS[item])}
               </button>
+              {!filtering && item === "plugins" && section === "plugins"
+                ? plugins.map((plugin) => (
+                    <Fragment key={plugin.id}>
+                      <button
+                        type="button"
+                        className={cn(
+                          "settings__nav-item settings__nav-item--child settings__nav-item--plugin",
+                          selectedPlugin?.pluginId === plugin.id && "is-active",
+                        )}
+                        aria-current={selectedPlugin?.pluginId === plugin.id ? "page" : undefined}
+                        onClick={() => setPluginSelection({ pluginId: plugin.id })}
+                      >
+                        {plugin.name}
+                      </button>
+                      {selectedPlugin?.pluginId === plugin.id
+                        ? plugin.configuration?.groups.map((group) => (
+                            <button
+                              type="button"
+                              key={group.id}
+                              className={cn(
+                                "settings__nav-item settings__nav-item--group",
+                                selectedPlugin.groupId === group.id && "is-active",
+                              )}
+                              onClick={() =>
+                                setPluginSelection({ pluginId: plugin.id, groupId: group.id })
+                              }
+                            >
+                              {group.title}
+                            </button>
+                          ))
+                        : null}
+                    </Fragment>
+                  ))
+                : null}
               {!filtering && item === section
                 ? (SETTINGS_GROUPS[item] ?? []).map((group) => (
                     <button
@@ -296,7 +352,11 @@ export function SettingsPageView({
                         { section: "habits", id: "habits", is: [] },
                       ));
                 const visible = definitions.filter((item) => {
-                  if (!filtering && item.section !== section) return false;
+                  if (
+                    !filtering &&
+                    (item.section !== section || (section === "plugins" && selectedPlugin))
+                  )
+                    return false;
                   if (modifiedOnly && !isModified(item)) return false;
                   const text = [
                     item.key,
@@ -386,7 +446,7 @@ export function SettingsPageView({
                             </p>
                           ) : null}
                           {item === "habits" ? services.renderSpecial("habits") : null}
-                          {item === "plugins" && !filtering
+                          {item === "plugins" && !filtering && !selectedPlugin
                             ? services.renderSpecial("plugins")
                             : null}
                           {item === "about" && !filtering ? services.renderSpecial("about") : null}
@@ -527,6 +587,7 @@ export function SettingsPageView({
                     ))}
                     {services.renderConfiguration({
                       query,
+                      selection: filtering ? null : selectedPlugin,
                       hidden: !(
                         (!filtering && section === "plugins") ||
                         (filtering && configurationCount > 0)

@@ -496,11 +496,11 @@ function composition(
         return <LogSettingsView onShowOutput={() => effect("showOutput")} />;
     }
   }
-  function Configuration(props: { query: string; hidden: boolean; visible: boolean }) {
+  function Configuration(props: Parameters<SettingsPageServices["renderConfiguration"]>[0]) {
     return (
       <PluginConfigurationSectionView
         {...props}
-        plugins={useData().plugins.filter((p) => p.enabled !== false && p.configuration)}
+        plugins={useData().plugins}
         services={configuration}
       />
     );

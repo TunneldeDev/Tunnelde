@@ -123,3 +123,9 @@
   outline-offset: -2px;
   border-radius: 6px;
 }
+
+.plugin-configuration__empty {
+  margin: 0;
+  padding: 0 16px 16px;
+  color: var(--td-muted);
+}
