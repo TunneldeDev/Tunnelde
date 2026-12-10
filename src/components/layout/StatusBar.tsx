@@ -18,6 +18,15 @@ import { isTauri } from "@/lib/api/ipc";
 import { BackgroundTaskStatusButton } from "@/features/tasks/BackgroundTasks";
 import { OutputStatusButton } from "@/features/output/OutputStatusButton";
 import { ConnectionStatus } from "./ConnectionStatus";
+import { useStatusActivity, type StatusActivityKind } from "@/store/statusActivity";
+
+const ACTIVITY_PRIORITY: StatusActivityKind[] = [
+  "connection",
+  "marketplace",
+  "plugins",
+  "hosts",
+  "startup",
+];
 
 export function StatusBar() {
   const { t } = useTranslation();
@@ -25,6 +34,9 @@ export function StatusBar() {
   const info = useSettings((state) => state.info);
   const hostCount = useHosts((state) => state.hosts.length);
   const openPage = useWorkspace((state) => state.openPage);
+  const activities = useStatusActivity((state) => state.activities);
+  const ready = useStatusActivity((state) => state.ready);
+  const activity = ACTIVITY_PRIORITY.find((kind) => Object.values(activities).includes(kind));
 
   const contributions = useStatusBarContributions((state) => state.items);
   useEffect(() => {
@@ -49,8 +61,14 @@ export function StatusBar() {
       priority: 10000,
       content: (
         <>
-          <StatusDot tone="ok" />
-          <span>{t("status.ready")}</span>
+          <StatusDot tone={activity ? "accent" : ready ? "ok" : "idle"} />
+          <span>
+            {activity
+              ? t(`status.activity.${activity}`)
+              : ready
+                ? t("status.ready")
+                : t("status.activity.startup")}
+          </span>
         </>
       ),
     },

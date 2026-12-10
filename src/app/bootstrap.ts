@@ -26,6 +26,7 @@ import { createPluginActivationBridge } from "./plugins/activationBridge";
 import { reportError } from "@/lib/diagnostics";
 import { startPanelWindows } from "./panelWindows";
 import { startDraftRecovery } from "@/lib/editor/recovery/persistence";
+import { trackStatusActivity, useStatusActivity } from "@/store/statusActivity";
 
 let startup: Promise<void> | undefined;
 let persistTimer: number | undefined;
@@ -38,10 +39,20 @@ export function bootstrap(): Promise<void> {
   if (startup) return startup;
   const controller = new AbortController();
   lifetime = controller;
-  const task = start(controller.signal).catch((error) => {
-    if (lifetime === controller) disposeBootstrap();
-    throw error;
-  });
+  const task = trackStatusActivity("startup", () => start(controller.signal))
+    .then(
+      () => {
+        if (lifetime === controller) useStatusActivity.getState().setReady(true);
+      },
+      (error: unknown) => {
+        if (lifetime === controller) useStatusActivity.getState().setReady(false);
+        throw error;
+      },
+    )
+    .catch((error) => {
+      if (lifetime === controller) disposeBootstrap();
+      throw error;
+    });
   startup = task;
   return task;
 }
