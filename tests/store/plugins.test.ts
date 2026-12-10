@@ -17,6 +17,7 @@ const { apiMock, native, ensureNode, ensurePermission, frontend } = vi.hoisted((
     pluginStop: vi.fn(),
     pluginRun: vi.fn(),
     pluginUninstall: vi.fn(),
+    pluginSetEnabled: vi.fn(),
     marketplaceDownload: vi.fn(),
     openLatestLog: vi.fn(),
   },
@@ -57,6 +58,7 @@ function deferred<T>() {
 }
 
 beforeEach(() => {
+  usePlugins.getState().resetAutomaticRecovery();
   vi.resetAllMocks();
   native.mockReturnValue(false);
   ensurePermission.mockResolvedValue(true);
@@ -320,7 +322,7 @@ describe("plugin request ownership", () => {
       expect.any(Object),
     );
   });
-  it("reports an unknown plugin startup validation error and offers the log", async () => {
+  it("reports an unknown plugin startup validation error and opens its plugin details", async () => {
     apiMock.pluginStart.mockRejectedValueOnce({
       code: "validation",
       message: "plugin.spawn: executable missing",
@@ -331,9 +333,12 @@ describe("plugin request ownership", () => {
       "error",
       expect.objectContaining({ label: expect.any(String), onClick: expect.any(Function) }),
     );
+    const { useWorkspace } = await import("@/store/workspace");
+    const open = vi.spyOn(useWorkspace.getState(), "openPluginDetail");
     const action = vi.mocked(toast).mock.calls.at(-1)?.[2];
     await action?.onClick();
-    expect(apiMock.openLatestLog).toHaveBeenCalledOnce();
+    expect(open).toHaveBeenCalledWith("local", plugin.id, plugin.name, { preview: false });
+    open.mockRestore();
   });
   it("reports initialization failure returned as plugin state", async () => {
     apiMock.pluginStart.mockResolvedValueOnce({
@@ -596,5 +601,167 @@ describe("plugin request ownership", () => {
     expect(await first).toBe(true);
     expect(apiMock.pluginInstall).toHaveBeenCalledTimes(1);
     expect(usePlugins.getState().items).toContainEqual(installed);
+  });
+});
+
+describe("automatic plugin activation", () => {
+  it("starts enabled plugins while excluding disabled, theme and already running packages", async () => {
+    usePlugins.setState({
+      items: [
+        plugin,
+        { ...plugin, id: "disabled", enabled: false },
+        { ...plugin, id: "theme", runtime: "theme" },
+        { ...plugin, id: "running", status: "running" },
+      ],
+    });
+    apiMock.pluginStart.mockResolvedValue({ ...plugin, status: "running" });
+    await usePlugins.getState().startEnabled();
+    expect(apiMock.pluginStart).toHaveBeenCalledExactlyOnceWith(plugin.id, null);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("bounds rejected activation to three attempts with one final error", async () => {
+    apiMock.pluginStart.mockRejectedValue(new Error("activation broken"));
+    await usePlugins.getState().startEnabled();
+    expect(apiMock.pluginStart).toHaveBeenCalledTimes(3);
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("activation broken"),
+      "error",
+      expect.objectContaining({ onClick: expect.any(Function) }),
+    );
+    usePlugins.getState().reconcileRuntime(plugin.id);
+    await usePlugins.getState().startEnabled();
+    expect(apiMock.pluginStart).toHaveBeenCalledTimes(3);
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it("bounds failed activation states to three attempts with one final error", async () => {
+    apiMock.pluginStart.mockResolvedValue({
+      ...plugin,
+      status: "failed",
+      error: "activation broken",
+    });
+    await usePlugins.getState().startEnabled();
+    expect(apiMock.pluginStart).toHaveBeenCalledTimes(3);
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("activation broken"),
+      "error",
+      expect.objectContaining({ onClick: expect.any(Function) }),
+    );
+    usePlugins.getState().reconcileRuntime(plugin.id);
+    await usePlugins.getState().startEnabled();
+    expect(apiMock.pluginStart).toHaveBeenCalledTimes(3);
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it("stops retrying after a successful second activation", async () => {
+    apiMock.pluginStart
+      .mockRejectedValueOnce(new Error("temporary failure"))
+      .mockResolvedValueOnce({ ...plugin, status: "running" });
+    await usePlugins.getState().startEnabled();
+    expect(apiMock.pluginStart).toHaveBeenCalledTimes(2);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it.each(["permission", "node"])("does not repeat declined %s setup", async (stage) => {
+    native.mockReturnValue(true);
+    ensureNode.mockResolvedValue(true);
+    if (stage === "permission") ensurePermission.mockResolvedValue(false);
+    else ensureNode.mockResolvedValue(false);
+    await usePlugins.getState().startEnabled();
+    expect(stage === "permission" ? ensurePermission : ensureNode).toHaveBeenCalledOnce();
+    usePlugins.getState().reconcileRuntime(plugin.id);
+    await usePlugins.getState().startEnabled();
+    expect(stage === "permission" ? ensurePermission : ensureNode).toHaveBeenCalledOnce();
+    expect(apiMock.pluginStart).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it.each(["stopped", "failed"] as const)(
+    "recovers a runtime that becomes %s without duplicate starts",
+    async (status) => {
+      const result = deferred<PluginInfo>();
+      apiMock.pluginStart.mockReturnValue(result.promise);
+      usePlugins.getState().apply({ ...plugin, status });
+      usePlugins.getState().reconcileRuntime(plugin.id);
+      usePlugins.getState().reconcileRuntime(plugin.id);
+      await vi.waitFor(() => expect(apiMock.pluginStart).toHaveBeenCalledOnce());
+      result.resolve({ ...plugin, status: "running" });
+      await vi.waitFor(() => expect(usePlugins.getState().busyIds).toEqual([]));
+      expect(usePlugins.getState().items[0]?.status).toBe("running");
+    },
+  );
+
+  it("honors manual stop until a manual restart", async () => {
+    apiMock.pluginStop.mockResolvedValue(plugin);
+    await usePlugins.getState().stop(plugin.id);
+    usePlugins.getState().reconcileRuntime(plugin.id);
+    await usePlugins.getState().startEnabled();
+    expect(apiMock.pluginStart).not.toHaveBeenCalled();
+    apiMock.pluginStart.mockResolvedValue({ ...plugin, status: "running" });
+    await usePlugins.getState().start(plugin.id);
+    expect(apiMock.pluginStart).toHaveBeenCalledOnce();
+    usePlugins.getState().apply(plugin);
+    usePlugins.getState().reconcileRuntime(plugin.id);
+    await vi.waitFor(() => expect(apiMock.pluginStart).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(usePlugins.getState().busyIds).toEqual([]));
+  });
+
+  it("starts after re-enabling a manually stopped plugin", async () => {
+    apiMock.pluginStop.mockResolvedValue(plugin);
+    await usePlugins.getState().stop(plugin.id);
+    apiMock.pluginSetEnabled.mockResolvedValue({ ...plugin, enabled: true });
+    apiMock.pluginStart.mockResolvedValue({ ...plugin, enabled: true, status: "running" });
+    await usePlugins.getState().setEnabled(plugin.id, true);
+    expect(apiMock.pluginStart).toHaveBeenCalledOnce();
+    expect(usePlugins.getState().items[0]?.status).toBe("running");
+  });
+
+  it("cancels recovery when stopped during permission approval", async () => {
+    native.mockReturnValue(true);
+    const approval = deferred<boolean>();
+    ensurePermission.mockReturnValue(approval.promise);
+    apiMock.pluginStop.mockResolvedValue(plugin);
+    const recovering = usePlugins.getState().startEnabled();
+    await vi.waitFor(() => expect(ensurePermission).toHaveBeenCalledOnce());
+    await usePlugins.getState().stop(plugin.id);
+    approval.resolve(true);
+    await recovering;
+    expect(apiMock.pluginStart).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("retires old recovery before a new bootstrap generation", async () => {
+    const old = deferred<PluginInfo>();
+    apiMock.pluginStart
+      .mockReturnValueOnce(old.promise)
+      .mockResolvedValueOnce({ ...plugin, status: "running" });
+    const recovering = usePlugins.getState().startEnabled();
+    await vi.waitFor(() => expect(apiMock.pluginStart).toHaveBeenCalledOnce());
+    usePlugins.getState().resetAutomaticRecovery();
+    const next = usePlugins.getState().startEnabled();
+    old.resolve({ ...plugin, status: "failed", error: "old failure" });
+    await Promise.all([recovering, next]);
+    expect(apiMock.pluginStart).toHaveBeenCalledTimes(2);
+    expect(usePlugins.getState().items[0]?.status).toBe("running");
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("retries frontend initialization failures even if native status remains running", async () => {
+    const ui = {
+      ...plugin,
+      frontend: { entry: "ui.mjs", sdk: "^0.1.0" },
+      status: "running" as const,
+    };
+    apiMock.pluginStart.mockResolvedValue(ui);
+    apiMock.pluginsList.mockResolvedValue([plugin]);
+    frontend.ensure.mockRejectedValue(new Error("frontend activation broken"));
+    await usePlugins.getState().startEnabled();
+    expect(frontend.ensure).toHaveBeenCalledTimes(3);
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("frontend activation broken"),
+      "error",
+      expect.any(Object),
+    );
   });
 });

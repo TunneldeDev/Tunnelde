@@ -2215,6 +2215,7 @@
     "hostVersionUnsupported": "This plugin does not support this Tunnelde version. Check the version requirement in Plugin details, then update Tunnelde or install a compatible plugin version.",
     "startFailed": "Could not start {{name}}: {{error}}",
     "openLog": "Open log",
+    "openPlugin": "Open plugin",
     "spawn": "Could not launch the plugin process",
     "write": "Could not communicate with the plugin process",
     "exited": "The plugin process exited or its connection was closed. Open the log for details.",

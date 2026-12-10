@@ -1132,7 +1132,7 @@
     ]
   },
   "plugin-enablement": {
-    "assertion": "Persist plugin enablement, block disabled activation and contributions, and expose installed-list filtering and toggling.",
+    "assertion": "Persist plugin enablement, block disabled activation and contributions, start enabled plugins automatically, bound recovery to three attempts, and preserve manual stops.",
     "checks": [
       {
         "runner": "rust-tests",
@@ -1155,11 +1155,34 @@
         "cases": [
           "filters installed plugins by enablement and relays an enable action"
         ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/store/plugins.test.ts",
+        "cases": [
+          "starts enabled plugins while excluding disabled, theme and already running packages",
+          "bounds rejected activation to three attempts with one final error",
+          "bounds failed activation states to three attempts with one final error",
+          "honors manual stop until a manual restart",
+          "starts after re-enabling a manually stopped plugin",
+          "cancels recovery when stopped during permission approval",
+          "retires old recovery before a new bootstrap generation",
+          "reports an unknown plugin startup validation error and opens its plugin details"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/app/bootstrap.test.ts",
+        "cases": [
+          "waits for security initialization before automatically starting plugins without blocking presentation",
+          "reconciles pushed plugin states after applying their snapshots",
+          "resets plugin recovery when disposing and starting a new bootstrap"
+        ]
       }
     ],
     "manual": {
       "reason": "Synthetic component tests and activation planning do not prove that a running native runtime and its transient contributions stop before the disabled state is persisted.",
-      "acceptance": "Disable a running plugin in a native build; verify its runtime stops and its commands, views and contributions disappear, restart to confirm the choice persists, then enable it and verify it remains stopped until explicitly started."
+      "acceptance": "Disable a running plugin in a native build and verify that its runtime stops, its transient contributions disappear, and its disabled choice survives restart. Enable it and verify automatic activation, stop it manually and verify that it remains stopped for the current session, then restart the app and verify automatic activation. Cause an unexpected runtime exit and verify bounded recovery and a bottom-right persistent error with a working plugin-details action after three failed attempts."
     }
   },
   "plugin-bus-transport": {
@@ -2054,6 +2077,21 @@
         "cases": [
           "matches and records Option letter shortcuts when macOS produces special characters",
           "records canonical bindings and rejects composition, AltGr and modifier-only input"
+        ]
+      }
+    ]
+  },
+  "persistent-error-notifications": {
+    "assertion": "Keep errors visible through elapsed time and later notifications until explicit dismissal or successful recovery, while transient information and success notifications expire.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/components/ToastActions.test.tsx",
+        "cases": [
+          "keeps errors without actions visible until explicitly dismissed",
+          "preserves errors when later notifications exceed the transient display limit",
+          "still dismisses ordinary information and success notifications automatically",
+          "runs an asynchronous action once and dismisses only its own notification on success"
         ]
       }
     ]

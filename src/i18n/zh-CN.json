@@ -2215,6 +2215,7 @@
     "hostVersionUnsupported": "此插件不支持当前 Tunnelde 版本。请在插件详情中查看版本要求，再更新软件或安装兼容的插件版本。",
     "startFailed": "无法启动 {{name}}：{{error}}",
     "openLog": "打开日志",
+    "openPlugin": "打开插件",
     "spawn": "无法启动插件进程",
     "write": "无法与插件进程通信",
     "exited": "插件进程已退出或通信连接已关闭，请打开日志查看详情。",
