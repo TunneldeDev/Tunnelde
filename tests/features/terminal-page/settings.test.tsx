@@ -22,6 +22,54 @@ import {
 } from "./support";
 
 describe("live terminal settings", () => {
+  it("preserves renderer options across equal preference snapshots and unrelated settings changes", async () => {
+    render(<TerminalPage sessionId="s1" active={false} />);
+    await waitFor(() => expect(inputs).toHaveLength(1));
+    const terminal = instances[0]!;
+    const themeChanged = vi.fn();
+    const extensionsChanged = vi.fn();
+    let theme = terminal.options.theme;
+    let extensions = terminal.options.vtExtensions;
+    Object.defineProperties(terminal.options, {
+      theme: {
+        get: () => theme,
+        set: (value) => {
+          theme = value;
+          themeChanged(value);
+        },
+      },
+      vtExtensions: {
+        get: () => extensions,
+        set: (value) => {
+          extensions = value;
+          extensionsChanged(value);
+        },
+      },
+    });
+    act(() => useSettings.setState({ settings: structuredClone(DEFAULT_SETTINGS) }));
+    act(() =>
+      useSettings.setState({ settings: { ...DEFAULT_SETTINGS, recordTerminalHistory: true } }),
+    );
+    expect(themeChanged).not.toHaveBeenCalled();
+    expect(extensionsChanged).not.toHaveBeenCalled();
+    expect(webglInstances).toHaveLength(1);
+    act(() => useSettings.setState({ settings: { ...DEFAULT_SETTINGS, theme: "light" } }));
+    expect(themeChanged).toHaveBeenCalledExactlyOnceWith(terminalTheme("light"));
+    expect(extensionsChanged).not.toHaveBeenCalled();
+    act(() =>
+      useSettings.setState({
+        settings: {
+          ...DEFAULT_SETTINGS,
+          theme: "light",
+          colors: { terminalForeground: "#123456" },
+        },
+      }),
+    );
+    expect(themeChanged).toHaveBeenCalledTimes(2);
+    expect(terminal.options.theme).toMatchObject({ foreground: "#123456" });
+    expect(instances).toHaveLength(1);
+  });
+
   it("waits for the requested glyphs and rejects a font load that finishes after a newer choice", async () => {
     render(<TerminalPage sessionId="s1" active={false} />);
     await waitFor(() => expect(inputs).toHaveLength(1));
