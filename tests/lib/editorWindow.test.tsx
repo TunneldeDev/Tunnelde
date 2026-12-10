@@ -372,3 +372,23 @@ it("flushes native editor input before asking to close and avoids a post-close m
   ).toEqual(["edit", "close"]);
   expect(client.control).not.toHaveBeenCalled();
 });
+
+it("rejects a stale native close before showing a dialog or closing the current tab", async () => {
+  useWorkspace.setState({
+    tabs: [{ id: tabId, kind: "editor", title: entry.name, hostId: null, pinned: false }],
+  });
+  const close = vi.spyOn(useWorkspace.getState(), "close");
+  const show = vi.fn(async () => {});
+  await expect(
+    executeEditorWindowAction(
+      lease,
+      {
+        operation: "close",
+        data: { documentId: "doc-1", version: 9, encoding: "utf-8" },
+      },
+      show,
+    ),
+  ).rejects.toThrow("editor.documentChanged");
+  expect(show).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+});
