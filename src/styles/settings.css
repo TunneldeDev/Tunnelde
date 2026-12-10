@@ -211,6 +211,39 @@
 .settings__nav-item {
   flex: 0 0 auto;
 }
+.settings__nav-item--child,
+.settings__nav-item--group {
+  position: relative;
+}
+.settings__nav-item--child::before,
+.settings__nav-item--group::before {
+  content: "";
+  position: absolute;
+  inset-block: -1px;
+  border-inline-start: 1px solid var(--td-border);
+  pointer-events: none;
+}
+.settings__nav-item--child::before {
+  inset-inline-start: 12px;
+}
+.settings__nav-item--group::before {
+  inset-inline-start: 24px;
+}
+.settings__nav-item--child::after,
+.settings__nav-item--group::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  width: 6px;
+  border-block-start: 1px solid var(--td-border);
+  pointer-events: none;
+}
+.settings__nav-item--child::after {
+  inset-inline-start: 12px;
+}
+.settings__nav-item--group::after {
+  inset-inline-start: 24px;
+}
 .settings__nav-item--group {
   padding-inline-start: 36px;
   font-size: 11px;
@@ -498,6 +531,10 @@
   }
   .settings__nav-item--child:not(.settings__nav-item--plugin),
   .settings__nav-item--group {
+    display: none;
+  }
+  .settings__nav-item--child::before,
+  .settings__nav-item--child::after {
     display: none;
   }
   .settings-toolbar {
