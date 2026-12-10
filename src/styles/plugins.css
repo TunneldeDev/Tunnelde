@@ -681,6 +681,9 @@
   accent-color: var(--td-accent);
 }
 .plugin-settings {
+  margin-inline-start: 3px;
+  padding-inline-start: 16px;
+  border-inline-start: 1px solid var(--td-border);
   min-width: 0;
 }
 .plugin-security-badge {
