@@ -1,9 +1,9 @@
+import { CONNECTION_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { useRef, useState } from "react";
 import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
 import { Button } from "@/components/ui/form/Button";
 import { parseSearchQuery } from "@/lib/search/query";
 import {
-  CONNECTION_FILTER_KEYS,
   connectionType,
   connectionStatus,
   matchesConnection,
@@ -73,7 +73,7 @@ export function ConnectionDetails() {
   );
   const [busy, setBusy] = useState(false);
   const batch = useRef(false);
-  const search = parseSearchQuery(query, CONNECTION_FILTER_KEYS);
+  const search = parseSearchQuery(query, CONNECTION_SEARCH_FIELDS);
   const hostName = (session: (typeof sessions)[number]) =>
     hosts.find((host) => host.id === session.hostId)?.name ?? session.title;
   const matches = (session: (typeof sessions)[number], ended = false) => {
@@ -141,27 +141,8 @@ export function ConnectionDetails() {
             disabled={busy}
             aria-label={t("connections.search")}
             placeholder={t("connections.search")}
-            filterKeys={CONNECTION_FILTER_KEYS}
-            presets={[
-              ...(["terminal", "background", "forwarding", "mounts"] as const).map((type) => ({
-                key: "type",
-                value: type,
-                label: t(`connections.${type}`),
-              })),
-              ...(["connected", "disconnecting", "failed", "ended"] as const).map(
-                (status, index) => ({
-                  key: "status",
-                  value: status,
-                  label: t(
-                    status === "failed"
-                      ? "connections.events.disconnectFailed"
-                      : `connections.${status}`,
-                  ),
-                  separatorBefore: index === 0,
-                }),
-              ),
-              { key: "host", value: "", label: t("connections.hostId"), separatorBefore: true },
-            ]}
+            fields={CONNECTION_SEARCH_FIELDS}
+
             status={t("connections.selected", { count: selected.length })}
             actions={
               <>

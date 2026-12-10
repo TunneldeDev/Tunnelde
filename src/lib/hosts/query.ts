@@ -1,3 +1,4 @@
+import { HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { Host } from "@/lib/api/types";
 import {
   matchesSearch,
@@ -15,16 +16,7 @@ export interface HostQuery extends SearchQuery {
 
 /** Keep quoted tags together, including an unfinished quote while the user types. */
 export function parseHostQuery(query: string): HostQuery {
-  const parsed = parseSearchQuery(query, [
-    "tag",
-    "is",
-    "name",
-    "host",
-    "user",
-    "port",
-    "source",
-    "plugin",
-  ]);
+  const parsed = parseSearchQuery(query, HOST_SEARCH_FIELDS);
   return {
     ...parsed,
     tags: parsed.filters

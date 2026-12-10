@@ -1,3 +1,4 @@
+import { CHAT_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Pencil, Trash2, X } from "lucide-react";
@@ -38,7 +39,7 @@ export function PluginChatSessions({
   const [deleting, setDeleting] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const title = (session: ChatSession) => chatSessionTitle(session, t("pluginChat.untitled"));
-  const search = parseSearchQuery(query, ["name", "id", "is", "date"]);
+  const search = parseSearchQuery(query, CHAT_SEARCH_FIELDS);
   const matches = [...sessions]
     .reverse()
     .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
@@ -74,15 +75,11 @@ export function PluginChatSessions({
         autoFocus
         type="search"
         aria-label={t("pluginChat.searchSessions")}
-        filterKeys={["name", "id", "is", "date"]}
+        fields={CHAT_SEARCH_FIELDS}
         placeholder={t("pluginChat.searchSessions")}
         value={query}
         disabled={busy}
-        presets={[
-          { key: "is", value: "active", label: t("searchUi.active") },
-          { key: "name", value: "", label: t("searchUi.name") },
-          { key: "date", value: "", label: t("searchUi.date") },
-        ]}
+
         onChange={(value) => {
           setQuery(value);
           setEditing(null);

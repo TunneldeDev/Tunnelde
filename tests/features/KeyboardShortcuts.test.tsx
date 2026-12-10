@@ -237,18 +237,15 @@ describe("KeyboardShortcuts", () => {
     render(<KeyboardShortcuts />);
     search("page.settings");
     fireEvent.click(screen.getByRole("button", { name: "Filter shortcuts" }));
-    expect(screen.getByText("@is:conflict")).toBeTruthy();
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Conflicting shortcuts" }));
+    expect(screen.getByRole("menuitem", { name: "Status" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Status" }));
+    fireEvent.click(screen.getByRole("option", { name: /Conflicting shortcuts/ }));
     const input = screen.getByRole("textbox", { name: "Search commands or shortcuts" });
-    expect(input).toHaveProperty("value", "page.settings @is:conflict");
+    expect(input).toHaveProperty("value", "page.settings @is:conflict ");
     expect(document.activeElement).toBe(input);
     fireEvent.click(screen.getByRole("button", { name: "Filter shortcuts" }));
-    expect(
-      screen
-        .getByRole("menuitemcheckbox", { name: "Conflicting shortcuts" })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Clear filters" }));
+    expect(screen.getByRole("menuitem", { name: "Clear filters, keep search text" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Clear filters, keep search text" }));
     expect(input).toHaveProperty("value", "page.settings");
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
@@ -262,7 +259,8 @@ describe("KeyboardShortcuts", () => {
       "",
     );
     fireEvent.click(screen.getByRole("button", { name: "Filter shortcuts" }));
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Unassigned commands" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Status" }));
+    fireEvent.click(screen.getByRole("option", { name: /Unassigned commands/ }));
     expect(
       screen.getAllByRole("listitem").every((row) => within(row).queryByText("Unassigned")),
     ).toBe(true);
@@ -275,7 +273,7 @@ describe("KeyboardShortcuts", () => {
     search('"@is:modified" @source:built-in');
     expect(screen.getByRole("checkbox", { name: "Modified" })).toHaveProperty("checked", false);
     fireEvent.click(screen.getByRole("button", { name: "Filter shortcuts" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Clear filters" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Clear filters, keep search text" }));
     expect(screen.getByRole("textbox", { name: "Search commands or shortcuts" })).toHaveProperty(
       "value",
       '"@is:modified"',
@@ -299,11 +297,11 @@ describe("KeyboardShortcuts", () => {
       ] as never,
     });
     render(<KeyboardShortcuts />);
-    fireEvent.click(screen.getByRole("button", { name: "Filter shortcuts" }));
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Formatter" }));
+    search("@plugins:formatter");
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Filter shortcuts" }));
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Conflicting shortcuts" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Status" }));
+    fireEvent.click(screen.getByRole("option", { name: /Conflicting shortcuts/ }));
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("page.settings")).toBeTruthy();
   });

@@ -1,8 +1,9 @@
+import { CONFIGURATION_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { ConfigurationPlugin, ConfigurationServices } from "../data/services";
 import { useTranslation } from "react-i18next";
 import { SearchField } from "@/components/ui/form/SearchField";
 import { ConfigurationFormView } from "./ConfigurationFormView";
-import { configurationFilterKeys, matchingConfigurationFields } from "../data/search";
+import { matchingConfigurationFields } from "../data/search";
 import "./configuration.css";
 
 function PluginGroup({
@@ -98,12 +99,7 @@ export function PluginConfigurationSectionView({
           onChange={setLocalQuery}
           aria-label={t("configuration.search")}
           placeholder={t("configuration.searchPlaceholder")}
-          filterKeys={configurationFilterKeys}
-          presets={[
-            ...plugins.map((plugin) => ({ key: "plugin", value: plugin.id, label: plugin.name })),
-            { key: "group", value: "", label: t("configuration.groupFilter") },
-            { key: "id", value: "", label: t("configuration.fieldFilter") },
-          ]}
+          fields={CONFIGURATION_SEARCH_FIELDS}
         />
       ) : null}
       {plugins.map((plugin) => (

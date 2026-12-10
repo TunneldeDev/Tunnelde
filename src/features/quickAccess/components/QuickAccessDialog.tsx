@@ -1,3 +1,4 @@
+import { QUICK_ACCESS_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { FolderOpen } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,7 +27,6 @@ function QuickAccessDialog({ initialQuery }: { initialQuery: string }) {
     setIndex,
     mode,
     rawNeedle,
-    plugins,
     roots,
     root,
     sessions,
@@ -115,21 +115,20 @@ function QuickAccessDialog({ initialQuery }: { initialQuery: string }) {
           maxLength={4096}
           placeholder={t("palette.placeholder")}
           aria-label={t("palette.placeholder")}
-          filterKeys={
-            mode === "commands"
-              ? ["id", "category", "plugin"]
-              : mode === "hosts"
-                ? ["name", "host", "user", "tag", "is", "port"]
-                : ["name", "path", "ext"]
-          }
+          fields={QUICK_ACCESS_SEARCH_FIELDS[mode]}
           onChange={(value) => {
             setQuery(value);
             setIndex(0);
           }}
           onFilterChange={(value) => {
             setQuery(
-              (mode === "files" ? "" : mode === "commands" ? ">" : mode === "content" ? "%" : "@ ") +
-                value,
+              (mode === "files"
+                ? ""
+                : mode === "commands"
+                  ? ">"
+                  : mode === "content"
+                    ? "%"
+                    : "@ ") + value,
             );
             setIndex(0);
           }}
@@ -149,42 +148,6 @@ function QuickAccessDialog({ initialQuery }: { initialQuery: string }) {
               runNative(filtered[current]);
             }
           }}
-          presets={
-            mode === "commands"
-              ? [
-                  { key: "id", value: "", label: t("searchUi.id") },
-                  ...[
-                    "Application",
-                    "View",
-                    "Preferences",
-                    "Hosts",
-                    "Editor",
-                    "Plugins",
-                    "Port Forwarding",
-                  ].map((category) => ({
-                    key: "category",
-                    value: category,
-                    label: category,
-                    exclusive: true,
-                  })),
-                  ...plugins.map((plugin) => ({
-                    key: "plugin",
-                    value: plugin.id,
-                    label: plugin.name,
-                  })),
-                ]
-              : mode === "hosts"
-                ? [
-                    { key: "is", value: "favorite", label: t("searchUi.favorite") },
-                    { key: "host", value: "", label: t("searchUi.host") },
-                    { key: "user", value: "", label: t("searchUi.user") },
-                  ]
-                : [
-                    { key: "ext", value: "", label: t("searchUi.extension") },
-                    { key: "path", value: "", label: t("searchUi.path") },
-                    { key: "name", value: "", label: t("searchUi.name") },
-                  ]
-          }
         />
         <div className="td-palette__hint">{t("palette.modes")}</div>
         {(mode === "files" || mode === "content") && (

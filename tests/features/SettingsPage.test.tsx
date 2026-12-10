@@ -133,10 +133,11 @@ describe("settings discovery and scoped resets", () => {
     render(<SettingsPage />);
     const input = screen.getByRole("textbox", { name: "Search settings" }) as HTMLInputElement;
     fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));
-    expect(screen.getByText("@section:network")).toBeTruthy();
-    expect(screen.queryByText("section:network")).toBeNull();
-    fireEvent.click(screen.getByText("@section:network").closest("button")!);
-    expect(input.value).toBe("@section:network");
+    expect(screen.getByText("@section:")).toBeTruthy();
+    expect(screen.queryByText("@section:network")).toBeNull();
+    fireEvent.click(screen.getByText("@section:").closest("button")!);
+    expect(input.value).toBe("@section:");
+    fireEvent.change(input, { target: { value: "@section:network" } });
     expect(screen.getByRole("region", { name: "Network & proxies" })).toBeTruthy();
     fireEvent.change(input, { target: { value: "section:network" } });
     expect(screen.queryByRole("region", { name: "Network & proxies" })).toBeNull();

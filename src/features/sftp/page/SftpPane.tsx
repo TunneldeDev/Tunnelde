@@ -1,3 +1,4 @@
+import { FILE_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { isTextTarget } from "@/lib/keyboard/registry";
 import {
   ArrowLeftRight,
@@ -458,20 +459,11 @@ export function SftpPane({
             <SearchField
               data-panel-focus={`file:${id}:filter`}
               aria-label={t("sftp.filterFiles")}
-              filterKeys={["name", "ext", "type", "is", "path", "size", "modified"]}
+              fields={FILE_SEARCH_FIELDS}
               placeholder={t("sftp.filterPlaceholder")}
               spellCheck={false}
               value={state.filter}
               onChange={(value) => updateView(id, {}, { filter: value })}
-              presets={[
-                { key: "type", value: "file", label: t("searchUi.file"), exclusive: true },
-                { key: "type", value: "folder", label: t("searchUi.folder"), exclusive: true },
-                { key: "ext", value: "", label: t("searchUi.extension") },
-                { key: "size", value: ">10MB", label: t("searchUi.size") },
-                { key: "is", value: "hidden", label: t("searchUi.hidden") },
-                { key: "modified", value: "", label: t("searchUi.date") },
-                { key: "path", value: "", label: t("searchUi.path") },
-              ]}
             />
             <Select
               label={t("sftp.filterKind")}

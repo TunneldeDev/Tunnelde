@@ -9,6 +9,18 @@ export interface SearchQuery {
   filters: SearchFilter[];
 }
 
+/** One declaration drives parsing, field menus, completion and value highlighting. */
+export interface SearchFieldDefinition {
+  key: string;
+  /** Translation key, with the field key as the fallback. */
+  label?: string;
+  values?: readonly { value: string; label?: string }[];
+}
+
+export type SearchFilterFields = readonly (string | SearchFieldDefinition)[];
+export const searchFieldKeys = (fields: SearchFilterFields): string[] =>
+  fields.map((field) => normalizedKey(typeof field === "string" ? field : field.key));
+
 export type SearchValue = string | number | boolean | null | undefined;
 export type SearchFields = Record<
   string,
@@ -16,8 +28,8 @@ export type SearchFields = Record<
 >;
 
 /** Split outside quotes only. Keep raw tokens so menu edits never reinterpret literals. */
-function tokens(query: string, comma = false): string[] {
-  const result: string[] = [];
+export function searchQueryTokens(query: string, comma = false) {
+  const result: { start: number; value: string }[] = [];
   let start = 0;
   let quoted = false;
   for (let i = 0; i < query.length; i++) {
@@ -25,12 +37,16 @@ function tokens(query: string, comma = false): string[] {
     if (char === "\\" && quoted && ["\\", '"'].includes(query[i + 1] ?? "")) i++;
     else if (char === '"') quoted = !quoted;
     else if (!quoted && (comma ? char === "," : /\s/.test(char!))) {
-      if (i > start) result.push(query.slice(start, i));
+      if (i > start) result.push({ start, value: query.slice(start, i) });
       start = i + 1;
     }
   }
-  if (start < query.length) result.push(query.slice(start));
+  if (start < query.length) result.push({ start, value: query.slice(start) });
   return result;
+}
+
+function tokens(query: string, comma = false): string[] {
+  return searchQueryTokens(query, comma).map((token) => token.value);
 }
 
 function decode(value: string): string {
@@ -78,8 +94,8 @@ function rewriteTokens(
 }
 
 /** Only @field:value is a qualifier. Bare, unknown and unfinished fields remain literal. */
-export function parseSearchQuery(query: string, keys: readonly string[]): SearchQuery {
-  const allowed = new Set(keys.map(normalizedKey));
+export function parseSearchQuery(query: string, keys: SearchFilterFields): SearchQuery {
+  const allowed = new Set(searchFieldKeys(keys));
   const result: SearchQuery = { text: [], filters: [] };
   for (const token of tokens(query)) {
     if (token === "&") continue;
@@ -90,19 +106,42 @@ export function parseSearchQuery(query: string, keys: readonly string[]): Search
   return result;
 }
 
+/** Preserve raw text and share the parser's quote, comma and recognized-field boundaries. */
+export function searchQueryParts(query: string, fields: SearchFilterFields) {
+  const allowed = new Set(searchFieldKeys(fields));
+  const parts: { text: string; filter: boolean }[] = [];
+  let offset = 0;
+  for (const token of searchQueryTokens(query)) {
+    if (!qualifier(token.value, allowed)) continue;
+    const valueStart = token.start + token.value.indexOf(":") + 1;
+    for (const value of searchQueryTokens(
+      query.slice(valueStart, token.start + token.value.length),
+      true,
+    )) {
+      if (!decode(value.value)) continue;
+      const start = valueStart + value.start;
+      parts.push({ text: query.slice(offset, start), filter: false });
+      parts.push({ text: value.value, filter: true });
+      offset = start + value.value.length;
+    }
+  }
+  if (offset < query.length) parts.push({ text: query.slice(offset), filter: false });
+  return parts;
+}
+
 /** Remove only recognized qualifiers, preserving quoted literals. */
-export function clearSearchFilters(query: string, keys: readonly string[]): string {
-  const allowed = new Set(keys.map(normalizedKey));
+export function clearSearchFilters(query: string, keys: SearchFilterFields): string {
+  const allowed = new Set(searchFieldKeys(keys));
   return rewriteTokens(query, (token) => (qualifier(token, allowed) ? null : token));
 }
 
 /** Specialized filters share token boundaries and preserve every unconsumed literal. */
 export function rewriteSearchFilters(
   query: string,
-  keys: readonly string[],
+  keys: SearchFilterFields,
   rewrite: (filter: SearchFilter, raw: string) => string | null,
 ): string {
-  const allowed = new Set(keys.map(normalizedKey));
+  const allowed = new Set(searchFieldKeys(keys));
   return rewriteTokens(query, (token) => {
     if (token === "&") return null;
     const filter = qualifier(token, allowed);
@@ -123,8 +162,8 @@ export function searchFilterCompletion(
 }
 
 /** Literal backend searches keep case and repeated whitespace; qualifiers are UI metadata. */
-export function searchQueryText(query: string, keys: readonly string[]): string {
-  const allowed = new Set(keys.map(normalizedKey));
+export function searchQueryText(query: string, keys: SearchFilterFields): string {
+  const allowed = new Set(searchFieldKeys(keys));
   let offset = 0;
   let result = "";
   for (const token of tokens(query)) {

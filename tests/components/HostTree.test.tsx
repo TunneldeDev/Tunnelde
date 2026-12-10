@@ -452,7 +452,9 @@ describe("HostTree keyboard navigation", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
     const input = screen.getByRole("combobox", { name: "Search hosts" });
     fireEvent.focus(input);
-    expect(screen.getAllByRole("option")).toHaveLength(2);
+    expect(screen.getAllByRole("option")).toHaveLength(8);
+    expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /PublicNet/ })).toBeNull();
     fireEvent.change(input, { target: { value: "@tag:PublicNet" } });
     expect(screen.getAllByRole("treeitem")).toHaveLength(1);
     expect(screen.getByRole("treeitem").textContent).toContain("alpha");
@@ -469,13 +471,12 @@ describe("HostTree keyboard navigation", () => {
     });
     render(<HostTree />);
     const input = screen.getByRole("combobox");
-    fireEvent.change(input, { target: { value: "alpha @tag:Pub" } });
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect((input as HTMLInputElement).value).toBe("alpha @tag:PublicNet ");
+    fireEvent.change(input, { target: { value: "alpha @tag:PublicNet" } });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect((input as HTMLInputElement).value).toBe("alpha @tag:PublicNet");
     expect(screen.getAllByRole("treeitem")).toHaveLength(1);
     fireEvent.change(input, { target: { value: "@tag:Pub" } });
-    expect(screen.getByRole("listbox")).toBeTruthy();
+    expect(screen.queryByRole("listbox")).toBeNull();
     fireEvent.keyDown(input, { key: "Escape" });
     expect(screen.queryByRole("listbox")).toBeNull();
     expect((input as HTMLInputElement).value).toBe("@tag:Pub");

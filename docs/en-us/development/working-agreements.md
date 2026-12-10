@@ -13,7 +13,7 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 
 ## Product and presentation
 
-- Every built-in filter uses the shared `SearchField` for visible query qualifiers and field/value completion. Fields come from that filter’s declared keys; bounded values come from its presets or explicit completion configuration. Never enumerate high-cardinality metadata such as marketplace tags into filter menus or completion lists; allow explicit typing or choosing a tag from its result card instead.
+- Every built-in filter uses the shared `SearchField`, with one field definition supplying parsing, the field menu, value completion and value-only highlighting. Selecting a menu field inserts its `@field:` prefix. Bounded values belong to that field definition and appear after the prefix during completion. High-cardinality metadata such as marketplace tags stays manually enterable or selectable from a result card and is excluded from menus and empty-input completion.
 
 - Refine the existing design incrementally. Avoid broad visual redesigns when a
   small hierarchy, spacing or alignment fix resolves the problem.
