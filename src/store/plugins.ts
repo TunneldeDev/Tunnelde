@@ -9,6 +9,7 @@ import { normalizeResult } from "@/lib/plugins/pluginView";
 import type { FrontendActivation } from "@/lib/plugins/activation/contracts";
 import { useShortcutConflicts } from "@/store/shortcutConflicts";
 import i18n from "@/i18n/i18n";
+import { trackStatusActivity } from "@/store/statusActivity";
 
 import {
   withPluginInvocation,
@@ -115,7 +116,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
     const requestId = ++listRequest;
     const startedAt = revision;
     try {
-      const items = await request();
+      const items = await trackStatusActivity("plugins", request);
       if (requestId !== listRequest) return;
       set((state) => {
         const current = new Map(state.items.map((item) => [item.id, item]));

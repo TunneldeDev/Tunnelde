@@ -560,6 +560,13 @@
   },
   "status": {
     "ready": "就绪",
+    "activity": {
+      "startup": "正在启动…",
+      "plugins": "插件加载中…",
+      "marketplace": "正在获取插件市场…",
+      "hosts": "主机加载中…",
+      "connection": "主机连接中…"
+    },
     "hosts": "{{count}} 台主机",
     "memory": "{{value}} MB",
     "version": "v{{version}}",

@@ -560,6 +560,13 @@
   },
   "status": {
     "ready": "Ready",
+    "activity": {
+      "startup": "Starting…",
+      "plugins": "Loading plugins…",
+      "marketplace": "Fetching marketplace…",
+      "hosts": "Loading hosts…",
+      "connection": "Connecting to host…"
+    },
     "hosts": "{{count}} hosts",
     "memory": "{{value}} MB",
     "version": "v{{version}}",

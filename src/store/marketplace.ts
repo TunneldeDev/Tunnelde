@@ -14,6 +14,7 @@ import { MARKETPLACE_INDEX_URL, fetchMarketplace } from "@/lib/plugins/marketpla
 import { presentError } from "@/lib/api/errors";
 import { usePlugins } from "@/store/plugins";
 import { toast } from "@/store/toasts";
+import { trackStatusActivity } from "@/store/statusActivity";
 
 export const OFFICIAL_SOURCE: MarketSource = {
   id: "official",
@@ -156,7 +157,7 @@ export const useMarketplace = create<MarketplaceStore>((set, get) => {
     configRequest = Promise.resolve().then(async () => {
       try {
         const next = isTauri()
-          ? await api.pluginConfig()
+          ? await trackStatusActivity("marketplace", () => api.pluginConfig())
           : { sources: [OFFICIAL_SOURCE], nodePath: null, nodeSystemAllowed: false };
         if (configRevision === revision) applyConfig(next);
       } catch (error) {
@@ -175,10 +176,12 @@ export const useMarketplace = create<MarketplaceStore>((set, get) => {
     const request = Promise.resolve().then(async () => {
       try {
         const catalogue = isTauri()
-          ? await api.marketplaceCatalogue(source.id, refresh)
+          ? await trackStatusActivity("marketplace", () =>
+              api.marketplaceCatalogue(source.id, refresh),
+            )
           : {
               source,
-              entries: await fetchMarketplace(),
+              entries: await trackStatusActivity("marketplace", fetchMarketplace),
               checkedAt: Date.now(),
               stale: false,
               error: null,
