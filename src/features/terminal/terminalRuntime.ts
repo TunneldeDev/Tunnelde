@@ -90,6 +90,16 @@ export function terminalOptions(
   };
 }
 
+function sameOptionValues(left: object | undefined, right: object | undefined): boolean {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  const entries = Object.entries(left);
+  return (
+    entries.length === Object.keys(right).length &&
+    entries.every(([key, value]) => value === Reflect.get(right, key))
+  );
+}
+
 /** Shares live preferences and the official renderer lifecycle with the local preview. */
 export function bindTerminalSettings(
   terminal: Terminal,
@@ -154,10 +164,15 @@ export function bindTerminalSettings(
     const settings = source.read();
     const next = terminalOptions(settings, colorScheme.matches, motion.matches);
     next.scrollback = Math.max(minimumScrollback, next.scrollback ?? 0);
-    const { fontFamily, fontSize, ...otherOptions } = next;
+    const { fontFamily, fontSize, theme, vtExtensions, ...otherOptions } = next;
     const fontChanged = requestedFont !== fontFamily || requestedSize !== fontSize;
     const dimensionsChanged = terminal.options.lineHeight !== next.lineHeight;
     Object.assign(terminal.options, otherOptions);
+    // Native model refreshes deserialize equal preferences into fresh objects.
+    // Reassigning an equal theme makes xterm clear its WebGL glyph model.
+    if (!sameOptionValues(terminal.options.theme, theme)) terminal.options.theme = theme;
+    if (!sameOptionValues(terminal.options.vtExtensions, vtExtensions))
+      terminal.options.vtExtensions = vtExtensions;
     updateRenderer(settings.lightweightMode ? "dom" : settings.terminalRenderer);
     if (dimensionsChanged) requestLayout();
     if (fontChanged) {

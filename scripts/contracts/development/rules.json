@@ -1860,7 +1860,7 @@
     ]
   },
   "terminal-live-resize": {
-    "assertion": "Fit the terminal grid before the resized page header paints, keep its stale intrinsic width out of page reflow, and keep preference changes frame-coalesced without reconnecting.",
+    "assertion": "Fit the terminal grid before the resized page header paints, keep its stale intrinsic width out of page reflow, and keep preference changes frame-coalesced without reconnecting. Preserve renderer option identities across equal serialized preference snapshots so model refreshes do not clear the glyph renderer.",
     "checks": [
       {
         "runner": "web-tests",
@@ -1868,7 +1868,8 @@
         "cases": [
           "fits the terminal grid in the resize notification before paint",
           "does not let xterm's previous intrinsic width delay the page header reflow",
-          "coalesces font metrics and renderer layout work into a frame and cancels it on unmount"
+          "coalesces font metrics and renderer layout work into a frame and cancels it on unmount",
+          "preserves renderer options across equal preference snapshots and unrelated settings changes"
         ]
       }
     ]
