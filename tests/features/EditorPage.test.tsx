@@ -762,3 +762,56 @@ describe("editor close shortcut", () => {
     }
   });
 });
+
+describe("Markdown editor preview", () => {
+  it("previews the whole draft, updates beside edits, and preserves the editor and undo state", async () => {
+    const content =
+      "# Draft heading\n\n- [x] Task\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\nLast paragraph";
+    useEditors.setState({
+      entries: { editor: { ...entry, path: "/notes.md", name: "notes.md", content } },
+    });
+    render(<EditorPage tabId="editor" active />);
+    const box = await editorBox("notes.md");
+    const view = editorView(box);
+    act(() => view.dispatch({ selection: { anchor: 2 } }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Preview to the Side" }));
+    expect(screen.getByRole("region", { name: "Preview Markdown" }).textContent).toContain(
+      "Last paragraph",
+    );
+    expect(screen.getByRole("heading", { name: "Draft heading" })).toBeTruthy();
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("separator")).toBeTruthy();
+    expect(editorView(box)).toBe(view);
+    expect(view.state.selection.main.from).toBe(2);
+
+    act(() => view.dispatch({ changes: { from: 2, to: 7, insert: "Updated" } }));
+    await screen.findByRole("heading", { name: "Updated heading" });
+    expect(useEditors.getState().entries.editor?.content).toContain("# Updated heading");
+    fireEvent.click(screen.getByRole("button", { name: "Preview Markdown" }));
+    expect(screen.queryByRole("textbox", { name: "notes.md" })).toBeNull();
+    expect(box.isConnected).toBe(true);
+    expect(screen.getByRole("region", { name: "Preview Markdown" }).textContent).toContain(
+      "Last paragraph",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    expect(await editorBox("notes.md")).toBe(box);
+    expect(screen.queryByRole("region", { name: "Preview Markdown" })).toBeNull();
+    fireEvent.keyDown(box, { key: "z", ctrlKey: true });
+    await waitFor(() => expect(useEditors.getState().entries.editor?.content).toBe(content));
+  });
+
+  it.each(["md", "MARKDOWN", "mdown", "mkd"])("offers preview for .%s files", async (extension) => {
+    useEditors.setState({ entries: { editor: { ...entry, path: `/notes.${extension}` } } });
+    render(<EditorPage tabId="editor" active />);
+    await editorBox();
+    expect(screen.getByRole("group", { name: "Markdown view" })).toBeTruthy();
+  });
+
+  it("keeps non-Markdown files in source mode", async () => {
+    render(<EditorPage tabId="editor" active />);
+    await editorBox();
+    expect(screen.queryByRole("group", { name: "Markdown view" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Preview Markdown" })).toBeNull();
+  });
+});

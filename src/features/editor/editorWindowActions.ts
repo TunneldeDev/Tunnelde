@@ -69,11 +69,6 @@ export async function executeEditorWindowAction(
   const entry = useEditors.getState().entries[tabId];
   if (!entry) invalid();
   const d = command.data;
-  if (command.operation === "close") {
-    if (editorHasPendingChanges(entry)) await show();
-    mainEditorPageServices.close(tabId);
-    return null;
-  }
   if (command.operation === "retryOpen") {
     await useEditors.getState().retryOpen(tabId);
     return null;
@@ -130,6 +125,11 @@ export async function executeEditorWindowAction(
     (entry.encoding ?? "utf-8") !== d.encoding
   )
     invalid();
+  if (command.operation === "close") {
+    if (editorHasPendingChanges(entry)) await show();
+    mainEditorPageServices.close(tabId);
+    return null;
+  }
   const ack = (): EditorWindowAck => {
     const e = useEditors.getState().entries[tabId];
     if (!e?.documentId || e.version === undefined) invalid();

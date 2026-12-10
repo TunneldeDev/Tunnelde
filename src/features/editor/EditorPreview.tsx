@@ -67,9 +67,10 @@ export function EditorPreview({
   useLayoutEffect(() => {
     const element = container.current;
     if (!element) return;
+    setWidth(element.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => setWidth(element.clientWidth));
     observer.observe(element);
-    setWidth(element.clientWidth);
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => {

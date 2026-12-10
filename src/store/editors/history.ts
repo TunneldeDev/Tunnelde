@@ -184,7 +184,7 @@ function replacementSelection(
     }
     const end = to.indexOf("\n", start);
     return Math.min(
-      start + lines[lines.length - 1].length,
+      start + (lines.at(-1)?.length ?? 0),
       end < 0 ? to.length : end,
       to.length - suffix,
     );

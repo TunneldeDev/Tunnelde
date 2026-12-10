@@ -93,6 +93,7 @@ pub(crate) struct EditorCommand {
 #[serde(rename_all = "camelCase")]
 pub(crate) enum EditorOperation {
     Edit,
+    Close,
     Save,
     Encoding,
     Reopen,

@@ -105,10 +105,6 @@ export function EditorPageView({
     isEditorPreviewMode,
   );
   const visibleMode = markdown ? previewMode : "edit";
-  useLayoutEffect(() => {
-    largeView.current?.requestMeasure();
-    if (visibleMode !== "preview" && document.hasFocus()) largeView.current?.focus();
-  }, [visibleMode]);
   const dirty = !!entry && !entry.loading && editorHasPendingChanges(entry);
   const encodingOptions: Array<{ value: TextEncoding; label: string }> = [
     { value: "utf-8", label: "UTF-8" },
@@ -124,6 +120,10 @@ export function EditorPageView({
   ];
   const [enabledScope, setEnabledScope] = useState<string | null>(null);
   const largeView = useRef<EditorView | null>(null);
+  useLayoutEffect(() => {
+    largeView.current?.requestMeasure();
+    if (active && visibleMode !== "preview" && document.hasFocus()) largeView.current?.focus();
+  }, [active, visibleMode]);
   const page = useRef<HTMLDivElement>(null);
   const [fallbackDocumentId] = useState(() => entry?.documentId ?? crypto.randomUUID());
   const documentId = entry?.documentId ?? fallbackDocumentId;
