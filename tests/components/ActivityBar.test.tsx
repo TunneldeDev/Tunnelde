@@ -64,6 +64,8 @@ describe("activity sidebar navigation", () => {
     act(() => useWorkspace.getState().openPage("welcome"));
     const welcome = useWorkspace.getState().activeId!;
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByRole("menuitem", { name: "Command Palette" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
     expect(
       useWorkspace.getState().tabs.find((tab) => tab.id === useWorkspace.getState().activeId)?.kind,
     ).toBe("settings");

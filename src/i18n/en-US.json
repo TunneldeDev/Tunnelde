@@ -1327,6 +1327,11 @@
     "recent": "Recent",
     "empty": "Add a host to get started"
   },
+  "quickMenu": {
+    "commandPalette": "Command Palette",
+    "extensions": "Extensions",
+    "themes": "Themes"
+  },
   "palette": {
     "title": "Quick Access",
     "placeholder": "Search files, or type > commands, % content, @ hosts",

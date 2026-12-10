@@ -67,6 +67,9 @@ Marketplace search declares its fields and finite values once. The same declarat
 2026-12-11: replaced the fixed Ready indicator with a shared request-activity lifecycle for startup,
 plugin listing, marketplace requests, host loading and SSH connections. Tests verify completion,
 overlap and rejection cleanup; native-window visual acceptance remains required.
+2026-12-11: the activity-bar Settings entry opens a shortcut menu for Command Palette, Settings,
+Extensions, Keyboard Shortcuts, Tasks, Themes and Check for Updates. Available shortcuts reflect
+the user's current bindings.
 
 2026-12-09: Marketplace filters now show visible query qualifiers, fixed field/value completion and enabled/disabled choices. Catalogue tags are not enumerated; tests verify dynamic tag values do not appear in menus or suggestions.
 

@@ -2,6 +2,7 @@ import {
   Blocks,
   Bot,
   Folder,
+  Keyboard,
   ListTodo,
   MessageCircle,
   MessageSquare,
@@ -10,6 +11,8 @@ import {
   Server,
   Settings,
   Search,
+  Palette,
+  RefreshCw,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -35,6 +38,10 @@ import { pluginSidebars } from "@/lib/plugins/sidebars";
 import type { SidebarView } from "@/store/navigation";
 import { useQuickAccess } from "@/store/quickAccess";
 import { usePanelPresentations, panelPresentation } from "@/store/panelPresentation";
+import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
+import { bindingsFor, displayShortcut } from "@/lib/keyboard/registry";
+import { useSettings } from "@/store/settings";
+import { useUpdates } from "@/store/updates";
 
 const PLUGIN_ICONS = {
   bot: Bot,
@@ -62,6 +69,7 @@ export function ActivityBar() {
   const tabs = useWorkspace((state) => state.tabs);
   const panes = useWorkspace((state) => state.panes);
   const plugins = usePlugins((state) => state.items);
+  const keyboardShortcuts = useSettings((state) => state.settings.keyboardShortcuts);
   const views = [
     { view: "hosts", Icon: Server },
     { view: "forwarding", Icon: Network },
@@ -114,6 +122,67 @@ export function ActivityBar() {
       workspace.toggleDockedSidebar(view);
     else select(view);
   };
+  const shortcutFor = (command: string) => {
+    const binding = bindingsFor(command, keyboardShortcuts)[0];
+    return binding ? displayShortcut(binding) : undefined;
+  };
+  const settingsMenuItems: MenuAction[] = [
+    {
+      label: t("quickMenu.commandPalette"),
+      icon: <Palette size={14} />,
+      shortcut: shortcutFor("palette.open"),
+      onSelect: () => useQuickAccess.getState().show(">"),
+    },
+    {
+      label: t("nav.settings"),
+      icon: <Settings size={14} />,
+      shortcut: shortcutFor("page.settings"),
+      separatorBefore: true,
+      onSelect: () => {
+        useNavigation.getState().selectSettings("general");
+        openPage("settings");
+      },
+    },
+    {
+      label: t("quickMenu.extensions"),
+      icon: <Plug size={14} />,
+      onSelect: () => {
+        useNavigation.getState().selectSettings("plugins");
+        openPage("settings");
+      },
+    },
+    {
+      label: t("shortcuts.title"),
+      icon: <Keyboard size={14} />,
+      shortcut: shortcutFor("keyboard.shortcuts"),
+      onSelect: () => {
+        useNavigation.getState().selectSettings("shortcuts");
+        openPage("settings");
+      },
+    },
+    {
+      label: t("tasks.title"),
+      icon: <ListTodo size={14} />,
+      onSelect: () => void selectView("tasks"),
+    },
+    {
+      label: t("quickMenu.themes"),
+      icon: <Sparkles size={14} />,
+      onSelect: () => {
+        useNavigation.getState().selectSettings("appearance");
+        openPage("settings");
+      },
+    },
+    {
+      label: t("updates.check"),
+      icon: <RefreshCw size={14} />,
+      separatorBefore: true,
+      onSelect: () => {
+        openPage("updates");
+        void useUpdates.getState().check(true);
+      },
+    },
+  ];
   return (
     <nav
       className="activitybar"
@@ -174,13 +243,13 @@ export function ActivityBar() {
       <IconButton label={t("palette.title")} onClick={() => useQuickAccess.getState().show(">")}>
         <Search size={21} />
       </IconButton>
-      <IconButton
+      <Menu
         label={t("nav.settings")}
         active={kind === "settings"}
-        onClick={() => openPage("settings")}
-      >
-        <Settings size={21} />
-      </IconButton>
+        items={settingsMenuItems}
+        menuClassName="activitybar-settings-menu"
+        trigger={<Settings size={21} />}
+      />
     </nav>
   );
 }
