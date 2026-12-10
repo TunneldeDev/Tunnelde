@@ -230,7 +230,7 @@ export function createEditorWindowBinding(
     owned();
     await flush();
     if (disposed || failure) invalid();
-    if (operation === "syntax")
+    if (operation === "syntax" || operation === "close")
       return client.action<T>(owned(), {
         kind: "editor",
         command: { operation, data: { ...cas(), ...data } },
@@ -350,6 +350,7 @@ export function createEditorWindowBinding(
       send("encoding", { next });
       return true;
     },
+    close: () => send("close"),
     save: () =>
       action<boolean>("save").catch((e) => {
         report(e);

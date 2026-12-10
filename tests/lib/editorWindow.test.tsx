@@ -1,6 +1,6 @@
 import { useEditorLocation } from "@/store/editorLocation";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { renderHook, act, cleanup } from "@testing-library/react";
+import { renderHook, act, cleanup, waitFor } from "@testing-library/react";
 import { createEditorWindowBinding } from "@/features/editor/editorWindowBinding";
 import { executeEditorWindowAction } from "@/features/editor/editorWindowActions";
 import {
@@ -16,6 +16,7 @@ import { createPanelViewState } from "@/lib/panels/viewState";
 import { useWindowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
 import type { PanelWindowClient } from "@/lib/panels/windowClient";
 import { useEditors, undoEditorEdit, type EditorEntry } from "@/store/editors";
+import { useDialogs } from "@/store/dialogs";
 import { useWorkspace } from "@/store/workspace";
 import { usePlugins } from "@/store/plugins";
 import { api } from "@/lib/api/ipc";
@@ -349,4 +350,25 @@ it("clears only the exact editor navigation target and preserves a newer request
     async () => {},
   );
   expect(useEditorLocation.getState().target).toBeNull();
+});
+
+it("flushes native editor input before asking to close and avoids a post-close model read", async () => {
+  useWorkspace.setState({
+    tabs: [{ id: tabId, kind: "editor", title: entry.name, hostId: null, pinned: false }],
+  });
+  const confirm = vi.spyOn(useDialogs.getState(), "confirm").mockImplementation(() => {});
+  const { binding, client } = fixture();
+  act(() => {
+    binding.services.beforeInput(tabId, "insertText", sel(3));
+    binding.services.change(tabId, "one!\r\n", sel(4));
+    binding.services.close(tabId);
+  });
+  await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+  expect(useEditors.getState().entries[tabId]?.content).toBe("one!\r\n");
+  expect(
+    vi
+      .mocked(client.action)
+      .mock.calls.map((call) => (call[1] as { command: EditorWindowCommand }).command.operation),
+  ).toEqual(["edit", "close"]);
+  expect(client.control).not.toHaveBeenCalled();
 });

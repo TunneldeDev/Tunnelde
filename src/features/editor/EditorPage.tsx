@@ -287,8 +287,12 @@ export function EditorPageView({
       let queue = Promise.resolve();
       return services.shortcutCandidates(
         event,
-        commands.map((command) => command.id),
+        ["tab.close", ...commands.map((command) => command.id)],
         (id) => {
+          if (id === "tab.close") {
+            services.close(tabId);
+            return true;
+          }
           if (id === "editor.save" && settingUp) return true;
           if (id === "editor.save")
             queue = queue.then(async () => {

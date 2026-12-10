@@ -1,3 +1,4 @@
+import * as keyboardActions from "@/lib/keyboard/actions";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent } from "@testing-library/react";
 import {
@@ -25,6 +26,25 @@ beforeEach(() => {
   usePlugins.setState({ items: [] });
 });
 describe("shortcut routing", () => {
+  it("allows the workbench close command from a text input", () => {
+    const input = document.createElement("textarea");
+    document.body.append(input);
+    const run = vi.spyOn(keyboardActions, "runWorkbenchCommand").mockReturnValue(true);
+    try {
+      const key = new KeyboardEvent("keydown", {
+        key: "w",
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      input.dispatchEvent(key);
+      expect(dispatchShortcuts(key, true)).toEqual({ handled: true, consumed: true });
+      expect(run).toHaveBeenCalledWith("tab.close");
+    } finally {
+      input.remove();
+      run.mockRestore();
+    }
+  });
   it("suppresses consumed terminal key releases, including changed modifiers, without stale suppression", () => {
     const element = document.createElement("div");
     element.className = "terminal-host";

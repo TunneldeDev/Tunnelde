@@ -31,6 +31,7 @@ export interface EditorPageServices {
   change(tabId: string, content: string, selection: EditorSelectionSnapshot | null): void;
   changeSaveEncoding(tabId: string, encoding: TextEncoding): boolean;
   save(tabId: string): Promise<boolean>;
+  close(tabId: string): void;
   reconnect(
     tabId: string,
     sessionId: string,

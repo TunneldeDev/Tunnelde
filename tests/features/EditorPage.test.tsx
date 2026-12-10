@@ -12,6 +12,7 @@ import {
   useEditors,
   type EditorEntry,
 } from "@/store/editors";
+import { useDialogs } from "@/store/dialogs";
 import { useSettings } from "@/store/settings";
 import { useSsh } from "@/store/ssh";
 import { useWorkspace } from "@/store/workspace";
@@ -714,5 +715,50 @@ describe("EditorPage native scrolling and preferences", () => {
     expect(view.state.tabSize).toBe(8);
     expect(textarea.getAttribute("spellcheck")).toBe("true");
     expect(useEditors.getState().entries.editor?.content).toBe(entry.content);
+  });
+});
+
+describe("editor close shortcut", () => {
+  it.each([{ ctrlKey: true }, { metaKey: true }])(
+    "closes the focused clean editor with %j",
+    async (modifiers) => {
+      useWorkspace.setState({
+        tabs: [{ id: "editor", kind: "editor", title: "draft.txt", hostId: null, pinned: false }],
+        activeId: "editor",
+      });
+      useEditors.setState({ entries: { editor: { ...entry, baseline: entry.content } } });
+      const close = vi.spyOn(useWorkspace.getState(), "close").mockImplementation(() => {});
+      try {
+        render(<EditorPage tabId="editor" active />);
+        const box = await editorBox();
+        expect(fireEvent.keyDown(box, { key: "w", ...modifiers })).toBe(false);
+        expect(close).toHaveBeenCalledWith("editor");
+      } finally {
+        close.mockRestore();
+      }
+    },
+  );
+
+  it("asks before discarding a dirty editor and honors a custom close binding", async () => {
+    useWorkspace.setState({
+      tabs: [{ id: "editor", kind: "editor", title: "draft.txt", hostId: null, pinned: false }],
+    });
+    useSettings.setState({
+      settings: { ...DEFAULT_SETTINGS, keyboardShortcuts: { "tab.close": ["Ctrl+Alt+Q"] } },
+    });
+    const confirm = vi.spyOn(useDialogs.getState(), "confirm").mockImplementation(() => {});
+    try {
+      render(<EditorPage tabId="editor" active />);
+      const box = await editorBox();
+      fireEvent.keyDown(box, { key: "w", ctrlKey: true });
+      expect(confirm).not.toHaveBeenCalled();
+      expect(fireEvent.keyDown(box, { key: "q", ctrlKey: true, altKey: true })).toBe(false);
+      expect(confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ danger: true, onConfirm: expect.any(Function) }),
+      );
+      expect(useEditors.getState().entries.editor?.content).toBe(entry.content);
+    } finally {
+      confirm.mockRestore();
+    }
   });
 });

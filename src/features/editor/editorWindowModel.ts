@@ -16,6 +16,7 @@ export interface EditorPatch {
 export type EditorWindowOperation =
   | "edit"
   | "save"
+  | "close"
   | "encoding"
   | "reopen"
   | "retryOpen"
