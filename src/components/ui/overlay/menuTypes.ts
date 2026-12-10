@@ -10,5 +10,6 @@ export interface MenuAction {
   description?: string;
   checked?: boolean;
   checkable?: "radio" | "checkbox";
+  shortcut?: string;
   onSelect: () => void;
 }

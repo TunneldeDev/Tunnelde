@@ -26,6 +26,7 @@ interface MenuProps {
   className?: string;
   menuClassName?: string;
   disabled?: boolean;
+  active?: boolean;
   onOpen?: () => void;
 }
 
@@ -38,6 +39,7 @@ export function Menu({
   className,
   menuClassName,
   disabled,
+  active = false,
   onOpen,
 }: MenuProps) {
   const [open, setOpen] = useState(false);
@@ -109,6 +111,7 @@ export function Menu({
       <IconButton
         label={label}
         size="sm"
+        active={active || open}
         ref={buttonRef}
         className={cn("td-menu__trigger", trigger && "td-menu__trigger--custom", className)}
         disabled={disabled}

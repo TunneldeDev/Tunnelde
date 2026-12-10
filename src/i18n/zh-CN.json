@@ -1327,6 +1327,11 @@
     "recent": "最近",
     "empty": "添加一台主机开始使用"
   },
+  "quickMenu": {
+    "commandPalette": "命令面板",
+    "extensions": "扩展",
+    "themes": "主题"
+  },
   "palette": {
     "title": "快速访问",
     "placeholder": "搜索文件，或输入 > 命令、% 内容、@ 主机",

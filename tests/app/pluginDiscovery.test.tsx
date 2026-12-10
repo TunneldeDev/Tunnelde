@@ -42,9 +42,14 @@ vi.mock("@/app/pluginWorkspaceBridge", () => ({
   reconcilePluginWorkspace: async () => {},
 }));
 vi.mock("@/store/settings", () => ({
-  useSettings: {
-    getState: () => ({ load: async () => undefined, settings: { restoreWorkspace: true } }),
-  },
+  useSettings: Object.assign(
+    (
+      selector: (state: {
+        settings: { restoreWorkspace: boolean; keyboardShortcuts: object };
+      }) => unknown,
+    ) => selector({ settings: { restoreWorkspace: true, keyboardShortcuts: {} } }),
+    { getState: () => ({ load: async () => undefined, settings: { restoreWorkspace: true } }) },
+  ),
 }));
 vi.mock("@/store/pluginSecurity", () => ({
   reportPluginExecutionFailure: vi.fn(),

@@ -81,3 +81,13 @@
   flex: 0 0 auto;
   margin-left: auto;
 }
+.td-menu__shortcut {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--td-muted);
+  font: inherit;
+  font-size: 11px;
+}
+.activitybar-settings-menu {
+  width: 232px;
+}
