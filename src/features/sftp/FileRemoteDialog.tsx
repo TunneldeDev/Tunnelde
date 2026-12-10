@@ -1,3 +1,4 @@
+import { HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { Plus, Server } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -69,20 +70,10 @@ export function FileRemoteDialog({
       <SearchField
         autoFocus
         aria-label={t("sftp.searchRemote")}
-        filterKeys={["tag", "is", "name", "host", "user", "port"]}
+        fields={HOST_SEARCH_FIELDS}
         placeholder={t("sftp.searchRemote")}
         value={query}
         onChange={setQuery}
-        presets={[
-          { key: "is", value: "favorite", label: t("searchUi.favorite") },
-          { key: "host", value: "", label: t("searchUi.host") },
-          { key: "user", value: "", label: t("searchUi.user") },
-          ...[...new Set(hosts.flatMap((host) => host.tags))].map((tag) => ({
-            key: "tag",
-            value: tag,
-            label: tag,
-          })),
-        ]}
       />
       <div className="sftp-remotes">
         {matches.map((host) => (

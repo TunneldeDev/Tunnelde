@@ -1,8 +1,9 @@
+import { CONNECTION_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { SshSession } from "@/lib/api/types";
 import type { SessionHistory } from "@/store/sshHistory";
 import { matchesSearch, type SearchQuery } from "@/lib/search/query";
 
-export const CONNECTION_FILTER_KEYS = ["type", "status", "host"] as const;
+export const CONNECTION_FILTER_KEYS = CONNECTION_SEARCH_FIELDS;
 export function connectionType(session: SshSession) {
   return session.purpose === "forwarding" || session.purpose === "mounts"
     ? session.purpose

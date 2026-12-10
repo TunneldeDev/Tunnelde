@@ -197,7 +197,8 @@ it("clears hidden selections when changing the query and exposes reusable filter
     (screen.getByRole("button", { name: "Close selected" }) as HTMLButtonElement).disabled,
   ).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));
-  expect(screen.getByRole("menuitemcheckbox", { name: /Mounts/ })).toBeTruthy();
+  expect(screen.getByRole("menuitem", { name: /Type/ })).toBeTruthy();
+  expect(screen.queryByRole("menuitemcheckbox", { name: /Mounts/ })).toBeNull();
   expect(disconnect).not.toHaveBeenCalled();
 });
 

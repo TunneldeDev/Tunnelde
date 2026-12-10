@@ -585,10 +585,6 @@ function HostTreeView() {
       v.ids.every((x) => typeof x === "string"),
   );
 
-  const tags = useMemo(
-    () => Array.from(new Set(hosts.flatMap((host) => host.tags))).sort(),
-    [hosts],
-  );
   const tree = useMemo(
     () => buildHostTree(groups, sortHostRows(hosts, allColumns, preferences.sort), query.trim()),
     [groups, hosts, query, allColumns, preferences.sort],
@@ -794,7 +790,6 @@ function HostTreeView() {
       <div className="sidebar__search">
         <HostSearch
           query={query}
-          tags={tags}
           onChange={(value) => {
             setQuery(value);
             setSearchCollapse({ query: value, ids: [] });

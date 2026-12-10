@@ -1,3 +1,4 @@
+import { HISTORY_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { CornerDownLeft, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
@@ -58,7 +59,7 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
     );
   }
 
-  const search = parseSearchQuery(query, ["command", "date"]);
+  const search = parseSearchQuery(query, HISTORY_SEARCH_FIELDS);
   const filtered = (hostId ? (entries ?? NO_ENTRIES) : NO_ENTRIES).filter((entry) =>
     matchesSearch(search, entry.command, {
       command: (value) => entry.command.toLocaleLowerCase().includes(value),
@@ -114,10 +115,7 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
         placeholder={t("history.search")}
         aria-label={t("history.search")}
         onChange={setQuery}
-        presets={[
-          { key: "command", value: "", label: t("searchUi.command") },
-          { key: "date", value: "", label: t("searchUi.date") },
-        ]}
+        fields={HISTORY_SEARCH_FIELDS}
         status={t("history.count", { count: filtered.length })}
         actions={
           <Button

@@ -1,3 +1,4 @@
+import { PLUGIN_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -160,7 +161,7 @@ export function PluginsBrowser({
     ),
   );
   const search = query.trim();
-  const parsed = parseSearchQuery(query, ["tag", "name", "id", "author", "status"]);
+  const parsed = parseSearchQuery(query, PLUGIN_SEARCH_FIELDS);
   const queryStatus = parsed.filters.find((filter) => filter.key === "status")?.values[0];
   const activeStatus =
     queryStatus === "enabled" || queryStatus === "disabled" ? queryStatus : statusFilter;
@@ -174,8 +175,9 @@ export function PluginsBrowser({
     (activeStatus === "enabled" ? plugin.enabled !== false : plugin.enabled === false);
   const changeQuery = (next: string) => {
     setQuery(next);
-    const nextStatus = parseSearchQuery(next, ["status"]).filters.find((f) => f.key === "status")
-      ?.values[0];
+    const nextStatus = parseSearchQuery(next, PLUGIN_SEARCH_FIELDS).filters.find(
+      (f) => f.key === "status",
+    )?.values[0];
     setStatusFilter(nextStatus === "enabled" || nextStatus === "disabled" ? nextStatus : "all");
   };
   const chooseStatus = (next: "all" | "enabled" | "disabled") => {
@@ -261,29 +263,10 @@ export function PluginsBrowser({
         <SearchField
           aria-label={t("plugins.search")}
           data-panel-focus="plugins.search"
-          filterKeys={["tag", "name", "id", "author", "status"]}
+          fields={PLUGIN_SEARCH_FIELDS}
           placeholder={t("market.queryHint")}
           value={query}
           onChange={changeQuery}
-          completions={[
-            { key: "name", label: t("searchUi.name") },
-            { key: "id", label: t("searchUi.id") },
-            { key: "author", label: t("searchUi.author") },
-            { key: "tag", label: t("market.tags") },
-            {
-              key: "status",
-              label: t("plugins.statusFilter"),
-              values: [
-                { value: "enabled", label: t("plugins.enabled") },
-                { value: "disabled", label: t("plugins.disabled") },
-              ],
-            },
-          ]}
-          presets={[
-            { key: "name", value: "", label: t("searchUi.name") },
-            { key: "id", value: "", label: t("searchUi.id") },
-            { key: "author", value: "", label: t("searchUi.author") },
-          ]}
           filterActive={activeStatus !== "all"}
           filterExtraItems={[
             ...(

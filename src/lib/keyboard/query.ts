@@ -1,3 +1,4 @@
+import { SHORTCUT_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { rewriteSearchFilters, searchQueryText, type SearchFilter } from "@/lib/search/query";
 
 export type ShortcutFilterKey = "is" | "source" | "plugins";
@@ -14,7 +15,9 @@ function consumeShortcutFilters(
   consume: (filter: SearchFilter, raw: string) => void,
   includeKey = false,
 ): string {
-  const allowed = includeKey ? ["is", "source", "plugins", "key"] : ["is", "source", "plugins"];
+  const allowed = includeKey
+    ? SHORTCUT_SEARCH_FIELDS
+    : SHORTCUT_SEARCH_FIELDS.filter((field) => field.key !== "key");
   return rewriteSearchFilters(query, allowed, (filter, raw) => {
     if (filter.exclude) return raw;
     const values = filter.values.map((value) => value.toLowerCase());

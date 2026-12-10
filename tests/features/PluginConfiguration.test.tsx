@@ -212,5 +212,6 @@ it("@ filters discover fields; bare filters remain literal, and hiding groups pr
   fireEvent.change(search, { target: { value: "" } });
   expect(screen.getByLabelText("Display name")).toHaveProperty("value", "draft");
   fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));
-  expect(screen.getByText("@plugin:config-qa")).toBeTruthy();
+  expect(screen.getAllByText("@plugin:").length).toBeGreaterThan(0);
+  expect(screen.queryByText("@plugin:config-qa")).toBeNull();
 });

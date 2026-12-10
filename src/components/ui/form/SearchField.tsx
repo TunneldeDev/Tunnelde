@@ -16,7 +16,10 @@ import {
   clearSearchFilters,
   parseSearchQuery,
   searchFilterPrefix,
+  searchQueryParts,
+  searchQueryTokens,
   searchText,
+  type SearchFieldDefinition,
   toggleSearchFilter,
 } from "@/lib/search/query";
 import { cn } from "@/lib/text/format";
@@ -28,25 +31,36 @@ export interface SearchCompletionField {
   values?: readonly { value: string; label: string }[];
 }
 
-function queryParts(query: string) {
-  const parts: { text: string; filter: boolean }[] = [];
-  const pattern = /(^|\s)(-?@[\w-]+:(?:"(?:\\.|[^"])*"|[^\s]+))/g;
-  let offset = 0;
-  for (const match of query.matchAll(pattern)) {
-    const start = match.index! + match[1]!.length;
-    if (start > offset) parts.push({ text: query.slice(offset, start), filter: false });
-    parts.push({ text: match[2]!, filter: true });
-    offset = start + match[2]!.length;
-  }
-  if (offset < query.length) parts.push({ text: query.slice(offset), filter: false });
-  return parts;
+function lastQueryToken(query: string) {
+  const token = searchQueryTokens(query).at(-1);
+  return token && query.endsWith(token.value) ? token : { start: query.length, value: "" };
 }
 
-function lastQueryToken(query: string) {
-  const match = /(?:^|\s)([^\s]*)$/.exec(query);
-  return match
-    ? { start: query.length - match[1]!.length, value: match[1]! }
-    : { start: query.length, value: "" };
+/** Adapter for the published UI SDK's original search props. Built-ins use fields. */
+function legacyFields(
+  keys: readonly string[] = [],
+  presets: readonly SearchPreset[] = [],
+  completions: readonly SearchCompletionField[] = [],
+): SearchCompletionField[] {
+  return [
+    ...new Set([
+      ...keys,
+      ...presets.map((item) => item.key),
+      ...completions.map((item) => item.key),
+    ]),
+  ].map((rawKey) => {
+    const key = rawKey.replace(/^@/, "").toLowerCase();
+    const completion = completions.find((item) => item.key === key);
+    return {
+      key,
+      label: completion?.label ?? `searchUi.${key}`,
+      values:
+        completion?.values ??
+        presets
+          .filter((item) => item.key.replace(/^@/, "") === key && item.value)
+          .map((item) => ({ value: item.value, label: item.label })),
+    };
+  });
 }
 
 export interface SearchPreset {
@@ -60,17 +74,18 @@ export interface SearchPreset {
 export function SearchFilterMenu({
   query,
   onChange,
-  presets = [],
+  fields = [],
+  presets,
   items,
   extraItems = [],
   filterActive = false,
   focusInput,
   label,
   disabled,
-  filterKeys = [],
 }: {
   query: string;
   onChange: (value: string) => void;
+  fields?: readonly SearchFieldDefinition[];
   presets?: readonly SearchPreset[];
   items?: MenuAction[];
   extraItems?: MenuAction[];
@@ -78,43 +93,45 @@ export function SearchFilterMenu({
   focusInput?: () => void;
   label?: string;
   disabled?: boolean;
-  filterKeys?: readonly string[];
 }) {
   const { t } = useTranslation();
-  const keys = [
-    ...new Set(
-      [...filterKeys, ...presets.map((preset) => preset.key)].map((key) =>
-        key.replace(/^@/, "").toLowerCase(),
-      ),
-    ),
-  ];
-  const parsed = parseSearchQuery(query, keys);
+  const effectiveFields = fields.length
+    ? fields
+    : (presets?.map((preset) => ({ key: preset.key })) ?? []);
+  const parsed = parseSearchQuery(query, effectiveFields);
   const change = (next: string) => {
     onChange(next);
     queueMicrotask(() => focusInput?.());
   };
   const actions: MenuAction[] = items ?? [
-    ...presets.map((preset) => ({
-      label: preset.label,
-      description: `${searchFilterPrefix(preset.key)}${/[\s,"\\]/.test(preset.value) ? JSON.stringify(preset.value) : preset.value}`,
-      checked: preset.value
-        ? parsed.filters.some(
-            (filter) =>
-              !filter.exclude &&
-              filter.key === preset.key.replace(/^@/, "").toLowerCase() &&
-              filter.values.includes(searchText(preset.value)),
-          )
-        : undefined,
-      checkable: preset.value ? ("checkbox" as const) : undefined,
-      separatorBefore: preset.separatorBefore,
-      onSelect: () => change(toggleSearchFilter(query, preset.key, preset.value, preset.exclusive)),
-    })),
+    ...(presets?.length
+      ? presets.map((preset) => ({
+          label: preset.label,
+          description: `${searchFilterPrefix(preset.key)}${/[\s,"\\]/.test(preset.value) ? JSON.stringify(preset.value) : preset.value}`,
+          checked: preset.value
+            ? parsed.filters.some(
+                (filter) =>
+                  !filter.exclude &&
+                  filter.key === preset.key.replace(/^@/, "").toLowerCase() &&
+                  filter.values.includes(searchText(preset.value)),
+              )
+            : undefined,
+          checkable: preset.value ? ("checkbox" as const) : undefined,
+          separatorBefore: preset.separatorBefore,
+          onSelect: () =>
+            change(toggleSearchFilter(query, preset.key, preset.value, preset.exclusive)),
+        }))
+      : fields.map((field) => ({
+          label: t(field.label ?? `searchUi.${field.key}`, { defaultValue: field.key }),
+          description: searchFilterPrefix(field.key),
+          onSelect: () => change(toggleSearchFilter(query, field.key, "")),
+        }))),
     ...extraItems,
     {
       label: t("searchUi.clearFilters"),
       separatorBefore: true,
       disabled: !parsed.filters.length,
-      onSelect: () => change(clearSearchFilters(query, keys)),
+      onSelect: () => change(clearSearchFilters(query, effectiveFields)),
     },
   ];
   return (
@@ -139,6 +156,7 @@ export interface SearchFieldProps extends Omit<
 > {
   value: string;
   onChange: (value: string) => void;
+  fields?: readonly SearchFieldDefinition[];
   presets?: readonly SearchPreset[];
   filterItems?: MenuAction[];
   filterExtraItems?: MenuAction[];
@@ -160,6 +178,7 @@ export interface SearchFieldProps extends Omit<
 export function SearchField({
   value,
   onChange,
+  fields,
   presets,
   filterItems,
   filterExtraItems,
@@ -194,29 +213,19 @@ export function SearchField({
   const completionText = completionQuery ?? value;
   const token = lastQueryToken(completionText);
   const completionOffset = value.length - completionText.length;
-  const completionKeys = [
-    ...new Set([...(filterKeys ?? []), ...(presets ?? []).map((item) => item.key)]),
-  ];
-  const presetValues = new Map<string, Map<string, string>>();
-  for (const preset of presets ?? []) {
-    const key = preset.key.replace(/^@/, "").toLowerCase();
-    if (!preset.value || key === "tag") continue;
-    const values = presetValues.get(key) ?? new Map<string, string>();
-    values.set(preset.value, preset.label);
-    presetValues.set(key, values);
-  }
-  const automaticCompletions: SearchCompletionField[] = completionKeys.map((key) => {
-    const normalizedKey = key.replace(/^@/, "").toLowerCase();
-    const entries = [...(presetValues.get(normalizedKey)?.entries() ?? [])];
-    return {
-      key: normalizedKey,
-      label: t(`searchUi.${normalizedKey}`, { defaultValue: normalizedKey }),
-      ...(entries.length > 0 && entries.length <= 20
-        ? { values: entries.map(([completionValue, label]) => ({ value: completionValue, label })) }
-        : {}),
-    };
-  });
-  const completionFields = completions ?? automaticCompletions;
+  const definitions = fields ?? legacyFields(filterKeys, presets, completions);
+  const completionFields = definitions.map((field) => ({
+    ...field,
+    label: t(field.label ?? `searchUi.${field.key}`, { defaultValue: field.key }),
+    values:
+      field.key !== "tag" && (field.values?.length ?? 0) <= 20
+        ? field.values?.map((option) => ({
+            value: option.value,
+            label: t(option.label ?? option.value, { defaultValue: option.value }),
+          }))
+        : undefined,
+  }));
+  const exclusion = token.value.startsWith("-") ? "-" : "";
   const fieldMatch = /^-?@([\w-]*)$/i.exec(token.value);
   const valueMatch = /^-?@([\w-]+):(.*)$/i.exec(token.value);
   const valueField = valueMatch
@@ -227,25 +236,36 @@ export function SearchField({
         .filter(({ value }) => value.toLowerCase().startsWith(valueMatch![2]!.toLowerCase()))
         .map((option) => ({
           key: `${valueField.key}:${option.value}`,
-          syntax: `@${valueField.key}:${option.value} `,
+          syntax: `${exclusion}@${valueField.key}:${/[\s,"\\]/.test(option.value) ? JSON.stringify(option.value) : option.value} `,
           label: option.label,
         }))
     : fieldMatch
       ? completionFields
           .filter((field) => field.key.toLowerCase().startsWith(fieldMatch[1]!.toLowerCase()))
-          .map((field) => ({ key: field.key, syntax: `@${field.key}:`, label: field.label }))
+          .map((field) => ({
+            key: field.key,
+            syntax: `${exclusion}@${field.key}:`,
+            label: field.label,
+          }))
       : !token.value && focused
         ? completionFields.flatMap((field) =>
-            completionValuesOnEmpty && field.values?.length
+            completionValuesOnEmpty && field.key !== "tag" && field.values?.length
               ? field.values.map((option) => ({
                   key: `${field.key}:${option.value}`,
-                  syntax: `@${field.key}:${option.value} `,
+                  syntax: `@${field.key}:${/[,\s"\\]/.test(option.value) ? JSON.stringify(option.value) : option.value} `,
                   label: option.label,
                 }))
-              : [{ key: field.key, syntax: `@${field.key}:`, label: field.label }],
+              : [
+                  {
+                    key: field.key,
+                    syntax: `@${field.key}:`,
+                    label: field.label,
+                  },
+                ],
           )
         : [];
-  const showSuggestions = focused && suggestions.length > 0;
+  const showSuggestions =
+    focused && !composing && !props.disabled && !props.readOnly && suggestions.length > 0;
   const chooseSuggestion = (syntax: string) => {
     onChange(`${value.slice(0, completionOffset + token.start)}${syntax}`);
     setHighlighted(0);
@@ -301,9 +321,9 @@ export function SearchField({
       <Search size={14} aria-hidden="true" />
       <span className={cn("td-search__input-wrap", composing && "is-composing")}>
         <span className="td-search__query-display" aria-hidden="true">
-          {queryParts(value).map((part, index) =>
+          {searchQueryParts(value, definitions).map((part, index) =>
             part.filter ? (
-              <span className="td-search__query-filter" key={index}>
+              <span className="td-search__query-value" key={index}>
                 {part.text}
               </span>
             ) : (
@@ -388,11 +408,11 @@ export function SearchField({
       )}
       <SearchFilterMenu
         disabled={props.disabled || props.readOnly}
-        filterKeys={filterKeys}
+        fields={definitions}
+        presets={fields ? undefined : presets}
         label={filterLabel}
         query={filterQuery ?? value}
         onChange={onFilterChange ?? onChange}
-        presets={presets}
         items={filterItems}
         extraItems={filterExtraItems}
         filterActive={filterActive}

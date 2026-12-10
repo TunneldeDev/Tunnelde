@@ -13,6 +13,7 @@ import type { SettingsSection } from "@/store/navigation";
 import {
   SECTION_LABELS,
   SETTINGS_CATALOG,
+  SETTINGS_SEARCH_FIELDS,
   SETTINGS_SECTIONS,
   SETTINGS_GROUPS,
   type SettingDefinition,
@@ -114,7 +115,7 @@ export function SettingsPageView({
   const isModified = (item: SettingDefinition) =>
     !samePreference(settings[item.key], defaults[item.key]) ||
     (item.key === "userCss" && cssDraft !== null && cssDraft !== settings.userCss);
-  const search = parseSearchQuery(query, ["is", "section", "id", "plugin", "group"]);
+  const search = parseSearchQuery(query, SETTINGS_SEARCH_FIELDS);
   const modifiedRequested =
     modifiedOnly ||
     search.filters.some(
@@ -164,20 +165,7 @@ export function SettingsPageView({
         placeholder={t("settings.search")}
         value={query}
         onChange={setQuery}
-        presets={[
-          { key: "@is", value: "modified", label: t("searchUi.modified") },
-          ...SETTINGS_SECTIONS.map((section) => ({
-            key: "section",
-            value: section,
-            label: t(SECTION_LABELS[section]),
-            exclusive: true,
-          })),
-          { key: "id", value: "", label: t("searchUi.id") },
-          ...plugins
-            .filter((plugin) => plugin.configuration)
-            .map((plugin) => ({ key: "plugin", value: plugin.id, label: plugin.name })),
-          { key: "group", value: "", label: t("configuration.groupFilter") },
-        ]}
+        fields={SETTINGS_SEARCH_FIELDS}
         actions={
           <label className="settings-modified-filter">
             <input
