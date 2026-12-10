@@ -574,6 +574,23 @@ describe("EditorPage undo selection", () => {
     await waitFor(() => expect(useEditors.getState().entries.editor?.content).toBe("abcXdef"));
   });
 
+  it("keeps a collapsed caret after formatting and redo", async () => {
+    const textarea = await prepareHistory();
+    const view = editorView(textarea);
+    act(() => view.dispatch({ selection: { anchor: 3 } }));
+    act(() => {
+      replaceEditorDocument(editorDocument("editor")!, "abFORMATef");
+    });
+    await waitFor(() => expect(editorText(textarea)).toBe("abFORMATef"));
+    await waitFor(() => expect(view.state.selection.main.empty).toBe(true));
+    fireEvent.keyDown(textarea, { key: "z", ctrlKey: true });
+    await waitFor(() => expect(editorText(textarea)).toBe("abcdef"));
+    expect(view.state.selection.main.empty).toBe(true);
+    fireEvent.keyDown(textarea, { key: "z", ctrlKey: true, shiftKey: true });
+    await waitFor(() => expect(editorText(textarea)).toBe("abFORMATef"));
+    expect(view.state.selection.main.empty).toBe(true);
+  });
+
   it("restores selection through the native beforeinput history path", async () => {
     const textarea = await prepareHistory();
     const view = editorView(textarea);
