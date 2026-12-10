@@ -43,6 +43,7 @@ import {
 import { PanelHeader } from "@/components/layout/WorkbenchPanel";
 
 export function PluginsSection({ sidebar = false }: { sidebar?: boolean }) {
+  const { t } = useTranslation();
   const controller = usePanelViewController();
   const market = useMarketplace();
   const [restored] = useState(() => controller?.read("plugins.browser", validBrowserState));
@@ -68,7 +69,11 @@ export function PluginsSection({ sidebar = false }: { sidebar?: boolean }) {
     void usePlugins.getState().load();
   }, []);
   const run = (command: PluginListCommand) => {
-    void executePluginListCommand(command).catch((e) => toast(presentError(e), "error"));
+    void executePluginListCommand(command)
+      .then(() => {
+        if (command.operation === "refresh") toast(t("market.refreshComplete"), "success");
+      })
+      .catch((e) => toast(presentError(e), "error"));
   };
   return (
     <PluginsBrowser
@@ -85,6 +90,7 @@ export function PluginsSection({ sidebar = false }: { sidebar?: boolean }) {
   );
 }
 export function WindowPluginsSection({ data }: { data: PluginBrowserData }) {
+  const { t } = useTranslation();
   const [state, setState] = usePanelViewState<PluginBrowserState>(
     "plugins.browser",
     { query: "", tag: "", page: 0, scope: "market", statusFilter: "all" },
@@ -97,7 +103,11 @@ export function WindowPluginsSection({ data }: { data: PluginBrowserData }) {
       toast(presentError(new Error("panel.window.staleOwner")), "error");
       return;
     }
-    void result.catch((e) => toast(presentError(e), "error"));
+    void result
+      .then(() => {
+        if (command.operation === "refresh") toast(t("market.refreshComplete"), "success");
+      })
+      .catch((e) => toast(presentError(e), "error"));
   };
   return (
     <PluginsBrowser
@@ -249,7 +259,11 @@ export function PluginsBrowser({
             run({ operation: "refresh" });
           }}
         >
-          <RefreshCw size={13} />
+          <RefreshCw
+            size={13}
+            className={configLoading || loading.length > 0 ? "is-spinning" : undefined}
+            aria-hidden="true"
+          />
         </IconButton>
         <IconButton
           label={t("market.manageSources")}
@@ -352,6 +366,12 @@ export function PluginsBrowser({
           buttons[next]?.scrollIntoView?.({ block: "nearest" });
         }}
       >
+        {(configLoading || loading.length > 0) && scope !== "installed" ? (
+          <p className="plugins-browser__loading" role="status" aria-live="polite">
+            <RefreshCw size={13} className="is-spinning" aria-hidden="true" />
+            {t("market.refreshing")}
+          </p>
+        ) : null}
         {configError ? (
           <div className="plugins-sidebar__empty">
             <PluginError message={configError} />

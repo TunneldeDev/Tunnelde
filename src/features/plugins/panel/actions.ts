@@ -16,6 +16,9 @@ export async function executePluginListCommand(
 ) {
   if (command.operation === "refresh") {
     await Promise.all([useMarketplace.getState().load(true), usePlugins.getState().load()]);
+    const marketplace = useMarketplace.getState();
+    if (marketplace.configError || Object.keys(marketplace.errors).length > 0)
+      throw new Error("market.refreshFailed");
     return true;
   }
   if (command.operation === "openDirectory") {
