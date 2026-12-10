@@ -1011,6 +1011,11 @@
     "launched": "任务已提交 · PID {{pid}}"
   },
   "editor": {
+    "markdownView": "Markdown 视图",
+    "source": "编辑源码",
+    "preview": "预览 Markdown",
+    "previewSide": "侧边预览",
+    "previewWidth": "编辑区宽度",
     "open": "编辑",
     "save": "保存",
     "saved": "已保存",

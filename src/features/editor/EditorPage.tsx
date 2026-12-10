@@ -17,6 +17,8 @@ import type { TextEncoding } from "@/lib/api/types";
 import type { EditorView } from "@codemirror/view";
 import { editorTextMap, editorToSource, sourceToEditor } from "./editorText";
 import { locationOffset } from "./largeEditorState";
+import { usePanelViewState } from "@/lib/panels/viewState";
+import { EditorPreview, EditorPreviewControls, isEditorPreviewMode } from "./EditorPreview";
 
 const LargeEditor = lazy(() =>
   import("./LargeEditor").then((module) => ({ default: module.LargeEditor })),
@@ -96,6 +98,17 @@ export function EditorPageView({
   const [setupFailure, setSetupFailure] = useState<{ scope: string; message: string } | null>(null);
   const [reopening, setReopening] = useState(false);
   const [reopenPicker, setReopenPicker] = useState(false);
+  const markdown = /\.(md|markdown|mdown|mkd)$/i.test(entry?.path ?? "");
+  const [previewMode, setPreviewMode] = usePanelViewState(
+    "editor.previewMode",
+    "edit",
+    isEditorPreviewMode,
+  );
+  const visibleMode = markdown ? previewMode : "edit";
+  useLayoutEffect(() => {
+    largeView.current?.requestMeasure();
+    if (visibleMode !== "preview" && document.hasFocus()) largeView.current?.focus();
+  }, [visibleMode]);
   const dirty = !!entry && !entry.loading && editorHasPendingChanges(entry);
   const encodingOptions: Array<{ value: TextEncoding; label: string }> = [
     { value: "utf-8", label: "UTF-8" },
@@ -392,6 +405,9 @@ export function EditorPageView({
             )}
           </Button>
         ) : null}
+        {markdown && !entry.loading && !entry.error ? (
+          <EditorPreviewControls mode={previewMode} onChange={setPreviewMode} />
+        ) : null}
         {hasFormatter || formatting ? (
           <Button
             variant="ghost"
@@ -496,84 +512,86 @@ export function EditorPageView({
           <EmptyState title={t("editor.loading")} />
         </div>
       ) : (
-        <Suspense
-          fallback={
-            <div className="page">
-              <EmptyState title={t("editor.loading")} />
-            </div>
-          }
-        >
-          <LargeEditor
-            content={entry.content}
-            documentId={documentId}
-            version={documentVersion}
-            label={entry.name}
-            readOnly={entry.disconnected || model.frozen}
-            wordWrap={wordWrap}
-            tabSize={tabSize}
-            spellCheck={spellCheck}
-            tokens={syntax.tokens}
-            tokensDocumentId={syntax.tokensDocumentId ?? undefined}
-            tokensVersion={syntax.tokensVersion ?? undefined}
-            onVisibleRangeSettled={syntax.onVisibleRangeSettled}
-            viewRef={largeView}
-            onViewReady={() => {
-              setViewReady(true);
-              const pending = services.peekSelection(
-                tabId,
-                documentId,
-                documentVersion,
-                entry.content,
-              );
-              const restored = pending ?? services.restoreSelection(tabId);
-              if (restored)
-                setLargeRestore((current) => ({
-                  token: (current?.token ?? 0) + 1,
-                  selection: restored,
-                }));
-            }}
-            restoreSelection={largeRestore?.selection}
-            restoreToken={largeRestore?.token}
-            onBeforeInput={(inputType, selection) =>
-              services.beforeInput(tabId, inputType, selection)
+        <EditorPreview mode={visibleMode} content={entry.content}>
+          <Suspense
+            fallback={
+              <div className="page">
+                <EmptyState title={t("editor.loading")} />
+              </div>
             }
-            onChange={(content, selection) => {
-              lastEditorContent.current = content;
-              change(tabId, content, selection);
-              services.rememberSelection(tabId, selection);
-            }}
-            onSelection={(selection) => {
-              services.rememberSelection(tabId, selection);
-              services.suspendSelection(tabId, selection);
-            }}
-            onSelectionSnapshot={(selection) => {
-              services.rememberSelection(tabId, selection);
-              services.suspendSelection(tabId, selection);
-            }}
-            onSelectionChanged={(selection) => services.suspendSelection(tabId, selection)}
-            onCompositionStart={(selection) => {
-              composing.current = true;
-              setSyntaxComposing(true);
-              services.beginComposition(tabId, selection);
-            }}
-            onCompositionEnd={(selection) => {
-              composing.current = false;
-              setSyntaxComposing(false);
-              services.endComposition(tabId, selection);
-              setSelectionRevision((revision) => revision + 1);
-            }}
-            onUndo={() => {
-              const selection = currentSourceSelection();
-              if (selection) services.rememberSelection(tabId, selection);
-              return services.undo(tabId);
-            }}
-            onRedo={() => {
-              const selection = currentSourceSelection();
-              if (selection) services.rememberSelection(tabId, selection);
-              return services.undo(tabId, true);
-            }}
-          />
-        </Suspense>
+          >
+            <LargeEditor
+              content={entry.content}
+              documentId={documentId}
+              version={documentVersion}
+              label={entry.name}
+              readOnly={entry.disconnected || model.frozen}
+              wordWrap={wordWrap}
+              tabSize={tabSize}
+              spellCheck={spellCheck}
+              tokens={syntax.tokens}
+              tokensDocumentId={syntax.tokensDocumentId ?? undefined}
+              tokensVersion={syntax.tokensVersion ?? undefined}
+              onVisibleRangeSettled={syntax.onVisibleRangeSettled}
+              viewRef={largeView}
+              onViewReady={() => {
+                setViewReady(true);
+                const pending = services.peekSelection(
+                  tabId,
+                  documentId,
+                  documentVersion,
+                  entry.content,
+                );
+                const restored = pending ?? services.restoreSelection(tabId);
+                if (restored)
+                  setLargeRestore((current) => ({
+                    token: (current?.token ?? 0) + 1,
+                    selection: restored,
+                  }));
+              }}
+              restoreSelection={largeRestore?.selection}
+              restoreToken={largeRestore?.token}
+              onBeforeInput={(inputType, selection) =>
+                services.beforeInput(tabId, inputType, selection)
+              }
+              onChange={(content, selection) => {
+                lastEditorContent.current = content;
+                change(tabId, content, selection);
+                services.rememberSelection(tabId, selection);
+              }}
+              onSelection={(selection) => {
+                services.rememberSelection(tabId, selection);
+                services.suspendSelection(tabId, selection);
+              }}
+              onSelectionSnapshot={(selection) => {
+                services.rememberSelection(tabId, selection);
+                services.suspendSelection(tabId, selection);
+              }}
+              onSelectionChanged={(selection) => services.suspendSelection(tabId, selection)}
+              onCompositionStart={(selection) => {
+                composing.current = true;
+                setSyntaxComposing(true);
+                services.beginComposition(tabId, selection);
+              }}
+              onCompositionEnd={(selection) => {
+                composing.current = false;
+                setSyntaxComposing(false);
+                services.endComposition(tabId, selection);
+                setSelectionRevision((revision) => revision + 1);
+              }}
+              onUndo={() => {
+                const selection = currentSourceSelection();
+                if (selection) services.rememberSelection(tabId, selection);
+                return services.undo(tabId);
+              }}
+              onRedo={() => {
+                const selection = currentSourceSelection();
+                if (selection) services.rememberSelection(tabId, selection);
+                return services.undo(tabId, true);
+              }}
+            />
+          </Suspense>
+        </EditorPreview>
       )}
     </div>
   );

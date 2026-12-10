@@ -1011,6 +1011,11 @@
     "launched": "Task submitted · PID {{pid}}"
   },
   "editor": {
+    "markdownView": "Markdown view",
+    "source": "Source",
+    "preview": "Preview Markdown",
+    "previewSide": "Open Preview to the Side",
+    "previewWidth": "Editor width",
     "open": "Edit",
     "save": "Save",
     "saved": "Saved",
