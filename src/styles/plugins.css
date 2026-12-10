@@ -383,6 +383,23 @@
   font-size: 11px;
   padding: 2px 8px;
 }
+.plugins-browser__loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--td-border);
+  color: var(--td-muted);
+  font-size: 11px;
+}
+
+.plugins-browser__loading > svg,
+.plugins-browser .is-spinning,
+.plugins-sidebar .is-spinning {
+  animation: td-spin 1s linear infinite;
+}
+
 .plugins-browser__notice {
   padding: 10px 14px;
   margin: 0;
