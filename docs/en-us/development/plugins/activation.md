@@ -31,9 +31,18 @@ make the application ready for 1.0.
 An installed plugin can be disabled without uninstalling it. Disabling stops its
 active runtime and removes transient contributions; activation planning, commands,
 views and other contribution discovery remain blocked while it is disabled. The
-choice is stored in plugin configuration. Enabling restores eligibility but does not
-start the runtime, so the user can choose when to start it again. A disabled required
+choice is stored in plugin configuration. The desktop starts enabled runtime plugins
+after loading security state and installed metadata, and starts a plugin when the user
+enables it. Theme packs remain outside runtime activation. A disabled required
 dependency makes the activation plan fail with `plugin.disabled`.
+
+Unexpected stopped or failed states trigger recovery through the same permission,
+admission and runtime setup as explicit starts. Each recovery makes at most three
+attempts. Exhaustion leaves one persistent error notification with an action opening
+the affected plugin details. Further status events cannot restart an exhausted recovery.
+Declining permission or runtime setup ends that recovery. Explicit start or enablement
+restores recovery eligibility. Manual stop suppresses recovery for the current desktop
+session. Disposing bootstrap cancels outstanding recovery and its late responses.
 
 ## Review and execution
 

@@ -9,11 +9,14 @@ import { normalizeResult } from "@/lib/plugins/pluginView";
 import type { FrontendActivation } from "@/lib/plugins/activation/contracts";
 import { useShortcutConflicts } from "@/store/shortcutConflicts";
 import i18n from "@/i18n/i18n";
+
 import {
   withPluginInvocation,
   isPluginInvocationCancelled,
   PluginInvocationCancelled,
 } from "@/lib/plugins/commands/runtime";
+
+const MAX_AUTOMATIC_START_ATTEMPTS = 3;
 
 export interface PluginOutput {
   text: string;
@@ -22,15 +25,15 @@ export interface PluginOutput {
 }
 
 function notifyPluginFailure(id: string, error: unknown) {
-  const name = usePlugins.getState().items.find((item) => item.id === id)?.name ?? id;
+  const plugin = usePlugins.getState().items.find((item) => item.id === id);
+  const name = plugin?.name ?? id;
   toast(i18n.t("pluginErrors.startFailed", { name, error: pluginFailure(error) }), "error", {
-    label: i18n.t("pluginErrors.openLog"),
+    label: i18n.t("pluginErrors.openPlugin"),
     onClick: async () => {
-      try {
-        await api.openLatestLog();
-      } catch (cause) {
-        notifyError(cause, { domain: "plugins", operation: "openLog" });
-      }
+      const { useWorkspace } = await import("@/store/workspace");
+      useWorkspace
+        .getState()
+        .openPluginDetail(plugin?.sourceId ?? "local", id, name, { preview: false });
     },
   });
 }
@@ -59,6 +62,9 @@ interface PluginsStore {
   uninstall: (id: string) => Promise<void>;
   setEnabled: (id: string, enabled: boolean) => Promise<void>;
   start: (id: string) => Promise<void>;
+  startEnabled: () => Promise<void>;
+  reconcileRuntime: (id: string) => void;
+  resetAutomaticRecovery: () => void;
   stop: (id: string) => Promise<void>;
   run: (id: string, command: string) => Promise<void>;
   execute: (
@@ -84,6 +90,9 @@ export const usePlugins = create<PluginsStore>((set, get) => {
   let revision = 0;
   let listRequest = 0;
   let reloadRequest: Promise<void> | null = null;
+  const manuallyStopped = new Set<string>();
+  const automaticStarts = new Map<string, AbortController>();
+  const exhaustedStarts = new Set<string>();
 
   const publishOperations = () => {
     const busyIds = [...operations.keys()];
@@ -168,6 +177,8 @@ export const usePlugins = create<PluginsStore>((set, get) => {
     id: string,
     request: (signal: AbortSignal, startedAt: number) => Promise<PluginInfo | null>,
     starting = false,
+    onFailure = (error: unknown) => notifyPluginFailure(id, error),
+    parentSignal?: AbortSignal,
   ) =>
     operate(
       id,
@@ -179,7 +190,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
           if (info && revisions.get(id) === startedAt) get().apply(info);
           const current = get().items.find((item) => item.id === id);
           if (starting && info && current?.status === "failed") {
-            notifyPluginFailure(id, new Error(current.error || i18n.t("pluginErrors.unknown")));
+            onFailure(new Error(current.error || i18n.t("pluginErrors.unknown")));
           }
         } catch (error) {
           if (signal.aborted) return;
@@ -188,7 +199,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
             if (signal.aborted) return;
             reportPluginExecutionFailure(error);
           }
-          if (starting) notifyPluginFailure(id, error);
+          if (starting) onFailure(error);
           else
             notifyError(error, {
               domain: "plugins",
@@ -197,7 +208,115 @@ export const usePlugins = create<PluginsStore>((set, get) => {
         }
       },
       starting ? "start" : "stop",
+      parentSignal,
     );
+
+  const isAutomaticStartEligible = (info: PluginInfo | undefined) =>
+    !!info && info.enabled !== false && info.runtime !== "theme";
+
+  const startRequest = async (id: string, signal: AbortSignal, startedAt: number) => {
+    const info = get().items.find((item) => item.id === id);
+    if (info?.enabled === false) throw new Error("plugin.disabled");
+    if (info?.runtime === "theme") return null;
+    const plan = isTauri()
+      ? await api.pluginActivationPlan(id, info?.fingerprint ?? "")
+      : { root: id, packages: info ? [info] : [] };
+    if (signal.aborted) return null;
+    if (isTauri() && info) {
+      const { ensurePluginPermission } = await import("@/store/pluginSecurity");
+      for (const step of plan.packages) {
+        if (signal.aborted || !(await ensurePluginPermission(step, signal))) return null;
+      }
+    }
+    if (signal.aborted) return null;
+    const permit = isTauri()
+      ? await api.pluginPrepareStart(
+          id,
+          info?.fingerprint ?? "",
+          plan.packages.map((step) => ({ id: step.id, fingerprint: step.fingerprint ?? "" })),
+        )
+      : null;
+    if (signal.aborted) return null;
+    if (
+      isTauri() &&
+      plan.packages.some(
+        (step) => !["wasm", "declarative", "frontend"].includes(step.runtime ?? "node"),
+      )
+    ) {
+      const { ensureNodeRuntime } = await import("@/features/plugins/NodeRuntimeSection");
+      if (signal.aborted || !(await ensureNodeRuntime(signal))) return null;
+    }
+    if (signal.aborted) return null;
+    const started = await api.pluginStart(id, permit);
+    if (signal.aborted) return null;
+    if (revisions.get(id) === startedAt) get().apply(started);
+    if (started.frontend && started.status === "running") {
+      const { frontendRuntime } = await import("@/lib/extensions/frontendRuntime");
+      try {
+        await frontendRuntime.ensure(started);
+      } catch (error) {
+        if (!signal.aborted) await readList(api.pluginsList);
+        throw error;
+      }
+    }
+    return started;
+  };
+
+  const startAutomatically = async (id: string): Promise<void> => {
+    if (automaticStarts.has(id) || exhaustedStarts.has(id) || manuallyStopped.has(id)) return;
+    const controller = new AbortController();
+    automaticStarts.set(id, controller);
+    try {
+      // Finish an existing command or enablement mutation before counting activation attempts.
+      await operations.get(id)?.promise;
+      let failure: unknown;
+      for (let attempt = 1; attempt <= MAX_AUTOMATIC_START_ATTEMPTS; attempt += 1) {
+        if (controller.signal.aborted || manuallyStopped.has(id)) return;
+        const info = get().items.find((item) => item.id === id);
+        if (!isAutomaticStartEligible(info) || (info?.status === "running" && !failure)) return;
+        let result: PluginInfo | null = null;
+        failure = undefined;
+        await changeStatus(
+          id,
+          async (signal, startedAt) => {
+            result = await startRequest(id, signal, startedAt);
+            return result;
+          },
+          true,
+          (error) => {
+            failure = error;
+          },
+          controller.signal,
+        );
+        if (controller.signal.aborted || manuallyStopped.has(id)) return;
+        // Declined permission/runtime setup ends this activation without repeatedly prompting.
+        if (!result && !failure) {
+          exhaustedStarts.add(id);
+          return;
+        }
+        if (!failure && get().items.find((item) => item.id === id)?.status === "running") return;
+        if (attempt === MAX_AUTOMATIC_START_ATTEMPTS) {
+          exhaustedStarts.add(id);
+          notifyPluginFailure(id, failure ?? new Error(i18n.t("pluginErrors.unknown")));
+        }
+      }
+    } finally {
+      if (automaticStarts.get(id) === controller) automaticStarts.delete(id);
+    }
+  };
+
+  const reconcileRuntime = (id: string) => {
+    const info = get().items.find((item) => item.id === id);
+    if (
+      !info ||
+      info.status === "running" ||
+      operations.has(id) ||
+      manuallyStopped.has(id) ||
+      !isAutomaticStartEligible(info)
+    )
+      return;
+    void startAutomatically(id);
+  };
 
   return {
     items: [],
@@ -302,65 +421,33 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       }));
     },
 
-    start: (id) =>
-      changeStatus(
-        id,
-        async (signal, startedAt) => {
-          const info = get().items.find((item) => item.id === id);
-          if (info?.enabled === false) throw new Error("plugin.disabled");
-          if (info?.runtime === "theme") return null;
-          const plan = isTauri()
-            ? await api.pluginActivationPlan(id, info?.fingerprint ?? "")
-            : { root: id, packages: info ? [info] : [] };
-          if (signal.aborted) return null;
-          if (isTauri() && info) {
-            const { ensurePluginPermission } = await import("@/store/pluginSecurity");
-            for (const step of plan.packages) {
-              if (signal.aborted || !(await ensurePluginPermission(step, signal))) return null;
-            }
-          }
-          if (signal.aborted) return null;
-          // Native admission captures the current grant before any further wait.
-          // A stop invalidates it even if the later start IPC arrives out of order.
-          const permit = isTauri()
-            ? await api.pluginPrepareStart(
-                id,
-                info?.fingerprint ?? "",
-                plan.packages.map((step) => ({ id: step.id, fingerprint: step.fingerprint ?? "" })),
-              )
-            : null;
-          if (signal.aborted) return null;
-          if (
-            isTauri() &&
-            plan.packages.some(
-              (step) => !["wasm", "declarative", "frontend"].includes(step.runtime ?? "node"),
-            )
-          ) {
-            const { ensureNodeRuntime } = await import("@/features/plugins/NodeRuntimeSection");
-            if (signal.aborted || !(await ensureNodeRuntime(signal))) return null;
-          }
-          if (signal.aborted) return null;
-          const started = await api.pluginStart(id, permit);
-          if (signal.aborted) return null;
-          // UI activation must see this admitted runtime, without replacing a
-          // newer pushed failure or replacement instance.
-          if (revisions.get(id) === startedAt) get().apply(started);
-          if (started.frontend && started.status === "running") {
-            const { frontendRuntime } = await import("@/lib/extensions/frontendRuntime");
-            try {
-              await frontendRuntime.ensure(started);
-            } catch (error) {
-              // The runtime retires failures by lease, never by an unbound ID.
-              // Re-read authoritative status while preserving the activation cause.
-              if (!signal.aborted) await readList(api.pluginsList);
-              throw error;
-            }
-          }
-          return started;
-        },
-        true,
-      ),
-    stop: (id) => changeStatus(id, () => api.pluginStop(id)),
+    start: (id) => {
+      manuallyStopped.delete(id);
+      exhaustedStarts.delete(id);
+      return changeStatus(id, (signal, startedAt) => startRequest(id, signal, startedAt), true);
+    },
+
+    startEnabled: async () => {
+      const ids = get()
+        .items.filter((info) => isAutomaticStartEligible(info) && info.status !== "running")
+        .map((info) => info.id);
+      await Promise.all(ids.map((id) => startAutomatically(id)));
+    },
+
+    reconcileRuntime,
+
+    resetAutomaticRecovery: () => {
+      for (const controller of automaticStarts.values()) controller.abort();
+      automaticStarts.clear();
+      exhaustedStarts.clear();
+      manuallyStopped.clear();
+    },
+
+    stop: (id) => {
+      manuallyStopped.add(id);
+      automaticStarts.get(id)?.abort();
+      return changeStatus(id, () => api.pluginStop(id));
+    },
 
     installMarket: async (entry, sourceId, taskId, update, onError) => {
       let success = false;
@@ -408,19 +495,36 @@ export const usePlugins = create<PluginsStore>((set, get) => {
         }
       }),
 
-    setEnabled: (id, enabled) =>
-      operate(
+    setEnabled: async (id, enabled) => {
+      const wasStopped = manuallyStopped.has(id);
+      if (!enabled) {
+        manuallyStopped.add(id);
+        automaticStarts.get(id)?.abort();
+      }
+      let updated = false;
+      await operate(
         id,
         async () => {
           try {
             const info = await api.pluginSetEnabled(id, enabled);
             get().apply(info);
+            updated = true;
           } catch (error) {
             notifyError(error, { domain: "plugins", operation: "setEnabled" });
           }
         },
         "stop",
-      ),
+      );
+      if (!updated) {
+        if (!wasStopped) manuallyStopped.delete(id);
+        return;
+      }
+      if (enabled) {
+        manuallyStopped.delete(id);
+        exhaustedStarts.delete(id);
+        await startAutomatically(id);
+      }
+    },
 
     execute: async (id, command, input, parentSignal) => {
       if (operations.has(id)) throw new Error("plugin.api.busy");

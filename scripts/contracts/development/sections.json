@@ -38,7 +38,7 @@
   },
   "docs/en-us/development/errors-and-diagnostics.md": {
     "Errors and diagnostics": {"digest": "ad7685c10ec6602cdc63371afd78a51be30436a79cb5344d05551f524a6dc5da", "rules": ["diagnostic-privacy"]},
-    "Errors and diagnostics › Frontend boundaries": {"digest": "012b7bbb575a9b9475e500db0cd2ed4a7903708b05232ff17e84472054d14026", "rules": ["diagnostic-privacy"]},
+    "Errors and diagnostics › Frontend boundaries": {"digest": "4ab9fa3c71ed402f471b4ff86f231243382abb52085f6e3c336861067a437f37", "rules": ["diagnostic-privacy", "persistent-error-notifications"]},
     "Errors and diagnostics › Native boundaries": {"digest": "dd929ac9428d3b422d134f7be81c5ff11e27a7920746b0de324b3e7af8a15ed0", "rules": ["diagnostic-privacy"]},
     "Errors and diagnostics › Sinks and privacy": {"digest": "602bfbf2f8416d1a18926a103a406f2bd27d3463436d2b80bd94df1124e0d67a", "rules": ["diagnostic-privacy"]},
     "Errors and diagnostics › IPC diagnostic context": {"digest": "e91f2fa7e2d4c88d649088125948f53ac036e10012f0fb061e55ef718fd58632", "rules": ["diagnostic-privacy"]}
@@ -182,7 +182,7 @@
   },
   "docs/en-us/development/plugins/activation.md": {
     "Plugin dependencies and activation": {"digest": "7b8d19faf3ae50bad9092c0d2b5c847146d79fc3d9f28c292f73006f016e2548", "rules": ["frontend-plugin-trust", "plugin-enablement", "plugin-permission-prompts", "rpc-cancellation"]},
-    "Plugin dependencies and activation › Enablement": {"digest": "502f0569aea98635e74190e40c381bae4fd8a9a840a05c03151a70940bbb2049", "rules": ["plugin-enablement"]},
+    "Plugin dependencies and activation › Enablement": {"digest": "42417fae2a621edf4bf92e6c90daf79c360970681c04e1c2c5023c59d2d7fe55", "rules": ["plugin-enablement"]},
     "Plugin dependencies and activation › Review and execution": {"digest": "6b3aba02c407d00c57e78f3dce45784bf5dbba90bbdfa4862efab95ffd66c04c", "rules": ["frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
     "Plugin dependencies and activation › Bounds and discovery": {"digest": "23850007b091f72269c733a39ff98c5b41af5b909d6e8d0099040107f43e35c5", "rules": ["frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]}
   },
@@ -410,7 +410,7 @@
   "docs/en-us/development/ui-surface-catalog.md": {
     "UI/UX surface catalog": {"digest": "fdf60336e50f52b3a2c9a032b23eb1c7a4db20f2aab404d229d279749135f437", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "UI/UX surface catalog › Shared rules": {"digest": "8f8d746e7c9ea9542299326d7f01dae1fcce80eaa067c49d1809990221a6edab", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "UI/UX surface catalog › Surface registry": {"digest": "0d57e7c2fc94f157e5b4d81a37ae53f864e5312d4d30caad18cd44f756a2b636", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement", "marketplace-filter-completion", "marketplace-install-cancellation", "plugin-configuration"]},
+    "UI/UX surface catalog › Surface registry": {"digest": "788c77ede5be0260131476ce3bded7cd19381583555b89cac99d58e9cdd5d2d4", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement", "marketplace-filter-completion", "marketplace-install-cancellation", "plugin-configuration"]},
     "UI/UX surface catalog › Change and acceptance record": {"digest": "0b8f67815b817afba189dd942b391b8112d72e19e1064a9b509b8e0d3d449983", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "plugin-enablement", "marketplace-filter-completion"]},
     "UI/UX surface catalog › Usage habit management": {"digest": "51eb7e1d8b4485efd85db8c47262d4ec156d03cd064f429cd8f26d0bb03d4640", "rules": ["design-review", "user-habits"]},
     "UI/UX surface catalog › 2026-11-27 acceptance fix conventions": {"digest": "c0c19b790e45b3abedd1be12fe8ccf9cb646674d45dbcd2189e8184dddda8372", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
@@ -430,7 +430,7 @@
   "docs/en-us/development/working-agreements.md": {
     "Development and UX conventions": {"digest": "6b18e453e4bd8f0a830106d0a8aff1cb2a054321fcf5cb7f488e61122fc7cbb5", "info": "Scope and routing for these conventions, not a product contract."},
     "Development and UX conventions › First rule: enforce development rules in code": {"digest": "b8dc369513615dbc4ef10a1c956210536709500335d2d41e219cc834843006dc", "rules": ["development-rule-enforcement", "source-line-limit", "bilingual-docs"]},
-    "Development and UX conventions › Product and presentation": {"digest": "ea24789483d78b7f32bca4edb4d543cc653393b6828b5c51f0b3689605293739", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout", "marketplace-filter-completion"]},
+    "Development and UX conventions › Product and presentation": {"digest": "9895e5777bb20e96e6e41eb34a518e02c7530e6afd63dd9781b4290e44af7de0", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout", "marketplace-filter-completion"]},
     "Development and UX conventions › Ownership, resources and API coverage": {"digest": "afb5a05c63bb79ff8959973fca3a8b560055f0538f3799fd7223eaefa5f6100c", "rules": ["presentation-ownership", "shared-layout", "async-split-resize", "core-api-compatibility", "panel-lease-fence", "native-settings-draft", "plugin-bus-transport", "diagnostic-privacy"]},
     "Development and UX conventions › Delivery and collaboration": {"digest": "3e00aec0a6b468ac47c9c70e35738273b01992b63e79539e32d6e944b54deb7d", "rules": ["review-and-isolation", "release-pr-policy", "beta-publication", "release-promotion", "release-acceptance", "bilingual-docs", "collaborator-model-policy", "presentation-ownership", "design-review", "dialog-focus", "host-transfer-consent"]},
     "Development and UX conventions › Fix commits and verification": {"digest": "2ae2bb741e74d72851f77e85f63bdc9f4ff430b03752c269d7be05e461f97d11", "rules": ["review-and-isolation", "development-rule-enforcement", "design-review", "native-panel-acceptance", "transfer-throughput", "status-presentation", "user-habits"]}
@@ -467,7 +467,7 @@
   },
   "docs/zh-cn/development/errors-and-diagnostics.md": {
     "错误与诊断": {"digest": "be7cbcb17acf8562aabad38903bb1d0beed05a7b63bec82d3f6ee599da9b9f1a", "rules": ["diagnostic-privacy"]},
-    "错误与诊断 › 前端边界": {"digest": "6f9555304ce574a2c8e03d36060cafd7962593a6084031c95fc526f73a6bd3c1", "rules": ["diagnostic-privacy"]},
+    "错误与诊断 › 前端边界": {"digest": "56405ac30b00531a810d312f79ad181dda9cbffd0a48e2b56127769c329ad42d", "rules": ["diagnostic-privacy", "persistent-error-notifications"]},
     "错误与诊断 › 原生边界": {"digest": "d98894393a870e935ec2ba6f6d63e2d309d64456401a301a244b481910f83093", "rules": ["diagnostic-privacy"]},
     "错误与诊断 › 输出与隐私": {"digest": "8c91b73906c2ab7c33dfae419ad786e2a33bdc252b2a7d830ba43211bed3d404", "rules": ["diagnostic-privacy"]},
     "错误与诊断 › IPC 诊断定位字段": {"digest": "d435cb16f42e598950a4da929353687bbeb496b38a9ad4b911f3719b363d2b37", "rules": ["diagnostic-privacy"]}
@@ -612,7 +612,7 @@
   },
   "docs/zh-cn/development/plugins/activation.md": {
     "插件依赖与激活": {"digest": "48811af6b2b538340bfdf4cee4201694ea61f61a27a5e3b68d05701943a83c3b", "rules": ["frontend-plugin-trust", "plugin-enablement", "plugin-permission-prompts", "rpc-cancellation"]},
-    "插件依赖与激活 › 启用与禁用": {"digest": "3e63a439ab4a77c0f2c1892c4f64fd5171187f1890457b6bf63ed0a970473077", "rules": ["plugin-enablement"]},
+    "插件依赖与激活 › 启用与禁用": {"digest": "9014f186b75bd0da0fa7133c3c5302bfc2c13556c471c918da0af37d533be6eb", "rules": ["plugin-enablement"]},
     "插件依赖与激活 › 审阅与执行": {"digest": "95c8f9f496f2841adfbc53c147138129cc9a6f222010aeee8ef7c213e5ec2745", "rules": ["frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]},
     "插件依赖与激活 › 边界与发现": {"digest": "1cb5d6f0634ff7fd75398cac829010b533f61390db954facdfde914ffac2f453", "rules": ["frontend-plugin-trust", "plugin-permission-prompts", "rpc-cancellation"]}
   },
@@ -846,7 +846,7 @@
   "docs/zh-cn/development/ui-surface-catalog.md": {
     "功能界面与 UI/UX 风格台账": {"digest": "f500473b372132bdb0048e97d0bc6347b41f7f4a20747fa2c9e16454a0a7d41c", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
     "功能界面与 UI/UX 风格台账 › 全局规则": {"digest": "f7082d4afa8bb2a73e4c4f72e84cca1bbdcc30c073090ad5a3df9c8bad15a126", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
-    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "953b10a77feb7f2b83bf5d31ae4e0e1dc51f5e3d9bdc5e818fbbbaab13d59672", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement", "marketplace-filter-completion", "marketplace-install-cancellation", "plugin-configuration"]},
+    "功能界面与 UI/UX 风格台账 › 位置台账": {"digest": "e27d6fc841aa5d9d27c896bd3882c155ef36905c9653b5a37514ec219d620518", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "host-detail-heading-flow", "host-row-activation", "proxy-route-editor-title", "plugin-enablement", "marketplace-filter-completion", "marketplace-install-cancellation", "plugin-configuration"]},
     "功能界面与 UI/UX 风格台账 › 修改与验收记录": {"digest": "8d88e269bec28b977ddb1dd285c5a563cdf43221a7913449132bf3b1dcac801b", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout", "plugin-enablement", "marketplace-filter-completion"]},
     "功能界面与 UI/UX 风格台账 › 使用习惯管理": {"digest": "c175f307a835ed2ef4a31cc3809e417951518bbe6aeafdf96da2adf0032dd0e1", "rules": ["design-review", "user-habits"]},
     "功能界面与 UI/UX 风格台账 › 2026-11-27 验收修复约定": {"digest": "4e7fe3d9d75203b24d7450ff3cb8d4887c845f00d0c44192ac316f5765458d8d", "rules": ["design-review", "dialog-focus", "responsive-toolbar", "shared-layout"]},
@@ -866,7 +866,7 @@
   "docs/zh-cn/development/working-agreements.md": {
     "开发与交互规范": {"digest": "9de7942bb3c82a36c48ca01115826475799835ffa3fa106620e8809d335cefe3", "info": "Scope and routing for these conventions, not a product contract."},
     "开发与交互规范 › 首要规则：把开发规范落实为工程约束": {"digest": "e19c375c1cfe3f70bf637d688d4d6dcf4180d7d29d1bbdd7e07365e6721c3b19", "rules": ["development-rule-enforcement", "source-line-limit", "bilingual-docs"]},
-    "开发与交互规范 › 产品与展示": {"digest": "c4175513bbbd172915807fe97666c8462b3f608ed3dfe8bc126ed5ba03f16097", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout", "marketplace-filter-completion"]},
+    "开发与交互规范 › 产品与展示": {"digest": "417318bb7f0815e4c2780b11214ba4660f810a7f0c15ed12c5f56a56e7dd9ed5", "rules": ["design-review", "responsive-toolbar", "dialog-focus", "shared-layout", "marketplace-filter-completion"]},
     "开发与交互规范 › 所有权、资源与 API 覆盖": {"digest": "5754d7b8c335a6e16170070497e7b42ed0930d81ef1104a34d36f071b4081019", "rules": ["presentation-ownership", "shared-layout", "async-split-resize", "core-api-compatibility", "panel-lease-fence", "native-settings-draft", "plugin-bus-transport", "diagnostic-privacy"]},
     "开发与交互规范 › 交付与协作": {"digest": "9c806b1e551706ef5937e2a627b9b71b27c0982acac3becc6ba4aaaace4032b0", "rules": ["review-and-isolation", "release-pr-policy", "beta-publication", "release-promotion", "release-acceptance", "bilingual-docs", "collaborator-model-policy", "presentation-ownership", "design-review", "dialog-focus", "host-transfer-consent"]},
     "开发与交互规范 › 修复提交与验证": {"digest": "3920a6bc150122d702aaf60b47defc9fb37b8dccb1f852e49142b3711dfd153c", "rules": ["review-and-isolation", "development-rule-enforcement", "design-review", "native-panel-acceptance", "transfer-throughput", "status-presentation", "user-habits"]}

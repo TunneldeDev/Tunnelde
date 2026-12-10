@@ -33,10 +33,12 @@ export const useToasts = create<ToastStore>((set) => ({
   push: (message, variant = "info", action, diagnostic) => {
     const id = crypto.randomUUID();
     const details = variant === "error" ? (diagnostic ?? claimErrorDetails(message)) : undefined;
-    set((state) => ({
-      items: [...state.items, { id, message, variant, action, details }].slice(-4),
-    }));
-    if (!action) {
+    set((state) => {
+      const items = [...state.items, { id, message, variant, action, details }];
+      const recent = new Set(items.slice(-4).map((item) => item.id));
+      return { items: items.filter((item) => item.variant === "error" || recent.has(item.id)) };
+    });
+    if (variant !== "error" && !action) {
       timers.set(
         id,
         window.setTimeout(() => {

@@ -48,6 +48,7 @@ export function bootstrap(): Promise<void> {
 
 /** Release view-owned resources; native SSH sessions and transfers keep running. */
 export function disposeBootstrap(): void {
+  usePlugins.getState().resetAutomaticRecovery();
   lifetime?.abort();
   lifetime = undefined;
   startup = undefined;
@@ -67,6 +68,7 @@ export function disposeBootstrap(): void {
 if (import.meta.hot) import.meta.hot.dispose(disposeBootstrap);
 
 async function start(signal: AbortSignal): Promise<void> {
+  usePlugins.getState().resetAutomaticRecovery();
   cleanups.push(registerBackgroundTaskSources());
   const initialTabs = useWorkspace.getState().tabs;
   window.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
@@ -99,6 +101,7 @@ async function start(signal: AbortSignal): Promise<void> {
   // Discover view contributions before restoring their tabs; discovery does not execute plugins.
   await Promise.all([usePluginSecurity.getState().load(), usePlugins.getState().load()]);
   if (signal.aborted) return;
+  void usePlugins.getState().startEnabled();
   let restored = false;
   let resumed = false;
   try {
@@ -246,6 +249,8 @@ async function wireEvents(): Promise<void> {
         events.onPluginState((payload) => {
           if (payload.status !== "running") frontendRuntime.stop(payload.id);
           usePlugins.getState().apply(payload);
+          if (payload.status === "stopped" || payload.status === "failed")
+            usePlugins.getState().reconcileRuntime(payload.id);
           if (payload.status === "failed" && payload.error)
             reportPluginExecutionFailure({ code: "validation", message: payload.error });
         }, signal),

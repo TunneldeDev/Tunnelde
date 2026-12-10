@@ -21,6 +21,10 @@ const mocks = vi.hoisted(() => ({
   pluginLoad: vi.fn(),
   pluginActivationLoad: vi.fn(),
   pluginStart: vi.fn(),
+  pluginStartEnabled: vi.fn(),
+  pluginApply: vi.fn(),
+  pluginReconcileRuntime: vi.fn(),
+  pluginResetAutomaticRecovery: vi.fn(),
   transferHydrate: vi.fn(async () => {}),
   editorCleanupList: vi.fn(async () => []),
   editorDraftsRead: vi.fn(async () => ({ revision: "", drafts: [] })),
@@ -83,10 +87,13 @@ vi.mock("@/store/plugins", () => ({
     getState: () => ({
       items: [],
       stoppingIds: [],
-      apply: vi.fn(),
+      apply: mocks.pluginApply,
       load: mocks.pluginLoad,
       refreshActivation: mocks.pluginActivationLoad,
       start: mocks.pluginStart,
+      startEnabled: mocks.pluginStartEnabled,
+      reconcileRuntime: mocks.pluginReconcileRuntime,
+      resetAutomaticRecovery: mocks.pluginResetAutomaticRecovery,
     }),
   },
 }));
@@ -150,6 +157,10 @@ beforeEach(() => {
   mocks.pluginLoad.mockReset().mockResolvedValue(undefined);
   mocks.pluginActivationLoad.mockReset().mockResolvedValue(undefined);
   mocks.pluginStart.mockReset();
+  mocks.pluginStartEnabled.mockReset();
+  mocks.pluginApply.mockReset();
+  mocks.pluginReconcileRuntime.mockReset();
+  mocks.pluginResetAutomaticRecovery.mockReset();
   mocks.toast.mockReset();
   mocks.hosts = [];
   mocks.settings = { theme: "dark", motion: "system", restoreWorkspace: true };
@@ -163,12 +174,12 @@ afterEach(async () => {
 });
 
 describe("workspace startup and persistence", () => {
-  it("reconciles native frontend activation on the first successful subscription without starting engines", async () => {
+  it("reconciles frontend activation and starts enabled plugins after discovery", async () => {
     const { bootstrap } = await fresh();
     await bootstrap();
     expect(mocks.events.onPluginActivation).toHaveBeenCalledOnce();
     expect(mocks.pluginActivationLoad).toHaveBeenCalledExactlyOnceWith(undefined);
-    expect(mocks.pluginStart).not.toHaveBeenCalled();
+    expect(mocks.pluginStartEnabled).toHaveBeenCalledOnce();
   });
 
   it("owns profile change subscriptions and recovers missed changes without eagerly reading profiles", async () => {
@@ -233,7 +244,7 @@ describe("workspace startup and persistence", () => {
     update.resolve();
   });
 
-  it("discovers plugin contributions before restoring tabs without starting executable plugins", async () => {
+  it("waits for plugin discovery before activation and tab restoration", async () => {
     const discovered = deferred<void>();
     mocks.pluginLoad.mockReturnValueOnce(discovered.promise);
     mocks.tabs.mockResolvedValue([{ ...record("sidebar:plugin:assistant:chat"), kind: "sidebar" }]);
@@ -241,12 +252,13 @@ describe("workspace startup and persistence", () => {
     const startup = bootstrap();
     await vi.waitFor(() => expect(mocks.pluginLoad).toHaveBeenCalledOnce());
     expect(mocks.tabs).not.toHaveBeenCalled();
+    expect(mocks.pluginStartEnabled).not.toHaveBeenCalled();
     discovered.resolve();
     await startup;
     expect(useWorkspace.getState().tabs.map((tab) => tab.id)).toContain(
       "sidebar:plugin:assistant:chat",
     );
-    expect(mocks.pluginStart).not.toHaveBeenCalled();
+    expect(mocks.pluginStartEnabled).toHaveBeenCalledOnce();
   });
 
   it("skips restoring on the next startup without immediately replacing the saved snapshot", async () => {
@@ -421,4 +433,50 @@ it("starts panel-window coordination once per main bootstrap and releases it wit
   disposeBootstrap();
   expect(signal.aborted).toBe(true);
   expect(mocks.panelWindowsStop).toHaveBeenCalledTimes(1);
+});
+
+it("waits for security initialization before automatically starting plugins without blocking presentation", async () => {
+  const security = deferred<void>();
+  const activation = deferred<void>();
+  mocks.securityLoad.mockReturnValueOnce(security.promise);
+  mocks.pluginStartEnabled.mockReturnValueOnce(activation.promise);
+  const { bootstrap, useWorkspace } = await fresh();
+  const pending = bootstrap();
+  await vi.waitFor(() => expect(mocks.securityLoad).toHaveBeenCalledOnce());
+  expect(mocks.pluginStartEnabled).not.toHaveBeenCalled();
+  security.resolve();
+  await pending;
+  expect(mocks.pluginStartEnabled).toHaveBeenCalledOnce();
+  expect(useWorkspace.getState().tabs.map((tab) => tab.id)).toContain("page:about");
+  activation.resolve();
+});
+
+it("reconciles pushed plugin states after applying their snapshots", async () => {
+  const { bootstrap } = await fresh();
+  await bootstrap();
+  const receive = mocks.events.onPluginState.mock.calls[0]![0];
+  for (const status of ["stopped", "failed", "running"]) {
+    mocks.pluginApply.mockClear();
+    mocks.pluginReconcileRuntime.mockClear();
+    const payload = { id: "plugin", status, error: null };
+    receive(payload);
+    expect(mocks.pluginApply).toHaveBeenCalledWith(payload);
+    if (status === "running") expect(mocks.pluginReconcileRuntime).not.toHaveBeenCalled();
+    else {
+      expect(mocks.pluginReconcileRuntime).toHaveBeenCalledWith(payload.id);
+      expect(mocks.pluginApply.mock.invocationCallOrder[0]).toBeLessThan(
+        mocks.pluginReconcileRuntime.mock.invocationCallOrder[0]!,
+      );
+    }
+  }
+});
+
+it("resets plugin recovery when disposing and starting a new bootstrap", async () => {
+  const { bootstrap, disposeBootstrap } = await fresh();
+  await bootstrap();
+  expect(mocks.pluginResetAutomaticRecovery).toHaveBeenCalledOnce();
+  disposeBootstrap();
+  expect(mocks.pluginResetAutomaticRecovery).toHaveBeenCalledTimes(2);
+  await bootstrap();
+  expect(mocks.pluginResetAutomaticRecovery).toHaveBeenCalledTimes(3);
 });

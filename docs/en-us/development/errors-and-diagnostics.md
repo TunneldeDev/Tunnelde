@@ -21,6 +21,10 @@ separate: translating an error must never change logging state.
   read or write, use an outage sampler so the first failure is recorded and repeated attempts
   do not crowd out unrelated diagnostics.
 
+Error notifications remain visible until the user dismisses them or successfully
+uses their recovery action. Informational and success notifications without actions
+retain their automatic dismissal.
+
 ## Native boundaries
 
 `AppError` serialization only implements the existing wire format. Native operations that
