@@ -9,6 +9,7 @@ import {
   peekEditorSelectionRestore,
   undoEditorEdit,
 } from "@/store/editors";
+import { closeTab } from "@/lib/session/tabActions";
 import { useWorkspace } from "@/store/workspace";
 import { useSettings } from "@/store/settings";
 import { useSsh } from "@/store/ssh";
@@ -78,6 +79,10 @@ export const mainEditorPageServices: EditorPageServices = {
   change: (...args) => useEditors.getState().change(...args),
   changeSaveEncoding: (...args) => useEditors.getState().changeSaveEncoding(...args),
   save: (id) => useEditors.getState().save(id),
+  close: (id) => {
+    const tab = useWorkspace.getState().tabs.find((item) => item.id === id);
+    if (tab) closeTab(tab);
+  },
   reconnect: (...args) => useEditors.getState().reconnect(...args),
   reopen: (...args) => useEditors.getState().reopen(...args),
   retryOpen: (id) => useEditors.getState().retryOpen(id),

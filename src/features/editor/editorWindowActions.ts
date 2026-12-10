@@ -3,6 +3,7 @@ import type { EditorWindowCommand, EditorPatch, EditorWindowAck } from "./editor
 import { editorWindowTabId } from "./editorWindowRegistration";
 import {
   editorDocument,
+  editorHasPendingChanges,
   useEditors,
   beginEditorInput,
   beginEditorComposition,
@@ -68,6 +69,11 @@ export async function executeEditorWindowAction(
   const entry = useEditors.getState().entries[tabId];
   if (!entry) invalid();
   const d = command.data;
+  if (command.operation === "close") {
+    if (editorHasPendingChanges(entry)) await show();
+    mainEditorPageServices.close(tabId);
+    return null;
+  }
   if (command.operation === "retryOpen") {
     await useEditors.getState().retryOpen(tabId);
     return null;
