@@ -223,7 +223,7 @@
     "Editor commands and formatters": {"digest": "1d140c587f174d1fd65aa4f506817a6e8850270e5f76e2d8d19439929fa1dd9d", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
     "Editor commands and formatters › Local document saves": {"digest": "d6c39f60447416f19a434c5f8edaf621dfd256febedd34893275a2712988d6ab", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
     "Editor commands and formatters › Remote document saves": {"digest": "70386c19026bb0026b8cad3a8e375a8854a41882f5b8b1d5b72cdafbde62d366", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
-    "Editor commands and formatters › Contributions (Tunnelde 0.29.0-beta.2 and later)": {"digest": "1fd56a0d7e171cb5bbccebd9c12ab282da6281bd1842b8bd5d9e8b92f3f929a6", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
+    "Editor commands and formatters › Contributions (Tunnelde 0.29.0-beta.2 and later)": {"digest": "ac111a503793eb7fdd22db58feeb0e3763796488ecfdc66e225edacf8078bf3a", "rules": ["editor-buffer-fence", "core-api-compatibility", "alt-letter-shortcuts"]},
     "Editor commands and formatters › Host API": {"digest": "6c45f3c9bc12b814e9da50c50ced83335fb2ffd6ed77922aa7ed578f9144b5a1", "rules": ["editor-buffer-fence", "core-api-compatibility"]}
   },
   "docs/en-us/development/plugins/editor-syntax.md": {
@@ -653,7 +653,7 @@
     "编辑器命令与格式化插件": {"digest": "211e096320fe37e9b34fff867dfbc5a70b59010059bb9413e4a5635a5b64d270", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
     "编辑器命令与格式化插件 › 本地文档保存": {"digest": "6f7c8da1ae8e51a46fed4b813a5efba66b4e64ac5646c1c51b3dd82ec160db0b", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
     "编辑器命令与格式化插件 › 远端文档保存": {"digest": "a59219877c9c7c57218d98405e583b5f93f12f9aa0643ef2c9332b9994c4fbc2", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
-    "编辑器命令与格式化插件 › 声明方式（Tunnelde 0.29.0-beta.2 起）": {"digest": "64337f0a1b554d3ea62aa23cba566911f2a0f2d01f7676cd1bfaca352dece4d2", "rules": ["editor-buffer-fence", "core-api-compatibility"]},
+    "编辑器命令与格式化插件 › 声明方式（Tunnelde 0.29.0-beta.2 起）": {"digest": "8d989011018191c2577f08e4776d66057de7d93c00a00b20da9f129d9daa77ee", "rules": ["editor-buffer-fence", "core-api-compatibility", "alt-letter-shortcuts"]},
     "编辑器命令与格式化插件 › 宿主 API": {"digest": "a46e66b67506379a8f608511d10cd0d24b87e980ddca27681f8f2c36d0ceeabe", "rules": ["editor-buffer-fence", "core-api-compatibility"]}
   },
   "docs/zh-cn/development/plugins/editor-syntax.md": {

@@ -59,6 +59,25 @@ describe("application keyboard registry", () => {
       shortcutFilter(builtin, "@is:conflict & @plugins:other", {}, definitions, builtin.id),
     ).toBe(false);
   });
+  it("matches and records Option letter shortcuts when macOS produces special characters", () => {
+    for (const value of ["ƒ", "ˇ", "Dead"]) {
+      const event = key({ key: value, code: "KeyF", altKey: true, shiftKey: true });
+      expect(shortcutMatches(event, "Alt+Shift+F")).toBe(true);
+      expect(recordShortcut(event)).toBe("Alt+Shift+F");
+      expect(shortcutMatches(event, "Alt+F")).toBe(false);
+      expect(shortcutMatches(event, "Mod+Shift+F")).toBe(false);
+    }
+    expect(shortcutMatches(key({ key: "F", altKey: true, shiftKey: true }), "Alt+Shift+F")).toBe(
+      true,
+    );
+    expect(shortcutMatches(key({ key: "ф", code: "KeyF" }), "F")).toBe(false);
+    expect(
+      shortcutMatches(
+        key({ key: "ˇ", code: "KeyF", altKey: true, shiftKey: true, isComposing: true }),
+        "Alt+Shift+F",
+      ),
+    ).toBe(false);
+  });
   it("matches settings on the physical comma key with a Chinese punctuation value", () => {
     for (const primary of [{ ctrlKey: true }, { metaKey: true }]) {
       expect(matchesCommand(key({ key: "，", code: "Comma", ...primary }), "page.settings")).toBe(

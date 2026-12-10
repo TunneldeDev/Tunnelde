@@ -2044,5 +2044,18 @@
         ]
       }
     ]
+  },
+  "alt-letter-shortcuts": {
+    "assertion": "Match and record Alt/Option letter shortcuts by physical letter while rejecting composition and AltGraph input.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/lib/keyboard.test.ts",
+        "cases": [
+          "matches and records Option letter shortcuts when macOS produces special characters",
+          "records canonical bindings and rejects composition, AltGr and modifier-only input"
+        ]
+      }
+    ]
   }
 }
