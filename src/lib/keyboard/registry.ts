@@ -233,6 +233,7 @@ type KeyEvent = Pick<
 > & { keyCode?: number; getModifierState?: (key: string) => boolean };
 function eventKey(event: KeyEvent): string {
   if (["Comma", "Period", "Backslash", "Equal", "Minus"].includes(event.code)) return event.code;
+  if (event.altKey && /^Key[A-Z]$/.test(event.code)) return event.code.slice(3);
   return aliases[event.key] ?? event.key.toUpperCase();
 }
 
