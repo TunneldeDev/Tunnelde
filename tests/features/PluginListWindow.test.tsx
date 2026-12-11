@@ -1,7 +1,7 @@
 import "@/i18n/i18n";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-import { WindowPluginsSection, PluginsSection } from "@/features/plugins/PluginsSection";
+import { WindowPluginsSection, PluginsSection } from "@/features/plugins/components/PluginsSection";
 import { PluginPanelDialogs } from "@/features/plugins/panel/PluginPanelDialogs";
 import { createPluginListSource, pluginListSource } from "@/features/plugins/panel/source";
 import { executePluginListCommand } from "@/features/plugins/panel/actions";

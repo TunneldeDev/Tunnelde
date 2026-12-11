@@ -12,7 +12,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     }
   },
 }));
-import { createTerminalWindowClient } from "@/features/terminal/terminalWindowClient";
+import { createTerminalWindowClient } from "@/features/terminal/runtime/terminalWindowClient";
 const identity = { windowId: "panel-one", document: "document-secret" };
 const lease = { panelId: "terminal:one", windowId: "panel-one", generation: 3 };
 beforeEach(() => {

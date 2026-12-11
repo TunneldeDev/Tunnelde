@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, act } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
-import { TabBarContributions } from "@/components/layout/TabBarContributions";
+import { TabBarContributions } from "@/components/layout/panes/TabBarContributions";
 import { registerTabBarContent, useTabBarContent, usePluginTabBar } from "@/store/tabBar";
 import { tabBarMatches, type PluginTabBarItem } from "@/lib/plugins/tabBar";
 

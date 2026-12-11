@@ -32,11 +32,17 @@
     "checks": [
       {
         "runner": "release-tests",
-        "path": "scripts/release/tests/automation.lifecycle.test.mjs",
+        "path": "scripts/release/tests/automation.lifecycle.publishing.test.mjs",
         "cases": [
           "Beta uses versioned manifests, its own immutable tag and does not become latest stable",
           "beta.9 can be retried but a new source cannot allocate beta.10 or recycle historical numbers",
-          "all publishing entry points reject out-of-policy Beta tags before mutation",
+          "all publishing entry points reject out-of-policy Beta tags before mutation"
+        ]
+      },
+      {
+        "runner": "release-tests",
+        "path": "scripts/release/tests/automation.lifecycle.test.mjs",
+        "cases": [
           "Beta reruns reuse their immutable tag rather than creating another commit"
         ]
       },
@@ -832,7 +838,13 @@
         "runner": "rust-tests",
         "path": "src-tauri/src/platform/panel_windows/tests.rs",
         "cases": [
-          "drags_are_opaque_bounded_single_use_and_do_not_transfer_authority",
+          "drags_are_opaque_bounded_single_use_and_do_not_transfer_authority"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/tests/actions_and_drag.rs",
+        "cases": [
           "pointer_drag_release_and_cancel_require_the_exact_source_and_are_single_use",
           "drag_renewal_extends_only_the_exact_live_source_grant",
           "drag_release_rechecks_blocking_actions_reload_and_transfer_incarnations"
@@ -1065,7 +1077,7 @@
     "checks": [
       {
         "runner": "rust-tests",
-        "path": "src-tauri/src/platform/panel_windows/tests.rs",
+        "path": "src-tauri/src/platform/panel_windows/tests/actions_and_drag.rs",
         "cases": [
           "output_actions_are_closed_panel_scoped_and_migration_fenced",
           "output_projection_has_a_separate_byte_bound_without_relaxing_draft_capsules",
@@ -1104,8 +1116,14 @@
           "transfers_are_prepare_ready_commit_with_exact_document_and_lease_fences",
           "cancellation_timeout_and_destination_reload_restore_source_authority",
           "reloads_revoke_old_document_generations_without_stealing_other_window_views",
-          "reordered_checkpoints_cannot_replace_a_newer_draft_and_revision_resets_on_ownership_change",
           "crashed_source_recovers_latest_prepared_state_and_crashed_destination_never_steals"
+        ]
+      },
+      {
+        "runner": "rust-tests",
+        "path": "src-tauri/src/platform/panel_windows/tests/actions_and_drag.rs",
+        "cases": [
+          "reordered_checkpoints_cannot_replace_a_newer_draft_and_revision_resets_on_ownership_change"
         ]
       }
     ]
@@ -1175,7 +1193,7 @@
       },
       {
         "runner": "web-tests",
-        "path": "tests/store/plugins.test.ts",
+        "path": "tests/store/plugins.activation.test.ts",
         "cases": [
           "starts enabled plugins while excluding disabled, theme and already running packages",
           "bounds rejected activation to three attempts with one final error",
@@ -1183,7 +1201,13 @@
           "honors manual stop until a manual restart",
           "starts after re-enabling a manually stopped plugin",
           "cancels recovery when stopped during permission approval",
-          "retires old recovery before a new bootstrap generation",
+          "retires old recovery before a new bootstrap generation"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/store/plugins.test.ts",
+        "cases": [
           "reports an unknown plugin startup validation error and opens its plugin details"
         ]
       },
@@ -1565,7 +1589,7 @@
     "checks": [
       {
         "runner": "release-tests",
-        "path": "scripts/release/tests/automation.lifecycle.test.mjs",
+        "path": "scripts/release/tests/automation.lifecycle.pull-requests.test.mjs",
         "cases": [
           "contributions target dev, and invalid titles fail on the actual head",
           "PR policy validates all retained subjects while allowing commit bodies and trailers",
@@ -1580,7 +1604,7 @@
     "checks": [
       {
         "runner": "release-tests",
-        "path": "scripts/release/tests/automation.lifecycle.test.mjs",
+        "path": "scripts/release/tests/automation.lifecycle.publishing.test.mjs",
         "cases": [
           "main migration skips publication and stable preparation requires reviewed promotion metadata",
           "stable releases tag the exact reviewed merge while retaining the original dev ancestry",
@@ -1821,7 +1845,7 @@
     ]
   },
   "source-line-limit": {
-    "assertion": "Reject in-scope source and test files exceeding 1,000 lines with or without a final newline.",
+    "assertion": "Reject in-scope source, test and stylesheet files exceeding 600 lines with or without a final newline.",
     "checks": [
       {
         "runner": "file-size-gate",
@@ -1831,7 +1855,7 @@
         "runner": "ci-tests",
         "path": "scripts/ci/check-file-size.test.mjs",
         "cases": [
-          "source limit accepts 1000 lines and rejects 1001 even without a final newline"
+          "source limit accepts 600 lines and rejects 601 even without a final newline"
         ]
       }
     ]
@@ -2128,7 +2152,7 @@
       },
       {
         "runner": "web-tests",
-        "path": "tests/features/EditorPage.test.tsx",
+        "path": "tests/features/EditorPage.formatting.test.tsx",
         "cases": [
           "uses labelled icon actions with delayed hover help, including disabled actions",
           "previews the whole draft, updates beside edits, and preserves the editor and undo state"

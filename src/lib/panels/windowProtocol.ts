@@ -1,14 +1,14 @@
 import type { SettingsWindowCommand } from "@/features/settings/window/protocol";
-import type { EditorWindowCommand } from "@/features/editor/editorWindowModel";
+import type { EditorWindowCommand } from "@/features/editor/runtime/editorWindowModel";
 import type { HostDetailCommand } from "@/features/hosts/detail/protocol";
-import type { FileWindowCommand } from "@/features/sftp/fileWindowModel";
-import type { TerminalWindowCommand } from "@/features/terminal/terminalWindowModel";
+import type { FileWindowCommand } from "@/features/sftp/runtime/fileWindowModel";
+import type { TerminalWindowCommand } from "@/features/terminal/runtime/terminalWindowModel";
 import type { PluginListCommand } from "@/features/plugins/panel/model";
 import type { HostPanelWindowAction } from "@/features/hosts/panel/protocol";
 import type { PreviewWindowAction } from "@/features/sftp/preview/windowActions";
 import type { PanelPresentation } from "@/store/panelPresentation";
 import type { FloatingRect } from "@/lib/layout/floatingPanel";
-import type { TransferWindowAction } from "@/features/sftp/transferWindowProtocol";
+import type { TransferWindowAction } from "@/features/sftp/transfers/transferWindowProtocol";
 import type { KnownHostEntry } from "@/lib/api/types";
 /** This is the private native UI transport, not the public plugin API. Caller
  * window identity is derived by the host and never accepted as a JS argument. */

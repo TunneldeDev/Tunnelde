@@ -2,12 +2,12 @@ import { usePanelWindows } from "@/store/panelWindows";
 import "@/i18n/i18n";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { TransferTask } from "@/features/sftp/TransferTask";
+import { TransferTask } from "@/features/sftp/transfers/TransferTask";
 import {
   TransferTaskControllerScope,
   transferLocation,
   type TransferTaskController,
-} from "@/features/sftp/transferTaskController";
+} from "@/features/sftp/transfers/transferTaskController";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/viewState";
 import { useTransfers, type TransferItem } from "@/store/transfers";
 import { useWorkspace } from "@/store/workspace";

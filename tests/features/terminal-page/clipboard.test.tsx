@@ -3,7 +3,7 @@ import "./support";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { TerminalPage } from "@/features/terminal/TerminalPage";
+import { TerminalPage } from "@/features/terminal/components/TerminalPage";
 
 import { encodeBase64 } from "@/lib/text/base64";
 import { useSettings } from "@/store/settings";

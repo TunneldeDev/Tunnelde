@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
-import { PluginDetailPage, requestMarketInstall } from "@/features/plugins/PluginDetailPage";
+import {
+  PluginDetailPage,
+  requestMarketInstall,
+} from "@/features/plugins/components/PluginDetailPage";
 import { usePlugins } from "@/store/plugins";
 import { useMarketplace } from "@/store/marketplace";
 import { useWorkspace } from "@/store/workspace";

@@ -1,7 +1,7 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { expect, it, vi } from "vitest";
-import { editorCjkScaling, observeEditorFont } from "@/features/editor/editorFont";
+import { editorCjkScaling, observeEditorFont } from "@/features/editor/runtime/editorFont";
 
 it("scales visible CJK runs on engines without size-adjust and preserves each view's selection", async () => {
   class LegacyFace {

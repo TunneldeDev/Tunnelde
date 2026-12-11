@@ -1,15 +1,18 @@
 import {
   encodeTerminalCheckpoint,
   decodeTerminalCheckpoint,
-} from "@/features/terminal/terminalCheckpointCodec";
+} from "@/features/terminal/runtime/terminalCheckpointCodec";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import type { ITerminalAddon, Terminal as Xterm } from "@xterm/xterm";
 import type * as XtermModule from "@xterm/xterm";
-import { createTerminalOutputDecoder } from "@/features/terminal/terminalOutput";
-import { captureTerminalState, restoreTerminalState } from "@/features/terminal/terminalState";
+import { createTerminalOutputDecoder } from "@/features/terminal/runtime/terminalOutput";
+import {
+  captureTerminalState,
+  restoreTerminalState,
+} from "@/features/terminal/runtime/terminalState";
 import type * as SerializeModule from "@xterm/addon-serialize";
 
 const require = createRequire(import.meta.url);

@@ -4,18 +4,20 @@ import i18n from "@/i18n/i18n";
 import {
   PluginPermissionGate,
   PluginRecoveryPrompt,
-} from "@/features/plugins/PluginPermissionGate";
+} from "@/features/plugins/components/PluginPermissionGate";
 import {
   PluginSecurityBadge,
   PluginSecuritySection,
-} from "@/features/plugins/PluginSecuritySection";
+} from "@/features/plugins/components/PluginSecuritySection";
 import { usePluginSecurity } from "@/store/pluginSecurity";
 import { useWorkspace } from "@/store/workspace";
 import { useNavigation } from "@/store/navigation";
 import { useDialogs } from "@/store/dialogs";
 import { plugin } from "../fixtures/plugins";
 const nodeGate = vi.hoisted(() => vi.fn(() => false));
-vi.mock("@/features/plugins/NodeRuntimeSection", () => ({ useNodeRuntimeGateOpen: nodeGate }));
+vi.mock("@/features/plugins/components/NodeRuntimeSection", () => ({
+  useNodeRuntimeGateOpen: nodeGate,
+}));
 const load = vi.fn(async () => {}),
   approve = vi.fn(async () => true),
   deny = vi.fn(),

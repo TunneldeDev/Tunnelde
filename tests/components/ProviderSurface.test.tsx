@@ -3,8 +3,8 @@ import { act, fireEvent, render, screen, waitFor, cleanup } from "@testing-libra
 import { createPortal } from "react-dom";
 import { useState, useEffect } from "react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-import { ProviderSurface } from "@/components/layout/ProviderSurface";
-import { createWorkbenchSurfaces } from "@/components/layout/WorkbenchSurfaces";
+import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";
+import { createWorkbenchSurfaces } from "@/components/layout/panels/WorkbenchSurfaces";
 import { useSettings } from "@/store/settings";
 import { usePlugins } from "@/store/plugins";
 import { usePluginSecurity } from "@/store/pluginSecurity";

@@ -5,11 +5,11 @@ import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
 import type { FilePreviewRenderer } from "@/lib/api/types";
 import type { PreviewFile } from "@/store/filePreview";
 import { fileName } from "@/store/editors";
-import { MediaPreview } from "../MediaPreview";
+import { MediaPreview } from "./MediaPreview";
 import type { PreviewSyntaxSource } from "./usePreviewSyntax";
 import { TextContent } from "./TextContent";
 
-const PdfPreview = lazy(() => import("../PdfPreview"));
+const PdfPreview = lazy(() => import("./PdfPreview"));
 export type PreviewRenderRead =
   | { readonly status: "loading" | "unavailable" }
   | { readonly status: "error"; readonly message: string }

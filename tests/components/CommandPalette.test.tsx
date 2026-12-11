@@ -14,7 +14,7 @@ import { usePlugins } from "@/store/plugins";
 import { useSearchRoots } from "@/store/searchRoots";
 import { useSsh } from "@/store/ssh";
 import { useEditors } from "@/store/editors";
-import { useEditorLocation } from "@/store/editorLocation";
+import { useEditorLocation } from "@/store/editors/editorLocation";
 import { api } from "@/lib/api/ipc";
 import type { Host, PluginInfo, SshSession } from "@/lib/api/types";
 

@@ -17,7 +17,7 @@ vi.mock("@/lib/plugins/marketplace", () => ({
   fetchMarketplace: mock.fetch,
 }));
 import i18n from "@/i18n/i18n";
-import { PluginsSidebar } from "@/features/plugins/PluginsSidebar";
+import { PluginsSidebar } from "@/features/plugins/components/PluginsSidebar";
 import { usePlugins } from "@/store/plugins";
 import { useMarketplace } from "@/store/marketplace";
 import { useWorkspace } from "@/store/workspace";

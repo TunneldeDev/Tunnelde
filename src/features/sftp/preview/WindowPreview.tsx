@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { PanelHeader } from "@/components/layout/WorkbenchPanel";
+import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
 import { Pencil, SquareArrowOutUpRight } from "lucide-react";
 import { Button } from "@/components/ui/form/Button";
 import { Select } from "@/components/ui/form/Select";

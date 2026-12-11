@@ -11,7 +11,7 @@ import type { FrontendPreferences } from "@/lib/extensions/contracts/preferences
 vi.mock("@/store/settings", () => {
   throw new Error("View imported main settings writer");
 });
-vi.mock("@/components/layout/ProviderSurface", () => {
+vi.mock("@/components/layout/panels/ProviderSurface", () => {
   throw new Error("View imported main plugin runtime");
 });
 type Context = PreferencesContext & Pick<FrontendPreferences, "Fields">;

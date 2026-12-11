@@ -1,4 +1,8 @@
-import { SidebarContents, SidebarArea, FloatingPanelLayer } from "@/components/layout/SidebarDock";
+import {
+  SidebarContents,
+  SidebarArea,
+  FloatingPanelLayer,
+} from "@/components/layout/sidebar/SidebarDock";
 import { mockCommittedViewScopes } from "../fixtures/viewScopes";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useLayoutEffect } from "react";

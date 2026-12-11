@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
-import { UiProviderSettings } from "@/features/plugins/UiProviderSettings";
+import { UiProviderSettings } from "@/features/plugins/components/UiProviderSettings";
 import { usePlugins } from "@/store/plugins";
 import { useSettings } from "@/store/settings";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";

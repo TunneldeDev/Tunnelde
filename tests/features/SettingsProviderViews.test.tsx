@@ -6,7 +6,7 @@ import {
   UiProviderSettingsView,
   type ProviderSettingsRow,
 } from "@/features/plugins/components/UiProviderSettingsView";
-import { MountHostDetailsSettingsView } from "@/features/plugins/components/MountHostDetailsSettingsView";
+import { MountHostDetailsSettingsView } from "@/features/plugins/mounts/components/MountHostDetailsSettingsView";
 import { AboutPageView } from "@/features/about/AboutPageView";
 import type { SettingsControlState } from "@/features/settings/components/controlState";
 

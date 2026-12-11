@@ -15,7 +15,7 @@ import { useSsh } from "@/store/ssh";
 import { api } from "@/lib/api/ipc";
 import { mainPanelWindowClient } from "@/app/panelWindows";
 import { movePanelToWindow } from "@/lib/panels/windowMoves";
-import { canonicalWorkspacePanelId } from "@/features/editor/editorWindowRegistration";
+import { canonicalWorkspacePanelId } from "@/features/editor/runtime/editorWindowRegistration";
 import type { Host } from "@/lib/api/types";
 import type { DebugParameters } from "./contracts";
 import { prepareScene, SceneView, snapshot } from "./index";

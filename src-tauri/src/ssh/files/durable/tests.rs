@@ -1,3 +1,4 @@
+use super::reconnection::select_session;
 use super::*;
 
 #[test]

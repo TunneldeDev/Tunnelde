@@ -35,12 +35,12 @@ import { PluginSettingsSectionView } from "@/features/plugins/components/PluginS
 import { PluginSecuritySectionView } from "@/features/plugins/components/PluginSecuritySectionView";
 import { NodeRuntimeSectionView } from "@/features/plugins/components/NodeRuntimeSectionView";
 import { UiProviderSettingsView } from "@/features/plugins/components/UiProviderSettingsView";
-import { MountHostDetailsSettingsView } from "@/features/plugins/components/MountHostDetailsSettingsView";
+import { MountHostDetailsSettingsView } from "@/features/plugins/mounts/components/MountHostDetailsSettingsView";
 import { PluginConfigurationSectionView } from "@/features/plugins/configuration/components/PluginConfigurationSectionView";
 import { RunnerRecoverySectionView } from "@/features/plugins/recovery/components/RunnerRecoverySectionView";
-import { PluginMarkdownView } from "@/features/plugins/components/PluginMarkdownView";
-import { TerminalPreview } from "@/features/terminal/TerminalPreview";
-import { terminalPreferenceProjection } from "@/features/terminal/terminalViewServices";
+import { PluginMarkdownView } from "@/features/plugins/views/components/PluginMarkdownView";
+import { TerminalPreview } from "@/features/terminal/components/TerminalPreview";
+import { terminalPreferenceProjection } from "@/features/terminal/runtime/terminalViewServices";
 import type { SettingsProjection } from "./model";
 import type { SettingsCalls, SettingsOperation } from "./protocol";
 import type { NativeViewProps } from "@/lib/panels/useNativeReadModel";

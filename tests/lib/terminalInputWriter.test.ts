@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { createTerminalInputWriter } from "@/features/terminal/terminalInputWriter";
+import { createTerminalInputWriter } from "@/features/terminal/runtime/terminalInputWriter";
 import { decodeBase64 } from "@/lib/text/base64";
 
 it("sends the first key immediately and preserves a burst while IPC is blocked", async () => {

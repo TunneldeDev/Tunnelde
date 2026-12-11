@@ -2,7 +2,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import "@/i18n/i18n";
-import { FileSplitView } from "@/features/sftp/FileSplitView";
+import { FileSplitView } from "@/features/sftp/components/FileSplitView";
 
 function pointer(type: string, clientX: number, pointerId = 1) {
   const event = new MouseEvent(type, {

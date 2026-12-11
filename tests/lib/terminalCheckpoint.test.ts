@@ -8,7 +8,7 @@ import {
   restoreTerminalCheckpoints,
   takeTerminalCheckpoint,
   type TerminalCheckpoint,
-} from "@/features/terminal/terminalCheckpoint";
+} from "@/features/terminal/runtime/terminalCheckpoint";
 
 const releases: Array<() => void> = [];
 afterEach(async () => {

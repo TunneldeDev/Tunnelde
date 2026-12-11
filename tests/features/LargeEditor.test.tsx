@@ -4,15 +4,19 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 
-import { LargeEditor, editorSelectionSnapshot } from "@/features/editor/LargeEditor";
+import { LargeEditor, editorSelectionSnapshot } from "@/features/editor/components/LargeEditor";
 import {
   beginEditorInput,
   rememberEditorSelection,
   undoEditorEdit,
   useEditors,
 } from "@/store/editors";
-import { editorTextMap, editorToSource, sourceToEditor } from "@/features/editor/editorText";
-import { locationOffset } from "@/features/editor/largeEditorState";
+import {
+  editorTextMap,
+  editorToSource,
+  sourceToEditor,
+} from "@/features/editor/runtime/editorText";
+import { locationOffset } from "@/features/editor/runtime/largeEditorState";
 import type { EditorSelectionSnapshot } from "@/store/editors";
 
 function mount(content: string, initial: Partial<Parameters<typeof LargeEditor>[0]> = {}) {

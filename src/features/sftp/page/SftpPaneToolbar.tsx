@@ -1,0 +1,298 @@
+import { IconButton } from "@/components/ui/form/Button";
+import { SearchField } from "@/components/ui/form/SearchField";
+import { Select } from "@/components/ui/form/Select";
+import { parentOf } from "@/lib/files/dnd";
+import { pathForEditing } from "@/lib/files/navigation";
+import { FILE_COLUMNS, type FileKindFilter } from "@/lib/files/view";
+import { FILE_SEARCH_FIELDS } from "@/lib/search/definitions";
+import { clearFilePaneDrag, FILE_PANE_MIME } from "@/lib/session/filePaneDrag";
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUp,
+  Eye,
+  FilePlus,
+  FolderPlus,
+  GripVertical,
+  PanelRightOpen,
+  RotateCw,
+  Search,
+  X,
+} from "lucide-react";
+import { FilePathBar } from "../components/FilePathBar";
+import { FileViewMenu } from "../components/FileViewMenu";
+import { other, transferKey } from "./model";
+import type { SftpPaneProps } from "./SftpPane";
+export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: SftpPaneProps) {
+  const {
+    beginFilePaneDrag,
+    bodies,
+    fs,
+    keyForSource,
+    panes,
+    patch,
+    renderedEntries,
+    services,
+    setRemotePane,
+    single,
+    sourceOptions,
+    t,
+    updateView,
+  } = pageModel;
+  const { navigate, travel, focusFilter } = selection;
+  const {
+    chooseSource,
+    filePaneOptions,
+    previewEntry,
+    refreshPane,
+    retainOtherPane,
+    startCreate,
+    transferSelected,
+  } = mutations;
+
+  const model = panes[id];
+  const { state, source, view } = model;
+  const entries = renderedEntries[id].entries;
+  const selectedSet = new Set(state.selectedPaths);
+  const selectedCount = entries.filter((entry) => selectedSet.has(entry.path)).length;
+  const previewTarget =
+    selectedCount === 1
+      ? entries.find((entry) => selectedSet.has(entry.path) && !entry.isDir)
+      : undefined;
+  const draft = state.draft ?? pathForEditing(state.listing?.path ?? "", source);
+  return (
+    <>
+      <header className="sftp-pane__head">
+        {!single && (
+          <span
+            className="sftp-pane__drag"
+            draggable={!!state.listing}
+            title={t("sftp.detachPanel")}
+            aria-label={t("sftp.detachPanel")}
+            onDragStart={(event) => {
+              if (!state.listing) {
+                event.preventDefault();
+                return;
+              }
+              const detached = filePaneOptions(id);
+              const rect = event.currentTarget.closest(".sftp-pane")?.getBoundingClientRect();
+              const token = beginFilePaneDrag(
+                detached.pane,
+                detached.title,
+                () => retainOtherPane(id),
+                rect ? { width: rect.width, height: rect.height } : undefined,
+              );
+              event.dataTransfer.setData(FILE_PANE_MIME, token);
+              event.dataTransfer.effectAllowed = "move";
+            }}
+            onDragEnd={clearFilePaneDrag}
+          >
+            <GripVertical size={14} aria-hidden="true" />
+          </span>
+        )}
+        <Select
+          label={t("sftp.source")}
+          footerAction={{ label: t("sftp.connectRemote"), onSelect: () => setRemotePane(id) }}
+          value={keyForSource(source)}
+          options={sourceOptions}
+          onChange={(value) => chooseSource(id, value)}
+        />
+        <div className="sftp-pane__actions">
+          <div className="sftp-pane__action-group">
+            <IconButton
+              label={t("sftp.back")}
+              size="sm"
+              disabled={state.historyIndex <= 0 || state.busy}
+              onClick={() => travel(id, -1)}
+            >
+              <ArrowLeft size={13} />
+            </IconButton>
+            <IconButton
+              label={t("sftp.forward")}
+              size="sm"
+              disabled={state.historyIndex >= state.history.length - 1 || state.busy}
+              onClick={() => travel(id, 1)}
+            >
+              <ArrowRight size={13} />
+            </IconButton>
+            <IconButton
+              label={t("sftp.up")}
+              size="sm"
+              disabled={
+                !state.listing || state.busy || parentOf(state.listing.path) === state.listing.path
+              }
+              onClick={() => state.listing && navigate(id, parentOf(state.listing.path))}
+            >
+              <ArrowUp size={13} />
+            </IconButton>
+            <IconButton label={t("sftp.refresh")} size="sm" onClick={() => refreshPane(id)}>
+              <RotateCw size={13} />
+            </IconButton>
+          </div>
+          <div className="sftp-pane__action-group">
+            <IconButton
+              label={t("sftp.preview")}
+              size="sm"
+              disabled={state.busy || !previewTarget}
+              onClick={() => previewTarget && previewEntry(id, previewTarget)}
+            >
+              <Eye size={13} />
+            </IconButton>
+            <IconButton
+              label={t("sftp.newFile")}
+              size="sm"
+              disabled={!state.listing || state.busy}
+              onClick={() => startCreate(id, "file")}
+            >
+              <FilePlus size={13} />
+            </IconButton>
+            <IconButton
+              label={t("sftp.newFolder")}
+              size="sm"
+              disabled={!state.listing || state.busy}
+              onClick={() => startCreate(id, "folder")}
+            >
+              <FolderPlus size={13} />
+            </IconButton>
+            {!single ? (
+              <IconButton
+                label={t(transferKey(source, panes[other(id)].source))}
+                size="sm"
+                disabled={
+                  state.busy ||
+                  panes[other(id)].state.busy ||
+                  selectedCount === 0 ||
+                  !panes[other(id)].state.listing
+                }
+                onClick={() => transferSelected(id)}
+              >
+                <ArrowLeftRight size={13} />
+              </IconButton>
+            ) : null}
+          </div>
+          <div className="sftp-pane__action-group">
+            {!single ? (
+              <IconButton
+                label={t("sftp.detachPanel")}
+                size="sm"
+                disabled={!state.listing}
+                onClick={() => {
+                  const detached = filePaneOptions(id);
+                  const newTabId = services.workspace.openFilePane(detached.pane, detached.title);
+                  services.workspace.splitTab(newTabId, "row");
+                  retainOtherPane(id);
+                }}
+              >
+                <PanelRightOpen size={13} />
+              </IconButton>
+            ) : null}
+            <FileViewMenu
+              view={view}
+              onChange={(change) =>
+                updateView(
+                  id,
+                  change,
+                  change.filesGroupBy !== undefined ? { collapsedGroups: [] } : {},
+                )
+              }
+              onReset={() => {
+                const defaults = services.getState().settings;
+                updateView(
+                  id,
+                  {
+                    filesShowHidden: defaults.filesShowHidden,
+                    filesFoldersFirst: defaults.filesFoldersFirst,
+                    filesSortBy: defaults.filesSortBy,
+                    filesSortDirection: defaults.filesSortDirection,
+                    filesGroupBy: "none",
+                    filesLayout: "details",
+                    filesColumns: [...FILE_COLUMNS],
+                    filesColumnWidths: {},
+                  },
+                  { filter: "", filterKind: "all", filterOpen: false, collapsedGroups: [] },
+                );
+              }}
+            />
+            <IconButton
+              label={t("sftp.filterFiles")}
+              size="sm"
+              active={state.filterOpen}
+              onClick={() =>
+                state.filterOpen
+                  ? updateView(id, {}, { filterOpen: false, filter: "", filterKind: "all" })
+                  : focusFilter(id)
+              }
+            >
+              <Search size={13} />
+            </IconButton>
+          </div>
+        </div>
+      </header>
+
+      <FilePathBar
+        list={fs.list}
+        captureKey={`file:${id}`}
+        preserveDraftOnBlur={services.preserveDraftOnBlur}
+        key={keyForSource(source)}
+        source={source}
+        path={state.listing?.path ?? ""}
+        draft={draft}
+        editing={state.pathEditing}
+        busy={state.busy}
+        view={view}
+        history={state.history}
+        onDraft={(value) => patch(id, { draft: value })}
+        onEditing={(editing) =>
+          patch(id, { pathEditing: editing, ...(!editing ? { draft: null } : {}) })
+        }
+        onFinishEditing={() => bodies.current[id]?.focus({ preventScroll: true })}
+        onNavigate={(path) => navigate(id, path)}
+      />
+
+      {state.filterOpen ? (
+        <div
+          className="sftp-pane__filter"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              event.stopPropagation();
+              updateView(id, {}, { filter: "", filterKind: "all", filterOpen: false });
+              bodies.current[id]?.focus();
+            }
+          }}
+        >
+          <SearchField
+            data-panel-focus={`file:${id}:filter`}
+            aria-label={t("sftp.filterFiles")}
+            fields={FILE_SEARCH_FIELDS}
+            placeholder={t("sftp.filterPlaceholder")}
+            spellCheck={false}
+            value={state.filter}
+            onChange={(value) => updateView(id, {}, { filter: value })}
+          />
+          <Select
+            label={t("sftp.filterKind")}
+            value={state.filterKind}
+            options={[
+              { value: "all", label: t("sftp.filterAll") },
+              { value: "files", label: t("sftp.filterOnlyFiles") },
+              { value: "folders", label: t("sftp.filterOnlyFolders") },
+            ]}
+            onChange={(value) => updateView(id, {}, { filterKind: value as FileKindFilter })}
+          />
+          <IconButton
+            label={t("sftp.closeFilter")}
+            size="sm"
+            onClick={() => {
+              updateView(id, {}, { filter: "", filterKind: "all", filterOpen: false });
+              bodies.current[id]?.focus();
+            }}
+          >
+            <X size={12} />
+          </IconButton>
+        </div>
+      ) : null}
+    </>
+  );
+}

@@ -7,7 +7,7 @@ import { usePluginSecurity } from "@/store/pluginSecurity";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 import { HostDetailsSections } from "@/features/hosts/HostDetailsSections";
 
-vi.mock("@/features/plugins/PluginComponentView", () => ({
+vi.mock("@/features/plugins/views/components/PluginComponentView", () => ({
   PluginComponentView: ({
     pluginId,
     hostDetails,

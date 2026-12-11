@@ -2,14 +2,14 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { paneRender } = vi.hoisted(() => ({ paneRender: vi.fn() }));
-vi.mock("@/components/layout/PaneView", () => ({
+vi.mock("@/components/layout/panes/PaneView", () => ({
   PaneView: ({ pane }: { pane: { id: string } }) => {
     paneRender(pane.id);
     return <div>{pane.id}</div>;
   },
 }));
 
-import { PaneLayout } from "@/components/layout/PaneLayout";
+import { PaneLayout } from "@/components/layout/panes/PaneLayout";
 import { useWorkspace, type SplitDirection, type WorkspaceLayout } from "@/store/workspace";
 
 function pointer(

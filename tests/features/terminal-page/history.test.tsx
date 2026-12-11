@@ -3,11 +3,11 @@ import "./support";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { TerminalPage, TerminalPageView } from "@/features/terminal/TerminalPage";
+import { TerminalPage, TerminalPageView } from "@/features/terminal/components/TerminalPage";
 import {
   terminalPreferenceProjection,
   type TerminalViewServices,
-} from "@/features/terminal/terminalViewServices";
+} from "@/features/terminal/runtime/terminalViewServices";
 
 import { HistoryPage } from "@/features/history/HistoryPage";
 import { encodeBase64 } from "@/lib/text/base64";
@@ -17,7 +17,7 @@ import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 import {
   beginTerminalHandoff,
   resumeTerminalCheckpoints,
-} from "@/features/terminal/terminalCheckpoint";
+} from "@/features/terminal/runtime/terminalCheckpoint";
 import { apiMock, inputs, instances, keyboard } from "./support";
 
 describe("live command history", () => {

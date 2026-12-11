@@ -11,7 +11,7 @@ import { Input, Switch } from "@/components/ui/form/Field";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import type { MarketSource } from "@/lib/api/types";
 import { presentError } from "@/lib/api/errors";
-import { PluginErrorView } from "./PluginErrorView";
+import { PluginErrorView } from "../views/components/PluginErrorView";
 
 export interface PluginSourceServices {
   useData(): {

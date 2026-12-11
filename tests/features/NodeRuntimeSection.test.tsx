@@ -30,7 +30,7 @@ import {
   NodeRuntimeGate,
   NodeRuntimeSection,
   ensureNodeRuntime,
-} from "@/features/plugins/NodeRuntimeSection";
+} from "@/features/plugins/components/NodeRuntimeSection";
 import { useDialogs } from "@/store/dialogs";
 import { usePluginSecurity } from "@/store/pluginSecurity";
 

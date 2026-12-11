@@ -7,7 +7,7 @@ import {
   UpdateStatus,
   validUpdateSource,
 } from "@/features/settings/UpdateSettings";
-import { UpdatePill } from "@/components/layout/UpdatePill";
+import { UpdatePill } from "@/components/layout/status/UpdatePill";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
 import type { AppInfo, SettingsPatch, UpdateState } from "@/lib/api/types";
 import { useSettings } from "@/store/settings";
@@ -27,7 +27,7 @@ vi.mock("@/lib/api/ipc", () => ({
   isTauri: () => mock.native,
   api: { openReleasePage: mock.openReleasePage },
 }));
-vi.mock("@/features/terminal/TerminalPreview", () => ({ TerminalPreview: () => null }));
+vi.mock("@/features/terminal/components/TerminalPreview", () => ({ TerminalPreview: () => null }));
 vi.mock("@/features/settings/SettingsProfiles", () => ({ SettingsProfiles: () => null }));
 
 const defaults = createDefaultSettings("windows");

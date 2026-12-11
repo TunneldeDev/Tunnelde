@@ -7,7 +7,7 @@ import type * as FrontendRuntimeModule from "@/lib/extensions/frontendRuntime";
 
 const fixture = vi.hoisted(() => ({ activate: vi.fn(), close: vi.fn() }));
 vi.mock("@/lib/api/ipc", () => ({ api: {}, isTauri: () => false }));
-vi.mock("@/features/plugins/PluginSecuritySection", () => ({
+vi.mock("@/features/plugins/components/PluginSecuritySection", () => ({
   PluginRestrictedAction: () => <p>Restricted</p>,
 }));
 vi.mock("@/lib/extensions/frontendRuntime", async (original) => {
@@ -35,18 +35,18 @@ vi.mock("@/lib/extensions/frontendRuntime", async (original) => {
 });
 
 import "@/i18n/i18n";
-import { PluginComponentView } from "@/features/plugins/PluginComponentView";
+import { PluginComponentView } from "@/features/plugins/views/components/PluginComponentView";
 import { frontendRuntime } from "@/lib/extensions/frontendRuntime";
 import { usePlugins } from "@/store/plugins";
 import { usePluginSecurity } from "@/store/pluginSecurity";
 import type { FrontendContext, FrontendViewProps } from "@/lib/extensions/uiSdk";
 import type { UiResourceScope } from "@/lib/extensions/contracts/runtime/resources";
 import { deferred } from "../fixtures/plugins";
-import { ProviderSurface } from "@/components/layout/ProviderSurface";
-import { createWorkbenchSurfaces } from "@/components/layout/WorkbenchSurfaces";
+import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";
+import { createWorkbenchSurfaces } from "@/components/layout/panels/WorkbenchSurfaces";
 import { useSettings } from "@/store/settings";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
-import { TerminalSurface } from "@/features/terminal/TerminalSurface";
+import { TerminalSurface } from "@/features/terminal/components/TerminalSurface";
 import type { TerminalBridge } from "@/lib/extensions/terminal/bridge";
 
 const plugin = {

@@ -1,17 +1,17 @@
-import { useEditorLocation } from "@/store/editorLocation";
+import { useEditorLocation } from "@/store/editors/editorLocation";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderHook, act, cleanup, waitFor } from "@testing-library/react";
-import { createEditorWindowBinding } from "@/features/editor/editorWindowBinding";
-import { executeEditorWindowAction } from "@/features/editor/editorWindowActions";
+import { createEditorWindowBinding } from "@/features/editor/runtime/editorWindowBinding";
+import { executeEditorWindowAction } from "@/features/editor/runtime/editorWindowActions";
 import {
   editorPatch,
   type EditorWindowModel,
   type EditorWindowCommand,
-} from "@/features/editor/editorWindowModel";
+} from "@/features/editor/runtime/editorWindowModel";
 import {
   useEditorWindowRegistrations,
   editorWindowIds,
-} from "@/features/editor/editorWindowRegistration";
+} from "@/features/editor/runtime/editorWindowRegistration";
 import { createPanelViewState } from "@/lib/panels/viewState";
 import { useWindowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
 import type { PanelWindowClient } from "@/lib/panels/windowClient";

@@ -7,7 +7,7 @@ const { apiMock } = vi.hoisted(() => ({ apiMock: { systemStats: vi.fn() } }));
 vi.mock("@/lib/api/ipc", () => ({ api: apiMock, isTauri: () => true }));
 
 import "@/i18n/i18n";
-import { SystemPanel } from "@/components/layout/SystemPanel";
+import { SystemPanel } from "@/components/layout/panels/SystemPanel";
 import { useSystemStats } from "@/lib/session/useSystemStats";
 import { useSettings } from "@/store/settings";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";

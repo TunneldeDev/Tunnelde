@@ -6,7 +6,7 @@ import {
   EditorPreview,
   EditorPreviewControls,
   type EditorPreviewMode,
-} from "@/features/editor/EditorPreview";
+} from "@/features/editor/components/EditorPreview";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/viewState";
 
 describe("Markdown view choices", () => {

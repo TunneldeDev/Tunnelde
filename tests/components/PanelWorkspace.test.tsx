@@ -2,7 +2,7 @@ import "@/i18n/i18n";
 import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { useEffect, useState } from "react";
-import { PanelWorkspace } from "@/components/layout/PanelWorkspace";
+import { PanelWorkspace } from "@/components/layout/panels/PanelWorkspace";
 import { useLocalPanelScope } from "@/lib/panels/localWorkspaceScope";
 import type { LocalPanelWorkspace } from "@/lib/panels/localWorkspace";
 let workspace: LocalPanelWorkspace;

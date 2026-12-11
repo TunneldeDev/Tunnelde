@@ -2,7 +2,7 @@ import "@/i18n/i18n";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { EditorView } from "@codemirror/view";
-import { TextPreview } from "@/features/sftp/TextPreview";
+import { TextPreview } from "@/features/sftp/preview/TextPreview";
 import { previewSyntaxSource } from "@/features/sftp/preview/previewSyntax";
 import type { PreviewReadSnapshot, PreviewReadSource } from "@/features/sftp/preview/readSource";
 import { api } from "@/lib/api/ipc";

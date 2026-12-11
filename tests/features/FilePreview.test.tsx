@@ -2,7 +2,7 @@ import { EditorView } from "@codemirror/view";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
-import { FilePreview } from "@/features/sftp/FilePreview";
+import { FilePreview } from "@/features/sftp/preview/FilePreview";
 import { usePanelWindows } from "@/store/panelWindows";
 import { useFilePreview } from "@/store/filePreview";
 import { api } from "@/lib/api/ipc";

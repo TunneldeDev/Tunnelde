@@ -2,12 +2,12 @@ import { act, createEvent, fireEvent, render, screen } from "@testing-library/re
 import { useEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PaneLayout } from "@/components/layout/PaneLayout";
-import { WorkspaceContents } from "@/components/layout/TabContent";
+import { PaneLayout } from "@/components/layout/panes/PaneLayout";
+import { WorkspaceContents } from "@/components/layout/panes/TabContent";
 import { useWorkspace } from "@/store/workspace";
 
 const { mounted, unmounted } = vi.hoisted(() => ({ mounted: vi.fn(), unmounted: vi.fn() }));
-vi.mock("@/features/terminal/TerminalPage", () => ({
+vi.mock("@/features/terminal/components/TerminalPage", () => ({
   TerminalPage: ({ sessionId }: { sessionId: string }) => {
     const [value, setValue] = useState("scrollback");
     useEffect(() => {
@@ -25,7 +25,7 @@ vi.mock("@/features/terminal/TerminalPage", () => ({
     );
   },
 }));
-vi.mock("@/features/plugins/PluginViewPage", () => ({
+vi.mock("@/features/plugins/views/components/PluginViewPage", () => ({
   PluginViewPage: ({ visible }: { visible: boolean }) => (
     <div data-testid="plugin-visibility" data-visible={visible} />
   ),
