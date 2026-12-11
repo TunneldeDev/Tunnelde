@@ -1156,7 +1156,7 @@
 }
 @media (max-width: 850px) {
   .settings__nav {
-    flex-basis: 140px;
+    flex-basis: var(--settings-nav-width, 192px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

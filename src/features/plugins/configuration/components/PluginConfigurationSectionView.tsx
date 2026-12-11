@@ -30,6 +30,7 @@ function PluginGroup({
   const open = expanded || selected || (!!query && matches > 0);
   return (
     <details
+      id={`settings-plugin-configuration-${plugin.id}`}
       className="plugin-configuration__plugin"
       hidden={!shown}
       open={open}
@@ -87,34 +88,37 @@ export function PluginConfigurationSectionView({
   if (!plugins.length) return null;
   return (
     <section
+      id="settings-plugin-configuration"
       className="settings-subsection plugin-configuration"
       hidden={hidden}
       aria-label={t("configuration.title")}
     >
       <h3 className="settings-subtitle">{t("configuration.title")}</h3>
-      <p className="settings-hint">{t("configuration.hint")}</p>
-      {!outerQuery && !selection ? (
-        <SearchField
-          value={localQuery}
-          onChange={setLocalQuery}
-          aria-label={t("configuration.search")}
-          placeholder={t("configuration.searchPlaceholder")}
-          fields={CONFIGURATION_SEARCH_FIELDS}
-        />
-      ) : null}
-      {plugins.map((plugin) => (
-        <PluginGroup
-          key={`${plugin.id}:${plugin.fingerprint}`}
-          plugin={plugin}
-          query={query}
-          visible={visible}
-          services={services}
-          selection={selection}
-        />
-      ))}
-      {query && !plugins.some((plugin) => matchingConfigurationFields(plugin, query).length) ? (
-        <p>{t("common.noResults")}</p>
-      ) : null}
+      <div className="settings-preference-group__body plugin-configuration__body">
+        <p className="settings-hint">{t("configuration.hint")}</p>
+        {!outerQuery && !selection ? (
+          <SearchField
+            value={localQuery}
+            onChange={setLocalQuery}
+            aria-label={t("configuration.search")}
+            placeholder={t("configuration.searchPlaceholder")}
+            fields={CONFIGURATION_SEARCH_FIELDS}
+          />
+        ) : null}
+        {plugins.map((plugin) => (
+          <PluginGroup
+            key={`${plugin.id}:${plugin.fingerprint}`}
+            plugin={plugin}
+            query={query}
+            visible={visible}
+            services={services}
+            selection={selection}
+          />
+        ))}
+        {query && !plugins.some((plugin) => matchingConfigurationFields(plugin, query).length) ? (
+          <p>{t("common.noResults")}</p>
+        ) : null}
+      </div>
     </section>
   );
 }

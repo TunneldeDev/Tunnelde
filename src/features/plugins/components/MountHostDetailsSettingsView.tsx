@@ -24,15 +24,17 @@ export function MountHostDetailsSettingsView({
   if (value && !options.some((option) => option.value === value))
     options.push({ value, label: `${unavailableName} (${t("providers.unavailable")})` });
   return (
-    <Field htmlFor={id} label={t("providers.hostMounts")}>
-      <Select
-        id={id}
-        label={t("providers.hostMounts")}
-        value={value}
-        options={[{ value: "", label: t("providers.disabled") }, ...options]}
-        disabled={busy}
-        onChange={choose}
-      />
-    </Field>
+    <div id="settings-plugin-mounts" className="settings-anchor">
+      <Field htmlFor={id} label={t("providers.hostMounts")}>
+        <Select
+          id={id}
+          label={t("providers.hostMounts")}
+          value={value}
+          options={[{ value: "", label: t("providers.disabled") }, ...options]}
+          disabled={busy}
+          onChange={choose}
+        />
+      </Field>
+    </div>
   );
 }

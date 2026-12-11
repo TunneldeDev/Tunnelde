@@ -100,6 +100,7 @@ describe("configuration owner-independent renderer and captured CAS drafts", () 
     const owner = fixture();
     const view = owner.mount();
     await screen.findByLabelText("Display name");
+    expect(document.getElementById("settings-plugin-configuration-example-general")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "my draft" } });
     view.unmount();
     vi.mocked(owner.services.client.get).mockResolvedValueOnce({

@@ -436,7 +436,15 @@ function composition(
       />
     );
   }
-  function Special({ section, expanded }: { section: SettingsSpecialSection; expanded?: boolean }) {
+  function Special({
+    section,
+    expanded,
+    children,
+  }: {
+    section: SettingsSpecialSection;
+    expanded?: boolean;
+    children?: React.ReactNode;
+  }) {
     const data = useData();
     switch (section) {
       case "habits":
@@ -476,7 +484,9 @@ function composition(
             expanded={expanded}
             {...capture}
             choose={method("provider")}
-          />
+          >
+            {children}
+          </UiProviderSettingsView>
         );
       case "mountHostDetails":
         return (
@@ -517,11 +527,16 @@ function composition(
     useData: () => useData().page,
     useViewState: useSettingsControlState,
     update: method("preference"),
+    updateJson: method("jsonPreference"),
     reset: method("reset"),
     confirm,
     selectSection: (section) => effect("section", section),
     renderProfiles: (props) => <Profiles {...props} />,
-    renderSpecial: (section, options) => <Special section={section} expanded={options?.expanded} />,
+    renderSpecial: (section, options) => (
+      <Special section={section} expanded={options?.expanded}>
+        {options?.children}
+      </Special>
+    ),
     renderConfiguration: (props) => <Configuration {...props} />,
     renderPreferenceSurface: (props) => <PreferenceSurfaceView {...props} services={surface} />,
     renderProtectedRow: (props) => <Row {...props} />,

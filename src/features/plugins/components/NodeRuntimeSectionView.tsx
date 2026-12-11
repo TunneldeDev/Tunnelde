@@ -76,95 +76,112 @@ export function NodeRuntimeSectionView({
   const source = sources[info?.source as keyof typeof sources];
   const displayPath = info?.path?.replace(/^\\\\\?\\UNC\\/, "\\\\").replace(/^\\\\\?\\/, "");
   return (
-    <section className="settings-subsection" aria-label={t("plugins.node.title")}>
+    <section
+      id="settings-plugin-node"
+      className="settings-subsection settings-anchor"
+      aria-label={t("plugins.node.title")}
+    >
       {!embedded ? <h3 className="settings-subtitle">{t("plugins.node.title")}</h3> : null}
-      <p className="settings-hint">{t("plugins.node.description")}</p>
-      <p role="status" aria-live="polite">
-        {t(
-          busy === "checking"
-            ? "plugins.node.checking"
-            : info?.compatible
-              ? "plugins.node.ready"
-              : "plugins.node.unavailable",
-        )}
-        {info?.version ? ` · Node ${info.version}` : ""}
-        {source ? ` · ${t(source)}` : ""}
-      </p>
-      {info?.path ? (
-        <p className="plugin-install-path" title={displayPath} style={{ overflowWrap: "anywhere" }}>
-          {displayPath}
+      <div className={!embedded ? "settings-preference-group__body" : undefined}>
+        <p className="settings-hint">{t("plugins.node.description")}</p>
+        <p
+          id="settings-plugin-node-status"
+          className="settings-anchor"
+          role="status"
+          aria-live="polite"
+        >
+          {t(
+            busy === "checking"
+              ? "plugins.node.checking"
+              : info?.compatible
+                ? "plugins.node.ready"
+                : "plugins.node.unavailable",
+          )}
+          {info?.version ? ` · Node ${info.version}` : ""}
+          {source ? ` · ${t(source)}` : ""}
         </p>
-      ) : null}
-      {info?.issue && !error ? (
-        <p className="settings-hint">{presentError({ code: "validation", message: info.issue })}</p>
-      ) : null}
-      <div className="settings-actions">
-        {info?.issue === "node.consentRequired" && info.path ? (
+        {info?.path ? (
+          <p
+            className="plugin-install-path"
+            title={displayPath}
+            style={{ overflowWrap: "anywhere" }}
+          >
+            {displayPath}
+          </p>
+        ) : null}
+        {info?.issue && !error ? (
+          <p className="settings-hint">
+            {presentError({ code: "validation", message: info.issue })}
+          </p>
+        ) : null}
+        <div id="settings-plugin-node-actions" className="settings-actions settings-anchor">
+          {info?.issue === "node.consentRequired" && info.path ? (
+            <Button
+              size="sm"
+              disabled={!!busy}
+              onClick={() =>
+                services.confirm({
+                  title: t("plugins.node.useDetectedTitle"),
+                  body: t("plugins.node.useDetectedBody", { path: displayPath }),
+                  confirmLabel: t("plugins.node.useDetected"),
+                  onConfirm: () => allowSystem(true),
+                })
+              }
+            >
+              {t("plugins.node.useDetected")}
+            </Button>
+          ) : null}
+          {info?.source &&
+          ["environment", "path", "registry", "shell"].includes(info.source) &&
+          info.issue !== "node.consentRequired" ? (
+            <Button size="sm" disabled={!!busy} onClick={() => void allowSystem(false)}>
+              {t("plugins.node.revokeSystem")}
+            </Button>
+          ) : null}
+          <Button size="sm" disabled={!!busy} onClick={() => void check()}>
+            {t("plugins.node.recheck")}
+          </Button>
+          <Button size="sm" disabled={!!busy} onClick={() => void choose()}>
+            {t("plugins.node.choose")}
+          </Button>
+          <Button size="sm" disabled={!!busy} onClick={() => void choose(true)}>
+            {t("plugins.node.automatic")}
+          </Button>
           <Button
             size="sm"
-            disabled={!!busy}
+            disabled={!!busy || !nativeAvailable}
             onClick={() =>
               services.confirm({
-                title: t("plugins.node.useDetectedTitle"),
-                body: t("plugins.node.useDetectedBody", { path: displayPath }),
-                confirmLabel: t("plugins.node.useDetected"),
-                onConfirm: () => allowSystem(true),
+                title: t("plugins.node.installTitle"),
+                body: t("plugins.node.installBody"),
+                confirmLabel: t("plugins.node.install"),
+                onConfirm: () => {
+                  void install();
+                },
               })
             }
           >
-            {t("plugins.node.useDetected")}
-          </Button>
-        ) : null}
-        {info?.source &&
-        ["environment", "path", "registry", "shell"].includes(info.source) &&
-        info.issue !== "node.consentRequired" ? (
-          <Button size="sm" disabled={!!busy} onClick={() => void allowSystem(false)}>
-            {t("plugins.node.revokeSystem")}
-          </Button>
-        ) : null}
-        <Button size="sm" disabled={!!busy} onClick={() => void check()}>
-          {t("plugins.node.recheck")}
-        </Button>
-        <Button size="sm" disabled={!!busy} onClick={() => void choose()}>
-          {t("plugins.node.choose")}
-        </Button>
-        <Button size="sm" disabled={!!busy} onClick={() => void choose(true)}>
-          {t("plugins.node.automatic")}
-        </Button>
-        <Button
-          size="sm"
-          disabled={!!busy || !nativeAvailable}
-          onClick={() =>
-            services.confirm({
-              title: t("plugins.node.installTitle"),
-              body: t("plugins.node.installBody"),
-              confirmLabel: t("plugins.node.install"),
-              onConfirm: () => {
-                void install();
-              },
-            })
-          }
-        >
-          {t("plugins.node.install")}
-        </Button>
-      </div>
-      {progress ? (
-        <div aria-busy="true">
-          <p role="status">
-            {t(cancelling ? "plugins.node.cancelling" : phase)}
-            {percent === undefined ? "" : ` · ${percent}%`}
-          </p>
-          <progress aria-label={t(phase)} value={percent} max={100} style={{ width: "100%" }} />
-          <Button size="sm" disabled={cancelling} onClick={() => void cancel()}>
-            {t("plugins.node.cancel")}
+            {t("plugins.node.install")}
           </Button>
         </div>
-      ) : null}
-      {error ? (
-        <p className="panel__error" role="alert">
-          {error}
-        </p>
-      ) : null}
+        {progress ? (
+          <div aria-busy="true">
+            <p role="status">
+              {t(cancelling ? "plugins.node.cancelling" : phase)}
+              {percent === undefined ? "" : ` · ${percent}%`}
+            </p>
+            <progress aria-label={t(phase)} value={percent} max={100} style={{ width: "100%" }} />
+            <Button size="sm" disabled={cancelling} onClick={() => void cancel()}>
+              {t("plugins.node.cancel")}
+            </Button>
+          </div>
+        ) : null}
+        {error ? (
+          <p className="panel__error" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
     </section>
   );
 }

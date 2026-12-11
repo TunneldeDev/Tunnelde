@@ -4,9 +4,10 @@ import { usePanelStaged } from "@/lib/panels/interaction";
 import { ChevronRight, RotateCcw, Search } from "lucide-react";
 import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
 import { matchesSearch, parseSearchQuery, toggleSearchFilter } from "@/lib/search/query";
-import { Fragment, useId, useLayoutEffect, useRef } from "react";
+import { Fragment, useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
+import { Resizer } from "@/components/layout/Resizer";
 import type { SettingsPatch } from "@/lib/api/types";
 import { cn } from "@/lib/text/format";
 import type { SettingsSection } from "@/store/navigation";
@@ -25,6 +26,8 @@ import { sameSettings as samePreference } from "@/lib/prefs/profiles";
 import { PreferenceFieldsView } from "./components/PreferenceFieldsView";
 import { preferenceMetadata, protectedPreference } from "./data/preferenceMetadata";
 import type { SettingsPageServices } from "./settingsPageServices";
+import { SettingsPluginNavigation } from "./components/SettingsPluginNavigation";
+import { SettingsJsonDialog } from "./components/SettingsJsonDialog";
 
 /** Full production settings UI; document-owned effects and custom sections are injected. */
 export function SettingsPageView({
@@ -39,6 +42,7 @@ export function SettingsPageView({
   const data = services.useData();
   const {
     plugins,
+    pluginSources,
     settings,
     defaults,
     platform,
@@ -56,6 +60,11 @@ export function SettingsPageView({
     pluginId: string;
     groupId?: string;
   } | null>("settings:pluginSelection", null);
+  const [pluginAnchor, setPluginAnchor] = services.useViewState<string | null>(
+    "settings:pluginAnchor",
+    null,
+  );
+  const [navWidth, setNavWidth] = services.useViewState("settings:navigationWidth", 192);
   const selectedPlugin = plugins.some((plugin) => plugin.id === pluginSelection?.pluginId)
     ? pluginSelection
     : null;
@@ -98,10 +107,23 @@ export function SettingsPageView({
     {},
   );
   const body = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const settingsId = useId();
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = 0;
-  }, [section, query, modifiedOnly, settingsRequest, pluginSelection]);
+  }, [section, query, modifiedOnly, settingsRequest]);
+  useLayoutEffect(() => {
+    if (section !== "plugins" || !pluginAnchor) return;
+    const scroller = body.current;
+    const target = scroller
+      ? Array.from(scroller.querySelectorAll<HTMLElement>("[id]")).find(
+          (element) => element.id === pluginAnchor,
+        )
+      : null;
+    if (scroller && target && scroller.contains(target))
+      scroller.scrollTop =
+        target.offsetTop - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
+  }, [section, pluginAnchor, pluginSelection]);
   const clearNumberDrafts = (keys: readonly string[]) =>
     setResetVersions((previous) => {
       const next = { ...previous };
@@ -148,6 +170,13 @@ export function SettingsPageView({
   const showSection = (target: SettingsSection) => {
     selectSection(target);
     setPluginSelection(null);
+    setPluginAnchor(null);
+    clearFilters();
+  };
+  const showPluginAnchor = (anchor: string) => {
+    selectSection("plugins");
+    setPluginSelection(null);
+    setPluginAnchor(anchor);
     clearFilters();
   };
   return (
@@ -167,25 +196,28 @@ export function SettingsPageView({
         onChange={setQuery}
         fields={SETTINGS_SEARCH_FIELDS}
         actions={
-          <label className="settings-modified-filter">
-            <input
-              type="checkbox"
-              checked={modifiedRequested}
-              onChange={(event) => {
-                setModifiedOnly(event.target.checked);
-                if (
-                  !event.target.checked &&
-                  search.filters.some(
-                    (term) =>
-                      !term.exclude && term.key === "is" && term.values.includes("modified"),
+          <>
+            <label className="settings-modified-filter">
+              <input
+                type="checkbox"
+                checked={modifiedRequested}
+                onChange={(event) => {
+                  setModifiedOnly(event.target.checked);
+                  if (
+                    !event.target.checked &&
+                    search.filters.some(
+                      (term) =>
+                        !term.exclude && term.key === "is" && term.values.includes("modified"),
+                    )
                   )
-                )
-                  setQuery(toggleSearchFilter(query, "@is", "modified", true));
-              }}
-            />
-            {t("settings.modifiedOnly")}
-            <span>{definitions.filter(isModified).length}</span>
-          </label>
+                    setQuery(toggleSearchFilter(query, "@is", "modified", true));
+                }}
+              />
+              {t("settings.modifiedOnly")}
+              <span>{definitions.filter(isModified).length}</span>
+            </label>
+            <SettingsJsonDialog services={services} settings={settings} />
+          </>
         }
       />
       <div className="settings-save-state" role="status">
@@ -201,7 +233,11 @@ export function SettingsPageView({
           )
         )}
       </div>
-      <div className="settings__content">
+      <div
+        className="settings__content"
+        ref={content}
+        style={{ "--settings-nav-width": `${navWidth}px` } as CSSProperties}
+      >
         <nav className="settings__nav" aria-label={t("settings.title")}>
           {SETTINGS_SECTIONS.map((item) => (
             <Fragment key={item}>
@@ -213,42 +249,22 @@ export function SettingsPageView({
               >
                 {t(SECTION_LABELS[item])}
               </button>
-              {!filtering && item === "plugins" && section === "plugins"
-                ? plugins.map((plugin) => (
-                    <Fragment key={plugin.id}>
-                      <button
-                        type="button"
-                        className={cn(
-                          "settings__nav-item settings__nav-item--child settings__nav-item--plugin",
-                          selectedPlugin?.pluginId === plugin.id && "is-active",
-                        )}
-                        aria-current={selectedPlugin?.pluginId === plugin.id ? "page" : undefined}
-                        onClick={() => setPluginSelection({ pluginId: plugin.id })}
-                      >
-                        {plugin.name}
-                      </button>
-                      {selectedPlugin?.pluginId === plugin.id
-                        ? plugin.configuration?.groups.map((group) => (
-                            <button
-                              type="button"
-                              key={group.id}
-                              className={cn(
-                                "settings__nav-item settings__nav-item--group",
-                                selectedPlugin.groupId === group.id && "is-active",
-                              )}
-                              onClick={() =>
-                                setPluginSelection({ pluginId: plugin.id, groupId: group.id })
-                              }
-                            >
-                              {group.title}
-                            </button>
-                          ))
-                        : null}
-                    </Fragment>
-                  ))
-                : null}
-              {!filtering && item === section
-                ? (SETTINGS_GROUPS[item] ?? []).map((group) => (
+              {!filtering && item === "plugins" && section === "plugins" ? (
+                <SettingsPluginNavigation
+                  plugins={plugins}
+                  sources={pluginSources}
+                  selection={selectedPlugin}
+                  anchor={pluginAnchor}
+                  onAnchor={showPluginAnchor}
+                  onPlugin={(selection, anchor) => {
+                    setPluginAnchor(anchor);
+                    setPluginSelection(selection);
+                  }}
+                />
+              ) : null}
+              {!filtering && item === section ? (
+                <div className="settings__nav-group settings__nav-group--preferences">
+                  {(SETTINGS_GROUPS[item] ?? []).map((group) => (
                     <button
                       type="button"
                       key={group.id}
@@ -268,11 +284,23 @@ export function SettingsPageView({
                     >
                       {t(group.label)}
                     </button>
-                  ))
-                : null}
+                  ))}
+                </div>
+              ) : null}
             </Fragment>
           ))}
         </nav>
+        <Resizer
+          value={navWidth}
+          min={150}
+          max={360}
+          edge="right"
+          label={t("settings.resizeNavigation")}
+          onChange={(width) =>
+            content.current?.style.setProperty("--settings-nav-width", `${width}px`)
+          }
+          onCommit={setNavWidth}
+        />
         <div className="settings__body" ref={body}>
           <PanelViewBoundary
             propagate={staged}
@@ -449,9 +477,21 @@ export function SettingsPageView({
                             .map((definition) =>
                               definition.kind === "uiProviders" ? (
                                 <Fragment key={definition.key}>
-                                  {services.renderSpecial("uiProviders", { expanded: filtering })}
+                                  {services.renderSpecial("uiProviders", {
+                                    expanded:
+                                      filtering ||
+                                      pluginAnchor === "settings-plugin-mounts" ||
+                                      (!!pluginAnchor &&
+                                        pluginAnchor.startsWith("settings-plugin-provider")),
+                                    children: visible.some(
+                                      (candidate) => candidate.kind === "mountHostDetails",
+                                    )
+                                      ? services.renderSpecial("mountHostDetails")
+                                      : null,
+                                  })}
                                 </Fragment>
-                              ) : definition.kind === "mountHostDetails" ? (
+                              ) : definition.kind === "mountHostDetails" &&
+                                !visible.some((candidate) => candidate.kind === "uiProviders") ? (
                                 <Fragment key={definition.key}>
                                   {services.renderSpecial("mountHostDetails")}
                                 </Fragment>

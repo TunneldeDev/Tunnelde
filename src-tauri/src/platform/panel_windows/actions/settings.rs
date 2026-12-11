@@ -16,6 +16,8 @@ pub(crate) enum SettingsOperation {
     HabitsReset,
     #[serde(rename = "preference")]
     Preference,
+    #[serde(rename = "jsonPreference")]
+    JsonPreference,
     #[serde(rename = "reset")]
     Reset,
     #[serde(rename = "section")]

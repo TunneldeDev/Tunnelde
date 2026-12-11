@@ -86,7 +86,11 @@ export function PluginSettingsSectionView({ services }: { services: PluginSource
     <div className="plugin-settings">
       {services.renderSecurity()}
       {services.renderRecovery()}
-      <section className="settings-subsection" aria-label={t("market.sources")}>
+      <section
+        id="settings-plugin-sources"
+        className="settings-subsection settings-anchor"
+        aria-label={t("market.sources")}
+      >
         <div className="settings-section__head">
           <h3 className="settings-subtitle">{t("market.sources")}</h3>
           <Button
@@ -116,9 +120,13 @@ export function PluginSettingsSectionView({ services }: { services: PluginSource
         ) : null}
         {saveError ? <PluginErrorView message={saveError} onCopy={services.copyError} /> : null}
         {configLoading ? <p role="status">{t("common.loading")}</p> : null}
-        <div className="plugin-sources">
+        <div className="plugin-sources settings-preference-group__body">
           {sources.map((source) => (
-            <article className="plugin-source" key={source.id}>
+            <article
+              className="plugin-source settings-anchor"
+              id={`settings-plugin-source-${source.id}`}
+              key={source.id}
+            >
               <div className="plugin-source__identity">
                 <strong>{source.name}</strong>
                 {source.id === "official" ? (
