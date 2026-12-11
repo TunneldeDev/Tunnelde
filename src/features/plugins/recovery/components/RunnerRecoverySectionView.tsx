@@ -176,7 +176,11 @@ export function RunnerRecoverySectionView({ services }: { services: RunnerRecove
   const { useViewState } = services;
   const [open, setOpen] = useViewState("recovery:open", false);
   return (
-    <section className="settings-subsection runner-recovery" aria-label={t("runnerRecovery.title")}>
+    <section
+      id="settings-plugin-recovery"
+      className="settings-subsection runner-recovery settings-anchor"
+      aria-label={t("runnerRecovery.title")}
+    >
       <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
         <summary>
           <ChevronRight size={14} aria-hidden="true" />

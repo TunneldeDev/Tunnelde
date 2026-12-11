@@ -5,6 +5,7 @@ import { ConfigurationField } from "./ConfigurationField";
 import { ConfigurationBackupsView } from "./ConfigurationBackupsView";
 import { useConfigurationModel } from "../runtime/useConfigurationModel";
 import { matchingConfigurationFields } from "../data/search";
+import { useLayoutEffect } from "react";
 
 export function ConfigurationFormView({
   plugin,
@@ -24,6 +25,15 @@ export function ConfigurationFormView({
   const { confirm } = services;
   const { snapshot, draft, pending, dirty, error, outdated, invalid } = model;
   const fields = matchingConfigurationFields(plugin, query);
+  useLayoutEffect(() => {
+    if (!groupId) return;
+    const target = document.getElementById(`settings-plugin-configuration-${plugin.id}-${groupId}`);
+    const scroller = target?.closest<HTMLElement>(".settings__body");
+    if (!target || !scroller) return;
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    scroller.scrollTop +=
+      target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - margin;
+  }, [groupId, plugin.id, snapshot]);
   const confirmAction = (title: string, body: string, action: () => unknown, danger = false) =>
     confirm({
       title,
@@ -84,8 +94,9 @@ export function ConfigurationFormView({
             return (
               <section
                 key={group.id}
+                id={`settings-plugin-configuration-${plugin.id}-${group.id}`}
                 hidden={!groupFields.length || (!!groupId && group.id !== groupId)}
-                className="plugin-configuration__group"
+                className="plugin-configuration__group settings-anchor"
                 aria-label={group.title}
               >
                 <h4>{group.title}</h4>

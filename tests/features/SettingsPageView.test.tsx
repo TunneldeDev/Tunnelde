@@ -35,6 +35,7 @@ function fixture(section: SettingsSection = "general") {
     defaults,
     platform: "windows",
     plugins: [],
+    pluginSources: [],
     error: null,
     saving: false,
     updatesBusy: false,
@@ -47,6 +48,11 @@ function fixture(section: SettingsSection = "general") {
   const confirm = vi.fn<SettingsPageServices["confirm"]>();
   const selectSection = vi.fn();
   const renderProfiles = vi.fn<SettingsPageServices["renderProfiles"]>(() => null);
+  const renderSpecial = vi.fn<SettingsPageServices["renderSpecial"]>((kind, options) => (
+    <div data-testid={`special-${kind}`} data-expanded={options?.expanded}>
+      {options?.children}
+    </div>
+  ));
   const rowServices = {
     update,
     updatesBusy: false,
@@ -59,11 +65,12 @@ function fixture(section: SettingsSection = "general") {
       return useState(initial);
     },
     update,
+    updateJson: update,
     reset,
     confirm,
     selectSection,
     renderProfiles,
-    renderSpecial: (kind) => <div data-testid={`special-${kind}`} />,
+    renderSpecial,
     renderConfiguration: (props) => <div data-testid="configuration" hidden={props.hidden} />,
     renderPreferenceSurface: ({ children }) => children,
     renderProtectedRow: (props) => (
@@ -85,7 +92,7 @@ function fixture(section: SettingsSection = "general") {
       renderRow: (props) => <PreferenceRowView {...props} services={rowServices} />,
     },
   };
-  return { data, services, update, reset, confirm, selectSection, renderProfiles };
+  return { data, services, update, reset, confirm, selectSection, renderProfiles, renderSpecial };
 }
 function setting(key: string) {
   const element = document.querySelector<HTMLElement>(`[data-setting="${key}"]`);
@@ -166,6 +173,35 @@ describe("document-local production settings renderer boundary", () => {
     fireEvent.click(screen.getByRole("button", { name: "Network & proxies" }));
     expect(owner.selectSection).toHaveBeenCalledWith("network");
   });
+
+  it("exposes the resizable navigation and applies valid JSON settings through the owner", async () => {
+    const owner = fixture();
+    render(<SettingsPageView services={owner.services} />);
+    const separator = screen.getByRole("separator", { name: "Resize settings navigation" });
+    expect(separator.getAttribute("aria-valuenow")).toBe("192");
+    fireEvent.keyDown(separator, { key: "ArrowRight" });
+    expect(separator.getAttribute("aria-valuenow")).toBe("202");
+    fireEvent.click(screen.getByRole("button", { name: "Open JSON settings" }));
+    const editor = screen.getByRole("textbox", { name: "JSON settings" });
+    fireEvent.change(editor, {
+      target: { value: JSON.stringify({ language: "zh-CN" }, null, 2) },
+    });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Apply" })));
+    expect(owner.update).toHaveBeenCalledWith({ language: "zh-CN" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("rejects unknown JSON settings without sending a patch", () => {
+    const owner = fixture();
+    render(<SettingsPageView services={owner.services} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open JSON settings" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "JSON settings" }), {
+      target: { value: JSON.stringify({ unknownPreference: true }) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(screen.getByRole("alert").textContent).toBe(i18n.t("settings.jsonUnknownKey"));
+    expect(owner.update).not.toHaveBeenCalled();
+  });
 });
 
 it("recovers a failed search result without unmounting the search input", async () => {
@@ -190,6 +226,9 @@ it("recovers a failed search result without unmounting the search input", async 
 
 it("navigates installed plugins and groups, including disabled and unconfigured plugins", () => {
   const owner = fixture("plugins");
+  owner.data.pluginSources = [
+    { id: "community", name: "Community", url: "https://example.test", enabled: true },
+  ];
   owner.data.plugins = [
     {
       id: "formatter",
@@ -214,6 +253,17 @@ it("navigates installed plugins and groups, including disabled and unconfigured 
   const renderConfiguration = vi.fn(owner.services.renderConfiguration);
   owner.services.renderConfiguration = renderConfiguration;
   render(<SettingsPageView services={owner.services} />);
+  const community = screen.getByRole("button", { name: "Community" });
+  const pluginNavigation = document.querySelector<HTMLElement>(".settings__nav-children");
+  if (!pluginNavigation) throw new Error("Missing plugin navigation");
+  expect(community.parentElement?.className).toContain("settings__nav-group");
+  expect(screen.getByText("Plugin security")).toBeTruthy();
+  fireEvent.click(within(pluginNavigation).getByRole("button", { name: "Terminal" }));
+  expect(
+    owner.renderSpecial.mock.calls.filter(([kind]) => kind === "uiProviders").at(-1)?.[1],
+  ).toMatchObject({ expanded: true, children: expect.anything() });
+  fireEvent.click(screen.getByRole("button", { name: "Community" }));
+  expect(owner.selectSection).toHaveBeenLastCalledWith("plugins");
   fireEvent.click(screen.getByRole("button", { name: "Formatter" }));
   expect(renderConfiguration.mock.lastCall?.[0].selection).toEqual({ pluginId: "formatter" });
   expect(screen.queryByTestId("special-plugins")).toBeNull();

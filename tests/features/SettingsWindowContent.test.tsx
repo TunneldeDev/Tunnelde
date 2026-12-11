@@ -24,6 +24,7 @@ function projection(): SettingsProjection {
       defaults,
       platform: "macos",
       plugins: [],
+      pluginSources: [],
       error: null,
       saving: false,
       updatesBusy: false,

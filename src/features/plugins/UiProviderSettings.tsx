@@ -3,7 +3,7 @@ import {
   UI_PROVIDER_SETTINGS_TARGETS,
 } from "./components/UiProviderSettingsView";
 import { useViewState, useBackgroundGuard } from "@/lib/session/viewState";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { usePlugins } from "@/store/plugins";
 import { useSettings } from "@/store/settings";
 import { api, isTauri } from "@/lib/api/ipc";
@@ -74,7 +74,13 @@ export function useMainUiProviderSettings() {
   }));
   return { rows, busy, choose };
 }
-export function UiProviderSettings({ expanded = false }: { expanded?: boolean }) {
+export function UiProviderSettings({
+  expanded = false,
+  children,
+}: {
+  expanded?: boolean;
+  children?: ReactNode;
+}) {
   const binding = useMainUiProviderSettings();
   return (
     <UiProviderSettingsView
@@ -82,6 +88,8 @@ export function UiProviderSettings({ expanded = false }: { expanded?: boolean })
       expanded={expanded}
       useViewState={useViewState}
       useBusyGuard={useBackgroundGuard}
-    />
+    >
+      {children}
+    </UiProviderSettingsView>
   );
 }

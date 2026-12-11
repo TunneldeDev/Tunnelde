@@ -53,6 +53,7 @@ describe("provider settings independent production views", () => {
       },
     ];
     render(<UiProviderSettingsView {...hooks} rows={rows} busy={false} expanded choose={choose} />);
+    expect(document.getElementById("settings-plugin-provider-terminal")).toBeTruthy();
     expect(screen.getByText("1 customized · 1 unavailable")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Terminal" }).textContent).toContain("Unavailable");
     expect(choose).not.toHaveBeenCalled();
