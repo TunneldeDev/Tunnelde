@@ -128,7 +128,7 @@ function main() {
   }
   const readRecord = (name) => JSON.parse(readText(`${contract}/${name}.json`));
   const rules = readRecord("rules");
-  const inventory = readRecord("sections");
+  const inventory = readRecord("sections.gen");
   const inputs = { sources, inventory, read: readText };
   const failures = [
     ...checkDevelopmentEntrypoints(inputs),

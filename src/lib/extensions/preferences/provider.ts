@@ -1,6 +1,6 @@
 import type { FrontendPreferences } from "../contracts/preferences/provider";
-import type { PreferenceSnapshot } from "../contracts/preferences/data/snapshot";
-import type { PreferenceSchema } from "../contracts/preferences/data/schema";
+import type { PreferenceSnapshot } from "../contracts/preferences/data/snapshot.gen";
+import type { PreferenceSchema } from "../contracts/preferences/data/schema.gen";
 import type { CheckProviderAccess } from "../runtime/providers/access";
 import type { PreferencesContext } from "./context";
 
