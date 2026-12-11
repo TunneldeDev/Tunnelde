@@ -1,2 +1,2 @@
 // Compatibility export; the public preference domain owns the contract.
-export type * from "../../extensions/contracts/preferences/data/snapshot.js";
+export type * from "../../extensions/contracts/preferences/data/snapshot.gen.js";

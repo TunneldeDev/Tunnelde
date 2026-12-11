@@ -3,6 +3,9 @@
 .tmp/
 tmp/
 
+# Reproducible generated files are rebuilt from tracked source inputs.
+*.gen.*
+
 # Node / frontend dependencies and build output
 node_modules/
 dist/

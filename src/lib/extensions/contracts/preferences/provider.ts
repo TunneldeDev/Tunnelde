@@ -1,8 +1,8 @@
 /** Experimental preference form presentation. Host navigation and recovery remain available. */
 import type * as React from "react";
-import type { PreferenceSnapshot } from "./data/snapshot.js";
-import type { PreferenceSchema } from "./data/schema.js";
-import type { PreferenceUpdate } from "./data/update.js";
+import type { PreferenceSnapshot } from "./data/snapshot.gen.js";
+import type { PreferenceSchema } from "./data/schema.gen.js";
+import type { PreferenceUpdate } from "./data/update.gen.js";
 
 export interface FrontendPreferenceField {
   /** Public group.field path, independent of internal setting names. */

@@ -8,6 +8,10 @@ When a rule changes, update both language sources and the [rule inventory](../..
 
 `pnpm check:file-size` enforces the 1,000-line source and test file limit. Split oversized files rather than raising the limit or exempting individual files.
 
+### Generated files
+
+Generated files use the `<filename>.gen.<suffix>` convention and stay out of Git. Keep their source inputs and generators tracked, and regenerate outputs through `pnpm generate`.
+
 These conventions apply to built-in features and plugin contributions. Keep this
 page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 

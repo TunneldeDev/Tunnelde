@@ -143,6 +143,23 @@
       "acceptance": "Inspect wide and narrow layouts in both themes; show that controls do not collide and that the smallest sufficient change preserves the intended hierarchy."
     }
   },
+  "generated-file-policy": {
+    "assertion": "Generated outputs use the .gen.<suffix> naming convention and remain ignored by Git while their source inputs and generators stay tracked.",
+    "checks": [
+      {
+        "runner": "generated-file-gate",
+        "path": "scripts/ci/check-generated-files.mjs"
+      },
+      {
+        "runner": "ci-tests",
+        "path": "scripts/ci/check-generated-files.test.mjs",
+        "cases": [
+          "accepts ignored, untracked generated files with the standard suffix",
+          "rejects generated files with inconsistent names or Git tracking"
+        ]
+      }
+    ]
+  },
   "development-rule-enforcement": {
     "assertion": "Register bilingual rule sources and guard changes with real required CI evidence; allow a manual portion only with explicit acceptance.",
     "checks": [
