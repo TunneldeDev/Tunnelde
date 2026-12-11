@@ -1,5 +1,5 @@
 import "@/i18n/i18n";
-import { readFileSync } from "node:fs";
+import { readStylesheet } from "../readStylesheet";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { HostPageView, type HostPageServices } from "@/features/hosts/HostPage";
@@ -67,7 +67,7 @@ it("renders the complete production metadata and injected sections, routing all 
 it("lets the host identity and actions reflow without hiding buttons", () => {
   // JSDOM does not lay out boxes; check the cascade on the production markup.
   const style = document.createElement("style");
-  style.textContent = readFileSync("src/styles/app.css", "utf8");
+  style.textContent = readStylesheet("src/styles/app.css");
   document.head.append(style);
   try {
     const { container } = render(<HostPageView host={host} hostCount={1} services={services()} />);

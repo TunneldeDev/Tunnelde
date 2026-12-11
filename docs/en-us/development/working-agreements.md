@@ -6,7 +6,7 @@
 
 When a rule changes, update both language sources and the [rule inventory](../../../scripts/contracts/development/), then run `pnpm check:dev-rules` and the enforcing tests. For the genuinely manual portion, document why and specify observable acceptance criteria; do not classify missing automation as manual. The inventory gate validates coverage records, sources, and CI wiring, not the meaning of prose or the strength of test assertions.
 
-`pnpm check:file-size` enforces the 1,000-line source and test file limit. Split oversized files rather than raising the limit or exempting individual files.
+`pnpm check:file-size` enforces a 600-line limit for source, test and stylesheet files. Split oversized files into cohesive modules rather than raising the limit or exempting individual files.
 
 ### Generated files
 

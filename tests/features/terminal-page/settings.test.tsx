@@ -1,6 +1,6 @@
 import "./support";
 
-import { readFileSync } from "node:fs";
+import { readStylesheet } from "../../readStylesheet";
 import { act, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
@@ -151,7 +151,7 @@ describe("live terminal settings", () => {
     // boundary that keeps xterm's stale grid width out of the page's min-content
     // calculation. The browser resize checks exercise the resulting geometry.
     const style = document.createElement("style");
-    style.textContent = readFileSync("src/styles/app.css", "utf8");
+    style.textContent = readStylesheet("src/styles/app.css");
     document.head.append(style);
     try {
       const { container } = render(<TerminalPage sessionId="s1" active={false} />);

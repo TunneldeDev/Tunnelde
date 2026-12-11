@@ -1,29 +1,22 @@
 import { create } from "zustand";
 
+import i18n from "@/i18n/i18n";
 import { captureError, notifyError } from "@/lib/api/errors";
 import { api, isTauri } from "@/lib/api/ipc";
-import type { PluginInfo, MarketEntry } from "@/lib/api/types";
+import type { PluginInfo } from "@/lib/api/types";
 import { pluginFailure } from "@/lib/plugins/errors";
-import { toast } from "@/store/toasts";
 import { normalizeResult } from "@/lib/plugins/pluginView";
-import type { FrontendActivation } from "@/lib/plugins/activation/contracts";
 import { useShortcutConflicts } from "@/store/shortcutConflicts";
-import i18n from "@/i18n/i18n";
 import { trackStatusActivity } from "@/store/statusActivity";
+import { toast } from "@/store/toasts";
 
 import {
-  withPluginInvocation,
   isPluginInvocationCancelled,
   PluginInvocationCancelled,
+  withPluginInvocation,
 } from "@/lib/plugins/commands/runtime";
 
 const MAX_AUTOMATIC_START_ATTEMPTS = 3;
-
-export interface PluginOutput {
-  text: string;
-  error: boolean;
-  title?: string;
-}
 
 function notifyPluginFailure(id: string, error: unknown) {
   const plugin = usePlugins.getState().items.find((item) => item.id === id);
@@ -37,44 +30,6 @@ function notifyPluginFailure(id: string, error: unknown) {
         .openPluginDetail(plugin?.sourceId ?? "local", id, name, { preview: false });
     },
   });
-}
-
-interface PluginsStore {
-  items: PluginInfo[];
-  busy: string | null;
-  busyIds: string[];
-  startingIds: string[];
-  stoppingIds: string[];
-  commandingIds: string[];
-  reloading: boolean;
-  outputs: Record<string, PluginOutput>;
-  load: () => Promise<void>;
-  refreshActivation: (request?: FrontendActivation) => Promise<void>;
-  reload: () => Promise<void>;
-  install: (path: string) => Promise<boolean>;
-  apply: (info: PluginInfo) => void;
-  installMarket: (
-    entry: MarketEntry,
-    sourceId: string,
-    taskId: string,
-    update: boolean,
-    onError?: (error: unknown) => void,
-  ) => Promise<boolean>;
-  uninstall: (id: string) => Promise<void>;
-  setEnabled: (id: string, enabled: boolean) => Promise<void>;
-  start: (id: string) => Promise<void>;
-  startEnabled: () => Promise<void>;
-  reconcileRuntime: (id: string) => void;
-  resetAutomaticRecovery: () => void;
-  stop: (id: string) => Promise<void>;
-  run: (id: string, command: string) => Promise<void>;
-  execute: (
-    id: string,
-    command: string,
-    input: () => Record<string, unknown>,
-    signal?: AbortSignal,
-  ) => Promise<unknown>;
-  clearOutput: (id: string) => void;
 }
 
 export const usePlugins = create<PluginsStore>((set, get) => {
@@ -619,3 +574,6 @@ export const usePlugins = create<PluginsStore>((set, get) => {
     },
   };
 });
+
+import type { PluginsStore } from "./plugins/model";
+export type { PluginOutput } from "./plugins/model";

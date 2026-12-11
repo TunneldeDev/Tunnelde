@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readStylesheet } from "../readStylesheet";
 
-const workbenchCss = readFileSync("src/styles/workbench.css", "utf8");
+const workbenchCss = readStylesheet("src/styles/workbench.css");
 
 it("centers the pathbar history trigger without changing shared menu geometry", () => {
   const rule = workbenchCss.match(

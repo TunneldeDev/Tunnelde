@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { copyText } from "@/lib/session/clipboard";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import type { Host, SshSession } from "@/lib/api/types";
+import { reportError } from "@/lib/diagnostics";
+import type { NativeViewProps } from "@/lib/panels/useNativeReadModel";
 import { usePanelViewStateBridge } from "@/lib/panels/viewState";
+import type { NativeDeclarativeViewDescriptor } from "@/lib/panels/windowProtocol";
 import {
   normalizeBlocks,
   normalizeRefreshInterval,
@@ -11,21 +11,21 @@ import {
   type PluginBlock,
 } from "@/lib/plugins/pluginView";
 import type { DeclarativePluginView } from "@/lib/plugins/views/declarative";
-import type { NativeViewProps } from "@/lib/panels/useNativeReadModel";
-import type { NativeDeclarativeViewDescriptor } from "@/lib/panels/windowProtocol";
-import type { Host, SshSession } from "@/lib/api/types";
 import type {
   NativeDeclarativeCapabilities,
   NativeDeclarativeSession,
 } from "@/lib/plugins/views/declarativeNative";
-import { reportError } from "@/lib/diagnostics";
+import { copyText } from "@/lib/session/clipboard";
+import { useBackgroundGuard } from "@/lib/session/viewState";
+import "@/styles/pluginTools.css";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { DeclarativePluginView as Renderer } from "./DeclarativePluginView";
-import { PluginRestrictedAction } from "./PluginSecuritySection";
 import { PluginChat, type ChatServices } from "./PluginChat";
 import { PluginMounts, type MountServices } from "./PluginMounts";
+import { PluginRestrictedAction } from "./PluginSecuritySection";
 import { SharedMounts, type SharedMountServices } from "./SharedMounts";
 import { DeclarativeSecretDraftScope, useDeclarativeSecretDraft } from "./declarativeSecretDrafts";
-import "@/styles/pluginTools.css";
 
 function normalized(payload: unknown): DeclarativePluginView {
   const record = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
@@ -144,7 +144,7 @@ export function DeclarativeNativeView({
       restricted: !capabilities.uiTrusted,
       permissions,
       hosts,
-      call: (method, params) => nativeCall(method, params),
+      call: (method: string, params?: object) => nativeCall(method, params),
       confirm: (options) => nativeCall<boolean>("ui.confirm", { message: options.body }),
     };
   }, [attached, hosts, nativeCall, session]);

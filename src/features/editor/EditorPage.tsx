@@ -1,25 +1,43 @@
 import { RefreshCw, Save, ShieldCheck, WandSparkles } from "lucide-react";
+
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+
 import { useTranslation } from "react-i18next";
+
 import { Select } from "@/components/ui/form/Select";
-import { Dialog } from "@/components/ui/overlay/Dialog";
+
 import { Tooltip } from "@/components/ui/overlay/Tooltip";
 
 import { Button } from "@/components/ui/form/Button";
+
 import { EmptyState } from "@/components/ui/display/Misc";
+
 import { cn } from "@/lib/text/format";
+
 import { editorHasPendingChanges, type EditorSelectionSnapshot } from "@/store/editors";
+
 import type { EditorPageServices } from "./editorPageServices";
+
 import { mainEditorPageServices } from "./mainEditorPageServices";
+
 import { useBackgroundGuard } from "@/lib/session/viewState";
+
 import { presentError } from "@/lib/api/errors";
+
 import { toast } from "@/store/toasts";
+
 import type { TextEncoding } from "@/lib/api/types";
+
 import type { EditorView } from "@codemirror/view";
+
 import { editorTextMap, editorToSource, sourceToEditor } from "./editorText";
+
 import { locationOffset } from "./largeEditorState";
+
 import { usePanelViewState } from "@/lib/panels/viewState";
+
 import { EditorPreview, EditorPreviewControls, isEditorPreviewMode } from "./EditorPreview";
+import { EncodingPickerDialog } from "./EncodingPickerDialog";
 
 const LargeEditor = lazy(() =>
   import("./LargeEditor").then((module) => ({ default: module.LargeEditor })),
@@ -30,58 +48,10 @@ interface EditorPageProps {
   active: boolean;
 }
 
-function EncodingPickerDialog({
-  open,
-  title,
-  description,
-  closeLabel,
-  options,
-  current,
-  onClose,
-  onChoose,
-}: {
-  open: boolean;
-  title: string;
-  description: string;
-  closeLabel: string;
-  options: Array<{ value: TextEncoding; label: string }>;
-  current: TextEncoding;
-  onClose: () => void;
-  onChoose: (encoding: TextEncoding) => void;
-}) {
-  return (
-    <Dialog
-      open={open}
-      title={title}
-      closeLabel={closeLabel}
-      onClose={onClose}
-      width={420}
-      footer={
-        <Button variant="ghost" onClick={onClose}>
-          {closeLabel}
-        </Button>
-      }
-    >
-      <p className="td-field__hint">{description}</p>
-      <div className="encoding-picker" role="list">
-        {options.map((option) => (
-          <Button
-            key={option.value}
-            variant={option.value === current ? "secondary" : "ghost"}
-            aria-pressed={option.value === current}
-            onClick={() => onChoose(option.value)}
-          >
-            {option.label}
-          </Button>
-        ))}
-      </div>
-    </Dialog>
-  );
-}
-
 export function EditorPage(props: EditorPageProps) {
   return <EditorPageView {...props} services={mainEditorPageServices} />;
 }
+
 export function EditorPageView({
   tabId,
   active,
