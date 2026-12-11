@@ -1,4 +1,4 @@
-import type { TerminalCheckpoint } from "@/features/terminal/terminalCheckpoint";
+import type { TerminalCheckpoint } from "@/features/terminal/runtime/terminalCheckpoint";
 
 export function terminalCheckpointFixture(): TerminalCheckpoint {
   const buffer = () => ({

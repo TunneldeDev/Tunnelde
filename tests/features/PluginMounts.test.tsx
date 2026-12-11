@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
-import { PluginMounts } from "@/features/plugins/PluginMounts";
+import { PluginMounts } from "@/features/plugins/mounts/components/PluginMounts";
 import { useSsh } from "@/store/ssh";
 import { useDialogs } from "@/store/dialogs";
 

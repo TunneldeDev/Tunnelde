@@ -14,7 +14,7 @@ import { useHostColumns } from "@/store/hostColumns";
 
 import { defaultHostListPreferences, indexHostColumns } from "@/lib/hosts/columns";
 
-import { HostTree } from "@/components/layout/HostTree";
+import { HostTree } from "@/components/layout/hosts/HostTree";
 
 import type { Group, Host } from "@/lib/api/types";
 

@@ -1,7 +1,10 @@
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PluginChatConfigDialog, type ChatConfigDraft } from "@/features/plugins/PluginChatConfig";
-import { PluginExecutionDialog } from "@/features/plugins/PluginExecutionDialog";
+import {
+  PluginChatConfigDialog,
+  type ChatConfigDraft,
+} from "@/features/plugins/chat/components/PluginChatConfig";
+import { PluginExecutionDialog } from "@/features/plugins/commands/components/PluginExecutionDialog";
 import { api } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";

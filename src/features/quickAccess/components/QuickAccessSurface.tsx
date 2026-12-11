@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ProviderSurface } from "@/components/layout/ProviderSurface";
+import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";
 import { createPersistentSurface } from "@/lib/extensions/persistentSurface";
 import { createQuickAccessContext } from "@/lib/extensions/search/quickAccess/context";
 import type { QuickAccessController } from "../runtime/useController";

@@ -10,7 +10,7 @@ import { usePanelViewState } from "@/lib/panels/viewState";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "@/components/ui/form/Button";
-import { PanelHeader } from "@/components/layout/WorkbenchPanel";
+import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
 import { presentError } from "@/lib/api/errors";
 import type { KnownHostEntry } from "@/lib/api/types";
 import { toast } from "@/store/toasts";

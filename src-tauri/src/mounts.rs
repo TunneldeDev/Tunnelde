@@ -150,12 +150,12 @@ pub struct MountRegistry {
 
 mod system;
 use system::{command, mount_visible, validate};
-#[cfg(any(target_os = "linux", test))]
-use system::{
-    decode_mount_path, mount_entries, mount_id_in_table, mounted_in_table, nested_mount_on_path,
-};
+#[cfg(test)]
+use system::{decode_mount_path, mounted_in_table};
 #[cfg(windows)]
 use system::{dismount_windows, windows_device_mapping};
+#[cfg(any(target_os = "linux", test))]
+use system::{mount_entries, mount_id_in_table, nested_mount_on_path};
 
 impl MountRegistry {
     pub(crate) async fn live_owned_mount(

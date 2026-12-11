@@ -11,7 +11,7 @@ import { useMonitor } from "@/store/monitor";
 import { usePlugins } from "@/store/plugins";
 import { reportPluginExecutionFailure, usePluginSecurity } from "@/store/pluginSecurity";
 import { useTransfers } from "@/store/transfers";
-import { useEditorCleanup } from "@/store/editorCleanup";
+import { useEditorCleanup } from "@/store/editors/editorCleanup";
 import { useSettings } from "@/store/settings";
 import { useSettingsProfiles } from "@/store/settingsProfiles";
 import { useUpdates } from "@/store/updates";

@@ -1,7 +1,7 @@
 import "@/i18n/i18n";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { ConnectionDetails } from "@/components/layout/ConnectionStatus";
+import { ConnectionDetails } from "@/components/layout/status/ConnectionStatus";
 import { ConnectionModelScope } from "@/lib/panels/connectionModel";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/viewState";
 import { DockedBackgroundTasks } from "@/features/tasks/BackgroundTasks";

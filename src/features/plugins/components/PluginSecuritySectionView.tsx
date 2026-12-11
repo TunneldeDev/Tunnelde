@@ -6,7 +6,7 @@ import { SwitchRow } from "@/components/ui/form/Switch";
 import type { PluginSecurityState } from "@/lib/api/types";
 import type { SettingsControlState } from "@/features/settings/components/controlState";
 import { PluginPermissionList } from "./PluginPermissionList";
-import { PluginErrorView } from "./PluginErrorView";
+import { PluginErrorView } from "../views/components/PluginErrorView";
 export interface PluginSecurityData {
   state: PluginSecurityState;
   ready: boolean;

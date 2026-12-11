@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import i18n from "@/i18n/i18n";
 
-import { FloatingPanelLayer, SidebarContents } from "@/components/layout/SidebarDock";
+import { FloatingPanelLayer, SidebarContents } from "@/components/layout/sidebar/SidebarDock";
 
 import { useNavigation } from "@/store/navigation";
 
@@ -27,7 +27,7 @@ import { useWorkspace } from "@/store/workspace";
 
 import { useSsh } from "@/store/ssh";
 
-import { TransferLocation } from "@/features/sftp/TransferLocation";
+import { TransferLocation } from "@/features/sftp/transfers/TransferLocation";
 
 import { registerBackgroundTaskSources } from "@/app/backgroundTaskSources";
 

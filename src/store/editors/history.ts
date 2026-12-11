@@ -1,7 +1,7 @@
 import { isIpcError, type TextEncoding } from "@/lib/api/types";
 import type { EditorDraft } from "@/lib/editor/recovery/contracts";
 import { createFileReadResource, type FileReadResource } from "@/lib/files/resources/read";
-import { useEditors, type EditorEntry } from "../editors";
+import { useEditors, type EditorEntry } from ".";
 
 export const versions = new Map<string, symbol>();
 const RETRYABLE_DECODE_ERRORS = ["sftp.binaryFile", "sftp.unsupportedEncoding"];

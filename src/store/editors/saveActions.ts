@@ -5,7 +5,7 @@ import { isIpcError } from "@/lib/api/types";
 import { toast } from "@/store/toasts";
 
 import type { StoreApi } from "zustand";
-import type { EditorsStore } from "../editors";
+import type { EditorsStore } from ".";
 import {
   clearEditorTransients,
   cloneSelection,

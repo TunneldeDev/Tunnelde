@@ -1,12 +1,15 @@
 import { NativeHostView, useNativeHostTitles } from "@/features/hosts/detail/NativeHostPage";
-import { NativeEditorView, useNativeEditorTitles } from "@/features/editor/NativeEditorPage";
-import { NativeFileView, useNativeFileTitles } from "@/features/sftp/NativeFilePage";
+import {
+  NativeEditorView,
+  useNativeEditorTitles,
+} from "@/features/editor/components/NativeEditorPage";
+import { NativeFileView, useNativeFileTitles } from "@/features/sftp/components/NativeFilePage";
 import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/useNativeReadModel";
 import {
   NativeTerminalView,
   useNativeTerminalTitles,
-} from "@/features/terminal/NativeTerminalPage";
-import { WindowPluginsSection } from "@/features/plugins/PluginsSection";
+} from "@/features/terminal/components/NativeTerminalPage";
+import { WindowPluginsSection } from "@/features/plugins/components/PluginsSection";
 import type { PluginsWindowModel } from "./panelReadModels";
 import { WindowHostsPanel } from "@/features/hosts/panel/WindowHostsPanel";
 import type { HostsWindowModel } from "./panelReadModels";
@@ -15,15 +18,15 @@ import type { PreviewWindowModel } from "@/features/sftp/preview/windowPublicati
 import "@/features/sftp/preview/previewPanel.css";
 import { createWindowProviderOwner } from "@/lib/panels/windowProviderOwner";
 import { useLayoutEffect } from "react";
-import { NativePluginPanel } from "@/components/layout/NativePluginPanel";
-import { DeclarativeNativeView } from "@/features/plugins/DeclarativeNativeView";
+import { NativePluginPanel } from "@/components/layout/panels/NativePluginPanel";
+import { DeclarativeNativeView } from "@/features/plugins/views/components/DeclarativeNativeView";
 import { WindowForwardingPanel } from "@/features/forwarding/components/WindowForwardingPanel";
 import { disconnectConnectionBatch } from "@/lib/session/connectionBatch";
 import { startNativePluginUi } from "@/lib/panels/windowPluginUi";
 import { ConfirmDialogHost } from "@/components/ui/overlay/ConfirmDialogHost";
 import { startPresentationRequests } from "@/lib/panels/presentationRequests";
 import { registerTaskPresentation } from "@/features/tasks/presentation";
-import { TransferBackgroundTask } from "@/features/sftp/TransferBackgroundTask";
+import { TransferBackgroundTask } from "@/features/sftp/transfers/TransferBackgroundTask";
 import { NativeSettingsView } from "@/features/settings/window/NativeSettingsPage";
 import { KnownHostsList } from "@/features/settings/KnownHostsList";
 import { KnownHostsModelScope } from "@/lib/panels/knownHostsModel";
@@ -32,7 +35,7 @@ import { OutputPanel } from "@/features/output/OutputPanel";
 import { OutputModelScope } from "@/lib/panels/outputModel";
 import { installPanelWindowDrag } from "@/lib/panels/windowDrag";
 import { useInternalDrag } from "@/lib/session/useInternalDrag";
-import { PanelWorkspace } from "@/components/layout/PanelWorkspace";
+import { PanelWorkspace } from "@/components/layout/panels/PanelWorkspace";
 import { ContextMenuHost } from "@/components/ui/overlay/ContextMenu";
 import type { SidebarView } from "@/store/navigation";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -51,9 +54,9 @@ import { startSourcePanelFocus } from "@/lib/panels/sourcePresentation";
 import { startPanelMoveRequests } from "@/lib/panels/windowMoveRequests";
 import { startSatelliteViews } from "@/lib/panels/windowSatellite";
 import { usePanelWindows } from "@/store/panelWindows";
-import { NativePanelView } from "@/components/layout/NativePanelView";
-import { WorkbenchPanel } from "@/components/layout/WorkbenchPanel";
-import { ConnectionDetails } from "@/components/layout/ConnectionStatus";
+import { NativePanelView } from "@/components/layout/panels/NativePanelView";
+import { WorkbenchPanel } from "@/components/layout/panels/WorkbenchPanel";
+import { ConnectionDetails } from "@/components/layout/status/ConnectionStatus";
 import { ConnectionModelScope } from "@/lib/panels/connectionModel";
 import type {
   ConnectionWindowModel,

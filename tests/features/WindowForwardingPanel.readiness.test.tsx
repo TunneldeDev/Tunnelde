@@ -41,7 +41,7 @@ vi.mock("@/lib/panels/windowViews", () => ({
   windowViews: () => mock.views,
 }));
 
-vi.mock("@/components/layout/WorkbenchPanel", () => ({
+vi.mock("@/components/layout/panels/WorkbenchPanel", () => ({
   PanelHeader: () => <header>Forwarding</header>,
 }));
 

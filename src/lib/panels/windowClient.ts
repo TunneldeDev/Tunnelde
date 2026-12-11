@@ -1,5 +1,5 @@
-import { createFileWindowClient } from "@/features/sftp/fileWindowClient";
-import { createTerminalWindowClient } from "@/features/terminal/terminalWindowClient";
+import { createFileWindowClient } from "@/features/sftp/runtime/fileWindowClient";
+import { createTerminalWindowClient } from "@/features/terminal/runtime/terminalWindowClient";
 import type { ForwardingWindowMutation } from "@/features/forwarding/runtime/windowProtocol";
 import { createNativePluginViewClient } from "./windowPluginClient";
 import { createNativeDeclarativeClient } from "@/lib/plugins/views/declarativeNative";

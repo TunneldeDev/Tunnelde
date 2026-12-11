@@ -1,5 +1,5 @@
-import type { FilePageServices } from "../filePageServices";
-import type { SftpPageProps } from "../SftpPage";
+import type { FilePageServices } from "../runtime/filePageServices";
+import type { SftpPageProps } from "../components/SftpPage";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";

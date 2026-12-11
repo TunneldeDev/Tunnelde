@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LocalPluginInstall } from "@/features/plugins/LocalPluginInstall";
+import { LocalPluginInstall } from "@/features/plugins/components/LocalPluginInstall";
 import i18n from "@/i18n/i18n";
 import { deferred, plugin } from "../fixtures/plugins";
 const mock = vi.hoisted(() => ({ listen: vi.fn(), inspect: vi.fn() }));

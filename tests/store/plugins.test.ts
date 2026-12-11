@@ -25,7 +25,9 @@ const { apiMock, native, ensureNode, ensurePermission, frontend } = vi.hoisted((
 
 vi.mock("@/lib/api/ipc", () => ({ api: apiMock, isTauri: native }));
 
-vi.mock("@/features/plugins/NodeRuntimeSection", () => ({ ensureNodeRuntime: ensureNode }));
+vi.mock("@/features/plugins/components/NodeRuntimeSection", () => ({
+  ensureNodeRuntime: ensureNode,
+}));
 
 vi.mock("@/store/pluginSecurity", () => ({
   ensurePluginPermission: ensurePermission,

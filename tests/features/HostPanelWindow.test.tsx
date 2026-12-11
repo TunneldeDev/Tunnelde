@@ -1,7 +1,7 @@
 import "@/i18n/i18n";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-import { HostTree } from "@/components/layout/HostTree";
+import { HostTree } from "@/components/layout/hosts/HostTree";
 import { HostPanelScope } from "@/features/hosts/panel/context";
 import { createHostTargetIndex, projectHost } from "@/features/hosts/panel/projection";
 import { hostPanelSource } from "@/features/hosts/panel/source";

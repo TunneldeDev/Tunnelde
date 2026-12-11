@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n/i18n";
 
-import { EditorPage } from "@/features/editor/EditorPage";
+import { EditorPage } from "@/features/editor/components/EditorPage";
 
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 

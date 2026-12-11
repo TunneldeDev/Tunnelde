@@ -10,7 +10,7 @@ import {
 } from "@/lib/session/sidebarDock";
 import { useNavigation } from "@/store/navigation";
 import type { StoreApi } from "zustand";
-import { useWorkspace } from "../workspace";
+import { useWorkspace } from ".";
 import { materializeSidebar } from "../workspace/insert";
 import {
   dropTab,

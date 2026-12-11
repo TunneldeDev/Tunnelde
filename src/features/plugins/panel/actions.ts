@@ -8,7 +8,7 @@ import { api } from "@/lib/api/ipc";
 import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility";
 import { pluginListSource } from "./source";
 import type { PluginListCommand } from "./model";
-import { requestMarketInstall } from "../PluginDetailPage";
+import { requestMarketInstall } from "../components/PluginDetailPage";
 export const usePluginListDialogs = create<{ request: number }>(() => ({ request: 0 }));
 export async function executePluginListCommand(
   command: PluginListCommand,

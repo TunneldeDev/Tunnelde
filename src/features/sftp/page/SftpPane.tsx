@@ -6,7 +6,7 @@ import { isTextTarget } from "@/lib/keyboard/registry";
 import { fileHighlightSource } from "@/lib/plugins/fileHighlights";
 import { cn } from "@/lib/text/format";
 import { ChevronRight, File as FileIcon, Folder } from "lucide-react";
-import { FileTypeSelect } from "../FileTypeSelect";
+import { FileTypeSelect } from "../components/FileTypeSelect";
 import { columnLayout, type PaneId } from "./model";
 import { SftpPaneToolbar } from "./SftpPaneToolbar";
 import { SftpRow } from "./SftpRow";

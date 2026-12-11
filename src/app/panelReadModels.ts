@@ -1,8 +1,8 @@
 import { startSettingsWindowPublication } from "@/features/settings/window/publication";
 import { startHostDetailPublication } from "@/features/hosts/detail/publication";
-import { startEditorWindowPublication } from "@/features/editor/editorWindowPublication";
-import { startFileWindowPublication } from "@/features/sftp/fileWindowPublication";
-import { startTerminalWindowPublication } from "@/features/terminal/terminalWindowPublication";
+import { startEditorWindowPublication } from "@/features/editor/runtime/editorWindowPublication";
+import { startFileWindowPublication } from "@/features/sftp/runtime/fileWindowPublication";
+import { startTerminalWindowPublication } from "@/features/terminal/runtime/terminalWindowPublication";
 import { pluginListSource } from "@/features/plugins/panel/source";
 import type { PluginBrowserData } from "@/features/plugins/panel/model";
 import { hostPanelSource } from "@/features/hosts/panel/source";

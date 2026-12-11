@@ -6,7 +6,7 @@ import { usePlugins } from "@/store/plugins";
 import { useSettings } from "@/store/settings";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
 import { FileIconThemeSetting } from "@/features/settings/FileIconThemeSetting";
-import { PluginFileIconThemes } from "@/features/plugins/PluginFileIconThemes";
+import { PluginFileIconThemes } from "@/features/plugins/components/PluginFileIconThemes";
 import { FileTypeIcon } from "@/components/ui/display/FileTypeIcon";
 import { useFileIconResolver } from "@/lib/files/icons";
 import { plugin as pluginFixture } from "../fixtures/plugins";

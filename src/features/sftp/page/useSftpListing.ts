@@ -1,4 +1,4 @@
-import type { FilePageServices } from "../filePageServices";
+import type { FilePageServices } from "../runtime/filePageServices";
 
 import { useCallback, useEffect, useRef } from "react";
 

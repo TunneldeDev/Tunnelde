@@ -23,6 +23,58 @@ uses private, explicitly initialized authority and shared file admission.
 | Storage    | `src-tauri/src/db/*`                                                                                    | SQLite with numbered migrations: hosts, groups, settings, tabs, audit, known hosts, command history                                    |
 | Platform   | `src-tauri/src/{lib,state,settings}.rs`, `platform/{window,tray,menu,logging,system}.rs`                | App wiring, window, tray and menu behaviour, logging, local system sampling                                                            |
 
+The frontend groups editor and terminal views in `components` and lifecycle integration in `runtime`. File management separates browsing, previews, transfers and window integration. Plugin chat, commands, mounts, configuration and recovery each have a module directory. Shell layout groups host navigation, panels, panes, sidebars and status controls.
+
+```text
+src/
+  app/
+  components/
+    layout/
+      hosts/
+      panels/
+      panes/
+      sidebar/
+      status/
+    ui/
+  features/
+    editor/{components,runtime}/
+    terminal/{components,runtime}/
+    sftp/
+      components/
+      page/
+      preview/
+      runtime/
+      transfers/
+    plugins/
+      chat/{components,runtime}/
+      commands/components/
+      mounts/components/
+      views/components/
+      components/
+      configuration/
+      data/
+      panel/
+      recovery/
+      runtime/
+  lib/
+  store/
+    editors/
+    plugins/
+    workspace/
+  styles/
+src-tauri/src/
+  automation/
+  platform/
+  plugins/
+  services/
+  ssh/
+  storage/
+scripts/{ci,contracts,release}/
+tests/{app,components,features,lib,store}/
+```
+
+The tree highlights module boundaries. Smaller feature areas and single-file stores sit beside these directories. Editor, plugin and workspace stores expose their entry points through each directory’s `index.ts`.
+
 ## Startup and window presentation
 
 The main native window starts hidden. Window-state restoration applies saved size,

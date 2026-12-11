@@ -45,7 +45,7 @@ vi.mock("@/lib/session/clipboard", () => ({ copyText: mock.copy }));
 
 import i18n from "@/i18n/i18n";
 
-import { PluginChat } from "@/features/plugins/PluginChat";
+import { PluginChat } from "@/features/plugins/chat/components/PluginChat";
 
 import { normalizeChatBlock, type PluginChatBlock } from "@/lib/plugins/pluginChat";
 

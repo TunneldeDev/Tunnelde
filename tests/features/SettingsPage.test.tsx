@@ -22,7 +22,7 @@ import { ToastHost } from "@/components/ui/overlay/Toast";
 
 import { useToasts } from "@/store/toasts";
 
-vi.mock("@/features/terminal/TerminalPreview", () => ({ TerminalPreview: () => null }));
+vi.mock("@/features/terminal/components/TerminalPreview", () => ({ TerminalPreview: () => null }));
 
 const defaults = createDefaultSettings("windows");
 

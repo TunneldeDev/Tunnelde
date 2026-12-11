@@ -18,11 +18,11 @@ vi.mock("@/lib/api/ipc", async (original) => ({
   isTauri: mocks.native,
 }));
 vi.mock("@/store/toasts", () => ({ toast: mocks.toast }));
-vi.mock("@/components/layout/TabContent", () => ({ TabContent: () => null }));
+vi.mock("@/components/layout/panes/TabContent", () => ({ TabContent: () => null }));
 
 import "@/i18n/i18n";
 import { WindowTitleBar } from "@/components/layout/WindowTitleBar";
-import { PaneLayout } from "@/components/layout/PaneLayout";
+import { PaneLayout } from "@/components/layout/panes/PaneLayout";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import type { AppInfo } from "@/lib/api/types";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";

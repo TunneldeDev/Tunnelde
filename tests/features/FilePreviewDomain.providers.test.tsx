@@ -4,7 +4,7 @@ import { StrictMode, useLayoutEffect } from "react";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { FilePreview } from "@/features/sftp/FilePreview";
+import { FilePreview } from "@/features/sftp/preview/FilePreview";
 
 import { useFilePreview } from "@/store/filePreview";
 
@@ -42,7 +42,7 @@ import { useWorkspace } from "@/store/workspace";
 
 import { useNavigation } from "@/store/navigation";
 
-vi.mock("@/features/terminal/TerminalPage", () => ({ TerminalPage: () => null }));
+vi.mock("@/features/terminal/components/TerminalPage", () => ({ TerminalPage: () => null }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (id: string) => `preview://localhost/${id}`,

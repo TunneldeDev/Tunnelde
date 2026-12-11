@@ -3,7 +3,7 @@ import {
   decodeTerminalCheckpoint,
   encodeTerminalCheckpoint,
   type TerminalCheckpointWire,
-} from "@/features/terminal/terminalCheckpointCodec";
+} from "@/features/terminal/runtime/terminalCheckpointCodec";
 import { isFloatingRect } from "@/lib/layout/floatingPanel";
 import { useEffect } from "react";
 import { api, events, isTauri } from "@/lib/api/ipc";
@@ -13,7 +13,7 @@ import {
   resumeTerminalCheckpoints,
   restoreTerminalCheckpoints,
   type TerminalCheckpoint,
-} from "@/features/terminal/terminalCheckpoint";
+} from "@/features/terminal/runtime/terminalCheckpoint";
 import {
   decodeViewSnapshot,
   encodeViewSnapshot,

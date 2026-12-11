@@ -1,24 +1,24 @@
 import { afterEach, expect, it, vi } from "vitest";
 vi.mock("@/lib/api/ipc", () => ({ events: { onSshClosed: vi.fn().mockResolvedValue(vi.fn()) } }));
-import { createTerminalViewBinding } from "@/features/terminal/terminalViewBinding";
-import { terminalPreferenceProjection } from "@/features/terminal/terminalViewServices";
+import { createTerminalViewBinding } from "@/features/terminal/runtime/terminalViewBinding";
+import { terminalPreferenceProjection } from "@/features/terminal/runtime/terminalViewServices";
 import {
   registerTerminalCheckpoint,
   beginTerminalHandoff,
   restoreTerminalCheckpoints,
   takeTerminalCheckpoint,
-} from "@/features/terminal/terminalCheckpoint";
+} from "@/features/terminal/runtime/terminalCheckpoint";
 import {
   encodeTerminalCheckpoint,
   decodeTerminalCheckpoint,
-} from "@/features/terminal/terminalCheckpointCodec";
+} from "@/features/terminal/runtime/terminalCheckpointCodec";
 import { terminalCheckpointFixture } from "../fixtures/terminalCheckpoint";
 import { createPanelViewState } from "@/lib/panels/viewState";
 import { useWindowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
 import { usePanelWindows } from "@/store/panelWindows";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { TerminalWindowModel } from "@/features/terminal/terminalWindowModel";
+import type { TerminalWindowModel } from "@/features/terminal/runtime/terminalWindowModel";
 const dispose: Array<() => void> = [];
 afterEach(() => {
   for (const stop of dispose.splice(0).reverse()) stop();

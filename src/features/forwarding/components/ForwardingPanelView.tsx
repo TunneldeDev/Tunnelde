@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Network, Server } from "lucide-react";
 import type { ConnectionPromptHost } from "@/features/connect/prompt";
-import { PanelHeader } from "@/components/layout/WorkbenchPanel";
+import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
 import { EmptyState } from "@/components/ui/display/Misc";
 import { usePanelViewState } from "@/lib/panels/viewState";
 import { forwardingSelection } from "../model/viewState";

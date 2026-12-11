@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Keep the real pane layout, tab handlers and workspace store. Surrounding
 // panels do not participate in workspace drag routing.
-vi.mock("@/components/layout/HostTree", () => ({
+vi.mock("@/components/layout/hosts/HostTree", () => ({
   HostTree: () => <input aria-label="Host view search" defaultValue="" />,
 }));
 
@@ -14,7 +14,7 @@ vi.mock("@/features/settings/TrustedHostsSidebar", () => ({
   TrustedHostsSidebar: () => <input aria-label="Trusted view search" defaultValue="" />,
 }));
 
-vi.mock("@/features/plugins/PluginsSidebar", () => ({
+vi.mock("@/features/plugins/components/PluginsSidebar", () => ({
   PluginsSidebar: () => <input aria-label="Plugin view search" defaultValue="" />,
 }));
 
@@ -23,19 +23,19 @@ vi.mock("@/components/layout/CommandPalette", () => ({
     useQuickAccess((state) => state.query !== null) ? <div data-testid="command-palette" /> : null,
 }));
 
-vi.mock("@/components/layout/ActivityBar", () => ({ ActivityBar: () => null }));
+vi.mock("@/components/layout/sidebar/ActivityBar", () => ({ ActivityBar: () => null }));
 
-vi.mock("@/components/layout/RemotePanel", () => ({
+vi.mock("@/components/layout/panels/RemotePanel", () => ({
   RemotePanel: ({ sessionId }: { sessionId: string }) => (
     <div data-testid="remote-panel">{sessionId}</div>
   ),
 }));
 
-vi.mock("@/components/layout/StatusBar", () => ({
+vi.mock("@/components/layout/status/StatusBar", () => ({
   StatusBar: () => <footer data-testid="statusbar" />,
 }));
 
-vi.mock("@/components/layout/SystemPanel", () => ({
+vi.mock("@/components/layout/panels/SystemPanel", () => ({
   SystemPanel: () => <div data-testid="system-panel" />,
 }));
 
@@ -45,7 +45,7 @@ vi.mock("@/components/ui/overlay/ContextMenu", () => ({ ContextMenuHost: () => n
 
 vi.mock("@/features/dialogs/DialogHost", () => ({ DialogHost: () => null }));
 
-vi.mock("@/components/layout/TabContent", () => ({
+vi.mock("@/components/layout/panes/TabContent", () => ({
   TabContent: () => null,
   WorkspaceContents: () => null,
 }));
@@ -54,7 +54,7 @@ import { useQuickAccess } from "@/store/quickAccess";
 
 import { AppShell } from "@/components/layout/AppShell";
 
-import { TAB_MIME } from "@/components/layout/PaneView";
+import { TAB_MIME } from "@/components/layout/panes/PaneView";
 
 import { clearFilePaneDrag } from "@/lib/session/filePaneDrag";
 

@@ -12,7 +12,7 @@ import { indexHostDecorations } from "@/lib/plugins/hostList";
 
 import { useHostColumns } from "@/store/hostColumns";
 
-import { HostTree } from "@/components/layout/HostTree";
+import { HostTree } from "@/components/layout/hosts/HostTree";
 
 import type { Host } from "@/lib/api/types";
 

@@ -4,7 +4,7 @@ import { ListTodo, CheckCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
-import { PanelHeader, useWorkbenchPanel } from "@/components/layout/WorkbenchPanel";
+import { PanelHeader, useWorkbenchPanel } from "@/components/layout/panels/WorkbenchPanel";
 import { togglePanelAt } from "@/lib/panels/controller";
 import { cn } from "@/lib/text/format";
 import {
@@ -169,7 +169,7 @@ function TaskGroup({
 }
 
 /** Compatibility export; presentation is now the shared floating layer. */
-export { FloatingPanelLayer as BackgroundTasks } from "@/components/layout/SidebarDock";
+export { FloatingPanelLayer as BackgroundTasks } from "@/components/layout/sidebar/SidebarDock";
 
 export function DockedBackgroundTasks() {
   const { t } = useTranslation();

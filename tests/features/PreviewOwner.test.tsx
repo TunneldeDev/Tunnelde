@@ -7,7 +7,7 @@ import { usePreviewReadOwner } from "@/features/sftp/preview/usePreviewReadSourc
 import { usePreviewOwner } from "@/features/sftp/preview/usePreviewOwner";
 import { previewOwners } from "@/features/sftp/preview/owner";
 import { filePreviewObservation } from "@/lib/files/preview/registry";
-import { TextPreview } from "@/features/sftp/TextPreview";
+import { TextPreview } from "@/features/sftp/preview/TextPreview";
 import { useFilePreview, type PreviewFile } from "@/store/filePreview";
 import { api } from "@/lib/api/ipc";
 const file: PreviewFile = {

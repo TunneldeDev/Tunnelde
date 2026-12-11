@@ -1,4 +1,4 @@
-import { PluginMarkdown } from "@/features/plugins/PluginMarkdown";
+import { PluginMarkdown } from "@/features/plugins/views/components/PluginMarkdown";
 import type { UpdateState } from "@/lib/api/types";
 import { useUpdates } from "@/store/updates";
 import { updateHistoryKey } from "@/lib/updates/stateIdentity";

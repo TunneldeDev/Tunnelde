@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
 import { IconButton } from "@/components/ui/form/Button";
 import { Select } from "@/components/ui/form/Select";
-import { PanelHeader, useWorkbenchPanel } from "@/components/layout/WorkbenchPanel";
+import { PanelHeader, useWorkbenchPanel } from "@/components/layout/panels/WorkbenchPanel";
 import { api } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import { usePlugins } from "@/store/plugins";

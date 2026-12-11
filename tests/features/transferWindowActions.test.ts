@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createTransferWindowActions } from "@/features/sftp/transferWindowActions";
+import { createTransferWindowActions } from "@/features/sftp/transfers/transferWindowActions";
 import { createTaskProjection, useTaskProjection } from "@/lib/panels/taskProjection";
 import { registerBackgroundTaskSource } from "@/lib/tasks/registry";
-import { transferView } from "@/features/sftp/transferView";
+import { transferView } from "@/features/sftp/transfers/transferView";
 import type {
   TransferPromptOperation,
   TransferResumeResult,
   TransferWindowAction,
-} from "@/features/sftp/transferWindowProtocol";
+} from "@/features/sftp/transfers/transferWindowProtocol";
 import { useTransfers, type TransferItem } from "@/store/transfers";
 import { useSsh } from "@/store/ssh";
 import { useHosts } from "@/store/hosts";

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { FileRemoteDialog } from "@/features/sftp/FileRemoteDialog";
+import { FileRemoteDialog } from "@/features/sftp/components/FileRemoteDialog";
 import type { Host, SshSession } from "@/lib/api/types";
 import { useHosts } from "@/store/hosts";
 import { useSsh } from "@/store/ssh";

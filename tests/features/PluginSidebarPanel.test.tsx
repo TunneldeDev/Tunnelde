@@ -1,17 +1,17 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/features/plugins/PluginViewPage", () => ({
+vi.mock("@/features/plugins/views/components/PluginViewPage", () => ({
   PluginViewPage: ({ visible = true }: { visible?: boolean }) => (
     <div data-visible={visible}>Live plugin content</div>
   ),
 }));
 
 import "@/i18n/i18n";
-import { PluginSidebarPanel } from "@/features/plugins/PluginSidebarPanel";
+import { PluginSidebarPanel } from "@/features/plugins/components/PluginSidebarPanel";
 import { usePlugins } from "@/store/plugins";
 import { useWorkspace } from "@/store/workspace";
-import { WorkbenchPanel } from "@/components/layout/WorkbenchPanel";
+import { WorkbenchPanel } from "@/components/layout/panels/WorkbenchPanel";
 import { plugin } from "../fixtures/plugins";
 
 describe("plugin sidebar title ownership", () => {

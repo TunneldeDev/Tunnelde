@@ -20,8 +20,8 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { FilePathBar } from "../FilePathBar";
-import { FileViewMenu } from "../FileViewMenu";
+import { FilePathBar } from "../components/FilePathBar";
+import { FileViewMenu } from "../components/FileViewMenu";
 import { other, transferKey } from "./model";
 import type { SftpPaneProps } from "./SftpPane";
 export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: SftpPaneProps) {

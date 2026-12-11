@@ -1,4 +1,4 @@
-import { LocalPluginInstall } from "../LocalPluginInstall";
+import { LocalPluginInstall } from "../components/LocalPluginInstall";
 import { usePluginListDialogs } from "./actions";
 /** Main-owned installation drafts outlive the movable plugin list. */
 export function PluginPanelDialogs() {

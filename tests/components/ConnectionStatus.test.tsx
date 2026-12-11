@@ -1,4 +1,4 @@
-import { SidebarContents, FloatingPanelLayer } from "@/components/layout/SidebarDock";
+import { SidebarContents, FloatingPanelLayer } from "@/components/layout/sidebar/SidebarDock";
 import { panelPresentation } from "@/store/panelPresentation";
 import { useNavigation } from "@/store/navigation";
 import { useWorkspace } from "@/store/workspace";
@@ -7,7 +7,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const { disconnect } = vi.hoisted(() => ({ disconnect: vi.fn() }));
 vi.mock("@/lib/api/ipc", () => ({ api: { sshDisconnect: disconnect } }));
 import i18n from "@/i18n/i18n";
-import { ConnectionStatus as ConnectionStatusButton } from "@/components/layout/ConnectionStatus";
+import { ConnectionStatus as ConnectionStatusButton } from "@/components/layout/status/ConnectionStatus";
 import { useSsh } from "@/store/ssh";
 import type { SshSession } from "@/lib/api/types";
 
@@ -203,7 +203,7 @@ it("clears hidden selections when changing the query and exposes reusable filter
 });
 
 it("uses the satellite model for composable search and batch effects and retains its search/selection capsule", async () => {
-  const { ConnectionDetails } = await import("@/components/layout/ConnectionStatus");
+  const { ConnectionDetails } = await import("@/components/layout/status/ConnectionStatus");
   const { ConnectionModelScope } = await import("@/lib/panels/connectionModel");
   const { createPanelViewState, PanelViewStateScope } = await import("@/lib/panels/viewState");
   const remote = [

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
-import { PluginStatusItem } from "@/components/layout/PluginStatusItem";
+import { PluginStatusItem } from "@/components/layout/status/PluginStatusItem";
 import { orderStatusItems, type PluginStatusBarItem } from "@/lib/plugins/statusBar";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@/i18n/i18n", () => ({ default: { language: "en-US", t: (key: string) => key } }));

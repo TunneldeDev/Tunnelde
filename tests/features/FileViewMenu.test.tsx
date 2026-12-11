@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/i18n/i18n";
-import { FileViewMenu } from "@/features/sftp/FileViewMenu";
+import { FileViewMenu } from "@/features/sftp/components/FileViewMenu";
 import type { FileViewPreferences } from "@/lib/files/view";
 
 beforeEach(async () => {

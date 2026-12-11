@@ -2,13 +2,16 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { CodeEditorSurface, editorSelectionSnapshot } from "@/features/editor/CodeEditorSurface";
+import {
+  CodeEditorSurface,
+  editorSelectionSnapshot,
+} from "@/features/editor/components/CodeEditorSurface";
 import {
   editorTextMap,
   editorToSource,
   sourceToEditor,
   locationOffset,
-} from "@/features/editor/editorText";
+} from "@/features/editor/runtime/editorText";
 import { usePanelViewController } from "@/lib/panels/viewState";
 import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
 import type { PreviewFile } from "@/store/filePreview";

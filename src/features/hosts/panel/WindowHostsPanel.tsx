@@ -3,7 +3,7 @@ import type { PanelWindowClient } from "@/lib/panels/windowClient";
 import { createWindowProviderOwner } from "@/lib/panels/windowProviderOwner";
 import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
 import { usePanelWindows } from "@/store/panelWindows";
-import { HostTree } from "@/components/layout/HostTree";
+import { HostTree } from "@/components/layout/hosts/HostTree";
 import { HostPanelScope } from "./context";
 import type { HostPanelData } from "./projection";
 import { WindowHostProvider } from "./WindowHostProvider";

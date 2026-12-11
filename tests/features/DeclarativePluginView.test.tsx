@@ -6,7 +6,7 @@ import { normalizeBlocks } from "@/lib/plugins/pluginView";
 import {
   DeclarativePluginView,
   type DeclarativeViewServices,
-} from "@/features/plugins/DeclarativePluginView";
+} from "@/features/plugins/views/components/DeclarativePluginView";
 import type { DeclarativePluginView as Model } from "@/lib/plugins/views/declarative";
 vi.mock("@/lib/api/ipc", () => {
   throw new Error("Renderer imported native execution owner");

@@ -5,7 +5,7 @@ import {
   HostDecorationBadges,
   HostDecorationDescription,
   HostDecorationIcon,
-} from "@/components/layout/HostDecorations";
+} from "@/components/layout/hosts/HostDecorations";
 
 const set = (pluginId: string, priority: number, hostId = "host"): HostDecorationSet => ({
   id: "health",

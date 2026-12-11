@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import formatterReadme from "../fixtures/plugin-readme.md?raw";
-import { PluginMarkdown } from "@/features/plugins/PluginMarkdown";
+import { PluginMarkdown } from "@/features/plugins/views/components/PluginMarkdown";
 
 const mock = vi.hoisted(() => ({ open: vi.fn(), toast: vi.fn() }));
 vi.mock("@/lib/api/ipc", () => ({ api: { openExternal: mock.open } }));

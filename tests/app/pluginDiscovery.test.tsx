@@ -67,8 +67,8 @@ vi.mock("@/store/updates", () => ({
 vi.mock("@/store/toasts", () => ({ toast: vi.fn() }));
 
 import { bootstrap } from "@/app/bootstrap";
-import { ActivityBar } from "@/components/layout/ActivityBar";
-import { PluginSidebarPanel } from "@/features/plugins/PluginSidebarPanel";
+import { ActivityBar } from "@/components/layout/sidebar/ActivityBar";
+import { PluginSidebarPanel } from "@/features/plugins/components/PluginSidebarPanel";
 import { usePlugins } from "@/store/plugins";
 import { useWorkspace } from "@/store/workspace";
 

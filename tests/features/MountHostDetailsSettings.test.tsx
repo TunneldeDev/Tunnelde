@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { MountHostDetailsSettings } from "@/features/plugins/MountHostDetailsSettings";
+import { MountHostDetailsSettings } from "@/features/plugins/mounts/components/MountHostDetailsSettings";
 import { usePlugins } from "@/store/plugins";
 import { useSettings } from "@/store/settings";
 import { frontendRuntime } from "@/lib/extensions/frontendRuntime";

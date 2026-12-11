@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   DeclarativeSecretDraftScope,
   useDeclarativeSecretDraft,
-} from "@/features/plugins/declarativeSecretDrafts";
+} from "@/features/plugins/runtime/declarativeSecretDrafts";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/viewState";
 import type { PanelWindowClient } from "@/lib/panels/windowClient";
 import type { WindowViewRecord } from "@/lib/panels/windowViews";

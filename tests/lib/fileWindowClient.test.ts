@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
-import { createFileWindowClient } from "@/features/sftp/fileWindowClient";
+import { createFileWindowClient } from "@/features/sftp/runtime/fileWindowClient";
 const identity = { windowId: "panel-one", document: "document-secret" };
 const lease = { panelId: "files:one", windowId: "panel-one", generation: 3 };
 const source = { kind: "remote" as const, sessionId: "session-one" };

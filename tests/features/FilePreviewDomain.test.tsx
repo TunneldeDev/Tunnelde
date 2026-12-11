@@ -4,7 +4,7 @@ import { useLayoutEffect } from "react";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { FilePreview } from "@/features/sftp/FilePreview";
+import { FilePreview } from "@/features/sftp/preview/FilePreview";
 
 import { useFilePreview } from "@/store/filePreview";
 
@@ -28,11 +28,11 @@ import { plugin } from "../fixtures/plugins";
 
 import i18n from "@/i18n/i18n";
 
-import { SidebarArea } from "@/components/layout/SidebarDock";
+import { SidebarArea } from "@/components/layout/sidebar/SidebarDock";
 
-import { PaneLayout } from "@/components/layout/PaneLayout";
+import { PaneLayout } from "@/components/layout/panes/PaneLayout";
 
-import { WorkspaceContents } from "@/components/layout/TabContent";
+import { WorkspaceContents } from "@/components/layout/panes/TabContent";
 
 import { useWorkspace } from "@/store/workspace";
 
@@ -42,7 +42,7 @@ import { previewPanelId } from "@/store/filePreview";
 
 import { runWorkbenchCommand } from "@/lib/keyboard/actions";
 
-vi.mock("@/features/terminal/TerminalPage", () => ({ TerminalPage: () => null }));
+vi.mock("@/features/terminal/components/TerminalPage", () => ({ TerminalPage: () => null }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (id: string) => `preview://localhost/${id}`,
