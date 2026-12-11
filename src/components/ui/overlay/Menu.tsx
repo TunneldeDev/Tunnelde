@@ -21,6 +21,7 @@ export type { MenuAction } from "./menuTypes";
 
 interface MenuProps {
   label: string;
+  descriptionId?: string;
   items: MenuAction[];
   trigger?: ReactNode;
   className?: string;
@@ -34,6 +35,7 @@ const MENU_WIDTH = 184;
 
 export function Menu({
   label,
+  descriptionId,
   items,
   trigger,
   className,
@@ -110,6 +112,8 @@ export function Menu({
     <>
       <IconButton
         label={label}
+        title={descriptionId ? undefined : label}
+        aria-describedby={descriptionId}
         size="sm"
         active={active || open}
         ref={buttonRef}

@@ -100,12 +100,16 @@ export function Tooltip({
       className="td-tooltip-anchor"
       ref={anchor}
       onPointerEnter={(event) => {
-        if (event.pointerType === "touch") return;
+        if (event.pointerType === "touch" || !event.currentTarget.contains(event.target as Node))
+          return;
         clearTimer();
         timer.current = window.setTimeout(show, 350);
       }}
       onPointerLeave={leave}
-      onFocus={show}
+      onFocus={(event) => {
+        // Portalled menus bubble React focus events through their tooltip owner.
+        if (event.currentTarget.contains(event.target)) show();
+      }}
       onBlur={(event) => {
         if (event.relatedTarget instanceof Node && anchor.current?.contains(event.relatedTarget))
           return;

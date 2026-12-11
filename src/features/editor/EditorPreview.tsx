@@ -1,7 +1,8 @@
-import { Code, Columns2, Eye } from "lucide-react";
+import { ChevronDown, Code, Columns2, Eye } from "lucide-react";
 import { useDeferredValue, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/form/Button";
+import { Menu } from "@/components/ui/overlay/Menu";
+import { Tooltip } from "@/components/ui/overlay/Tooltip";
 import { Resizer } from "@/components/layout/Resizer";
 import { PluginMarkdown } from "@/features/plugins/PluginMarkdown";
 import { usePanelViewState } from "@/lib/panels/viewState";
@@ -19,29 +20,34 @@ export function EditorPreviewControls({
   onChange(mode: EditorPreviewMode): void;
 }) {
   const { t } = useTranslation();
+  const modes = [
+    ["edit", "editor.source", Code],
+    ["preview", "editor.preview", Eye],
+    ["split", "editor.previewSide", Columns2],
+  ] as const;
+  const [, currentLabel, CurrentIcon] = modes.find(([value]) => value === mode)!;
   return (
-    <div className="editor-preview-controls" role="group" aria-label={t("editor.markdownView")}>
-      {(
-        [
-          ["edit", "editor.source", Code],
-          ["preview", "editor.preview", Eye],
-          ["split", "editor.previewSide", Columns2],
-        ] as const
-      ).map(([value, label, Icon]) => (
-        <Button
-          key={value}
-          size="sm"
-          variant={mode === value ? "secondary" : "ghost"}
-          leading={<Icon size={13} />}
-          aria-label={t(label)}
-          title={t(label)}
-          aria-pressed={mode === value}
-          onClick={() => onChange(value)}
-        >
-          {t(label)}
-        </Button>
-      ))}
-    </div>
+    <Tooltip content={`${t("editor.markdownView")} · ${t(currentLabel)}`}>
+      {(descriptionId) => (
+        <Menu
+          label={t("editor.markdownView")}
+          descriptionId={descriptionId}
+          trigger={
+            <span className="editor-preview__menu-icon">
+              <CurrentIcon size={13} aria-hidden="true" />
+              <ChevronDown size={11} aria-hidden="true" />
+            </span>
+          }
+          items={modes.map(([value, label, Icon]) => ({
+            label: t(label),
+            icon: <Icon size={13} />,
+            checked: mode === value,
+            checkable: "radio",
+            onSelect: () => onChange(value),
+          }))}
+        />
+      )}
+    </Tooltip>
   );
 }
 
