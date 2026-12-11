@@ -2096,5 +2096,27 @@
         ]
       }
     ]
+  },
+  "editor-toolbar-choices": {
+    "assertion": "Offer Markdown modes through one icon-triggered radio menu with text choices and exactly one selected mode. Describe editor toolbar icons with delayed hover and focus-accessible help, preserve Escape ordering and retain the editor buffer across mode switches.",
+    "checks": [
+      {
+        "runner": "web-tests",
+        "path": "tests/features/EditorPreview.test.tsx",
+        "cases": [
+          "shows exactly one selected text-labelled choice and changes modes",
+          "supports keyboard selection and Escape without changing the current choice",
+          "describes the icon and current mode after delayed hover and on focus"
+        ]
+      },
+      {
+        "runner": "web-tests",
+        "path": "tests/features/EditorPage.test.tsx",
+        "cases": [
+          "uses labelled icon actions with delayed hover help, including disabled actions",
+          "previews the whole draft, updates beside edits, and preserves the editor and undo state"
+        ]
+      }
+    ]
   }
 }

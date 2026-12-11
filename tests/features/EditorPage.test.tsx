@@ -763,6 +763,38 @@ describe("editor close shortcut", () => {
   });
 });
 
+describe("editor toolbar help", () => {
+  it("uses labelled icon actions with delayed hover help, including disabled actions", async () => {
+    useFormatting.setState({ busy: ["editor"] });
+    render(<EditorPage tabId="editor" active />);
+    await editorBox();
+    vi.useFakeTimers();
+    try {
+      for (const label of ["Save", "Enable recoverable saves", "Formatting…"]) {
+        const button = screen.getByRole("button", { name: label });
+        expect(button.textContent).toBe("");
+        expect(button.querySelector("svg")).toBeTruthy();
+        expect(button.hasAttribute("title")).toBe(false);
+        const description = document.getElementById(button.getAttribute("aria-describedby")!);
+        expect(description?.textContent).toContain(label);
+        fireEvent.pointerEnter(button, { pointerType: "mouse" });
+        act(() => vi.advanceTimersByTime(349));
+        expect(screen.queryByRole("tooltip")).toBeNull();
+        act(() => vi.advanceTimersByTime(1));
+        expect(screen.getByRole("tooltip").textContent).toContain(label);
+        fireEvent.pointerLeave(button);
+        act(() => vi.advanceTimersByTime(100));
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      }
+      const save = screen.getByRole("button", { name: "Save" });
+      act(() => save.focus());
+      expect(screen.getByRole("tooltip").textContent).toBe("Save");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("Markdown editor preview", () => {
   it("previews the whole draft, updates beside edits, and preserves the editor and undo state", async () => {
     const content =
@@ -774,7 +806,8 @@ describe("Markdown editor preview", () => {
     const box = await editorBox("notes.md");
     const view = editorView(box);
     act(() => view.dispatch({ selection: { anchor: 2 } }));
-    fireEvent.click(screen.getByRole("button", { name: "Open Preview to the Side" }));
+    fireEvent.click(screen.getByRole("button", { name: "Markdown view" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Side preview" }));
     expect(screen.getByRole("region", { name: "Preview Markdown" }).textContent).toContain(
       "Last paragraph",
     );
@@ -788,13 +821,15 @@ describe("Markdown editor preview", () => {
     act(() => view.dispatch({ changes: { from: 2, to: 7, insert: "Updated" } }));
     await screen.findByRole("heading", { name: "Updated heading" });
     expect(useEditors.getState().entries.editor?.content).toContain("# Updated heading");
-    fireEvent.click(screen.getByRole("button", { name: "Preview Markdown" }));
+    fireEvent.click(screen.getByRole("button", { name: "Markdown view" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Preview Markdown" }));
     expect(screen.queryByRole("textbox", { name: "notes.md" })).toBeNull();
     expect(box.isConnected).toBe(true);
     expect(screen.getByRole("region", { name: "Preview Markdown" }).textContent).toContain(
       "Last paragraph",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    fireEvent.click(screen.getByRole("button", { name: "Markdown view" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Source" }));
     expect(await editorBox("notes.md")).toBe(box);
     expect(screen.queryByRole("region", { name: "Preview Markdown" })).toBeNull();
     fireEvent.keyDown(box, { key: "z", ctrlKey: true });
@@ -805,13 +840,13 @@ describe("Markdown editor preview", () => {
     useEditors.setState({ entries: { editor: { ...entry, path: `/notes.${extension}` } } });
     render(<EditorPage tabId="editor" active />);
     await editorBox();
-    expect(screen.getByRole("group", { name: "Markdown view" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Markdown view" })).toBeTruthy();
   });
 
   it("keeps non-Markdown files in source mode", async () => {
     render(<EditorPage tabId="editor" active />);
     await editorBox();
-    expect(screen.queryByRole("group", { name: "Markdown view" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Markdown view" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Preview Markdown" })).toBeNull();
   });
 });

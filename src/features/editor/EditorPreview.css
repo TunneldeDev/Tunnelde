@@ -1,8 +1,7 @@
-.editor-preview-controls {
-  display: flex;
+.editor-preview__menu-icon {
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
-  flex: 0 0 auto;
+  gap: 5px;
 }
 
 .editor-preview {

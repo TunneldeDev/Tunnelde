@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "re
 import { useTranslation } from "react-i18next";
 import { Select } from "@/components/ui/form/Select";
 import { Dialog } from "@/components/ui/overlay/Dialog";
+import { Tooltip } from "@/components/ui/overlay/Tooltip";
 
 import { Button } from "@/components/ui/form/Button";
 import { EmptyState } from "@/components/ui/display/Misc";
@@ -119,6 +120,15 @@ export function EditorPageView({
     { value: "windows-1252", label: "Windows-1252" },
   ];
   const [enabledScope, setEnabledScope] = useState<string | null>(null);
+  const setupLabel = t(
+    settingUp
+      ? "editor.nativeSettingUp"
+      : enabledScope === `${entry?.sessionId}:${entry?.path}`
+        ? "editor.nativeSetupEnabled"
+        : "editor.nativeEnableSetup",
+  );
+  const formatLabel = t(formatting ? "editor.formatting" : "editor.format");
+  const saveLabel = t(entry?.saving ? "editor.saving" : "editor.save");
   const largeView = useRef<EditorView | null>(null);
   useLayoutEffect(() => {
     largeView.current?.requestMeasure();
@@ -381,57 +391,66 @@ export function EditorPageView({
           }
         />
         {entry.sessionId ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            leading={<ShieldCheck size={13} />}
-            title={t("editor.nativeSetupDescription")}
-            disabled={
-              settingUp ||
-              entry.loading ||
-              !!entry.error ||
-              entry.disconnected ||
-              entry.saving ||
-              enabledScope === `${entry.sessionId}:${entry.path}`
+          <Tooltip
+            content={
+              <>
+                {setupLabel}
+                <br />
+                {t("editor.nativeSetupDescription")}
+              </>
             }
-            onClick={() => void setup()}
           >
-            {t(
-              settingUp
-                ? "editor.nativeSettingUp"
-                : enabledScope === `${entry.sessionId}:${entry.path}`
-                  ? "editor.nativeSetupEnabled"
-                  : "editor.nativeEnableSetup",
+            {(descriptionId) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                leading={<ShieldCheck size={13} />}
+                aria-label={setupLabel}
+                aria-describedby={descriptionId}
+                disabled={
+                  settingUp ||
+                  entry.loading ||
+                  !!entry.error ||
+                  entry.disconnected ||
+                  entry.saving ||
+                  enabledScope === `${entry.sessionId}:${entry.path}`
+                }
+                onClick={() => void setup()}
+              />
             )}
-          </Button>
+          </Tooltip>
         ) : null}
         {markdown && !entry.loading && !entry.error ? (
           <EditorPreviewControls mode={previewMode} onChange={setPreviewMode} />
         ) : null}
         {hasFormatter || formatting ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            leading={<WandSparkles size={13} />}
-            aria-label={t(formatting ? "editor.formatting" : "editor.format")}
-            title={t(formatting ? "editor.formatting" : "editor.format")}
-            disabled={formatting || entry.loading || !!entry.error || entry.disconnected}
-            onClick={() => services.format(tabId)}
-          >
-            {t(formatting ? "editor.formatting" : "editor.format")}
-          </Button>
+          <Tooltip content={formatLabel}>
+            {(descriptionId) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                leading={<WandSparkles size={13} />}
+                aria-label={formatLabel}
+                aria-describedby={descriptionId}
+                disabled={formatting || entry.loading || !!entry.error || entry.disconnected}
+                onClick={() => services.format(tabId)}
+              />
+            )}
+          </Tooltip>
         ) : null}
-        <Button
-          variant="secondary"
-          size="sm"
-          leading={<Save size={13} />}
-          aria-label={t(entry.saving ? "editor.saving" : "editor.save")}
-          title={t(entry.saving ? "editor.saving" : "editor.save")}
-          disabled={!dirty || entry.saving || entry.loading || entry.disconnected || settingUp}
-          onClick={() => void save(tabId)}
-        >
-          {t(entry.saving ? "editor.saving" : "editor.save")}
-        </Button>
+        <Tooltip content={saveLabel}>
+          {(descriptionId) => (
+            <Button
+              variant="secondary"
+              size="sm"
+              leading={<Save size={13} />}
+              aria-label={saveLabel}
+              aria-describedby={descriptionId}
+              disabled={!dirty || entry.saving || entry.loading || entry.disconnected || settingUp}
+              onClick={() => void save(tabId)}
+            />
+          )}
+        </Tooltip>
       </header>
 
       <EncodingPickerDialog
