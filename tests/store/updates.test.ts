@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReleaseHistory, Settings, UpdateState } from "@/lib/api/types";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
 import { matchingUpdateState, useUpdates } from "@/store/updates";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
-import { useNavigation } from "@/store/navigation";
-import type * as ToastModule from "@/store/toasts";
+import { useNavigation } from "@/store/workspace/navigation";
+import type * as ToastModule from "@/store/ui/toasts";
 
 const mock = vi.hoisted(() => ({
   installUpdate: vi.fn(),
@@ -16,7 +16,7 @@ const mock = vi.hoisted(() => ({
   updateHistory: vi.fn(),
 }));
 vi.mock("@/lib/api/ipc", () => ({ isTauri: () => true, api: mock }));
-vi.mock("@/store/toasts", async (original) => ({
+vi.mock("@/store/ui/toasts", async (original) => ({
   ...(await original<typeof ToastModule>()),
   toast: mock.toast,
 }));

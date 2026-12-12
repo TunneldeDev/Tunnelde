@@ -18,8 +18,8 @@ import {
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Textarea } from "@/components/ui/form/Field";
 import { Menu } from "@/components/ui/overlay/Menu";
-import { CHAT_MODES, type PluginChatBlock } from "@/lib/plugins/pluginChat";
-import type { chatTargets } from "@/lib/plugins/chatTargets";
+import { CHAT_MODES, type PluginChatBlock } from "@/lib/plugins/services/pluginChat";
+import type { chatTargets } from "@/lib/plugins/services/chatTargets";
 import type { Host } from "@/lib/api/types";
 import { hostSubtitle } from "@/lib/text/format";
 

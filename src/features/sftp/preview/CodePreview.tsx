@@ -12,9 +12,9 @@ import {
   sourceToEditor,
   locationOffset,
 } from "@/features/editor/runtime/editorText";
-import { usePanelViewController } from "@/lib/panels/viewState";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
-import type { PreviewFile } from "@/store/filePreview";
+import { usePanelViewController } from "@/lib/panels/state/viewState";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
+import type { PreviewFile } from "@/store/files/filePreview";
 import type { EditorSelectionSnapshot } from "@/store/editors";
 import { usePreviewSyntax, type PreviewSyntaxSource } from "./usePreviewSyntax";
 import "@/features/editor/syntax/editorSyntax.css";

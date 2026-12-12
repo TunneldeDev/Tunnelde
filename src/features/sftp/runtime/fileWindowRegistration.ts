@@ -1,10 +1,10 @@
 import { create } from "zustand";
 import { useWorkspace, type WorkspaceTab } from "@/store/workspace";
-import { useSsh } from "@/store/ssh";
-import { useSettings } from "@/store/settings";
-import { useSearchRoots } from "@/store/searchRoots";
+import { useSsh } from "@/store/session/ssh";
+import { useSettings } from "@/store/preferences/settings";
+import { useSearchRoots } from "@/store/files/searchRoots";
 import type { FsSource, SshSession } from "@/lib/api/types";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import type { SftpPageProps } from "../components/SftpPage";
 export const useFileWindowRegistrations = create<{
   entries: ReadonlyMap<string, { sources: FsSource[]; sessions: SshSession[]; encoded: string }>;

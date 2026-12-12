@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ConnectionPrompt } from "@/features/connect/ConnectionPrompt";
 import type { ConnectionPromptServices } from "@/features/connect/prompt";
 import type { TaskViewProps } from "@/features/tasks/presentation";
-import type { TransferPanelModel } from "@/lib/panels/taskModel";
-import { usePanelInteraction, type PanelInteractionRelease } from "@/lib/panels/interaction";
+import type { TransferPanelModel } from "@/lib/panels/models/taskModel";
+import { usePanelInteraction, type PanelInteractionRelease } from "@/lib/panels/state/interaction";
 import { presentError } from "@/lib/api/errors";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { TransferTask } from "./TransferTask";
 import { TransferTaskControllerScope } from "./transferTaskController";
 import type {

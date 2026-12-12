@@ -11,9 +11,9 @@ import "@fontsource/ibm-plex-sans/latin-600.css";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
 import "@/styles/app.css";
-import "@/styles/workbench.css";
-import "@/styles/plugins.css";
-import "@/styles/settings.css";
+import "@/components/layout/workbench.css";
+import "@/features/plugins/plugins.css";
+import "@/features/settings/settings.css";
 import "@/styles/colors.css";
 import "@/styles/corners.css";
 
@@ -22,7 +22,7 @@ import { createRoot } from "react-dom/client";
 
 import "@/i18n/i18n";
 import { DiagnosticNotice } from "@/components/ui/overlay/DiagnosticNotice";
-import { PanelViewBoundary } from "@/lib/panels/viewBoundary";
+import { PanelViewBoundary } from "@/lib/panels/state/viewBoundary";
 import {
   installGlobalErrorDiagnostics,
   reportError,
@@ -52,7 +52,7 @@ const Entry = lazy(() =>
         return { default: satellite ? DebugSatelliteEntry : NativeEntry };
       })()
     : satellite
-      ? import("@/app/SatelliteApp").then(({ SatelliteApp }) => ({ default: SatelliteApp }))
+      ? import("@/app/windows/SatelliteApp").then(({ SatelliteApp }) => ({ default: SatelliteApp }))
       : import("@/App").then(({ App }) => ({ default: App })),
 );
 function RootFailure({ event }: { event: DiagnosticEvent | null }) {

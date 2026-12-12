@@ -5,12 +5,12 @@ import type { FileIconResolver } from "@/lib/files/icons";
 import type { PasteClip } from "@/lib/files/dnd";
 import type { FileViewPreferences } from "@/lib/files/view";
 import type { FilesChanged } from "@/lib/events/domain";
-import type { FileMenuContribution } from "@/lib/plugins/fileMenu";
-import type { discoverMountedFileActions, revealMountedFile } from "@/lib/plugins/mountFileMenu";
+import type { FileMenuContribution } from "@/lib/plugins/files/fileMenu";
+import type { discoverMountedFileActions, revealMountedFile } from "@/lib/plugins/files/mountFileMenu";
 import type { useWorkspace } from "@/store/workspace";
-import type { useFileHighlights } from "@/store/fileHighlights";
-import type { ConfirmOptions } from "@/store/dialogs";
-import type { useViewState } from "@/lib/session/viewState";
+import type { useFileHighlights } from "@/store/files/fileHighlights";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
+import type { useViewState } from "@/lib/session/workspace/viewState";
 import type { FileBrowserSurface } from "../components/FileBrowserSurface";
 import type { FileRemoteDialog } from "../components/FileRemoteDialog";
 

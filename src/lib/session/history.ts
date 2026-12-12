@@ -1,6 +1,6 @@
 import { domainEvents } from "@/lib/events/domain";
 import { api } from "@/lib/api/ipc";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 
 export function notifyHistoryChanged(hostId: string) {
   // Native and plugin mutations share the committed domain event. Browser-only

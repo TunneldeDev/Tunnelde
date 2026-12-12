@@ -22,14 +22,14 @@ import {
   pluginTags,
   togglePluginTag,
   PLUGIN_PAGE_SIZE,
-} from "@/lib/plugins/discovery";
+} from "@/lib/plugins/runtime/discovery";
 import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility";
-import { useMarketplace, boundTo, newerVersion } from "@/store/marketplace";
-import { toast } from "@/store/toasts";
+import { useMarketplace, boundTo, newerVersion } from "@/store/plugins/marketplace";
+import { toast } from "@/store/ui/toasts";
 import { PluginError } from "../views/components/PluginError";
 import { usePlugins } from "@/store/plugins";
-import { usePanelViewController, usePanelViewState } from "@/lib/panels/viewState";
-import { usePanelLeaseAction } from "@/lib/panels/interaction";
+import { usePanelViewController, usePanelViewState } from "@/lib/panels/state/viewState";
+import { usePanelLeaseAction } from "@/lib/panels/state/interaction";
 import { presentError } from "@/lib/api/errors";
 import { pluginListSource } from "../panel/source";
 import { executePluginListCommand } from "../panel/actions";

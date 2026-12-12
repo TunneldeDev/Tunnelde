@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/form/Button";
 import { Dialog } from "@/components/ui/overlay/Dialog";
-import { requestApplicationAction } from "@/lib/session/restart";
-import { useRestartPrompt } from "@/store/restartPrompt";
-import { useSettings } from "@/store/settings";
+import { requestApplicationAction } from "@/lib/session/lifecycle/restart";
+import { useRestartPrompt } from "@/store/ui/restartPrompt";
+import { useSettings } from "@/store/preferences/settings";
 import { useStorage } from "@/store/storage";
 import "./restartPrompt.css";
 

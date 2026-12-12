@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { localizeConfiguration } from "@/features/plugins/configuration/data/localization";
 import { UI_PROVIDER_SETTINGS_TARGETS } from "@/features/plugins/components/UiProviderSettingsView";
-import type { SettingsPageData } from "../settingsPageServices";
+import type { SettingsPageData } from "../runtime/settingsPageServices";
 import type { SettingsNavigationNode } from "./navigationTree";
 
 type Selection = { pluginId: string; groupId?: string };

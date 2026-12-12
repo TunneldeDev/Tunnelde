@@ -3,13 +3,13 @@ import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { GripVertical, RotateCcw, X } from "lucide-react";
 import { PanelFrame } from "./panels/PanelFrame";
-import type { LocalPanelScope } from "@/lib/panels/localWorkspaceScope";
-import { localPanelMoveActions } from "@/lib/panels/localWorkspaceActions";
-import { nativePanelMoveActions, movePanelToWindow } from "@/lib/panels/windowMoves";
-import { endLocalPanelDrag, startLocalPanelDrag } from "@/lib/panels/localPanelDrag";
+import type { LocalPanelScope } from "@/lib/panels/local/localWorkspaceScope";
+import { localPanelMoveActions } from "@/lib/panels/local/localWorkspaceActions";
+import { nativePanelMoveActions, movePanelToWindow } from "@/lib/panels/native/windowMoves";
+import { endLocalPanelDrag, startLocalPanelDrag } from "@/lib/panels/local/localPanelDrag";
 import { IconButton } from "@/components/ui/form/Button";
 import { Menu } from "@/components/ui/overlay/Menu";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 export function NativeWorkspaceFrame({
   scope,

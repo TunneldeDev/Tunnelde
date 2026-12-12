@@ -67,14 +67,14 @@ jobs:
           save-if: ${{ matrix.variant == 'rlib-only' }}
       - name: Discard incomplete Rust cache
         if: steps.cache.outcome == 'failure'
-        run: node scripts/ci/reset-rust-cache.mjs src-tauri
+        run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
       - run: pnpm install --frozen-lockfile
       - name: Measure compilation and executable size
         env:
           TARGET: ${{ inputs.architecture }}-apple-darwin
           VARIANT: ${{ matrix.variant }}
           CACHE_EXACT_MATCH: ${{ steps.cache.outputs.cache-hit }}
-        run: node scripts/ci/measure-build.mjs "${TARGET}" "${VARIANT}"
+        run: node scripts/ci/build/measure-build.mjs "${TARGET}" "${VARIANT}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,11 +1,11 @@
 import { MountHostDetailsSettingsView } from "./MountHostDetailsSettingsView";
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { useRef, useState } from "react";
 import { hostDetailsContributors } from "@/lib/extensions/hostDetails";
 import { frontendRuntime } from "@/lib/extensions/frontendRuntime";
 import { usePlugins } from "@/store/plugins";
-import { useSettings } from "@/store/settings";
-import { toast } from "@/store/toasts";
+import { useSettings } from "@/store/preferences/settings";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 
 export function useMainMountHostDetailsSettings() {

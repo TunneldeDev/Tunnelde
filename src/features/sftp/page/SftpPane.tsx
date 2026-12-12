@@ -3,7 +3,7 @@ import type { FileEntry } from "@/lib/api/types";
 import { currentDragSource, hasDragPayload, readDragPayload, sameSource } from "@/lib/files/dnd";
 import { visibleFiles, type FileColumn } from "@/lib/files/view";
 import { isTextTarget } from "@/lib/keyboard/registry";
-import { fileHighlightSource } from "@/lib/plugins/fileHighlights";
+import { fileHighlightSource } from "@/lib/plugins/files/fileHighlights";
 import { cn } from "@/lib/text/format";
 import { ChevronRight, File as FileIcon, Folder } from "lucide-react";
 import { FileTypeSelect } from "../components/FileTypeSelect";

@@ -12,8 +12,8 @@ import {
   type FloatingAction,
   type FloatingRect,
 } from "@/lib/layout/floatingPanel";
-import { usePointerDragController } from "@/lib/session/usePointerDrag";
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { usePointerDragController } from "@/lib/session/drag/usePointerDrag";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 
 function availableArea(): FloatingRect {
   const title = document.querySelector(".window-titlebar")?.getBoundingClientRect().bottom ?? 0;

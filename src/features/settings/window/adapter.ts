@@ -1,9 +1,9 @@
 import type { SettingsWindowCommand } from "./protocol";
 import type { SettingsCall, SettingsOperation, SettingsCalls } from "./protocol";
 import type { SettingsProjection } from "./model";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { WindowViewRecord } from "@/lib/panels/windowViews";
-import { useWindowViews } from "@/lib/panels/windowViews";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { WindowViewRecord } from "@/lib/panels/native/windowViews";
+import { useWindowViews } from "@/lib/panels/native/windowViews";
 import type { createSettingsControlDrafts } from "./drafts";
 /** Stable per rendered incarnation. Only read caches may serve a staged tree;
  * mutation/chooser/consent calls always require the exact current live lease. */

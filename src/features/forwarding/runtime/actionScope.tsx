@@ -1,4 +1,4 @@
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { createContext, useContext, type ReactNode } from "react";
 import { localForwardingActions, type ForwardingActions } from "./actions";
 

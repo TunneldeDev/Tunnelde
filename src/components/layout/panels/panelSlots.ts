@@ -1,4 +1,4 @@
-import type { SidebarView } from "@/store/navigation";
+import type { SidebarView } from "@/store/workspace/navigation";
 
 const actions = new Map<SidebarView, HTMLDivElement>();
 export function panelActionsContainer(view: SidebarView) {

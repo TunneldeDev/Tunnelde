@@ -1,8 +1,8 @@
-import { mainPanelWindowClient } from "@/app/panelWindows";
+import { mainPanelWindowClient } from "@/app/windows/panelWindows";
 import { editorWindowPanelId } from "@/features/editor/runtime/editorWindowRegistration";
 import { SETTINGS_EDITOR_ID } from "@/store/editors/settingsDocument";
 import { useWorkspace } from "@/store/workspace";
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 
 export async function openSettingsJsonEditor(): Promise<void> {
   const client = mainPanelWindowClient();

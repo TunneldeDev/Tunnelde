@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/form/Button";
 import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
 import { DiagnosticNotice } from "@/components/ui/overlay/DiagnosticNotice";
 import { matchingConfigurationFields } from "@/features/plugins/configuration/data/search";
-import { PanelViewBoundary } from "@/lib/panels/viewBoundary";
+import { PanelViewBoundary } from "@/lib/panels/state/viewBoundary";
 import { COLOR_REGIONS } from "@/lib/prefs/colors";
 import { matchesSearch, toggleSearchFilter } from "@/lib/search/query";
 import { ChevronRight, RotateCcw, Search } from "lucide-react";
@@ -19,7 +19,7 @@ import { SettingsJsonButton } from "./components/SettingsJsonButton";
 import { SettingsNavigation } from "./components/SettingsNavigation";
 import { pluginNavigation } from "./data/pluginNavigation";
 import { preferenceMetadata, protectedPreference } from "./data/preferenceMetadata";
-import type { SettingsPageServices } from "./settingsPageServices";
+import type { SettingsPageServices } from "./runtime/settingsPageServices";
 
 /** Full production settings UI; document-owned effects and custom sections are injected. */
 export function SettingsPageView(props: { visible?: boolean; services: SettingsPageServices }) {
@@ -537,4 +537,4 @@ function SettingsResults({ render }: { render: () => React.ReactNode }) {
   return render();
 }
 
-import { useSettingsPage } from "./useSettingsPage";
+import { useSettingsPage } from "./runtime/useSettingsPage";

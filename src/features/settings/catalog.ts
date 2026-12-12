@@ -8,7 +8,7 @@ import {
   UI_FONT_SIZE_MAX,
   UI_FONT_SIZE_MIN,
 } from "@/lib/prefs/defaults";
-import type { SettingsSection } from "@/store/navigation";
+import type { SettingsSection } from "@/store/workspace/navigation";
 
 export type SettingKey = Exclude<keyof Settings, "lastUpdateCheck" | "skippedVersion">;
 export type MessageKey = ParseKeys;

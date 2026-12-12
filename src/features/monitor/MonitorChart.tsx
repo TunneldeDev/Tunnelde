@@ -1,7 +1,7 @@
 import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatBytes, formatPercent } from "@/lib/text/format";
-import type { MonitorSample } from "@/store/monitorHistory";
+import type { MonitorSample } from "@/store/monitor/monitorHistory";
 
 type MetricKey = "cpu" | "memory" | "rx" | "tx" | "diskRead" | "diskWrite";
 type ChartKind = "cpu" | "memory" | "network" | "disk";

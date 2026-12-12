@@ -1,5 +1,5 @@
 import { presentError } from "@/lib/api/errors";
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs } from "@/store/ui/dialogs";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { proxyApi } from "../data/proxy";

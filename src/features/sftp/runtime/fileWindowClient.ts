@@ -1,6 +1,6 @@
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import type { FsSource, Listing } from "@/lib/api/types";
-import type { NativePanelIdentity, PanelLease } from "@/lib/panels/windowProtocol";
+import type { NativePanelIdentity, PanelLease } from "@/lib/panels/native/windowProtocol";
 export type FileWindowTarget =
   { kind: "owned"; lease: PanelLease } | { kind: "staged"; id: string };
 export type FileWindowOperation =

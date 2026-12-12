@@ -9,14 +9,14 @@ import {
 import { useTranslation } from "react-i18next";
 import { presentError } from "@/lib/api/errors";
 import { reportError } from "@/lib/diagnostics";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
 import { useFactorySelection } from "@/lib/extensions/runtime/views/useFactorySelection";
 import { Button } from "@/components/ui/form/Button";
 import type { BackgroundTasksContext } from "@/lib/extensions/backgroundTasks/context";
 import type { FrontendBackgroundTasks } from "@/lib/extensions/contracts/backgroundTasks/provider";
 import type { BackgroundTaskEntry } from "@/lib/tasks/model";
-import type { TaskPanelModel } from "@/lib/panels/taskModel";
-import type { WindowProviderOwner } from "@/lib/panels/windowProviderSource";
+import type { TaskPanelModel } from "@/lib/panels/models/taskModel";
+import type { WindowProviderOwner } from "@/lib/panels/native/windowProviderSource";
 import { createWindowTaskProviderSource, WindowTaskProviderScope } from "../runtime/windowProvider";
 class Boundary extends Component<
   { children: ReactNode; failed(error: unknown): ReactNode; onFailure(error: unknown): void },

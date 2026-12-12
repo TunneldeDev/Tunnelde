@@ -1,7 +1,7 @@
 import { api } from "@/lib/api/ipc";
 import { isIpcError } from "@/lib/api/types";
 import { editorHasPendingChanges, useEditors, type EditorEntry } from "@/store/editors";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
 import type { EditorDraft } from "./contracts";
 import { reportDraftRecoveryFailure } from "./notifications";

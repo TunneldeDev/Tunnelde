@@ -5,7 +5,7 @@ import type { FrontendViewProps } from "@/lib/extensions/uiSdk";
 import {
   createWindowProviderSource,
   type WindowProviderOwner,
-} from "@/lib/panels/windowProviderSource";
+} from "@/lib/panels/native/windowProviderSource";
 import {
   createBackgroundTasksContext,
   type BackgroundTasksContext,
@@ -13,7 +13,7 @@ import {
 import { guardBackgroundTasksProvider } from "@/lib/extensions/backgroundTasks/provider";
 import type { FrontendBackgroundTasks } from "@/lib/extensions/contracts/backgroundTasks/provider";
 import type { BackgroundTaskEntry } from "@/lib/tasks/model";
-import type { TaskPanelModel } from "@/lib/panels/taskModel";
+import type { TaskPanelModel } from "@/lib/panels/models/taskModel";
 
 type Frame = {
   context: BackgroundTasksContext & Pick<FrontendBackgroundTasks, "Entries">;

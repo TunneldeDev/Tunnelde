@@ -1,6 +1,6 @@
 import type { MenuAction } from "@/components/ui/overlay/Menu";
 
-import { nativePanelMoveActions } from "@/lib/panels/windowMoves";
+import { nativePanelMoveActions } from "@/lib/panels/native/windowMoves";
 
 import { Columns2, GripVertical, LockKeyhole, LockKeyholeOpen, PanelTop, X } from "lucide-react";
 
@@ -24,23 +24,23 @@ import { Menu } from "@/components/ui/overlay/Menu";
 
 import { sidebarMoveActions } from "@/components/layout/sidebar/SidebarDockControls";
 
-import { canFloatTab } from "@/lib/plugins/presentation";
+import { canFloatTab } from "@/lib/plugins/workspace/presentation";
 
 import { usePlugins } from "@/store/plugins";
 
 import { cn } from "@/lib/text/format";
 
-import { closeTab } from "@/lib/session/tabActions";
+import { closeTab } from "@/lib/session/workspace/tabActions";
 
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 
-import { useNavigation } from "@/store/navigation";
+import { useNavigation } from "@/store/workspace/navigation";
 
 import { isTauri } from "@/lib/api/ipc";
 
-import { isWorkspaceDrag, readWorkspaceDrop } from "@/lib/session/workspaceDrag";
+import { isWorkspaceDrag, readWorkspaceDrop } from "@/lib/session/drag/workspaceDrag";
 
 import {
   SIDEBAR_MIME,
@@ -48,7 +48,7 @@ import {
   sidebarTabId,
   sidebarViewOf,
   TAB_MIME,
-} from "@/lib/session/sidebarDock";
+} from "@/lib/session/workspace/sidebarDock";
 
 import {
   useWorkspace,

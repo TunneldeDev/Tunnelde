@@ -1,6 +1,6 @@
 import { api, isTauri } from "@/lib/api/ipc";
 import { usePlugins } from "@/store/plugins";
-import { authorizePluginAction } from "@/store/pluginSecurity";
+import { authorizePluginAction } from "@/store/plugins/pluginSecurity";
 import { PluginInvocationCancelled, withPluginInvocation } from "../commands/runtime";
 import {
   canonicalMultiValue,
@@ -11,7 +11,7 @@ import {
   PLUGIN_INPUT_MAX_BYTES,
   viewTitle,
   type PluginBlock,
-} from "../pluginView";
+} from "../workspace/pluginView";
 import { renderOwnedPluginView } from "./render";
 
 export interface DeclarativePluginView {

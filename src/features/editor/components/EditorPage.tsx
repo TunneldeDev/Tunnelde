@@ -20,11 +20,11 @@ import type { EditorPageServices } from "../runtime/editorPageServices";
 
 import { mainEditorPageServices } from "../runtime/mainEditorPageServices";
 
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 
 import { presentError } from "@/lib/api/errors";
 
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import type { TextEncoding } from "@/lib/api/types";
 
@@ -34,7 +34,7 @@ import { editorTextMap, editorToSource, sourceToEditor } from "../runtime/editor
 
 import { locationOffset } from "../runtime/largeEditorState";
 
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 
 import { EditorPreview, EditorPreviewControls, isEditorPreviewMode } from "./EditorPreview";
 import { EncodingPickerDialog } from "./EncodingPickerDialog";

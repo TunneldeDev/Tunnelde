@@ -10,12 +10,12 @@ import { EmptyState } from "@/components/ui/display/Misc";
 
 import { cn } from "@/lib/text/format";
 
-import { isWorkspaceDrag, readWorkspaceDrop } from "@/lib/session/workspaceDrag";
+import { isWorkspaceDrag, readWorkspaceDrop } from "@/lib/session/drag/workspaceDrag";
 
 import { useWorkspace, type SplitDirection, type WorkspacePane } from "@/store/workspace";
 import { TabStrip } from "./PaneTabStrip";
 
-export { TAB_MIME } from "@/lib/session/sidebarDock";
+export { TAB_MIME } from "@/lib/session/workspace/sidebarDock";
 
 export { panelDropZone as zoneOf } from "@/lib/layout/dropZone";
 

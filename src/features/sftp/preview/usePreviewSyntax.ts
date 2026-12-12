@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SyntaxDocumentSnapshot } from "@/features/editor/syntax/useEditorSyntax";
 import type { EditorVisibleRange } from "@/features/editor/syntax/useCodeEditorSyntax";
 import { bufferedViewport } from "@/features/editor/syntax/syntaxViewport";
-import type { SyntaxToken } from "@/lib/plugins/syntax";
-import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/syntaxProtocol";
+import type { SyntaxToken } from "@/lib/plugins/editor/syntax";
+import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/editor/syntaxProtocol";
 
 export interface PreviewSyntaxSource {
   key: string;

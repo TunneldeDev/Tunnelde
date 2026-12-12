@@ -1,4 +1,4 @@
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 import type { EditorPageModel } from "./editorPageServices";
 import type { EditorSelectionSnapshot } from "@/store/editors";
 export interface EditorWindowModel extends WindowModelAppearance {

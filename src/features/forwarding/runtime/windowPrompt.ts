@@ -5,10 +5,10 @@ import {
   type HostKeyInfo,
   type SshSession,
 } from "@/lib/api/types";
-import type { createNativePluginViewClient } from "@/lib/panels/windowPluginClient";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
-import { createPanelWindowInteraction } from "@/lib/panels/windowInteraction";
+import type { createNativePluginViewClient } from "@/lib/panels/native/windowPluginClient";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
+import { createPanelWindowInteraction } from "@/lib/panels/native/windowInteraction";
 import type { ConnectionPromptHost, ConnectionPromptServices } from "@/features/connect/prompt";
 import type { ForwardingWindowMutation, ForwardingWindowStartPlan } from "./windowProtocol";
 

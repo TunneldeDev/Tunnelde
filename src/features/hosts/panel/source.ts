@@ -1,11 +1,11 @@
-import { useHosts } from "@/store/hosts";
-import { useSettings } from "@/store/settings";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
-import { useSsh } from "@/store/ssh";
-import { useHostColumns } from "@/store/hostColumns";
-import { useHostDecorations } from "@/store/hostDecorations";
+import { useSsh } from "@/store/session/ssh";
+import { useHostColumns } from "@/store/hosts/hostColumns";
+import { useHostDecorations } from "@/store/hosts/hostDecorations";
 import { usePlugins } from "@/store/plugins";
-import { hostMenuCommands } from "@/lib/plugins/hostMenu";
+import { hostMenuCommands } from "@/lib/plugins/hosts/hostMenu";
 import { createHostTargetIndex, projectHost, type HostPanelData } from "./projection";
 
 export function createHostPanelSource() {

@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Dialog } from "@/components/ui/overlay/Dialog";
-import { usePluginSecurity } from "@/store/pluginSecurity";
+import { usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { PluginError } from "../views/components/PluginError";
 import { useNodeRuntimeGateOpen } from "./NodeRuntimeSection";
-import { useDialogs } from "@/store/dialogs";
-import { useNavigation } from "@/store/navigation";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useNavigation } from "@/store/workspace/navigation";
 
 export { PluginPermissionList } from "./PluginPermissionList";
 import { PluginPermissionList } from "./PluginPermissionList";

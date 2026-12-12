@@ -28,7 +28,7 @@
 在**设置 → 更新**选择正式版或公测版，以及 GitHub 官方源或兼容的自定义 HTTPS 更新源。所有安装的默认渠道
 均为正式版，包括公测版安装。默认每天自动检查一次，下载和安装仍由用户手动触发。Windows 和 AppImage
 使用带更新签名的完整安装包。切换到正式版不会自动将较新的公测版降级。镜像及渠道要求见
-[更新发布说明](docs/zh-cn/development/releases.md)。
+[更新发布说明](docs/zh-cn/development/release/releases.md)。
 
 ## 工作台
 
@@ -79,10 +79,10 @@
 - [AI 本地与远端配置](docs/zh-cn/guide/ai-assistants.md)
 - [插件概览与兼容性](docs/zh-cn/guide/plugins.md)
 - [插件开发与安全](docs/zh-cn/development/plugins/README.md)
-- [架构与数据位置](docs/zh-cn/development/architecture.md)
-- [本地 API 与 CLI（七个稳定 v1 方法）](docs/zh-cn/development/local-api.md)
+- [架构与数据位置](docs/zh-cn/development/architecture/architecture.md)
+- [本地 API 与 CLI（七个稳定 v1 方法）](docs/zh-cn/development/automation/local-api.md)
 - [故障排查](docs/zh-cn/guide/troubleshooting.md)
-- [可选原生辅助程序](docs/zh-cn/development/native-helper.md)
+- [可选原生辅助程序](docs/zh-cn/development/tooling/native-helper.md)
 - [版本变更](CHANGELOG.md)
 
 各指南均提供对应的英文版本。
@@ -132,7 +132,7 @@ docs/               用户和开发者文档
 分发 Windows、Linux、Apple Silicon 和 Intel macOS 包。各渠道在安装包、签名及更新元数据验证完成前保留为
 草稿；公测版最终发布为 Pre-release，保留历史版本并且不会替换最新正式版。
 
-PR 约定见[贡献说明](CONTRIBUTING.zh-cn.md)，分支保护、自动化凭据和构建恢复见[发布指南](docs/zh-cn/development/releases.md)。
+PR 约定见[贡献说明](CONTRIBUTING.zh-cn.md)，分支保护、自动化凭据和构建恢复见[发布指南](docs/zh-cn/development/release/releases.md)。
 `pnpm build:local` 生成未签名的本地构建，无需更新签名密钥。
 
 ## 许可

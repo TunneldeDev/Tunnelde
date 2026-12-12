@@ -1,14 +1,14 @@
 import { isFloatingRect } from "@/lib/layout/floatingPanel";
-import { canFloatTab } from "@/lib/plugins/presentation";
-import { nextPanelOrder } from "../panelPresentation";
+import { canFloatTab } from "@/lib/plugins/workspace/presentation";
+import { nextPanelOrder } from "./panelPresentation";
 
 import {
   measurePane,
   measureSidebar,
   measureWorkspace,
   sidebarViewOf,
-} from "@/lib/session/sidebarDock";
-import { useNavigation } from "@/store/navigation";
+} from "@/lib/session/workspace/sidebarDock";
+import { useNavigation } from "@/store/workspace/navigation";
 import type { StoreApi } from "zustand";
 import { useWorkspace } from ".";
 import { materializeSidebar } from "../workspace/insert";

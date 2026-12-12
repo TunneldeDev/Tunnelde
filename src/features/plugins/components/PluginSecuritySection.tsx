@@ -3,13 +3,13 @@ import {
   PluginSecuritySectionView,
   type PluginSecurityServices,
 } from "./PluginSecuritySectionView";
-import { useViewState, useBackgroundGuard } from "@/lib/session/viewState";
+import { useViewState, useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { ShieldAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
-import { usePluginSecurity } from "@/store/pluginSecurity";
+import { usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { usePlugins } from "@/store/plugins";
-import { useNavigation } from "@/store/navigation";
+import { useNavigation } from "@/store/workspace/navigation";
 import { useWorkspace } from "@/store/workspace";
 
 function openSecurity() {

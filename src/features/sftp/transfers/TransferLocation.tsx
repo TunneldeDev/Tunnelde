@@ -1,9 +1,9 @@
 import { FolderOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { IconButton } from "@/components/ui/form/Button";
-import type { TransferItem } from "@/store/transfers";
+import type { TransferItem } from "@/store/files/transfers";
 import { presentError } from "@/lib/api/errors";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { useTransferLocation, type TransferLocationKind } from "./transferTaskController";
 
 /** Resolve only the captured host identity; a disconnected remote is never local. */

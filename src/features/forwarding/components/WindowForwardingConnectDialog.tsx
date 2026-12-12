@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/form/Button";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { presentError } from "@/lib/api/errors";
 import type { SshSession } from "@/lib/api/types";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
-import { toast } from "@/store/toasts";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
+import { toast } from "@/store/ui/toasts";
 import {
   createForwardingWindowPrompt,
   createForwardingProviderWindowPrompt,

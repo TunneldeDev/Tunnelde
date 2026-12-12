@@ -15,7 +15,7 @@ import { cn } from "@/lib/text/format";
 import { focusMenuItem, handleMenuKeyDown } from "./menuKeyboard";
 import { MenuItems } from "./MenuItems";
 import type { MenuAction } from "./menuTypes";
-import "@/styles/menus.css";
+import "@/components/ui/menus.css";
 
 export type { MenuAction } from "./menuTypes";
 

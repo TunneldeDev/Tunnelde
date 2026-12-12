@@ -1,35 +1,35 @@
 # Plugins
 
-Host migration and isolated forwarding groups: [API](forwarding-groups.md).
+Host migration and isolated forwarding groups: [API](services/forwarding-groups.md).
 
-SOCKS5 domain routes and optional TUN adapters: [technical contract](../socks-tun.md).
+SOCKS5 domain routes and optional TUN adapters: [technical contract](../architecture/socks-tun.md).
 
-Interactive host-detail sections and mount contributor selection: [Host details](host-details.md).
+Interactive host-detail sections and mount contributor selection: [Host details](hosts/host-details.md).
 
 [简体中文](../../../zh-cn/development/plugins/README.md)
 
 Overview and compatibility: [English](../../guide/plugins.md) · [简体中文](../../../zh-cn/guide/plugins.md).
 
-API compatibility and security: [English](api.md) · [简体中文](../../../zh-cn/development/plugins/api.md).
+API compatibility and security: [English](runtime/api.md) · [简体中文](../../../zh-cn/development/plugins/runtime/api.md).
 
-Required dependencies, approval and runtime readiness: [activation](activation.md).
+Required dependencies, approval and runtime readiness: [activation](runtime/activation.md).
 
 Editor command and formatter contributions:
-[English](editor-plugins.md) · [简体中文](../../../zh-cn/development/plugins/editor-plugins.md).
+[English](editor/editor-plugins.md) · [简体中文](../../../zh-cn/development/plugins/editor/editor-plugins.md).
 
-Editor syntax highlighting (experimental, read-only): [English](editor-syntax.md).
+Editor syntax highlighting (experimental, read-only): [English](editor/editor-syntax.md).
 
-Loaded buffer observation, paging and atomic edits: [editor buffer data](editor-buffers.md).
+Loaded buffer observation, paging and atomic edits: [editor buffer data](editor/editor-buffers.md).
 
-Existing file-browser discovery, paging and host actions: [live browser data](file-browser-data.md).
+Existing file-browser discovery, paging and host actions: [live browser data](files/file-browser-data.md).
 
-Independent log reading grants and cancellable subscriptions: [persisted logs](logging.md).
+Independent log reading grants and cancellable subscriptions: [persisted logs](services/logging.md).
 
-Confirmed deferred migration retry/cancellation and recorded copies: [host storage recovery](storage-recovery.md).
+Confirmed deferred migration retry/cancellation and recorded copies: [host storage recovery](storage/storage-recovery.md).
 
-Host metadata extensions use a versioned manifest schema and revision-checked storage. See [plugin host fields](host-fields.md).
+Host metadata extensions use a versioned manifest schema and revision-checked storage. See [plugin host fields](hosts/host-fields.md).
 
-Plugin-owned settings, explicit schema migration and recovery: [plugin configuration](configuration.md).
+Plugin-owned settings, explicit schema migration and recovery: [plugin configuration](storage/configuration.md).
 
 ## Quick access and command results
 
@@ -86,7 +86,7 @@ only the internal error key. Installed plugins are independent of Node consent.
 
 ## SSHFS and data-only plugins (0.27.0+)
 
-See [shared mount APIs](mounts.md) for persistent rules, groups and dedicated connections.
+See [shared mount APIs](services/mounts.md) for persistent rules, groups and dedicated connections.
 The older methods below retain per-plugin ownership.
 
 Mount providers can use the native mount panel, including declarative plugins that do not
@@ -162,10 +162,10 @@ hello/
 Runtime and engine requirements belong in manifest metadata and are shown by the
 marketplace. Use Rust semver version-range syntax for engine requirements. A
 `theme` runtime may contain themes, file icons or preview providers. Runtime
-plugins can register transient [file-list highlights](file-highlights.md) through
+plugins can register transient [file-list highlights](files/file-highlights.md) through
 `fileList.setHighlights`; no manifest field is required. Node commands
 may declare `keybindings`, `macKeybindings`, `editor` and `fileMenu` contributions;
-see [editor commands](editor-plugins.md) and the generated SDK for their
+see [editor commands](editor/editor-plugins.md) and the generated SDK for their
 validation rules. The host lists contributed bindings only while the plugin is
 installed. Conflicts can be retained, resolved by keeping one binding, or opened
 in Keyboard Shortcuts with `@is:conflict` and `@plugins:plugin-id,another-id`.
@@ -292,11 +292,11 @@ metadata entries independently of their runtime.
 >
 > Install themes without starting a runtime, retain unavailable choices, and apply safe normalized preview colors.
 >
-> - !check [web-tests](../../../../tests/features/FileIconThemeSetting.test.tsx)
+> - !check [web-tests](../../../../tests/features/settings/appearance/FileIconThemeSetting.test.tsx)
 >   - !case `offers installed themes and preserves an unavailable selection until the user changes it`
 >   - !case `updates file views after installation, theme changes and removal without starting a runtime`
 >
-> - !check [web-tests](../../../../tests/lib/themes.test.ts)
+> - !check [web-tests](../../../../tests/lib/prefs/themes.test.ts)
 >   - !case `uses resolved system defaults and safe normalized preview colors`
 
 ## Protocol
@@ -373,7 +373,7 @@ and unknown stability values; it is not a schema for the other methods' request 
 
 The stable core now also includes `sessions.list` and plugin-scoped `storage.get`,
 `storage.set` and `storage.delete`. Stable entries expose an optional versioned `contract`
-with input, result and error JSON Schemas. See [API compatibility](api.md)
+with input, result and error JSON Schemas. See [API compatibility](runtime/api.md)
 for field contracts, quotas, errors and the frozen pre-contract SDK regression probe.
 
 `sessions.connect` is experimental and creates a temporary connection owned by the
@@ -504,7 +504,7 @@ private remote directory and an explicitly chosen remote runtime. No service or 
 is installed. Closing the app preserves remote tasks; stopping a plugin or entering restricted
 mode records stop requests and retries through available connections with backoff, including on SSH reconnect. Runner records bind
 to a saved host, so reconnecting with a new session ID can recover the same task. See
-[native helper setup](../native-helper.md) and [durable runner lifecycle](runners.md).
+[native helper setup](../tooling/native-helper.md) and [durable runner lifecycle](services/runners.md).
 
 The optional `tunnelde-agent` executable supports MCP stdio and remote runners. Ordinary SSH,
 SFTP, terminal and local API chat use does not require it. Helper source, platform binaries and checksums are maintained in the independent
@@ -681,7 +681,7 @@ them. Existing read-only views continue to work. See the hub plugin README for t
 >
 > Drop stale render replies and late permission results on unmount or restart without loading a stopped plugin.
 >
-> - !check [web-tests](../../../../tests/features/PluginViewPage.test.tsx)
+> - !check [web-tests](../../../../tests/features/plugins/views/components/PluginViewPage.test.tsx)
 >   - !case `binds rendering to its runtime and drops a late response after a same-package restart`
 >   - !case `cancels a refresh waiting for consent on unmount and ignores late approval`
 >   - !case `clears retired view blocks when stopped and never renders a stopped plugin`
@@ -746,7 +746,7 @@ from desktop releases. Publish and verify versioned archives before merging regi
 >
 > Keep data-only packs free of execution consent, require consent for code and reject silent same-ID source replacement.
 >
-> - !check [web-tests](../../../../tests/features/PluginsMarketplace.test.tsx)
+> - !check [web-tests](../../../../tests/features/plugins/components/PluginsMarketplace.test.tsx)
 >   - !case `installs a pure theme pack with its theme contributions and no executable-code confirmation`
 >   - !case `opens a dedicated detail workspace tab and asks before installing executable code`
 >   - !case `keeps independent same-ID publishers visible without allowing silent source replacement`
@@ -818,17 +818,17 @@ requests. Playback depends on OS codecs and starts only on user action. PDF.js i
 local fonts/CMaps/decoders, fetches ranges on demand, renders one page to a bounded canvas and does
 not run document scripts or interactive forms. Password-protected PDFs require an external viewer.
 
-[Stable plugin status bar API](status-bar.md)
+[Stable plugin status bar API](workspace/status-bar.md)
 
-[Tab bar contributions](tab-bar.md)
+[Tab bar contributions](workspace/tab-bar.md)
 
 [Local logging and plugin diagnostics](../../guide/logging.md)
 
-[Trusted frontend UI SDK](ui.md).
+[Trusted frontend UI SDK](workspace/ui.md).
 
-Trusted components can compose the native file listing or render a paged replacement through the experimental [file browser provider](file-browser.md). Native navigation, authorization and recovery remain available.
+Trusted components can compose the native file listing or render a paged replacement through the experimental [file browser provider](files/file-browser.md). Native navigation, authorization and recovery remain available.
 
-The built-in host table accepts runtime-owned [typed plugin columns](host-columns.md), with user-controlled visibility, width, order and sorting.
+The built-in host table accepts runtime-owned [typed plugin columns](hosts/host-columns.md), with user-controlled visibility, width, order and sorting.
 
 ## OpenSSH import (experimental)
 
@@ -868,17 +868,17 @@ The built-in list groups entries by source and identifies the supplying plugin. 
 
 Use the returned `hostId` in `sessions.connect` or `workspace.openHost`. IDs bind plugin identity, source ID and the complete entry, including the connection endpoint. Changing any entry metadata changes its ID; a stale dialog fails instead of connecting a replacement endpoint. Source disappearance during setup rejects the pending connection. This does not revoke a connection that has already been established by the user. Plugin-created connections still follow runtime/client ownership and explicit handoff rules. Stop, crash, restart, revocation and restricted mode remove the runtime's sources; no discovery records are persisted implicitly. Runtime source removal does not erase saved copies or trusted server keys.
 
-[Experimental terminal component and subscriptions](terminal.md).
+[Experimental terminal component and subscriptions](services/terminal.md).
 
-[Experimental command-history component and bounded pages](history.md).
+[Experimental command-history component and bounded pages](services/history.md).
 
-[Plugin-owned storage observation](storage-observation.md).
+[Plugin-owned storage observation](storage/storage-observation.md).
 
-[Host storage location metadata and migration plans](storage-locations.md).
+[Host storage location metadata and migration plans](storage/storage-locations.md).
 
-- [Public profile writes and activation](profile-mutations.md)
+- [Public profile writes and activation](storage/profile-mutations.md)
 
-[Host quick-look preview API](file-preview.md).
+[Host quick-look preview API](files/file-preview.md).
 
 Contributed view entries may set `allowFloating: false` to opt out of the host's
 same-document floating presentation. Omission permits floating; all built-in

@@ -10,10 +10,10 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { usePanelViewController } from "@/lib/panels/viewState";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { WindowViewRecord } from "@/lib/panels/windowViews";
+import { usePanelViewController } from "@/lib/panels/state/viewState";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { WindowViewRecord } from "@/lib/panels/native/windowViews";
 
 interface Binding {
   client: PanelWindowClient | null;

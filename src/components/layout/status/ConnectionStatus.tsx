@@ -7,18 +7,18 @@ import {
   connectionType,
   connectionStatus,
   matchesConnection,
-} from "@/lib/session/connectionSearch";
-import { useNavigation } from "@/store/navigation";
+} from "@/lib/session/connections/connectionSearch";
+import { useNavigation } from "@/store/workspace/navigation";
 import { useWorkspace } from "@/store/workspace";
-import { panelPresentation } from "@/store/panelPresentation";
-import { togglePanel } from "@/lib/panels/controller";
+import { panelPresentation } from "@/store/workspace/panelPresentation";
+import { togglePanel } from "@/lib/panels/presentation/controller";
 import { PanelHeader } from "../panels/WorkbenchPanel";
-import { useConnectionPanelModel } from "@/lib/panels/connectionModel";
-import { usePanelViewState, PanelViewStateGroup } from "@/lib/panels/viewState";
+import { useConnectionPanelModel } from "@/lib/panels/models/connectionModel";
+import { usePanelViewState, PanelViewStateGroup } from "@/lib/panels/state/viewState";
 import { useTranslation } from "react-i18next";
 import { ConnectionDisclosure } from "./ConnectionDisclosure";
 import { ConnectionSession } from "./ConnectionSession";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import "../connectionStatus.css";
 
 export function ConnectionStatus() {
