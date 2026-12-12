@@ -177,3 +177,15 @@ Windows/Linux 和最终安装包仍需独立验收。具体公共规范见 [公�
 > !rule-id `terminal-live-resize`
 >
 > !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-terminal-live-resize)
+
+### 插件安全区域间距
+
+设置 → 插件的安全标题与受限模式内容之间保留 12px 布局间距。开关行在锚点容器内保持独立的上下内边距，覆盖窄窗口与本地化文字。
+
+<a id="rule-plugin-security-spacing"></a>
+
+> !rule-id `plugin-security-spacing`
+>
+> 完整生产样式下，安全标题与受限模式内容应保持清晰间距。
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-plugin-security-spacing)
