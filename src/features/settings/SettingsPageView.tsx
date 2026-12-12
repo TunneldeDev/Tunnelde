@@ -197,7 +197,8 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                 const configurationCount = modifiedOnly
                   ? 0
                   : plugins.reduce(
-                      (count, plugin) => count + matchingConfigurationFields(plugin, query).length,
+                      (count, plugin) =>
+                        count + matchingConfigurationFields(plugin, query, i18n.language).length,
                       0,
                     );
                 const storageText = [

@@ -1,3 +1,5 @@
+import { plugin as installedPlugin } from "../fixtures/plugins";
+import type { ConfigurationSnapshot } from "@/lib/extensions/contracts/configuration/document";
 import "@/i18n/i18n";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -109,8 +111,9 @@ function fixture(initial?: unknown, staged = false) {
     lease: { panelId: "settings-view:test", windowId: "satellite", generation: 4 },
   };
   useWindowViews.setState({ entries: new Map([[record.panelId, record]]) });
-  const action = vi.fn(async (_lease: unknown, request: { command: { operation: string } }) =>
-    request.command.operation === "recovery_owners" ? { ids: [], limited: false } : null,
+  const action = vi.fn(
+    async (_lease: unknown, request: { command: { operation: string } }): Promise<unknown> =>
+      request.command.operation === "recovery_owners" ? { ids: [], limited: false } : null,
   );
   const control = vi.fn(async (request: { action: string }) =>
     request.action === "readSettingsPassword" ? "retained-private" : null,
@@ -197,4 +200,70 @@ describe("complete production native Settings composition", () => {
         .filter((name) => name.endsWith("_load")),
     ).toEqual(loads);
   });
+});
+
+it("preserves localized metadata in floating settings and refreshes global search without losing a draft", async () => {
+  const f = fixture();
+  const schema: ConfigurationSnapshot["schema"] = {
+    version: 1,
+    groups: [{ id: "general", title: "General" }],
+    fields: [
+      {
+        id: "name",
+        group: "general",
+        title: "Display name",
+        default: "original",
+        schema: { type: "string", maxLength: 32 },
+      },
+    ],
+  };
+  const plugin = {
+    ...installedPlugin,
+    enabled: false,
+    configuration: schema,
+    localization: {
+      version: 1 as const,
+      locales: {
+        "zh-CN": {
+          configuration: {
+            groups: { general: { title: "通用" } },
+            fields: { name: { title: "配置名称" } },
+          },
+        },
+      },
+    },
+  };
+  f.data.page.section = "plugins";
+  f.data.page.plugins = [plugin];
+  f.data.plugins = [plugin];
+  f.action.mockImplementation(async (_lease, request) => {
+    if (request.command.operation === "configuration_backups") return [];
+    if (request.command.operation === "configuration_get")
+      return {
+        schema,
+        schemaDigest: "digest",
+        revision: "initial",
+        status: "ready",
+        storedVersion: null,
+        storedDigest: null,
+        values: { name: "original" },
+      } satisfies ConfigurationSnapshot;
+    return null;
+  });
+  // Serialize the real projection exactly as publication sends it to the window.
+  render(f.display(JSON.parse(JSON.stringify(f.data)) as SettingsProjection));
+  fireEvent.click(await screen.findByRole("button", { name: "Formatter" }));
+  const input = await screen.findByLabelText("Display name");
+  fireEvent.change(input, { target: { value: "floating draft" } });
+  await act(async () => i18n.changeLanguage("zh-CN"));
+  expect(document.querySelector(".settings__nav-item--group")?.textContent).toBe("通用");
+  expect(screen.getByLabelText("配置名称")).toBe(input);
+  const search = screen.getByRole("textbox", { name: i18n.t("settings.search") });
+  fireEvent.change(search, { target: { value: "配置名称" } });
+  expect(screen.getByLabelText("配置名称")).toBe(input);
+  expect(input).toHaveProperty("value", "floating draft");
+  expect(screen.queryByText(i18n.t("common.noResults"))).toBeNull();
+  expect(f.action.mock.calls.map(([, request]) => request.command.operation)).not.toContain(
+    "configuration_update",
+  );
 });

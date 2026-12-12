@@ -1,3 +1,4 @@
+import { localizeConfiguration } from "../data/localization";
 import type { ConfigurationPlugin, ConfigurationServices } from "../data/services";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
@@ -5,6 +6,7 @@ import { ConfigurationField } from "./ConfigurationField";
 import { ConfigurationBackupsView } from "./ConfigurationBackupsView";
 import { useConfigurationModel } from "../runtime/useConfigurationModel";
 import { matchingConfigurationFields } from "../data/search";
+import { useLayoutEffect } from "react";
 
 export function ConfigurationFormView({
   plugin,
@@ -19,11 +21,21 @@ export function ConfigurationFormView({
   groupId?: string;
   visible: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const model = useConfigurationModel(plugin, visible, services);
   const { confirm } = services;
   const { snapshot, draft, pending, dirty, error, outdated, invalid } = model;
-  const fields = matchingConfigurationFields(plugin, query);
+  const presentation = localizeConfiguration(plugin, i18n.language, snapshot?.schema);
+  const fields = matchingConfigurationFields(plugin, query, i18n.language);
+  useLayoutEffect(() => {
+    if (!groupId) return;
+    const target = document.getElementById(`settings-plugin-configuration-${plugin.id}-${groupId}`);
+    const scroller = target?.closest<HTMLElement>(".settings__body");
+    if (!target || !scroller) return;
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    scroller.scrollTop +=
+      target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - margin;
+  }, [groupId, plugin.id, snapshot]);
   const confirmAction = (title: string, body: string, action: () => unknown, danger = false) =>
     confirm({
       title,
@@ -79,7 +91,7 @@ export function ConfigurationFormView({
         </div>
       ) : null}
       {snapshot?.status === "ready"
-        ? snapshot.schema.groups.map((group) => {
+        ? presentation?.groups.map((group) => {
             const groupFields = fields.filter((field) => field.group === group.id);
             return (
               <section
@@ -90,7 +102,7 @@ export function ConfigurationFormView({
                 aria-label={group.title}
               >
                 <h4>{group.title}</h4>
-                {snapshot.schema.fields
+                {presentation.fields
                   .filter((field) => field.group === group.id)
                   .map((field) => (
                     <div key={field.id} hidden={!groupFields.some((item) => item.id === field.id)}>
