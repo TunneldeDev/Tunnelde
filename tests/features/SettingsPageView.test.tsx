@@ -204,6 +204,17 @@ describe("document-local production settings renderer boundary", () => {
   });
 });
 
+it("does not reserve an empty preference group for sections without subnavigation", () => {
+  const owner = fixture("editor");
+  render(<SettingsPageView services={owner.services} />);
+  const navigation = screen.getByRole("navigation", { name: "Settings" });
+  expect(within(navigation).getByRole("button", { name: "Text editor" })).toHaveProperty(
+    "ariaCurrent",
+    "page",
+  );
+  expect(navigation.querySelector(".settings__nav-group--preferences")).toBeNull();
+});
+
 it("recovers a failed search result without unmounting the search input", async () => {
   const owner = fixture();
   const renderFields = owner.services.renderPreferenceSurface;
