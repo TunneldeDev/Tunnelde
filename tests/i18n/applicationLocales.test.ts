@@ -37,3 +37,26 @@ it("bundles and exposes every registered locale through settings and i18next", a
     }
   }
 });
+
+it("provides navigation depth and JSON editor messages directly in every application catalogue", () => {
+  const keys = [
+    "settingsNavigationDepth",
+    "settingsNavigationDepthHint",
+    "navigationDepthFull",
+    "jsonHint",
+    "jsonChanged",
+    "jsonReload",
+    "jsonReplace",
+    "jsonReviewTitle",
+    "jsonCurrent",
+  ];
+  for (const locale of applicationLocales) {
+    for (const key of keys) {
+      const message = i18n.getResource(locale, "translation", `settings.${key}`);
+      expect(typeof message, `${locale}: settings.${key}`).toBe("string");
+      expect(message.trim()).not.toBe("");
+      if (locale !== "en-US")
+        expect(message).not.toBe(i18n.getResource("en-US", "translation", `settings.${key}`));
+    }
+  }
+});

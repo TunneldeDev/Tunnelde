@@ -97,7 +97,7 @@ fn independent_schema_covers_exactly_the_public_projection() {
     for key in excluded {
         assert!(!covered.contains(key));
     }
-    assert_eq!(66, mapped.len());
+    assert_eq!(65, mapped.len());
 }
 
 #[test]
