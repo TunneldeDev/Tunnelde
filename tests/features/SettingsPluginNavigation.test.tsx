@@ -109,6 +109,63 @@ it("waits for deferred plugin and group mounts, repeats navigation and retains d
   expect(within(page.scroller).getByText("Unsaved changes")).toBeTruthy();
 });
 
+it("retains localized deferred destinations and drafts across navigation depth changes", async () => {
+  const page = mount();
+  page.data.plugins[0]!.localization = {
+    version: 1,
+    locales: {
+      "zh-CN": {
+        configuration: {
+          groups: { general: { title: "通用选项" } },
+          fields: { name: { title: "显示名称" } },
+        },
+      },
+    },
+  };
+  const read = deferred<typeof snapshot>();
+  vi.mocked(page.configuration.client.get).mockReturnValueOnce(read.promise);
+  page.click("Example");
+  page.click("General options");
+  await act(async () => read.resolve(snapshot));
+  await page.at("settings-plugin-configuration-example-general", 0);
+  const input = within(page.scroller).getByRole("textbox", { name: "Display name" });
+  fireEvent.change(input, { target: { value: "retained localized draft" } });
+  for (const [depth, ancestor] of [
+    ["2", "Example"],
+    ["1", "Plugins"],
+  ] as const) {
+    page.data.settings = { ...page.data.settings, settingsNavigationDepth: depth };
+    page.rerender(<SettingsPageView services={page.services} />);
+    const navigation = within(page.container.querySelector<HTMLElement>(".settings__nav")!);
+    expect(navigation.queryByRole("button", { name: "General options" })).toBeNull();
+    expect(navigation.getByRole("button", { name: ancestor }).hasAttribute("aria-current")).toBe(
+      true,
+    );
+    expect(input).toHaveProperty("value", "retained localized draft");
+  }
+  page.data.settings = { ...page.data.settings, settingsNavigationDepth: "3" };
+  page.rerender(<SettingsPageView services={page.services} />);
+  await act(async () => i18n.changeLanguage("zh-CN"));
+  const group = within(page.container.querySelector<HTMLElement>(".settings__nav")!).getByRole(
+    "button",
+    { name: "通用选项" },
+  );
+  expect(group.ariaCurrent).toBe("location");
+  expect(group.dataset.navigationLevel).toBe("3");
+  expect(within(page.scroller).getByRole("textbox", { name: "显示名称" })).toBe(input);
+  page.target("settings-plugin-configuration-example-general");
+  page.scroller.scrollTop = 41;
+  fireEvent.click(group);
+  await page.at("settings-plugin-configuration-example-general");
+  expect(input).toHaveProperty("value", "retained localized draft");
+  expect(page.captured.get("settings:pluginSelection")).toEqual({
+    pluginId: "example",
+    groupId: "general",
+  });
+  expect(page.configuration.client.get).toHaveBeenCalledTimes(1);
+  expect(page.configuration.client.update).not.toHaveBeenCalled();
+});
+
 it("uses the owning document and transformed local scroll units inside an iframe", async () => {
   const iframe = document.createElement("iframe");
   iframe.style.transform = "scale(0.6)";

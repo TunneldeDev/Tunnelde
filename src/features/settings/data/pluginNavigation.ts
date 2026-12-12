@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { localizeConfiguration } from "@/features/plugins/configuration/data/localization";
 import { UI_PROVIDER_SETTINGS_TARGETS } from "@/features/plugins/components/UiProviderSettingsView";
 import type { SettingsPageData } from "../settingsPageServices";
 import type { SettingsNavigationNode } from "./navigationTree";
@@ -9,12 +10,14 @@ export function pluginNavigation({
   plugins,
   sources,
   t,
+  locale,
   onAnchor,
   onPlugin,
 }: {
   plugins: SettingsPageData["plugins"];
   sources: SettingsPageData["pluginSources"];
   t: TFunction;
+  locale: string;
   onAnchor(anchor: string): void;
   onPlugin(selection: Selection, anchor: string): void;
 }): SettingsNavigationNode[] {
@@ -54,7 +57,7 @@ export function pluginNavigation({
         id,
         label: plugin.name,
         onSelect: () => onPlugin({ pluginId: plugin.id }, id),
-        children: plugin.configuration?.groups.map((group) => ({
+        children: localizeConfiguration(plugin, locale)?.groups.map((group) => ({
           id: id + "-" + group.id,
           label: group.title,
           onSelect: () => onPlugin({ pluginId: plugin.id, groupId: group.id }, id + "-" + group.id),
