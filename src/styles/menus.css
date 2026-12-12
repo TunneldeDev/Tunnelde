@@ -2,6 +2,11 @@
   position: fixed;
   z-index: 60;
   width: 184px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px;
   border: 1px solid var(--td-border);
   border-radius: var(--td-radius);
@@ -18,6 +23,14 @@
   padding-inline: 3px;
 }
 
+.td-menu__separator {
+  flex: 0 0 auto;
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--td-border);
+  pointer-events: none;
+}
+
 .td-menu__item {
   display: flex;
   align-items: center;
@@ -31,23 +44,100 @@
   color: var(--td-text);
   font-size: 12.5px;
   text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .td-menu__item:hover {
   background: var(--td-hover);
 }
 
+.td-menu__item:focus-visible {
+  outline: 1px solid var(--td-accent);
+  outline-offset: -1px;
+  background: var(--td-active);
+}
+
+.td-menu__item:disabled {
+  color: var(--td-faint);
+}
+
+.td-menu__item:hover:disabled {
+  background: transparent;
+}
+
 .td-menu__item.is-danger {
   color: var(--td-red);
 }
 
+.td-menu__item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .td-menu__icon {
   display: inline-flex;
+  flex: 0 0 14px;
+  width: 14px;
+  justify-content: center;
   color: var(--td-muted);
 }
 
 .td-menu__item.is-danger .td-menu__icon {
   color: inherit;
+}
+
+.td-menu__item-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.td-menu__item.td-menu__item--description {
+  height: auto;
+  min-height: 44px;
+  padding-block: 7px;
+  align-items: flex-start;
+}
+
+.td-menu__item--description > .td-menu__icon,
+.td-menu__item--description > .td-menu__check {
+  margin-top: 2px;
+}
+
+.td-menu__item-text > span {
+  line-height: 1.4;
+}
+
+.td-menu__item-text > small {
+  color: var(--td-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.td-menu__check {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.td-menu__shortcut {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--td-muted);
+  font: inherit;
+  font-size: 11px;
+}
+
+.activitybar-settings-menu {
+  width: 232px;
 }
 
 .td-toasts {
