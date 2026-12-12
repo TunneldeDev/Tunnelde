@@ -29,6 +29,7 @@ mod repository;
 const PORTABLE_KEYS: &[&str] = &[
     "network",
     "language",
+    "settingsNavigationDepth",
     "theme",
     "accent",
     "colors",

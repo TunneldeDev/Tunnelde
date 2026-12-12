@@ -39,6 +39,7 @@ export interface Settings {
   shortcutRules: ShortcutRules;
   showShortcutDetails: boolean;
   language: Language;
+  settingsNavigationDepth: "1" | "2" | "3" | "full";
   theme: ThemeMode;
   accent: Accent | string;
   colors: ColorOverrides;

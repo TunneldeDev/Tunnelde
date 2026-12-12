@@ -1,7 +1,7 @@
 import { plugin as installedPlugin } from "../fixtures/plugins";
 import type { ConfigurationSnapshot } from "@/lib/extensions/contracts/configuration/document";
 import "@/i18n/i18n";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsWindowContent } from "@/features/settings/window/SettingsWindowContent";
 import { SettingsDraftScope } from "@/features/settings/window/SettingsDraftScope";
@@ -138,6 +138,35 @@ beforeEach(async () => {
   await i18n.changeLanguage("en-US");
 });
 describe("complete production native Settings composition", () => {
+  it("projects navigation depth and routes its window edit through the exact owner", async () => {
+    const f = fixture();
+    const view = render(f.display());
+    const field = await screen.findByRole("button", { name: "Settings navigation depth" });
+    expect(field.textContent).toBe("2");
+    fireEvent.click(field);
+    fireEvent.click(screen.getByRole("option", { name: "Full" }));
+    await waitFor(() =>
+      expect(f.action).toHaveBeenCalledWith(
+        f.record.lease,
+        expect.objectContaining({
+          command: { operation: "preference", args: [{ settingsNavigationDepth: "full" }] },
+        }),
+      ),
+    );
+    view.rerender(
+      f.display({
+        ...f.data,
+        page: {
+          ...f.data.page,
+          section: "appearance",
+          settings: { ...defaults, settingsNavigationDepth: "1" },
+        },
+      }),
+    );
+    const nav = screen.getByRole("navigation", { name: "Settings" });
+    expect(within(nav).queryByRole("button", { name: "Typography" })).toBeNull();
+    expect(document.querySelector('[data-setting="uiFontSize"]')).toBeTruthy();
+  });
   it("roundtrips query after explicit navigation, without treating remount as a new request", async () => {
     const f = fixture();
     const view = render(f.display());
@@ -234,6 +263,7 @@ it("preserves localized metadata in floating settings and refreshes global searc
     },
   };
   f.data.page.section = "plugins";
+  f.data.page.settings = { ...f.data.page.settings, settingsNavigationDepth: "3" };
   f.data.page.plugins = [plugin];
   f.data.plugins = [plugin];
   f.action.mockImplementation(async (_lease, request) => {
@@ -256,7 +286,10 @@ it("preserves localized metadata in floating settings and refreshes global searc
   const input = await screen.findByLabelText("Display name");
   fireEvent.change(input, { target: { value: "floating draft" } });
   await act(async () => i18n.changeLanguage("zh-CN"));
-  expect(document.querySelector(".settings__nav-item--group")?.textContent).toBe("通用");
+  const navigation = document.querySelector<HTMLElement>(".settings__nav-children")!;
+  expect(within(navigation).getByRole("button", { name: "通用" }).dataset.navigationLevel).toBe(
+    "3",
+  );
   expect(screen.getByLabelText("配置名称")).toBe(input);
   const search = screen.getByRole("textbox", { name: i18n.t("settings.search") });
   fireEvent.change(search, { target: { value: "配置名称" } });

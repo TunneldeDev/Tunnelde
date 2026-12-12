@@ -139,3 +139,36 @@ fn icon_theme_selection_migrates_sanitizes_and_persists_uninstalled_identities()
     invalid.sanitize();
     assert_eq!(invalid.file_icon_theme, "auto");
 }
+
+#[test]
+fn settings_navigation_depth_defaults_sanitizes_and_survives_restart() {
+    assert_eq!(
+        load_json(r#"{"theme":"dark"}"#).settings_navigation_depth,
+        "2"
+    );
+    let directory =
+        std::env::temp_dir().join(format!("tunnelde-nav-depth-{}", uuid::Uuid::new_v4()));
+    let path = directory.join("settings.db");
+    for depth in ["1", "2", "3", "full", "0", "4", "invalid", ""] {
+        let mut settings = Settings {
+            settings_navigation_depth: depth.into(),
+            ..Settings::default()
+        };
+        settings.sanitize();
+        let expected = if ["1", "2", "3", "full"].contains(&depth) {
+            depth
+        } else {
+            "2"
+        };
+        assert_eq!(settings.settings_navigation_depth, expected);
+        let database = Database::open(&path).unwrap();
+        database.with(|conn| save(conn, &settings)).unwrap();
+        drop(database);
+        let reopened = Database::open(&path).unwrap();
+        assert_eq!(
+            reopened.with(load).unwrap().settings_navigation_depth,
+            expected
+        );
+    }
+    std::fs::remove_dir_all(directory).unwrap();
+}

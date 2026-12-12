@@ -86,6 +86,7 @@ fn public_crud_round_trips_without_changing_current_preferences() {
     db.with(|conn| {
         let saved = repository::read(conn)?;
         assert_eq!(saved.profiles[0].name, "工作");
+        assert_eq!(saved.profiles[0].settings["settingsNavigationDepth"], "2");
         assert!(saved.active_id.is_none());
         repository::select(conn, Some(&first.id))
     })
@@ -136,7 +137,10 @@ fn public_crud_round_trips_without_changing_current_preferences() {
 #[test]
 fn replacement_preserves_saved_private_fields_and_activation_preserves_current_ones() {
     let db = Database::in_memory().unwrap();
-    let mut previous = Settings::default();
+    let mut previous = Settings {
+        settings_navigation_depth: "full".into(),
+        ..Settings::default()
+    };
     previous.ui_providers.insert(
         "preferences".into(),
         UiProviderSelection {
@@ -160,6 +164,10 @@ fn replacement_preserves_saved_private_fields_and_activation_preserves_current_o
     db.with(|conn| change.persist(conn, || Ok(()))).unwrap();
     db.with(|conn| {
         assert_eq!(
+            repository::read(conn)?.profiles[0].settings["settingsNavigationDepth"],
+            "full"
+        );
+        assert_eq!(
             repository::read(conn)?.profiles[0].settings["uiProviders"]["preferences"]["pluginId"],
             "saved-private"
         );
@@ -178,6 +186,7 @@ fn replacement_preserves_saved_private_fields_and_activation_preserves_current_o
     .unwrap();
     let mut current = Settings {
         last_update_check: Some(123),
+        settings_navigation_depth: "3".into(),
         ..Settings::default()
     };
     current.ui_providers.insert(
@@ -193,6 +202,7 @@ fn replacement_preserves_saved_private_fields_and_activation_preserves_current_o
         "current-private"
     );
     assert_eq!(next.last_update_check, Some(123));
+    assert_eq!(next.settings_navigation_depth, "3");
     db.with(|conn| {
         repository::save(conn, &[])?;
         assert!(review.compare(conn).is_err());
@@ -209,6 +219,11 @@ fn invalid_full_values_names_missing_targets_and_stale_drafts_do_not_write() {
     for body in [
         json!({}),
         json!({"appearance":{"theme":"light"}}),
+        {
+            let mut body = values();
+            body["general"]["settingsNavigationDepth"] = "full".into();
+            body
+        },
         {
             let mut body = values();
             body["uiProviders"] = json!({});

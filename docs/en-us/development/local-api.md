@@ -107,6 +107,10 @@ application restart; changes with deferred effects follow ordinary desktop
 settings behavior. Storage relocation remains a separate domain and is not
 available through preferences.update.
 
+`settingsNavigationDepth` is a host-owned UI presentation preference, persisted
+through native Settings, JSON editing and native portable profiles. Public plugin
+preferences, public profile values and local CLI preferences v1 exclude it.
+
 Public preference snapshots share four bounded blocking readers with plugin
 preference reads and Profile activation review. These readers acquire the same
 serialization lock as settings writers, then read a consistent values/revision
