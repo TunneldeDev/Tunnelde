@@ -10,6 +10,14 @@
   animation: td-fade-in 100ms ease;
 }
 
+/* Custom triggers can contain labels and multiple icons. Size the button to
+   that content so hover, open and click targets share the same bounds. */
+.td-menu__trigger--custom {
+  width: auto;
+  min-width: 22px;
+  padding-inline: 3px;
+}
+
 .td-menu__item {
   display: flex;
   align-items: center;
