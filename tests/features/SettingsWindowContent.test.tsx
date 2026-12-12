@@ -1,7 +1,7 @@
 import { plugin as installedPlugin } from "../fixtures/plugins";
 import type { ConfigurationSnapshot } from "@/lib/extensions/contracts/configuration/document";
 import "@/i18n/i18n";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsWindowContent } from "@/features/settings/window/SettingsWindowContent";
 import { SettingsDraftScope } from "@/features/settings/window/SettingsDraftScope";
@@ -138,6 +138,35 @@ beforeEach(async () => {
   await i18n.changeLanguage("en-US");
 });
 describe("complete production native Settings composition", () => {
+  it("projects navigation depth and routes its window edit through the exact owner", async () => {
+    const f = fixture();
+    const view = render(f.display());
+    const field = await screen.findByRole("button", { name: "Settings navigation depth" });
+    expect(field.textContent).toBe("2");
+    fireEvent.click(field);
+    fireEvent.click(screen.getByRole("option", { name: "Full" }));
+    await waitFor(() =>
+      expect(f.action).toHaveBeenCalledWith(
+        f.record.lease,
+        expect.objectContaining({
+          command: { operation: "preference", args: [{ settingsNavigationDepth: "full" }] },
+        }),
+      ),
+    );
+    view.rerender(
+      f.display({
+        ...f.data,
+        page: {
+          ...f.data.page,
+          section: "appearance",
+          settings: { ...defaults, settingsNavigationDepth: "1" },
+        },
+      }),
+    );
+    const nav = screen.getByRole("navigation", { name: "Settings" });
+    expect(within(nav).queryByRole("button", { name: "Typography" })).toBeNull();
+    expect(document.querySelector('[data-setting="uiFontSize"]')).toBeTruthy();
+  });
   it("roundtrips query after explicit navigation, without treating remount as a new request", async () => {
     const f = fixture();
     const view = render(f.display());

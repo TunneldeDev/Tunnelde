@@ -59,6 +59,8 @@ pub struct Settings {
     pub show_shortcut_details: bool,
     /// "system" | "zh-CN" | "en-US"
     pub language: String,
+    /// Maximum settings navigation level, or "full" for every level.
+    pub settings_navigation_depth: String,
     /// "dark" | "light" | "system"
     pub theme: String,
     /// Preset id from [`ACCENTS`] or an opaque six-digit HEX color.
@@ -148,6 +150,7 @@ impl Default for Settings {
             shortcut_rules: BTreeMap::new(),
             show_shortcut_details: false,
             language: "system".into(),
+            settings_navigation_depth: "2".into(),
             theme: "system".into(),
             accent: "blue".into(),
             colors: BTreeMap::new(),
@@ -391,6 +394,9 @@ impl Settings {
         }
         if !TITLE_BAR_STYLES.contains(&self.title_bar_style.as_str()) {
             self.title_bar_style = defaults.title_bar_style;
+        }
+        if !["1", "2", "3", "full"].contains(&self.settings_navigation_depth.as_str()) {
+            self.settings_navigation_depth = "2".into();
         }
         if !LANGUAGES.contains(&self.language.as_str()) {
             self.language = "system".into();

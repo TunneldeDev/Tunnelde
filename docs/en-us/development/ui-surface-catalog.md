@@ -52,7 +52,7 @@ the file save flow before confirmation.
 | Output/diagnostics: `features/output/OutputPanel.tsx`, `output.css`, `components/ui/overlay/DiagnosticNotice.tsx`                                                                                 | Fixed tools/filters, scrolling records; summary → expandable details → copy                                                                                | Event ID, specific operation, safe reason, IPC action/panel kind/generation/duration; exclude request bodies, file content and credentials                                                                                                                                                                                                                                                  |
 | History: `features/history/HistoryPage.tsx`                                                                                                                                                       | Search, entries and secondary metadata                                                                                                                     | Local entry actions; distinct empty/loading/failed; shared filters/menus                                                                                                                                                                                                                                                                                                                    |
 | Monitor/processes: `features/monitor/MonitorPage.tsx`, `ProcessesPage.tsx`, `processes.css`                                                                                                       | Peer session panels for monitoring/processes, each reusing its existing content and aligned values                                                         | Refresh in heading; explicit confirmation for destructive process actions; disconnected is not zero data                                                                                                                                                                                                                                                                                    |
-| Settings: `features/settings/SettingsPage.tsx`, `components/KeyboardShortcutsView.tsx`, `components/ShortcutSearchToolbar.tsx`, `fontSettings.css`, `settingsProfiles.css`, `storageSettings.css` | Section → subgroup → setting; Plugins → security, recovery, sources, Node, provider mounts/targets and plugin configuration → groups → fields; sidebar clicks expand and reveal deferred destinations in the local body, including repeat clicks; navigation width is keyboard/pointer adjustable; JSON editor is available from the search toolbar; narrow navigation retains section entries | Shared Field/SwitchRow/Select, associated validation; keyboard-shortcut search keeps IME preedit local, records exact chords without executing or changing bindings, preserves menu filters, and cancels recording on Escape/Tab/blur; sections, search and forms fill the available body width without page-level fixed caps; JSON edits validate object shape and known keys before using the settings owner; consistent action hierarchy for fonts/profiles/storage       |
+| Settings: `features/settings/SettingsPage.tsx`, `components/KeyboardShortcutsView.tsx`, `components/ShortcutSearchToolbar.tsx`, `fontSettings.css`, `settingsProfiles.css`, `storageSettings.css` | Section → subgroup → setting; Plugins → management partitions and plugin names (level 2) → groups (level 3); sidebar clicks expand and reveal deferred destinations in the local body, including repeat clicks; General selects navigation depth 1/2/3/full, default 2; navigation width is keyboard/pointer adjustable; JSON editor is available from the search toolbar; narrow navigation retains section entries | Shared Field/SwitchRow/Select, associated validation; keyboard-shortcut search keeps IME preedit local, records exact chords without executing or changing bindings, preserves menu filters, and cancels recording on Escape/Tab/blur; sections, search and forms fill the available body width without page-level fixed caps; JSON edits validate object shape and known keys before using the settings owner; consistent action hierarchy for fonts/profiles/storage       |
 | Known hosts: `features/settings/KnownHostsPage.tsx`, `KnownHostsList.tsx`                                                                                                                         | Readable host identity/fingerprint grouping, selectable text                                                                                               | Refresh near heading; search and list fill the body width; forget/delete clearly destructive; loading differs from empty                                                                                                                                                                                                                                                                    |
 | Plugins/list/detail/config/tools/views: `features/plugins/PluginsSection.tsx`, `PluginDetailPage.tsx`, `configuration/components/configuration.css`                                               | List → detail → configuration groups; explicit runtime/permission/enablement state                                                                         | Manifest localization updates configuration navigation, labels and search on locale changes while preserving drafts. Install/enable/start-stop/grants separate from config save; catalogue refresh shows a spinner and live status, then reports success or failure; failed catalogues keep inline diagnostics and retry; active market installs expose cancellation in integrated and floating lists, with a disabled cancelling state until completion; installed/market/update lists filter installed items by enablement; search qualifiers remain visible and offer fixed field/value completion; disabled plugins expose enable and uninstall but no runtime or contribution actions; shared controls; lists, details, tools and configuration fill the body without page-level fixed widths; long-form/chat reading measures may remain; diagnostics on failure; visible consent risks |
 | Trusted plugin component view: `features/plugins/PluginComponentView.tsx`, `lib/extensions/runtime/views/ShadowPluginView.tsx` | Per-view Shadow Root by default; declared CSS stays in that root; `isolation: "none"` is compatibility-only | Preserve theme variables, focus, keyboard interaction, lifecycle and provider contexts; prevent style leakage; Shadow DOM is not a security boundary |
@@ -61,6 +61,52 @@ the file save flow before confirmation.
 | Search/menus/dialogs/notices: `components/ui/`, `components/layout/HostSearch.tsx`                                                                                                                | Shared controls, focus, disabled state, continuous corners and portal overlays                                                                             | Keyboard/touch/Escape ordering; help avoids scroll clipping; notifications expand/copy the same diagnostic                                                                                                                                                                                                                                                                                  |
 
 Marketplace search declares its fields and finite values once. The same declaration drives parsing, the field menu, value completion and value-only highlighting. Dynamic high-cardinality tags remain manually enterable through `@tag:` or selectable from a result card.
+
+## Settings navigation depth
+
+General exposes `settingsNavigationDepth` with string values `1`, `2`, `3` and
+`full`, defaulting to `2` for new and legacy settings. One shared navigation tree
+and renderer structurally prune all section, preference-group and plugin branches.
+Sections are level 1. Plugin names and management partitions are level 2, plugin
+configuration groups are level 3, and nested management targets retain their true
+levels. The closest visible ancestor is the sole active navigation entry when a
+selected destination exceeds the depth. Content and configuration selection remain
+accessible through the body and search at every depth.
+
+Native persistence, portable profiles and the experimental plugin public preference
+schema carry this field. Legacy profiles use depth `2`. Settings windows consume the
+same projection and preference command. The frozen local CLI preferences v1 adapter
+keeps its published field set through its own schema and snapshot projection.
+
+<a id="rule-settings-navigation-depth"></a>
+
+> !rule-id `settings-navigation-depth`
+>
+> Persist navigation depth with default 2, structurally prune the shared tree, keep plugin and management entries at level 2 and configuration groups at level 3, and highlight the closest visible active ancestor while retaining deep content.
+>
+> - !check [web-tests](../../../tests/features/SettingsPageView.test.tsx)
+>   - !case `defaults to two levels and keeps deep content available with one navigation level`
+>   - !case `places plugins and management at level two and restores the closest visible active ancestor`
+>   - !case `edits all four navigation depth choices through the General preference owner`
+>
+> - !check [web-tests](../../../tests/features/SettingsNavigation.test.tsx)
+>   - !case `prunes every depth to mounted focus targets and highlights the closest ancestor`
+>
+> - !check [web-tests](../../../tests/features/SettingsWindowContent.test.tsx)
+>   - !case `projects navigation depth and routes its window edit through the exact owner`
+>
+> - !check [rust-tests](../../../src-tauri/src/db/settings/tests.rs)
+>   - !case `settings_navigation_depth_defaults_sanitizes_and_survives_restart`
+>
+> - !check [rust-tests](../../../src-tauri/src/settings_profiles/tests.rs)
+>   - !case `settings_navigation_depth_profiles_round_trip_and_legacy_defaults`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/settings/preferences/tests.rs)
+>   - !case `settings_navigation_depth_public_preferences_validate_and_round_trip`
+>
+> - !check [rust-tests](../../../src-tauri/src/automation/domains/preferences/tests.rs)
+>   - !case `local_v1_snapshots_keep_navigation_depth_out_of_the_frozen_schema`
+>   - !case `local_v1_updates_reject_new_plugin_fields_and_keep_existing_changes`
 
 <a id="rule-editor-toolbar-choices"></a>
 

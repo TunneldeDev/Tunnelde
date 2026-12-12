@@ -24,6 +24,11 @@ async fn emit_actual_local_api_contracts() {
         .find(|sample| sample["method"] == "preferences.schema")
         .expect("local schema sample")["result"] =
         serde_json::to_value(preferences::describe()).unwrap();
+    for sample in &mut preference_samples {
+        if sample["method"] != "preferences.schema" {
+            sample["result"] = preferences::snapshot(sample["result"].take());
+        }
+    }
     samples["samples"]
         .as_array_mut()
         .unwrap()

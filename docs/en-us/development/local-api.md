@@ -107,6 +107,10 @@ application restart; changes with deferred effects follow ordinary desktop
 settings behavior. Storage relocation remains a separate domain and is not
 available through preferences.update.
 
+`general.settingsNavigationDepth` is available in the experimental plugin
+preferences schema and portable profiles. The local CLI preferences v1 adapter
+projects its frozen schema and snapshots with its original field set.
+
 Public preference snapshots share four bounded blocking readers with plugin
 preference reads and Profile activation review. These readers acquire the same
 serialization lock as settings writers, then read a consistent values/revision

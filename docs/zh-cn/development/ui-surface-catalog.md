@@ -45,7 +45,7 @@
 | 输出与诊断：`features/output/OutputPanel.tsx`、`output.css`、`components/ui/overlay/DiagnosticNotice.tsx`                                                                                     | 工具条与筛选固定，日志内容独立滚动；错误摘要→展开详情→复制诊断                               | 保留事件ID、具体操作、安全错误原因、IPC子动作／面板类型／代次／耗时；不把请求正文、文件内容或凭据放入日志                                                                                                                                                                                            |
 | 历史：`features/history/HistoryPage.tsx`                                                                                                                                                      | 搜索、历史条目与次要元数据分层                                                               | 操作跟随条目；保留空态、加载和错误；复用共享菜单与筛选                                                                                                                                                                                                                                               |
 | 监控／进程：`features/monitor/MonitorPage.tsx`、`ProcessesPage.tsx`、`processes.css`                                                                                                          | 监控与进程为平级会话面板；各自复用既有正文；数值对齐                                         | 刷新位于标题工具栏；危险进程操作有明确确认；断线不伪装为零数据                                                                                                                                                                                                                                       |
-| 设置：`features/settings/SettingsPage.tsx`、`components/KeyboardShortcutsView.tsx`、`components/ShortcutSearchToolbar.tsx`、`fontSettings.css`、`settingsProfiles.css`、`storageSettings.css` | 侧栏点击展开并定位本地正文中的异步目标，重复点击同样生效；分区→小组→设置项；插件→插件安全、远端任务恢复、插件源、Node 环境、界面提供者挂载及目标、插件配置→分组→字段；目录可用键盘或指针调整宽度；搜索工具栏提供 JSON 编辑器；窄屏导航保留分区入口 | 使用统一 Field／SwitchRow／Select；解释与验证关联字段；快捷键搜索让输入法预编辑留在本地，仅按上屏文字搜索，“录制快捷键”只查找绑定而不执行或修改快捷键，保留菜单筛选，并在 Esc、Tab 或失焦时取消；分区、搜索与表单填满可用正文宽度，不设页面级固定上限；JSON 编辑先校验对象结构和已知设置键，再经设置 owner 保存；字体、profile、存储子页复用相同尺寸与操作层级                                                                                                            |
+| 设置：`features/settings/SettingsPage.tsx`、`components/KeyboardShortcutsView.tsx`、`components/ShortcutSearchToolbar.tsx`、`fontSettings.css`、`settingsProfiles.css`、`storageSettings.css` | 侧栏点击展开并定位本地正文中的异步目标，重复点击同样生效；分区→小组→设置项；插件→管理分区及插件名称（二级）→配置分组（三级）；常规提供 1／2／3／全部导航深度，默认 2；目录可用键盘或指针调整宽度；搜索工具栏提供 JSON 编辑器；窄屏导航保留分区入口 | 使用统一 Field／SwitchRow／Select；解释与验证关联字段；快捷键搜索让输入法预编辑留在本地，仅按上屏文字搜索，“录制快捷键”只查找绑定而不执行或修改快捷键，保留菜单筛选，并在 Esc、Tab 或失焦时取消；分区、搜索与表单填满可用正文宽度，不设页面级固定上限；JSON 编辑先校验对象结构和已知设置键，再经设置 owner 保存；字体、profile、存储子页复用相同尺寸与操作层级                                                                                                            |
 | 已知主机：`features/settings/KnownHostsPage.tsx`、`KnownHostsList.tsx`                                                                                                                        | 指纹与主机身份清晰分组；身份信息可选择复制                                                   | 刷新靠近标题；搜索与列表填满正文宽度；删除／忘记是明确的危险操作；空态和加载分开                                                                                                                                                                                                                     |
 | 插件列表、详情、配置、工具与视图：`features/plugins/PluginsSection.tsx`、`PluginDetailPage.tsx`、`configuration/components/configuration.css`                                                 | 列表→插件详情→配置分组；运行、权限与启用状态显式展示                                         | manifest 本地化在切换语言时更新配置导航、文案和搜索并保留草稿。安装／启用／启停／授权与配置保存分离；市场目录刷新显示旋转图标与实时状态，完成后提示成功或失败；目录失败保留行内诊断和重试入口；市场安装过程中可在集成和浮动列表取消，取消进行中禁用重复操作；已安装／市场／更新列表按插件启用状态筛选；搜索条件持续可见并提供固定字段／值预输入；禁用后只提供启用和卸载，不提供运行或贡献操作；复用共享按钮、菜单和表单；列表、详情、工具与配置填满正文，不设页面级固定宽度；长文/聊天可使用阅读宽度；失败带诊断入口；不隐藏授权风险说明                                            |
 | 可信插件组件视图：`features/plugins/PluginComponentView.tsx`、`lib/extensions/runtime/views/ShadowPluginView.tsx` | 各视图默认使用 Shadow Root；声明 CSS 限定在该根；仅兼容时使用 `isolation: "none"` | 保留主题变量、焦点、键盘操作、生命周期和提供者上下文；防止样式泄漏；Shadow DOM 不是安全边界 |
@@ -54,6 +54,24 @@
 | 搜索、菜单、对话框及通知：`components/ui/`、`components/layout/HostSearch.tsx`                                                                                                                | 统一控件、焦点、禁用态、连续圆角与 Portal 浮层                                               | Escape顺序、键盘和触屏可用；帮助不被滚动区域裁剪；通知可展开并复制同一诊断                                                                                                                                                                                                                           |
 
 市场搜索只声明一次字段和有界值，由同一份声明驱动解析、字段菜单、值补全和仅值高亮。高基数动态标签保留 `@tag:` 手动输入入口，也可以从结果卡片点选。
+
+## 设置导航深度
+
+常规通过 `settingsNavigationDepth` 提供字符串值 `1`、`2`、`3` 和 `full`，新设置及
+旧设置默认 `2`。所有分区、设置小组和插件分支共用导航树与渲染器，并按真实层级
+裁剪结构。分区为一级，插件名称和管理分区为二级，插件配置分组为三级，更深的
+管理目标保留实际层级。选中目标超出深度时，仅高亮最近的可见祖先；正文和搜索
+仍可访问深层设置，并保留配置选择。
+
+原生持久化、可移植配置方案及实验插件公共偏好 schema 均包含该字段。旧方案使用
+深度 `2`。设置独立窗口使用同一投影和偏好命令。本地 CLI 已冻结的 preferences v1
+通过专用 schema 与快照投影维持其已发布的字段集合。
+
+<a id="rule-settings-navigation-depth"></a>
+
+> !rule-id `settings-navigation-depth`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-settings-navigation-depth)
 
 <a id="rule-editor-toolbar-choices"></a>
 

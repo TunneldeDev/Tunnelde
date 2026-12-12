@@ -6,11 +6,20 @@ pub(in super::super) fn describe() -> crate::services::settings::preferences::co
     // Stability belongs to this local adapter's frozen v1 projection. The
     // separate plugin adapter and its additional methods remain experimental.
     schema.stability = "stable";
+    let general = &mut schema.groups["general"];
+    general["properties"]
+        .as_object_mut()
+        .unwrap()
+        .remove("settingsNavigationDepth");
+    general["required"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|field| field != "settingsNavigationDepth");
     schema
 }
 
 pub(in super::super) fn methods() -> Vec<Value> {
-    let mut groups = crate::services::settings::preferences::describe().groups;
+    let mut groups = describe().groups;
     for group in groups
         .as_object_mut()
         .expect("preference groups")
@@ -48,4 +57,15 @@ pub(in super::super) fn methods() -> Vec<Value> {
         method["since"] = json!("0.38.0-beta.1");
     }
     methods
+}
+
+/// Keep the stable local v1 snapshot compatible with its frozen consumer schema.
+pub(in super::super) fn snapshot(mut value: Value) -> Value {
+    for group in ["values", "defaults"] {
+        value[group]["general"]
+            .as_object_mut()
+            .expect("general preferences")
+            .remove("settingsNavigationDepth");
+    }
+    value
 }

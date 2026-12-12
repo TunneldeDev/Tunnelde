@@ -5,6 +5,7 @@ export const PORTABLE_SETTING_KEYS = [
   "hostList",
   "network",
   "language",
+  "settingsNavigationDepth",
   "theme",
   "accent",
   "colors",

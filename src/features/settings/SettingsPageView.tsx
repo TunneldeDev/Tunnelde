@@ -6,7 +6,6 @@ import { matchingConfigurationFields } from "@/features/plugins/configuration/da
 import { PanelViewBoundary } from "@/lib/panels/viewBoundary";
 import { COLOR_REGIONS } from "@/lib/prefs/colors";
 import { matchesSearch, toggleSearchFilter } from "@/lib/search/query";
-import { cn } from "@/lib/text/format";
 import { ChevronRight, RotateCcw, Search } from "lucide-react";
 import { Fragment, type CSSProperties } from "react";
 import {
@@ -17,7 +16,8 @@ import {
 } from "./catalog";
 import { PreferenceFieldsView } from "./components/PreferenceFieldsView";
 import { SettingsJsonDialog } from "./components/SettingsJsonDialog";
-import { SettingsPluginNavigation } from "./components/SettingsPluginNavigation";
+import { SettingsNavigation } from "./components/SettingsNavigation";
+import { pluginNavigation } from "./data/pluginNavigation";
 import { preferenceMetadata, protectedPreference } from "./data/preferenceMetadata";
 import type { SettingsPageServices } from "./settingsPageServices";
 
@@ -56,6 +56,8 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
     body,
     content,
     settingsId,
+    navigationGroup,
+    setNavigationGroup,
     clearNumberDrafts,
     filtering,
     definitions,
@@ -128,45 +130,53 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
         ref={content}
         style={{ "--settings-nav-width": `${navWidth}px` } as CSSProperties}
       >
-        <nav className="settings__nav" aria-label={t("settings.title")}>
-          {SETTINGS_SECTIONS.map((item) => (
-            <Fragment key={item}>
-              <button
-                type="button"
-                className={cn("settings__nav-item", !filtering && item === section && "is-active")}
-                aria-current={!filtering && item === section ? "page" : undefined}
-                onClick={() => showSection(item)}
-              >
-                {t(SECTION_LABELS[item])}
-              </button>
-              {!filtering && item === "plugins" && section === "plugins" ? (
-                <SettingsPluginNavigation
-                  plugins={plugins}
-                  sources={pluginSources}
-                  selection={selectedPlugin}
-                  anchor={pluginAnchor}
-                  onAnchor={showPluginAnchor}
-                  onPlugin={showPlugin}
-                />
-              ) : null}
-              {!filtering && item === section && (SETTINGS_GROUPS[item]?.length ?? 0) > 0 ? (
-                <div className="settings__nav-group settings__nav-group--preferences">
-                  {(SETTINGS_GROUPS[item] ?? []).map((group) => (
-                    <button
-                      type="button"
-                      key={group.id}
-                      className="settings__nav-item settings__nav-item--child"
-                      aria-controls={`${settingsId}-${group.id}`}
-                      onClick={() => navigateTo(`${settingsId}-${group.id}`)}
-                    >
-                      {t(group.label)}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </Fragment>
-          ))}
-        </nav>
+        <SettingsNavigation
+          depth={settings.settingsNavigationDepth}
+          activeId={
+            filtering
+              ? null
+              : section === "plugins"
+                ? selectedPlugin
+                  ? "settings-plugin-configuration-" +
+                    selectedPlugin.pluginId +
+                    (selectedPlugin.groupId ? "-" + selectedPlugin.groupId : "")
+                  : (pluginAnchor ?? section)
+                : navigationGroup?.section === section
+                  ? navigationGroup.id
+                  : section
+          }
+          nodes={SETTINGS_SECTIONS.map((item) => ({
+            id: item,
+            label: t(SECTION_LABELS[item]),
+            onSelect: () => {
+              setNavigationGroup(null);
+              showSection(item);
+            },
+            childrenClassName:
+              item === "plugins" ? "settings__nav-children" : "settings__nav-group--preferences",
+            children:
+              filtering || item !== section
+                ? undefined
+                : item === "plugins"
+                  ? pluginNavigation({
+                      plugins,
+                      sources: pluginSources,
+                      t,
+                      locale: i18n.language,
+                      onAnchor: showPluginAnchor,
+                      onPlugin: showPlugin,
+                    })
+                  : SETTINGS_GROUPS[item]?.map((group) => ({
+                      id: `${item}-${group.id}`,
+                      label: t(group.label),
+                      controls: `${settingsId}-${group.id}`,
+                      onSelect: () => {
+                        setNavigationGroup({ section: item, id: `${item}-${group.id}` });
+                        navigateTo(`${settingsId}-${group.id}`);
+                      },
+                    })),
+          }))}
+        />
         <Resizer
           value={navWidth}
           min={150}

@@ -237,6 +237,7 @@ it("recovers a failed search result without unmounting the search input", async 
 
 it("navigates installed plugins and groups, including disabled and unconfigured plugins", () => {
   const owner = fixture("plugins");
+  owner.data.settings.settingsNavigationDepth = "full";
   owner.data.pluginSources = [
     { id: "community", name: "Community", url: "https://example.test", enabled: true },
   ];
@@ -267,7 +268,7 @@ it("navigates installed plugins and groups, including disabled and unconfigured 
   const community = screen.getByRole("button", { name: "Community" });
   const pluginNavigation = document.querySelector<HTMLElement>(".settings__nav-children");
   if (!pluginNavigation) throw new Error("Missing plugin navigation");
-  expect(community.parentElement?.className).toContain("settings__nav-group");
+  expect(community.closest(".settings__nav-group")?.className).toContain("settings__nav-group");
   expect(screen.getByText("Plugin security")).toBeTruthy();
   fireEvent.click(within(pluginNavigation).getByRole("button", { name: "Terminal" }));
   expect(
@@ -290,4 +291,113 @@ it("navigates installed plugins and groups, including disabled and unconfigured 
   fireEvent.click(screen.getByRole("button", { name: /^Plugins$/ }));
   expect(renderConfiguration.mock.lastCall?.[0].selection).toBeNull();
   expect(screen.getByTestId("special-plugins")).toBeTruthy();
+});
+
+it("defaults to two levels and keeps deep content available with one navigation level", () => {
+  const owner = fixture("appearance");
+  const view = render(<SettingsPageView services={owner.services} />);
+  const nav = screen.getByRole("navigation", { name: "Settings" });
+  expect(owner.data.settings.settingsNavigationDepth).toBe("2");
+  fireEvent.click(within(nav).getByRole("button", { name: "Typography" }));
+  expect(within(nav).getByRole("button", { name: "Typography" }).ariaCurrent).toBe("location");
+  owner.data.settings = { ...owner.data.settings, settingsNavigationDepth: "1" };
+  view.rerender(<SettingsPageView services={owner.services} />);
+  expect(within(nav).queryByRole("button", { name: "Typography" })).toBeNull();
+  expect(nav.querySelectorAll("button")).toHaveLength(14);
+  expect(within(nav).getByRole("button", { name: "Appearance" }).ariaCurrent).toBe("page");
+  expect(document.querySelector('[data-setting="uiFontSize"]')).toBeTruthy();
+  owner.data.settings = { ...owner.data.settings, settingsNavigationDepth: "2" };
+  view.rerender(<SettingsPageView services={owner.services} />);
+  expect(within(nav).getByRole("button", { name: "Typography" }).ariaCurrent).toBe("location");
+});
+
+it("places plugins and management at level two and restores the closest visible active ancestor", () => {
+  const owner = fixture("plugins");
+  owner.data.plugins = [
+    {
+      id: "formatter",
+      name: "Formatter",
+      enabled: false,
+      configuration: { version: 1, groups: [{ id: "style", title: "Code style" }], fields: [] },
+    },
+  ] as SettingsPageData["plugins"];
+  const configuration = vi.fn(owner.services.renderConfiguration);
+  owner.services.renderConfiguration = configuration;
+  const view = render(<SettingsPageView services={owner.services} />);
+  const nav = screen.getByRole("navigation", { name: "Settings" });
+  const plugin = () => within(nav).getByRole("button", { name: "Formatter" });
+  expect(plugin().dataset.navigationLevel).toBe("2");
+  expect(within(nav).getByRole("button", { name: "Plugin security" }).dataset.navigationLevel).toBe(
+    "2",
+  );
+  expect(within(nav).queryByRole("button", { name: "Code style" })).toBeNull();
+  for (const depth of ["3", "full"] as const) {
+    owner.data.settings = { ...owner.data.settings, settingsNavigationDepth: depth };
+    view.rerender(<SettingsPageView services={owner.services} />);
+    expect(within(nav).getByRole("button", { name: "Code style" }).dataset.navigationLevel).toBe(
+      "3",
+    );
+  }
+  fireEvent.click(within(nav).getByRole("button", { name: "Code style" }));
+  for (const [depth, label] of [
+    ["2", "Formatter"],
+    ["1", "Plugins"],
+  ] as const) {
+    owner.data.settings = { ...owner.data.settings, settingsNavigationDepth: depth };
+    view.rerender(<SettingsPageView services={owner.services} />);
+    expect(within(nav).getByRole("button", { name: label }).hasAttribute("aria-current")).toBe(
+      true,
+    );
+    expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
+    expect(within(nav).queryByRole("button", { name: "Code style" })).toBeNull();
+    expect(configuration.mock.lastCall?.[0].selection).toEqual({
+      pluginId: "formatter",
+      groupId: "style",
+    });
+  }
+  owner.data.settings = { ...owner.data.settings, settingsNavigationDepth: "full" };
+  view.rerender(<SettingsPageView services={owner.services} />);
+  expect(within(nav).getByRole("button", { name: "Code style" }).ariaCurrent).toBe("location");
+  const pluginNav = nav.querySelector<HTMLElement>(".settings__nav-children")!;
+  fireEvent.click(within(pluginNav).getByRole("button", { name: "Terminal" }));
+  for (const [depth, label] of [
+    ["3", i18n.t("providers.hostMounts")],
+    ["2", i18n.t("providers.title")],
+    ["1", "Plugins"],
+  ] as const) {
+    owner.data.settings = { ...owner.data.settings, settingsNavigationDepth: depth };
+    view.rerender(<SettingsPageView services={owner.services} />);
+    expect(within(nav).getByRole("button", { name: label }).hasAttribute("aria-current")).toBe(
+      true,
+    );
+    expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
+  }
+});
+
+it("edits all four navigation depth choices through the General preference owner", async () => {
+  const owner = fixture();
+  const view = render(<SettingsPageView services={owner.services} />);
+  const select = setting("settingsNavigationDepth").getByRole("button", {
+    name: "Settings navigation depth",
+  });
+  expect(select.textContent).toBe("2");
+  fireEvent.click(select);
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+    "1",
+    "2",
+    "3",
+    "Full",
+  ]);
+  await act(async () => fireEvent.click(screen.getByRole("option", { name: "Full" })));
+  expect(owner.update).toHaveBeenLastCalledWith({ settingsNavigationDepth: "full" });
+  owner.data.settings = { ...owner.data.settings, settingsNavigationDepth: "full" };
+  view.rerender(<SettingsPageView services={owner.services} />);
+  await act(async () =>
+    fireEvent.click(
+      setting("settingsNavigationDepth").getByRole("button", {
+        name: "Reset Settings navigation depth",
+      }),
+    ),
+  );
+  expect(owner.update).toHaveBeenLastCalledWith({ settingsNavigationDepth: "2" });
 });

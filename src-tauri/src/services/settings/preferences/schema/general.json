@@ -5,11 +5,7 @@
   "properties": {
     "language": {
       "type": "string",
-      "enum": [
-        "system",
-        "zh-CN",
-        "en-US"
-      ]
+      "enum": ["system", "zh-CN", "en-US"]
     },
     "closeToTray": {
       "type": "boolean"
@@ -22,6 +18,10 @@
     },
     "showDockIconInBackground": {
       "type": "boolean"
+    },
+    "settingsNavigationDepth": {
+      "type": "string",
+      "enum": ["1", "2", "3", "full"]
     }
   },
   "required": [
@@ -29,7 +29,8 @@
     "closeToTray",
     "releaseWebviewInTray",
     "lightweightMode",
-    "showDockIconInBackground"
+    "showDockIconInBackground",
+    "settingsNavigationDepth"
   ],
   "additionalProperties": false
 }
