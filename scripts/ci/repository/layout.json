@@ -70,7 +70,8 @@
         "fixtures",
         "lib",
         "store",
-        "support"
+        "support",
+        "i18n"
       ],
       "files": {}
     },
@@ -218,7 +219,7 @@
       "files": {}
     },
     "scripts/contracts": {
-      "directories": ["development", "local-api", "preferences"],
+      "directories": ["development", "local-api", "preferences", "profiles"],
       "files": {
         "generate.mjs": "Shared generator composition entry point."
       }
@@ -1073,7 +1074,13 @@
     "tests/features/SettingsJsonOpen.test.ts": "tests/features/settings/runtime/SettingsJsonOpen.test.ts",
     "tests/store/settingsJsonEditor.test.ts": "tests/store/preferences/settingsJsonEditor.test.ts",
     "src/store/settingsJsonEditor.ts": "src/store/preferences/settingsJsonEditor.ts",
-    "tests/features/SettingsNavigation.test.tsx": "tests/features/settings/components/SettingsNavigation.test.tsx"
+    "tests/features/SettingsNavigation.test.tsx": "tests/features/settings/components/SettingsNavigation.test.tsx",
+    "src/features/settings/useSettingsNavigation.ts": "src/features/settings/runtime/useSettingsNavigation.ts",
+    "tests/features/SettingsPluginNavigation.test.tsx": "tests/features/settings/runtime/SettingsPluginNavigation.test.tsx",
+    "tests/features/settings-navigation/fixture.tsx": "tests/features/settings/runtime/navigationFixture.tsx",
+    "tests/features/settings-navigation/geometry.ts": "tests/features/settings/runtime/navigationGeometry.ts",
+    "tests/lib/pluginConfigurationLocalization.test.ts": "tests/features/plugins/configuration/data/pluginConfigurationLocalization.test.ts",
+    "tests/lib/applicationLocales.test.ts": "tests/i18n/applicationLocales.test.ts"
   },
   "testOwners": {
     "tests/app/backgroundTaskSources.test.ts": "src/app/backgroundTaskSources.ts",
@@ -1499,7 +1506,13 @@
     "tests/store/workspace/workspace.split.test.ts": "src/store/workspace/index.ts",
     "tests/store/workspace/workspace.tabs.presentation.test.ts": "src/store/workspace/index.ts",
     "tests/store/workspace/workspace.tabs.test.ts": "src/store/workspace/index.ts",
-    "tests/store/workspace/workspace.testSupport.ts": "src/store/workspace/index.ts"
+    "tests/store/workspace/workspace.testSupport.ts": "src/store/workspace/index.ts",
+    "tests/features/settings/components/SettingsNavigation.test.tsx": "src/features/settings/components/SettingsNavigation.tsx",
+    "tests/features/settings/runtime/SettingsPluginNavigation.test.tsx": "src/features/settings/runtime/useSettingsNavigation.ts",
+    "tests/features/settings/runtime/SettingsJsonOpen.test.ts": "src/features/settings/runtime/mainSettingsPageServices.tsx",
+    "tests/store/preferences/settingsJsonEditor.test.ts": "src/store/preferences/settings.ts",
+    "tests/features/plugins/configuration/data/pluginConfigurationLocalization.test.ts": "src/features/plugins/configuration/data/localization.ts",
+    "tests/i18n/applicationLocales.test.ts": "src/i18n/i18n.ts"
   },
   "immutableFixtures": {
     "tests/fixtures/local-api/candidate-v1.json": "e0fe6f518c2a13afdcadd4f19e623d32f439714720d7028094140dbfd91dbdb1",

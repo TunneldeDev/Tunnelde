@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub mod host_list;
 
-pub const LANGUAGES: [&str; 3] = ["system", "zh-CN", "en-US"];
+pub use crate::platform::locale::LANGUAGES;
 pub const THEMES: [&str; 3] = ["dark", "light", "system"];
 pub const ACCENTS: [&str; 5] = ["blue", "cyan", "green", "orange", "violet"];
 pub const DENSITIES: [&str; 2] = ["comfortable", "compact"];
@@ -57,7 +57,7 @@ pub struct Settings {
     pub keyboard_shortcuts: BTreeMap<String, Vec<String>>,
     pub shortcut_rules: BTreeMap<String, BTreeMap<String, ShortcutRule>>,
     pub show_shortcut_details: bool,
-    /// "system" | "zh-CN" | "en-US"
+    /// A registered application locale or "system".
     pub language: String,
     /// Maximum settings navigation level, or "full" for every level.
     pub settings_navigation_depth: String,

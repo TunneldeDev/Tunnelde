@@ -26,6 +26,29 @@
 >
 > !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-bilingual-docs)
 
+### 应用语言
+
+应用支持英语、简体中文、繁体中文、日语、韩语、德语、法语、西班牙语、巴西葡萄牙语和俄语。
+`src/i18n/locales.json` 统一维护语言标识和本地名称，供设置、前端解析、原生校验、调试器输入
+和实验性公开偏好 Schema 使用。冻结的本地 v1 适配器保留原语言契约。
+每种注册语言均需完整提供界面及原生托盘／授权对话框目录。
+开发文档继续维护英文和中文。
+
+每种应用语言目录都包含导航深度标签，以及符合当前保存和关闭行为的 JSON 编辑器保存、
+冲突、重新加载和检查消息。
+
+跟随系统时按操作系统语言偏好顺序匹配，跳过未支持或格式错误的条目。中文脚本子标签优先于
+地区子标签。Hant 及 TW/HK/MO 选择繁体中文，Hans 及其他中文地区选择简体中文。
+其他已支持语言族使用已注册的地区版本，全部匹配失败时回退英语。显式设置保留指定注册语言。
+
+<a id="rule-application-locales"></a>
+
+> !rule-id `application-locales`
+>
+> 界面、原生、偏好及调试器边界共享应用语言注册表。目录必须包含非空译文、对应键与插值，以及语言所需的复数形式。系统语言按顺序匹配。
+>
+> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-application-locales)
+
 源码、测试、文档及自动化遵循[仓库职责分组](architecture/repository-layout.md)；布局门禁和递归 Node 测试运行器执行声明的归属约束。
 
 ### 生成文件

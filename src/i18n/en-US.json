@@ -234,7 +234,7 @@
     "addressPlaceholder": "example.com",
     "usernamePlaceholder": "root",
     "tagsPlaceholder": "Type a tag, then press Enter",
-    "notePlaceholder": "",
+    "notePlaceholder": "Optional notes",
     "auth": {
       "password": "Password",
       "key": "Key",

@@ -25,7 +25,11 @@ pub(super) async fn call(context: &HostContext, method: &str, params: Value) -> 
                 let drive: Option<String> = optional(&params, "drive")?;
                 let drive = drive.unwrap_or_else(|| "X:\\".into());
                 contract::validate_local_path(&drive)?;
-                let message = format!("Use {drive} as the mount point?");
+                let message = crate::platform::locale::render(
+                    &state.locale(),
+                    "Use {{drive}} as the mount point?",
+                    &[("drive", drive.clone())],
+                );
                 let confirmed =
                     crate::plugins::api::transport::frontend::frontend_request_with_permissions(
                         context,
@@ -41,12 +45,9 @@ pub(super) async fn call(context: &HostContext, method: &str, params: Value) -> 
             }
             #[cfg(not(windows))]
             {
-                let title = if state.locale().starts_with("zh") {
-                    "选择挂载目录"
-                } else {
-                    "Choose mount directory"
-                }
-                .to_owned();
+                let title =
+                    crate::platform::locale::text(&state.locale(), "Choose mount directory")
+                        .to_owned();
                 let picked = if let Some(origin) =
                     crate::platform::panel_windows::plugin_views::origin::current()
                 {

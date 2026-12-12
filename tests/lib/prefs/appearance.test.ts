@@ -1,3 +1,4 @@
+import { applicationLocales } from "@/i18n/locales";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -85,29 +86,45 @@ describe("resolveTheme", () => {
 });
 
 describe("resolveLanguage", () => {
-  it("detects Chinese locales", () => {
-    expect(resolveLanguage("system", "zh-CN")).toBe("zh-CN");
-    expect(resolveLanguage("system", "zh-Hant-TW")).toBe("zh-CN");
+  it("matches Chinese scripts before regions and preserves regional writing systems", () => {
+    for (const candidate of ["zh-TW", "zh-HK", "zh-MO", "zh-Hant", "zh-Hant-CN", "ZH_hAnT_tw"]) {
+      expect(resolveLanguage("system", candidate)).toBe("zh-TW");
+    }
+    for (const candidate of ["zh", "zh-CN", "zh-SG", "zh-Hans", "zh-Hans-TW"]) {
+      expect(resolveLanguage("system", candidate)).toBe("zh-CN");
+    }
   });
 
-  it("falls back to English", () => {
-    expect(resolveLanguage("system", "de-DE")).toBe("en-US");
-    expect(resolveLanguage("system", "en-GB")).toBe("en-US");
-  });
-
-  it("prefers the explicit setting", () => {
-    expect(resolveLanguage("en-US", "zh-CN")).toBe("en-US");
-    expect(resolveLanguage("zh-CN", "en-US")).toBe("zh-CN");
-  });
-
-  it("reads the OS language list in order", () => {
+  it("matches registered language families in OS preference order", () => {
+    const cases = [
+      ["en-GB", "en-US"],
+      ["ja", "ja-JP"],
+      ["ko-KR", "ko-KR"],
+      ["de-AT", "de-DE"],
+      ["fr-CA", "fr-FR"],
+      ["es-MX", "es-ES"],
+      ["pt-PT", "pt-BR"],
+      ["ru", "ru-RU"],
+    ];
+    for (const [candidate, expected] of cases) {
+      expect(resolveLanguage("system", candidate)).toBe(expected);
+    }
     expect(resolveLanguage("system", ["zh-CN", "en-US"])).toBe("zh-CN");
     expect(resolveLanguage("system", ["en-US", "zh-CN"])).toBe("en-US");
-    expect(resolveLanguage("system", ["fr-FR", "zh-CN", "en-US"])).toBe("zh-CN");
+    expect(resolveLanguage("system", ["fr-FR", "zh-CN", "en-US"])).toBe("fr-FR");
+    expect(resolveLanguage("system", ["invalid!", "it-IT", "ja-JP", "de-DE"])).toBe("ja-JP");
+  });
+
+  it("prefers every explicit registered language", () => {
+    for (const locale of applicationLocales) {
+      expect(resolveLanguage(locale, ["en-US", "zh-CN"])).toBe(locale);
+    }
   });
 
   it("defaults to English without a usable language", () => {
-    expect(resolveLanguage("system", [])).toBe("en-US");
+    for (const candidates of [[], ["invalid!", "it-IT"], ["zhgarbage", "english"], [" "]]) {
+      expect(resolveLanguage("system", candidates)).toBe("en-US");
+    }
   });
 });
 

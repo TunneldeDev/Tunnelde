@@ -96,7 +96,7 @@ fn background_dock_preference_migrates_and_persists_both_choices() {
 #[test]
 fn persists_settings_through_save_and_load() {
     let database = Database::in_memory().expect("database");
-    for language in ["system", "zh-CN", "en-US"] {
+    for &language in crate::settings::LANGUAGES.iter() {
         let mut settings = Settings {
             language: language.into(),
             ..Settings::default()

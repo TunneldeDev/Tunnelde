@@ -1,0 +1,42 @@
+{
+  "en-US": {
+    "name": "English",
+    "language": "en"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "language": "zh"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "language": "zh"
+  },
+  "ja-JP": {
+    "name": "日本語",
+    "language": "ja"
+  },
+  "ko-KR": {
+    "name": "한국어",
+    "language": "ko"
+  },
+  "de-DE": {
+    "name": "Deutsch",
+    "language": "de"
+  },
+  "fr-FR": {
+    "name": "Français",
+    "language": "fr"
+  },
+  "es-ES": {
+    "name": "Español",
+    "language": "es"
+  },
+  "pt-BR": {
+    "name": "Português (Brasil)",
+    "language": "pt"
+  },
+  "ru-RU": {
+    "name": "Русский",
+    "language": "ru"
+  }
+}

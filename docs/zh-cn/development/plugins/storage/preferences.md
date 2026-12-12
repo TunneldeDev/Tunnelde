@@ -6,6 +6,8 @@
 的实验接口。读取需要 `settings.read`，写入需要 `settings.write`，并遵循普通插件审批和生命周期检查；不要求可信前端代码。
 旧的 `settings.get/update` 保留现有兼容行为和内部字段名。
 
+`general.language` 接受 `system` 和 `src/i18n/locales.json` 中的全部应用语言标识。宿主展开注册表，生成公开枚举和公共类型；原生校验及调试器输入使用同一组标识。稳定本地 v1 适配器保留原有三种语言选项，拒绝返回其契约无法表示的快照。
+
 ## 结构与归属
 
 新契约分为 `general`、`appearance`、`workspace`、`terminal`、`files`、

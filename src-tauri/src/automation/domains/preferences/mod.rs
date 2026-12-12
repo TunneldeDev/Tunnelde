@@ -1,4 +1,5 @@
 //! Local adapter to the application's public preferences, never internal Settings.
+mod legacy;
 mod schema;
 use super::{AppHandle, Failure, Value};
 use crate::{
@@ -6,6 +7,7 @@ use crate::{
     services::settings::{preferences, read, write},
 };
 pub(super) use schema::{describe, methods};
+use tauri::Manager;
 
 pub(super) async fn call(app: &AppHandle, method: &str, params: Value) -> Result<Value, Failure> {
     let result = match method {
@@ -25,14 +27,13 @@ pub(super) async fn call(app: &AppHandle, method: &str, params: Value) -> Result
             }
         }
         "preferences.update" => {
-            let request: preferences::contracts::Update =
-                serde_json::from_value(params).map_err(|_| {
-                    Failure::new(
-                        "invalid_request",
-                        "Expected a bounded revision and a changes object",
-                    )
-                })?;
+            let request = parse_update(params)?;
+            let worker = app.clone();
             write(app, move |writer| {
+                legacy::validate_current(
+                    &worker.state::<crate::state::AppState>().settings().language,
+                    &request.changes,
+                )?;
                 let mut prepared = writer.prepare_preferences(request)?;
                 prepared.persist()?;
                 prepared.finish_preferences()
@@ -47,9 +48,25 @@ pub(super) async fn call(app: &AppHandle, method: &str, params: Value) -> Result
             ))
         }
     };
-    result
+    let value = result
         .map_err(map_error)?
-        .map_err(|_| Failure::new("internal", "Cannot encode public preferences"))
+        .map_err(|_| Failure::new("internal", "Cannot encode public preferences"))?;
+    if method == "preferences.schema" {
+        Ok(value)
+    } else {
+        legacy::snapshot(value)
+    }
+}
+
+fn parse_update(params: Value) -> Result<preferences::contracts::Update, Failure> {
+    let request: preferences::contracts::Update = serde_json::from_value(params).map_err(|_| {
+        Failure::new(
+            "invalid_request",
+            "Expected a bounded revision and a changes object",
+        )
+    })?;
+    legacy::validate_changes(&request.changes)?;
+    Ok(request)
 }
 
 fn map_error(error: AppError) -> Failure {

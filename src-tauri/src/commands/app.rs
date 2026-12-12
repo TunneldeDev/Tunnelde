@@ -189,7 +189,7 @@ pub async fn settings_reset(app: AppHandle) -> AppResult<Settings> {
 
 #[tauri::command]
 pub fn set_locale(app: AppHandle, state: State<'_, AppState>, locale: String) -> AppResult<()> {
-    if !["zh-CN", "en-US"].contains(&locale.as_str()) {
+    if !crate::platform::locale::supported(&locale) {
         return Err(AppError::validation("locale.invalid"));
     }
     state.set_locale(locale.clone());

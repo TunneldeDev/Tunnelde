@@ -51,7 +51,7 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 
 > !rule-id `bilingual-docs`
 >
-> Keep both development locale paths and bilingual repository submission entry points; keep temporary delivery records out; application translation keys and interpolation must agree.
+> Keep both development locale paths and bilingual repository submission entry points; keep temporary delivery records out; application translation keys and interpolation must agree across every registered locale.
 >
 > - !check [docs-check](../../../scripts/ci/docs/check-docs.mjs)
 >
@@ -72,7 +72,68 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 >
 > !manual-reason Matching paths, structures and language presence do not establish semantic equivalence across languages.
 >
-> !manual-acceptance Compare the changed repository entry points or UI messages in both languages, including limits and conditions.
+> !manual-acceptance Compare the changed repository entry points in English and Chinese and UI messages in every affected application language, including limits and conditions.
+
+### Application languages
+
+The application supports English, Simplified Chinese, Traditional Chinese, Japanese,
+Korean, German, French, Spanish, Brazilian Portuguese and Russian. `src/i18n/locales.json`
+owns the supported IDs and native names used by settings, frontend resolution, native
+validation, debugger inputs and experimental public preference schemas. The frozen local
+v1 adapter retains its original language contract. Keep complete UI and native
+tray/consent catalogues for every registered ID. Documentation stays English and Chinese.
+
+Each application catalogue includes navigation-depth labels and JSON editor save,
+conflict, reload and review messages with the current save and close behavior.
+
+System language matching follows OS preference order and skips unsupported or malformed
+entries. Chinese script subtags take precedence over region subtags. Hant and TW/HK/MO
+select Traditional Chinese, Hans and other Chinese regions select Simplified Chinese.
+Other supported language families select their registered regional variant. An exhausted
+list falls back to English. Explicit settings retain their registered locale.
+
+<a id="rule-application-locales"></a>
+
+> !rule-id `application-locales`
+>
+> Share the application locale registry across UI/native/preferences/debugger boundaries. Require nonempty catalogues, matching keys/interpolation and locale-specific plural forms, and ordered system language matching.
+>
+> - !check [i18n-check](../../../scripts/ci/docs/check-i18n.mjs)
+>
+> - !check [ci-tests](../../../scripts/ci/docs/check-i18n.test.mjs)
+>   - !case `validates nonempty keys, interpolation and locale-specific plural forms`
+>   - !case `public language schema expands the shared application registry`
+>
+> - !check [web-tests](../../../tests/lib/prefs/appearance.test.ts)
+>   - !case `matches Chinese scripts before regions and preserves regional writing systems`
+>   - !case `matches registered language families in OS preference order`
+>   - !case `prefers every explicit registered language`
+>   - !case `defaults to English without a usable language`
+>
+> - !check [web-tests](../../../tests/i18n/applicationLocales.test.ts)
+>   - !case `bundles and exposes every registered locale through settings and i18next`
+>   - !case `provides navigation depth and JSON editor messages directly in every application catalogue`
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/locale/tests.rs)
+>   - !case `native_language_validation_and_schema_share_the_registry`
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/locale/messages.rs)
+>   - !case `native_catalogues_cover_every_registered_locale_and_preserve_inserted_values`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/settings/preferences/tests.rs)
+>   - !case `every_registered_language_round_trips_through_public_preferences`
+>
+> - !check [debugger-tests](../../../src-tauri/src/debugger/tests.rs)
+>   - !case `rejects_invalid_scene_parameters`
+>
+> - !check [local-api-contract](../../../scripts/ci/contracts/check-local-api-contract.mjs)
+>
+> - !check [rust-tests](../../../src-tauri/src/automation/domains/preferences/tests.rs)
+>   - !case `expanded_application_locales_preserve_the_frozen_local_v1_contract`
+>
+> !manual-reason Automated catalogue checks cannot judge translation meaning or native platform layout.
+>
+> !manual-acceptance Review translations with speakers of each affected language, including security consent conditions, and inspect native tray/dialog layout with long labels.
 
 Follow the [repository responsibility groups](architecture/repository-layout.md) when placing source, tests, documentation and automation. The layout gate and recursive Node-test runner enforce the declared ownership.
 

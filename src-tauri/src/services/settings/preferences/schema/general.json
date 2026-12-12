@@ -4,8 +4,7 @@
   "type": "object",
   "properties": {
     "language": {
-      "type": "string",
-      "enum": ["system", "zh-CN", "en-US"]
+      "$ref": "tunnelde:application-language"
     },
     "closeToTray": {
       "type": "boolean"

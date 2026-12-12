@@ -103,6 +103,11 @@ tunnelde-cli preferences update --params '{"revision":"REVISION_FROM_SNAPSHOT","
 编辑和原生可移植配置方案持久化。公共插件偏好、公共配置正文和本地 CLI 的
 preferences v1 均排除该字段。
 
+稳定本地 v1 的语言枚举保留 `system`、`zh-CN`、`en-US`。实验性插件偏好接口支持
+全部注册应用语言。已保存新增语言时，本地 v1 快照读取返回 `operation_rejected`。
+更新须显式选择 v1 支持的语言，才能返回可表示的快照。其他更新在持久化前失败。
+通过本地 v1 请求新增语言会返回 `invalid_preferences`。
+
 公共设置快照与插件设置读取、Profile 激活前审查共用四个有界阻塞读取名额。读取取得
 与设置写入相同的串行锁，再读取一致的设置值和修订号；等待锁不会阻塞异步运行时。
 获得锁后及返回前复核取消状态，已经开始的 SQLite 查询不会被中断，worker 实际退出

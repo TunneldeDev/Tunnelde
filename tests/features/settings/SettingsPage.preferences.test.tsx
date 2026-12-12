@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/i18n/i18n";
+import { applicationLocales } from "@/i18n/locales";
 
 import { SettingsPage } from "@/features/settings/SettingsPage";
 
@@ -58,19 +59,24 @@ beforeEach(async () => {
   useDialogs.setState({ dialog: { kind: "none" } });
 });
 describe("settings discovery and scoped resets", () => {
-  it("searches group names in both languages and retains each matching setting once", () => {
+  it("searches group names in every application language and retains each matching setting once", () => {
     render(<SettingsPage />);
     const search = screen.getByRole("textbox", { name: "Search settings" });
-    for (const value of ["preloading", "预加载"]) {
+    for (const language of applicationLocales) {
+      const value = i18n.getFixedT(language)("settings.groups.preloading");
       fireEvent.change(search, { target: { value } });
-      expect(document.querySelectorAll("[data-setting]")).toHaveLength(3);
+      const keys = [...document.querySelectorAll<HTMLElement>("[data-setting]")].map(
+        (element) => element.dataset.setting,
+      );
+      expect(new Set(keys).size, language).toBe(keys.length);
+      expect(keys, language).toEqual(expect.arrayContaining(["preloadDirs", "preloadCount"]));
       expect(row("preloadDirs")).toBeTruthy();
       expect(row("preloadCount")).toBeTruthy();
       expect(screen.getByRole("heading", { name: "Preloading", level: 3 })).toBeTruthy();
     }
   });
 
-  it("catalogs every editable preference once with real bilingual labels", () => {
+  it("catalogs every editable preference once with translated labels", () => {
     const keys = SETTINGS_CATALOG.map((item) => item.key);
     expect(new Set(keys).size).toBe(keys.length);
     expect([...keys].sort()).toEqual(
@@ -82,7 +88,7 @@ describe("settings discovery and scoped resets", () => {
         )
         .sort(),
     );
-    for (const language of ["en-US", "zh-CN"]) {
+    for (const language of applicationLocales) {
       for (const item of SETTINGS_CATALOG) {
         expect(i18n.exists(item.label, { lng: language }), item.label).toBe(true);
         if (item.hint) expect(i18n.exists(item.hint, { lng: language }), item.hint).toBe(true);

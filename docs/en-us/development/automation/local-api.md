@@ -111,6 +111,13 @@ available through preferences.update.
 through native Settings, JSON editing and native portable profiles. Public plugin
 preferences, public profile values and local CLI preferences v1 exclude it.
 
+The stable local v1 language enum remains `system`, `zh-CN` and `en-US`.
+The experimental plugin preferences schema exposes every registered application
+language. With an expanded locale saved, local v1 snapshot reads return
+`operation_rejected`. Updates must explicitly select a v1 language to return a
+representable snapshot. Other updates fail before persistence. Requests for an
+expanded language through local v1 return `invalid_preferences`.
+
 Public preference snapshots share four bounded blocking readers with plugin
 preference reads and Profile activation review. These readers acquire the same
 serialization lock as settings writers, then read a consistent values/revision

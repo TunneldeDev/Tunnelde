@@ -1,3 +1,4 @@
+import { applicationLocales, localeNames } from "@/i18n/locales";
 import { CONFIGURATION_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { Settings } from "@/lib/api/types";
 import type { ParseKeys } from "i18next";
@@ -294,8 +295,11 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
   },
   select("language", "general", [
     choice("system", "settings.languageSystem"),
-    { value: "zh-CN", label: "简体中文", literal: true },
-    { value: "en-US", label: "English", literal: true },
+    ...applicationLocales.map((value) => ({
+      value,
+      label: localeNames[value].name,
+      literal: true as const,
+    })),
   ]),
   select(
     "settingsNavigationDepth",
