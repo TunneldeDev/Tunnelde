@@ -180,7 +180,10 @@ it("binds exposed listener save to the dialog's interaction and editable snapsho
   await act(async () => {
     admitted.resolve("original-1");
   });
-  fireEvent.click(await within(dialog).findByRole("button", { name: "Save" }));
+  const approval = await waitFor(() =>
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }),
+  );
+  fireEvent.click(approval);
   await waitFor(() =>
     expect(actions.save).toHaveBeenCalledWith(
       expect.objectContaining({ id: "", bindHost: "0.0.0.0" }),
