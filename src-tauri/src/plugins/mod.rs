@@ -93,6 +93,7 @@ pub struct PluginInfo {
     pub host_details: Vec<host_details::Contribution>,
     pub configuration:
         Option<crate::services::plugin_configuration::contracts::schema::Declaration>,
+    pub localization: Option<manifest::localization::Localization>,
     pub description: Option<String>,
     pub commands: Vec<PluginCommand>,
     pub views: Vec<PluginView>,

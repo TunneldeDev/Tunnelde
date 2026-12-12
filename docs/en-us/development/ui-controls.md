@@ -41,6 +41,30 @@ native keyboard, focus, disabled and label behavior. Host file import/export use
 >   - !case `commits responsive overflow before the resize callback returns and retains controls`
 >   - !case `does not animate responsive toolbar geometry but keeps decorative transitions`
 
+## Settings navigation
+
+Settings owns one document-local scroll routine for sidebar destinations. Plugin
+security approvals, sources, runtime controls, provider targets, plugins and groups
+expand their native or controlled disclosure ancestors before scrolling. Compute
+positions relative to the Settings body in local scroll units, including borders
+and transformed containers. Each click issues a new request, including repeated
+clicks on the current destination. Wait for asynchronous configuration content and
+cancel superseded requests. Navigation preserves dirty drafts and scrolls the
+Settings body within its owning document.
+
+<a id="rule-settings-plugin-navigation"></a>
+
+> !rule-id `settings-plugin-navigation`
+>
+> Reveal sidebar destinations after disclosure expansion and deferred mounting, repeat same-target requests, and keep scrolling local to the owning Settings body.
+>
+> - !check [web-tests](../../../tests/features/SettingsPluginNavigation.test.tsx)
+>   - !case `expands approved security and provider ancestors and scrolls each sidebar destination locally`
+>   - !case `waits for deferred plugin and group mounts, repeats navigation and retains dirty drafts`
+>   - !case `uses the owning document and transformed local scroll units inside an iframe`
+>   - !case `cancels a deferred destination when another request or category supersedes it`
+>   - !case `opens nested controlled and native details before measuring their destination`
+
 ## Form width and responsive constraints
 
 A form or business grid owns its width; fields fill the grid column they occupy by

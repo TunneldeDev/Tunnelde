@@ -77,20 +77,17 @@
 
 ## 交付与协作
 
-- 使用隔离分支、worktree 和可审查的 PR，不覆盖脏的兄弟仓库或无关用户改动。确认合入
-  且不再需要后，才清理过期分支和 worktree。
+- 保持改动可审查，保护无关的用户工作。并行开发时可使用隔离分支或 worktree；确认
+  合入且不再需要后，再清理过期工作副本。
 - PR 按顺序逐个合入；精确 head 的完整 CI 全绿后再合并，保留 PR 记录及开发分支线性
   历史。其余 PR 更新基线并重测。合并、发布前解决已知 P0/P1；非阻断 P2 精修单独
   跟踪，后续小版本迭代，不为追求无瑕疵而拖延可用主流程。不绕过失败检查。
-- 约完成一至三个连贯功能发布一次 beta，需求全部完成后再发布最终验收 beta。使用自动
-  不可变发布快照流程，验证各平台构建、资产、签名和更新元数据；beta 不代表正式验收。
+- 准备 beta 时使用自动不可变发布快照流程，按照发布验收标准验证各平台构建、资产、
+  签名和更新元数据。
 - 合并正式版 PR 前，维护者应审查生成的 PR、其准确 head 的 CI 和最终安装包／升级验收证据；
   不要求已发布 Beta 或额外的 Release 验收标记。
 - 中英文开发文档、UI 翻译和仓库提交入口保持一致，包括 issue 表单、联系入口、
   PR 说明、贡献／安全政策和自动线程消息。明确记录真实限制，不把部分实现标为完成。
-- 除非维护者明确修改允许列表，编码 subagent 只可使用
-  `deepseek-ai/DeepSeek-V4.1-Flash`；不可用则直接开发，不得静默改用其他模型。贡献者
-  实现并按审查修改，协调审查者对审查、合并和发布负责。
 
 - 所有内置面板及页面都应支持小窗，只有插件贡献视图可以声明不支持。移动或
   隐藏不能断开会话；显式关闭最后一个普通连接消费者遵循默认开启的关闭断连
@@ -109,11 +106,21 @@ tooltip 或静默出现的控件。自动生成导出密码必须打开独立保
 >
 > !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-host-transfer-consent)
 
-<a id="rule-collaborator-model-policy"></a>
 
-> !rule-id `collaborator-model-policy`
+
+### 项目文档的通用性
+
+项目文档记录通用的产品行为、技术契约及具有项目依据的贡献要求。个人模型选择、
+agent 分工和单次会话的交付偏好应放在贡献者本地配置中。可选工具推荐应明确作为
+建议，并说明用途。
+
+<a id="rule-project-neutral-documentation"></a>
+
+> !rule-id `project-neutral-documentation`
 >
-> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-collaborator-model-policy)
+> 项目指导应具有通用适用性，可选工具推荐应明确作为建议。
+>
+> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-project-neutral-documentation)
 
 ## 修复提交与验证
 

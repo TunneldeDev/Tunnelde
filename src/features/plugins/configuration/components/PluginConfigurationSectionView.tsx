@@ -23,8 +23,8 @@ function PluginGroup({
   const key = `configuration:${plugin.id}:${plugin.fingerprint ?? ""}`;
   const [opened, setOpened] = useViewState(`${key}:opened`, false);
   const [expanded, setExpanded] = useViewState(`${key}:expanded`, false);
-  const { t } = useTranslation();
-  const matches = matchingConfigurationFields(plugin, query).length;
+  const { t, i18n } = useTranslation();
+  const matches = matchingConfigurationFields(plugin, query, i18n.language).length;
   const selected = selection?.pluginId === plugin.id;
   const shown = (!selection || selected) && (!query || matches > 0);
   const open = expanded || selected || (!!query && matches > 0);
@@ -81,7 +81,7 @@ export function PluginConfigurationSectionView({
   visible?: boolean;
   hidden?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { useViewState } = services;
   const [localQuery, setLocalQuery] = useViewState("configuration:query", "");
   const query = outerQuery || (selection ? "" : localQuery);
@@ -115,7 +115,10 @@ export function PluginConfigurationSectionView({
             selection={selection}
           />
         ))}
-        {query && !plugins.some((plugin) => matchingConfigurationFields(plugin, query).length) ? (
+        {query &&
+        !plugins.some(
+          (plugin) => matchingConfigurationFields(plugin, query, i18n.language).length,
+        ) ? (
           <p>{t("common.noResults")}</p>
         ) : null}
       </div>

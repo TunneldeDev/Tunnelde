@@ -168,6 +168,7 @@ describe("public UI contract boundaries", () => {
       "NativeWorkspaceObservation",
       "NativeWorkspaceSnapshot",
       "NativeWorkspaceWindow",
+      "PluginLocalization",
       "PluginLogEntry",
       "PluginLogFilter",
       "PluginLogJson",

@@ -6,6 +6,37 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.13.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.12.0...v2.13.0) - 2026-12-12
+
+### 更新概览 | Highlights
+
+- **plugins:** localize manifest configuration contributions
+- **settings:** restore plugin security heading spacing
+- **settings:** reveal plugin sidebar navigation destinations
+- keep development guidance project-neutral
+
+<details open>
+<summary>详细变更 | Details (4)</summary>
+
+### 新增 | New
+
+- **plugins:** localize manifest configuration contributions ([#686](https://github.com/TunneldeDev/Tunnelde/pull/686)) @quyansiyuanwang
+
+### 修复 | Fix
+
+- **settings:** restore plugin security heading spacing ([#683](https://github.com/TunneldeDev/Tunnelde/pull/683)) @quyansiyuanwang
+- **settings:** reveal plugin sidebar navigation destinations ([#685](https://github.com/TunneldeDev/Tunnelde/pull/685)) @quyansiyuanwang
+
+### 文档 | Docs
+
+- keep development guidance project-neutral ([#684](https://github.com/TunneldeDev/Tunnelde/pull/684)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.12.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.11.1...v2.12.0) - 2026-12-12
 
 ### 更新概览 | Highlights

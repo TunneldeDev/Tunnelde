@@ -13,6 +13,7 @@ import {
   type SettingDefinition,
 } from "./catalog";
 import type { SettingsPageServices } from "./settingsPageServices";
+import { useSettingsNavigation } from "./useSettingsNavigation";
 
 export function useSettingsPage({
   visible: visiblePage = true,
@@ -68,6 +69,7 @@ export function useSettingsPage({
     if (settingsRequest !== seenSettingsRequest) {
       setSeenSettingsRequest(settingsRequest);
       setPluginSelection(null);
+      setPluginAnchor(null);
       setQuery("");
       setModifiedOnly(false);
     }
@@ -78,6 +80,7 @@ export function useSettingsPage({
     setQuery,
     setModifiedOnly,
     setPluginSelection,
+    setPluginAnchor,
   ]);
 
   useLayoutEffect(() => {
@@ -96,22 +99,12 @@ export function useSettingsPage({
   const content = useRef<HTMLDivElement>(null);
   const settingsId = useId();
 
-  useLayoutEffect(() => {
-    if (body.current) body.current.scrollTop = 0;
-  }, [section, query, modifiedOnly, settingsRequest]);
-
-  useLayoutEffect(() => {
-    if (section !== "plugins" || !pluginAnchor) return;
-    const scroller = body.current;
-    const target = scroller
-      ? Array.from(scroller.querySelectorAll<HTMLElement>("[id]")).find(
-          (element) => element.id === pluginAnchor,
-        )
-      : null;
-    if (scroller && target && scroller.contains(target))
-      scroller.scrollTop =
-        target.offsetTop - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
-  }, [section, pluginAnchor, pluginSelection]);
+  const navigateTo = useSettingsNavigation(
+    body,
+    JSON.stringify([section, query, modifiedOnly, settingsRequest]),
+    section === "plugins" && !query.trim() && !modifiedOnly ? pluginAnchor : null,
+    visiblePage,
+  );
   const clearNumberDrafts = (keys: readonly string[]) =>
     setResetVersions((previous) => {
       const next = { ...previous };
@@ -159,12 +152,13 @@ export function useSettingsPage({
     selectSection(target);
     setPluginSelection(null);
     setPluginAnchor(null);
+    navigateTo(null);
     clearFilters();
   };
   const showPluginAnchor = (anchor: string) => {
-    selectSection("plugins");
     setPluginSelection(null);
     setPluginAnchor(anchor);
+    navigateTo(anchor);
     clearFilters();
   };
   return {
@@ -186,9 +180,13 @@ export function useSettingsPage({
     confirm,
     query,
     setQuery,
-    setPluginSelection,
+    showPlugin: (selection: { pluginId: string; groupId?: string }, anchor: string) => {
+      setPluginSelection(selection);
+      setPluginAnchor(anchor);
+      navigateTo(anchor);
+    },
     pluginAnchor,
-    setPluginAnchor,
+    navigateTo,
     navWidth,
     setNavWidth,
     selectedPlugin,

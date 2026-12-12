@@ -32,6 +32,20 @@
 >
 > !evidence [检查与验收依据](../../en-us/development/ui-controls.md#rule-responsive-toolbar)
 
+## 设置导航
+
+设置侧栏的目标由所属文档中的统一滚动逻辑处理。插件批准列表、来源、运行时控件、
+界面提供者目标、插件及分组在滚动前展开原生或受控折叠祖先。位置以设置正文为基准，
+换算为本地滚动单位，并计入边框及容器变换。每次点击都发起新请求，重复点击当前目标
+同样生效。等待异步配置内容挂载，并取消被后续导航取代的请求。导航保留未保存草稿，
+滚动范围限定在所属文档的设置正文内。
+
+<a id="rule-settings-plugin-navigation"></a>
+
+> !rule-id `settings-plugin-navigation`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-controls.md#rule-settings-plugin-navigation)
+
 ## 表单宽度与响应式约束
 
 表单宽度由表单容器或业务网格决定，字段本身默认填满所在网格列。不要给同级字段
