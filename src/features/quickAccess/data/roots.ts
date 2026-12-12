@@ -1,6 +1,6 @@
 import type { SshSession } from "@/lib/api/types";
 import type { EditorEntry } from "@/store/editors";
-import type { SearchRoot } from "@/store/searchRoots";
+import type { SearchRoot } from "@/store/files/searchRoots";
 import { searchParent, searchPathKey } from "@/lib/files/searchPaths";
 export function quickAccessRoots(
   published: Record<string, SearchRoot[]>,

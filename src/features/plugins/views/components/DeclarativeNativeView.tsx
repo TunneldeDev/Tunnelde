@@ -1,23 +1,23 @@
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import type { Host, SshSession } from "@/lib/api/types";
 import { reportError } from "@/lib/diagnostics";
-import type { NativeViewProps } from "@/lib/panels/useNativeReadModel";
-import { usePanelViewStateBridge } from "@/lib/panels/viewState";
-import type { NativeDeclarativeViewDescriptor } from "@/lib/panels/windowProtocol";
+import type { NativeViewProps } from "@/lib/panels/native/useNativeReadModel";
+import { usePanelViewStateBridge } from "@/lib/panels/state/viewState";
+import type { NativeDeclarativeViewDescriptor } from "@/lib/panels/native/windowProtocol";
 import {
   normalizeBlocks,
   normalizeRefreshInterval,
   normalizeResult,
   type PluginBlock,
-} from "@/lib/plugins/pluginView";
+} from "@/lib/plugins/workspace/pluginView";
 import type { DeclarativePluginView } from "@/lib/plugins/views/declarative";
 import type {
   NativeDeclarativeCapabilities,
   NativeDeclarativeSession,
 } from "@/lib/plugins/views/declarativeNative";
 import { copyText } from "@/lib/session/clipboard";
-import { useBackgroundGuard } from "@/lib/session/viewState";
-import "@/styles/pluginTools.css";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
+import "@/features/plugins/pluginTools.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeclarativePluginView as Renderer } from "./DeclarativePluginView";

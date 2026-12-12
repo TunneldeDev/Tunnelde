@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next";
 import type { TitleBarStyle } from "@/lib/api/types";
 import { isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
-import { useSettings } from "@/store/settings";
-import { toast } from "@/store/toasts";
+import { useSettings } from "@/store/preferences/settings";
+import { toast } from "@/store/ui/toasts";
 
 /** Compact window chrome replaces the OS title bar; it contains no app menu. */
 export function WindowTitleBar({

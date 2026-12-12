@@ -1,10 +1,10 @@
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import { useWorkspace } from "@/store/workspace";
-import { useSettings } from "@/store/settings";
-import { usePanelWindows } from "@/store/panelWindows";
+import { useSettings } from "@/store/preferences/settings";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import type { SshSession } from "@/lib/api/types";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 import { terminalPreferenceProjection } from "./terminalViewServices";
 import type { TerminalWindowModel } from "./terminalWindowModel";
 

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Copy } from "lucide-react";
 import { IconButton } from "@/components/ui/form/Button";
-import { groupChatMessages, type ChatMessage } from "@/lib/plugins/pluginChat";
+import { groupChatMessages, type ChatMessage } from "@/lib/plugins/services/pluginChat";
 import { copyText } from "@/lib/session/clipboard";
 import { PluginMarkdown } from "../../views/components/PluginMarkdown";
 

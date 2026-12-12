@@ -4,7 +4,7 @@ import { api } from "@/lib/api/ipc";
 import { registerBackgroundTaskSources } from "@/app/backgroundTaskSources";
 import { useEditorCleanup } from "@/store/editors/editorCleanup";
 import { useBackgroundTasks } from "@/lib/tasks/background";
-import { useTransfers } from "@/store/transfers";
+import { useTransfers } from "@/store/files/transfers";
 
 let dispose: (() => void) | undefined;
 it("unknown legacy mutation offers diagnostics without inventing a query or discard action", async () => {

@@ -3,8 +3,8 @@ import { MainSettingsWindowOwner } from "@/features/settings/window/NativeSettin
 import { PluginPanelDialogs } from "@/features/plugins/panel/PluginPanelDialogs";
 import { HostPanelDialogs } from "@/features/hosts/panel/HostPanelDialogs";
 import { SplitGeometryScope } from "@/components/ui/layout/SplitGeometry";
-import { subscribePanels } from "@/lib/panels/observation";
-import { ShortcutConflictDialog } from "@/features/settings/ShortcutConflictDialog";
+import { subscribePanels } from "@/lib/panels/presentation/observation";
+import { ShortcutConflictDialog } from "@/features/settings/keyboard/ShortcutConflictDialog";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { createWorkbenchSurfaces } from "./panels/WorkbenchSurfaces";
@@ -18,37 +18,37 @@ import {
 } from "@/components/layout/sidebar/SidebarDock";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { FormatterPicker } from "@/features/editor/components/FormatterPicker";
-import { isWorkspaceDrag, readWorkspaceDrop } from "@/lib/session/workspaceDrag";
+import { isWorkspaceDrag, readWorkspaceDrop } from "@/lib/session/drag/workspaceDrag";
 import { PaneLayout } from "@/components/layout/panes/PaneLayout";
 import { WorkspaceContents } from "@/components/layout/panes/TabContent";
 import { ActivityBar } from "@/components/layout/sidebar/ActivityBar";
 import { WindowTitleBar } from "@/components/layout/WindowTitleBar";
-import { useNavigation } from "@/store/navigation";
+import { useNavigation } from "@/store/workspace/navigation";
 import { ContextMenuHost } from "@/components/ui/overlay/ContextMenu";
 import { Resizer } from "@/components/layout/Resizer";
 import { StatusBar } from "@/components/layout/status/StatusBar";
 
 import { ToastHost } from "@/components/ui/overlay/Toast";
 import { DialogHost } from "@/features/dialogs/DialogHost";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { cn } from "@/lib/text/format";
 import { dispatchShortcuts } from "@/lib/keyboard/routing";
-import { useInternalDrag } from "@/lib/session/useInternalDrag";
-import { useWindowCloseGuard } from "@/lib/session/useWindowCloseGuard";
-import { useNativeApplicationActions } from "@/lib/session/useNativeApplicationActions";
+import { useInternalDrag } from "@/lib/session/drag/useInternalDrag";
+import { useWindowCloseGuard } from "@/lib/session/lifecycle/useWindowCloseGuard";
+import { useNativeApplicationActions } from "@/lib/session/lifecycle/useNativeApplicationActions";
 import { isTauri } from "@/lib/api/ipc";
 import { useWorkspace, type PanePosition, type SplitDirection } from "@/store/workspace";
-import { sidebarTabId } from "@/lib/session/sidebarDock";
+import { sidebarTabId } from "@/lib/session/workspace/sidebarDock";
 import { useQuickAccess } from "@/store/quickAccess";
 import { RestartPrompt } from "@/components/layout/status/RestartPrompt";
 import { FilePreview } from "@/features/sftp/preview/FilePreview";
 import { BackgroundTaskStatusButton } from "@/features/tasks/BackgroundTasks";
-import { useBackgroundWindow } from "@/app/backgroundWindow";
-import { wireTabBarContributions } from "@/store/tabBar";
-import { wireHostDecorations } from "@/store/hostDecorations";
-import { wireFileHighlights } from "@/store/fileHighlights";
-import { wireHostColumns } from "@/store/hostColumns";
-import { wireHostSources } from "@/store/hostSources";
+import { useBackgroundWindow } from "@/app/windows/backgroundWindow";
+import { wireTabBarContributions } from "@/store/workspace/tabBar";
+import { wireHostDecorations } from "@/store/hosts/hostDecorations";
+import { wireFileHighlights } from "@/store/files/fileHighlights";
+import { wireHostColumns } from "@/store/hosts/hostColumns";
+import { wireHostSources } from "@/store/hosts/hostSources";
 
 const EDGES: Array<{ edge: string; direction: SplitDirection; position: PanePosition }> = [
   { edge: "left", direction: "row", position: "before" },

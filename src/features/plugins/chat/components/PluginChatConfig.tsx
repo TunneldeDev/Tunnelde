@@ -24,7 +24,7 @@ import {
   type ChatProfilePolicy,
   type ChatProtocol,
   type PluginChatConfig,
-} from "@/lib/plugins/pluginChat";
+} from "@/lib/plugins/services/pluginChat";
 import { ConfigInput, SessionChoice, StringList } from "./PluginChatConfigFields";
 
 interface ProfileDraft extends ChatProfile {

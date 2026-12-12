@@ -14,13 +14,13 @@ import { MainNativeHostPage } from "@/features/hosts/detail/NativeHostPage";
 import { MainNativeFilePage } from "@/features/sftp/components/NativeFilePage";
 import { RestoredFilePane } from "@/features/sftp/components/RestoredFilePane";
 import { MainNativeSettingsPage } from "@/features/settings/window/NativeSettingsPage";
-import { KnownHostsPage } from "@/features/settings/KnownHostsPage";
+import { KnownHostsPage } from "@/features/settings/knownHosts/KnownHostsPage";
 import { MainNativeTerminalPage } from "@/features/terminal/components/NativeTerminalPage";
-import { useNavigation } from "@/store/navigation";
+import { useNavigation } from "@/store/workspace/navigation";
 import { WelcomePage } from "@/features/welcome/WelcomePage";
 import { useWorkspace, type WorkspaceTab } from "@/store/workspace";
 import { SidebarMount } from "@/components/layout/sidebar/SidebarDock";
-import { sidebarViewOf } from "@/lib/session/sidebarDock";
+import { sidebarViewOf } from "@/lib/session/workspace/sidebarDock";
 
 function TabBody({
   tab,

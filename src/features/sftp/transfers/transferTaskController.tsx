@@ -1,8 +1,8 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { parentOf } from "@/lib/files/dnd";
-import { usePanelWindows } from "@/store/panelWindows";
-import { useSsh } from "@/store/ssh";
-import { useTransfers, type TransferItem } from "@/store/transfers";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useSsh } from "@/store/session/ssh";
+import { useTransfers, type TransferItem } from "@/store/files/transfers";
 import { useWorkspace } from "@/store/workspace";
 import i18n from "@/i18n/i18n";
 

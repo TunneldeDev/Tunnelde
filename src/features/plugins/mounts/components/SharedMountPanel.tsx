@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/form/Button";
 import { presentError } from "@/lib/api/errors";
 import { nativeEvents } from "@/lib/events/native";
 import type { MountOperation, MountSnapshot } from "@/lib/extensions/contracts/mounts/runtime";
-import "@/styles/sharedMounts.css";
+import "@/features/plugins/mounts/sharedMounts.css";
 import { FolderOpen, Pencil, Play, Plus, RotateCw, Square, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";

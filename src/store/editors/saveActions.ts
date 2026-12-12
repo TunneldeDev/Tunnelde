@@ -3,7 +3,7 @@ import i18n from "@/i18n/i18n";
 import { presentError } from "@/lib/api/errors";
 import { api } from "@/lib/api/ipc";
 import { isIpcError } from "@/lib/api/types";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import type { StoreApi } from "zustand";
 import type { EditorsStore } from ".";

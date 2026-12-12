@@ -1,6 +1,6 @@
 import { PROCESS_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { ChevronsLeft, ChevronsRight, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 import { useState } from "react";
 import { Select } from "@/components/ui/form/Select";
 import { useTranslation } from "react-i18next";

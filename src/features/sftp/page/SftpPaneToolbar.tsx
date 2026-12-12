@@ -5,7 +5,7 @@ import { parentOf } from "@/lib/files/dnd";
 import { pathForEditing } from "@/lib/files/navigation";
 import { FILE_COLUMNS, type FileKindFilter } from "@/lib/files/view";
 import { FILE_SEARCH_FIELDS } from "@/lib/search/definitions";
-import { clearFilePaneDrag, FILE_PANE_MIME } from "@/lib/session/filePaneDrag";
+import { clearFilePaneDrag, FILE_PANE_MIME } from "@/lib/session/drag/filePaneDrag";
 import {
   ArrowLeft,
   ArrowLeftRight,

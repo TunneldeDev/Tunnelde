@@ -5,8 +5,8 @@ import { Button, IconButton } from "@/components/ui/form/Button";
 import { Field } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
 import type { ConnectionRoute } from "@/lib/api/network";
-import { useHosts } from "@/store/hosts";
-import { useSettings } from "@/store/settings";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSettings } from "@/store/preferences/settings";
 
 export function ConnectionRouteEditor({
   hostId,

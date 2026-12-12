@@ -7,14 +7,14 @@ import { TerminalPage, TerminalPageView } from "./TerminalPage";
 import { TerminalSurface } from "./TerminalSurface";
 import { createTerminalViewBinding } from "../runtime/terminalViewBinding";
 import type { TerminalWindowModel } from "../runtime/terminalWindowModel";
-import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/useNativeReadModel";
-import { useWindowViews, windowViews } from "@/lib/panels/windowViews";
-import { usePanelWindows } from "@/store/panelWindows";
+import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/native/useNativeReadModel";
+import { useWindowViews, windowViews } from "@/lib/panels/native/windowViews";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { NativePanelView } from "@/components/layout/panels/NativePanelView";
-import { useLocalPanelScope } from "@/lib/panels/localWorkspaceScope";
-import { movePanelToWindow } from "@/lib/panels/windowMoves";
+import { useLocalPanelScope } from "@/lib/panels/local/localWorkspaceScope";
+import { movePanelToWindow } from "@/lib/panels/native/windowMoves";
 import { isTauri } from "@/lib/api/ipc";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 
 export const useNativeTerminalTitles = create<{ titles: Record<string, string> }>(() => ({

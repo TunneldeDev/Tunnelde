@@ -1,5 +1,5 @@
-import { syntaxScalarBoundary } from "@/lib/plugins/syntax";
-import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/syntaxProtocol";
+import { syntaxScalarBoundary } from "@/lib/plugins/editor/syntax";
+import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/editor/syntaxProtocol";
 import type { EditorVisibleRange } from "./useCodeEditorSyntax";
 
 /** Keep a bounded buffer on both sides, so ordinary scrolling needs no new call.

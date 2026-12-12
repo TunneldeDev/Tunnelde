@@ -44,16 +44,16 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 vi.mock("@/lib/api/ipc", () => ({ api: mocks, events: mocks.events, isTauri: () => true }));
-vi.mock("@/app/panelWindows", () => ({ startPanelWindows: mocks.panelWindowsStart }));
+vi.mock("@/app/windows/panelWindows", () => ({ startPanelWindows: mocks.panelWindowsStart }));
 vi.mock("@/app/backgroundTaskSources", () => ({ registerBackgroundTaskSources: () => () => {} }));
-vi.mock("@/app/pluginWorkspaceBridge", () => ({
+vi.mock("@/app/plugins/pluginWorkspaceBridge", () => ({
   wirePluginWorkspaceBridge: vi.fn(async () => vi.fn()),
   reconcilePluginWorkspace: vi.fn(async () => {}),
 }));
-vi.mock("@/store/hosts", () => ({
+vi.mock("@/store/hosts/hosts", () => ({
   useHosts: { getState: () => ({ load: mocks.hostLoad, hosts: mocks.hosts }) },
 }));
-vi.mock("@/store/ssh", () => ({
+vi.mock("@/store/session/ssh", () => ({
   useSsh: {
     getState: () => ({
       refresh: mocks.sshRefresh,
@@ -62,7 +62,7 @@ vi.mock("@/store/ssh", () => ({
     }),
   },
 }));
-vi.mock("@/store/settings", () => ({
+vi.mock("@/store/preferences/settings", () => ({
   useSettings: {
     subscribe: vi.fn(() => vi.fn()),
     getState: () => ({
@@ -72,13 +72,13 @@ vi.mock("@/store/settings", () => ({
     }),
   },
 }));
-vi.mock("@/store/settingsProfiles", () => ({
+vi.mock("@/store/preferences/settingsProfiles", () => ({
   useSettingsProfiles: { getState: () => ({ refresh: mocks.profileRefresh }) },
 }));
 vi.mock("@/store/updates", () => ({
   useUpdates: { getState: () => ({ refresh: mocks.updateRefresh, apply: vi.fn() }) },
 }));
-vi.mock("@/store/monitor", () => ({
+vi.mock("@/store/monitor/monitor", () => ({
   useMonitor: { getState: () => ({ forget: mocks.monitorForget }) },
 }));
 vi.mock("@/store/plugins", () => ({
@@ -97,16 +97,16 @@ vi.mock("@/store/plugins", () => ({
     }),
   },
 }));
-vi.mock("@/store/pluginSecurity", () => ({
+vi.mock("@/store/plugins/pluginSecurity", () => ({
   reportPluginExecutionFailure: vi.fn(),
   usePluginSecurity: {
     getState: () => ({ load: mocks.securityLoad, apply: vi.fn(), reportFailure: vi.fn() }),
   },
 }));
-vi.mock("@/store/transfers", () => ({
+vi.mock("@/store/files/transfers", () => ({
   useTransfers: { getState: () => ({ apply: vi.fn(), hydrate: mocks.transferHydrate }) },
 }));
-vi.mock("@/store/toasts", () => ({ toast: mocks.toast }));
+vi.mock("@/store/ui/toasts", () => ({ toast: mocks.toast }));
 vi.mock("@/lib/api/errors", () => ({ presentError: (error: unknown) => String(error) }));
 vi.mock("@/i18n/i18n", () => ({ default: { t: (key: string) => key } }));
 

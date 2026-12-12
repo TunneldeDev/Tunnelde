@@ -2,7 +2,7 @@ import { Cpu, Gauge, HardDrive, MemoryStick, Network, Timer } from "lucide-react
 import { useTranslation } from "react-i18next";
 import type { RemoteStats } from "@/lib/api/types";
 import { formatBytes, formatPercent, formatUptime } from "@/lib/text/format";
-import type { MonitorSample } from "@/store/monitorHistory";
+import type { MonitorSample } from "@/store/monitor/monitorHistory";
 import { PerformanceDetails } from "./PerformanceDetails";
 import { MonitorChart } from "../MonitorChart";
 

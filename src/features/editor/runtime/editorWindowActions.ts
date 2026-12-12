@@ -1,4 +1,4 @@
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import type { EditorWindowCommand, EditorPatch, EditorWindowAck } from "./editorWindowModel";
 import { editorWindowTabId } from "./editorWindowRegistration";
 import {
@@ -15,9 +15,9 @@ import {
 } from "@/store/editors";
 import { mainEditorPageServices, editorShortcutCommands } from "./mainEditorPageServices";
 import { usePlugins } from "@/store/plugins";
-import { useSsh } from "@/store/ssh";
-import { syntaxProviders } from "@/lib/plugins/syntax";
-import { runSyntaxHighlighting } from "@/lib/plugins/syntaxRunner";
+import { useSsh } from "@/store/session/ssh";
+import { syntaxProviders } from "@/lib/plugins/editor/syntax";
+import { runSyntaxHighlighting } from "@/lib/plugins/editor/syntaxRunner";
 import { reviewEditorWindow } from "./editorWindowReview";
 import { useEditorLocation } from "@/store/editors/editorLocation";
 import { useWorkspace } from "@/store/workspace";

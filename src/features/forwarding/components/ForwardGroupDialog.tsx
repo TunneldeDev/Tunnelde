@@ -1,6 +1,6 @@
 import { useForwardingActions } from "../runtime/actionScope";
 import { useForwardingCaptureGuard } from "../runtime/useForwardingCaptureGuard";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";

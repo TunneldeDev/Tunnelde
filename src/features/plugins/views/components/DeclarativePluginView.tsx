@@ -14,11 +14,11 @@ import {
   type PluginBlock,
   type PluginField,
   type PluginFormBlock,
-} from "@/lib/plugins/pluginView";
+} from "@/lib/plugins/workspace/pluginView";
 import type { DeclarativePluginView, DeclarativeViewOwner } from "@/lib/plugins/views/declarative";
-import type { usePanelViewStateBridge } from "@/lib/panels/viewState";
+import type { usePanelViewStateBridge } from "@/lib/panels/state/viewState";
 import { PluginCommandResultView } from "../../commands/components/PluginCommandResultView";
-import "@/styles/pluginTools.css";
+import "@/features/plugins/pluginTools.css";
 
 export interface DeclarativeViewServices {
   run: DeclarativeViewOwner["run"];

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isTauri } from "@/lib/api/ipc";
-import { hasPluginGrant, usePluginSecurity } from "@/store/pluginSecurity";
+import { hasPluginGrant, usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { usePlugins } from "@/store/plugins";
 import {
   editorSyntaxMatches,
@@ -8,9 +8,9 @@ import {
   syntaxScalarBoundary,
   type SyntaxProvider,
   type SyntaxToken,
-} from "@/lib/plugins/syntax";
-import { runSyntaxHighlighting } from "@/lib/plugins/syntaxRunner";
-import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/syntaxProtocol";
+} from "@/lib/plugins/editor/syntax";
+import { runSyntaxHighlighting } from "@/lib/plugins/editor/syntaxRunner";
+import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/editor/syntaxProtocol";
 
 const DEBOUNCE_MS = 220;
 

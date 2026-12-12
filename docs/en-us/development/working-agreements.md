@@ -14,9 +14,9 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 >
 > Reject in-scope source, test and stylesheet files exceeding 600 lines with or without a final newline.
 >
-> - !check [file-size-gate](../../../scripts/ci/check-file-size.mjs)
+> - !check [file-size-gate](../../../scripts/ci/development/check-file-size.mjs)
 >
-> - !check [ci-tests](../../../scripts/ci/check-file-size.test.mjs)
+> - !check [ci-tests](../../../scripts/ci/development/check-file-size.test.mjs)
 >   - !case `source limit accepts 600 lines and rejects 601 even without a final newline`
 
 <a id="rule-development-rule-enforcement"></a>
@@ -25,9 +25,9 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 >
 > Register bilingual rule sources and guard changes with real required CI evidence; allow a manual portion only with explicit acceptance.
 >
-> - !check [rule-gate](../../../scripts/ci/check-dev-rules.mjs)
+> - !check [rule-gate](../../../scripts/ci/development/check-dev-rules.mjs)
 >
-> - !check [ci-tests](../../../scripts/ci/check-dev-rules.test.mjs)
+> - !check [ci-tests](../../../scripts/ci/development/check-dev-rules.test.mjs)
 >   - !case `accepts ordinary sections and rejects malformed rule definitions`
 >   - !case `rejects cases outside the CI test target and steps that cannot block both branches`
 >   - !case `manual coverage must state why and specify observable acceptance`
@@ -35,7 +35,7 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 >   - !case `puts the primary policy link in the opening paragraphs and rule in the first section`
 >   - !case `the real repository gate runs, including required CI wiring`
 >
-> - !check [ci-tests](../../../scripts/ci/development-rule-markdown.test.mjs)
+> - !check [ci-tests](../../../scripts/ci/development/development-rule-markdown.test.mjs)
 >   - !case `extracts marked Markdown rules, checks and manual evidence without a section ledger`
 >   - !case `keeps stable rule links valid through heading changes and section moves`
 >   - !case `ignores fenced rule examples and indexes ordinary explanation sections automatically`
@@ -53,13 +53,16 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 >
 > Keep both development locale paths and bilingual repository submission entry points; keep temporary delivery records out; application translation keys and interpolation must agree.
 >
-> - !check [docs-check](../../../scripts/ci/check-docs.mjs)
+> - !check [docs-check](../../../scripts/ci/docs/check-docs.mjs)
 >
-> - !check [i18n-check](../../../scripts/ci/check-i18n.mjs)
+> - !check [i18n-check](../../../scripts/ci/docs/check-i18n.mjs)
 >
-> - !check [repository-locales](../../../scripts/ci/check-repository-locales.mjs)
+> - !check [ci-tests](../../../scripts/ci/docs/check-i18n.test.mjs)
+>   - !case `grouped translation gate resolves the repository from its script and rejects catalogue drift`
 >
-> - !check [ci-tests](../../../scripts/ci/check-repository-locales.test.mjs)
+> - !check [repository-locales](../../../scripts/ci/repository/check-repository-locales.mjs)
+>
+> - !check [ci-tests](../../../scripts/ci/repository/check-repository-locales.test.mjs)
 >   - !case `accepts structurally equivalent English and Simplified Chinese entry points`
 >   - !case `rejects missing and orphaned Chinese issue forms`
 >   - !case `rejects structural drift, required-field changes and dropdown choice drift`
@@ -70,6 +73,8 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 > !manual-reason Matching paths, structures and language presence do not establish semantic equivalence across languages.
 >
 > !manual-acceptance Compare the changed repository entry points or UI messages in both languages, including limits and conditions.
+
+Follow the [repository responsibility groups](architecture/repository-layout.md) when placing source, tests, documentation and automation. The layout gate and recursive Node-test runner enforce the declared ownership.
 
 ### Generated files
 
@@ -84,9 +89,9 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 >
 > Generated outputs use the `.gen.<suffix>` naming convention and remain ignored by Git while their source inputs and generators stay tracked.
 >
-> - !check [generated-file-gate](../../../scripts/ci/check-generated-files.mjs)
+> - !check [generated-file-gate](../../../scripts/ci/development/check-generated-files.mjs)
 >
-> - !check [ci-tests](../../../scripts/ci/check-generated-files.test.mjs)
+> - !check [ci-tests](../../../scripts/ci/development/check-generated-files.test.mjs)
 >   - !case `accepts ignored, untracked generated files with the standard suffix`
 >   - !case `rejects generated files with inconsistent names or Git tracking`
 
@@ -110,7 +115,7 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 - Forms own width through their container and grid; fields fill their grid columns.
   Do not stack fixed `max-width` values on sibling fields. Handle resizing with
   `minmax(0, 1fr)`, `min-width: 0` and single-column breakpoints instead. See
-  [Shared UI controls](ui-controls.md#form-width-and-responsive-constraints).
+  [Shared UI controls](architecture/ui-controls.md#form-width-and-responsive-constraints).
 - In space-constrained dialogs, place ordinary explanation behind a nearby help
   icon/tooltip. Spacious settings pages may show inline secondary text. Never hide
   security consent, destructive consequences, validation errors or recovery steps
@@ -164,7 +169,7 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
   guidance, contribution/security policies and automated thread messages.
   Document real limitations instead of marking partially implemented work done.
 
-Keep the [UI/UX surface catalog](ui-surface-catalog.md) aligned with UI changes, including location, layout, actions, narrow behavior and states.
+Keep the [UI/UX surface catalog](architecture/ui-surface-catalog.md) aligned with UI changes, including location, layout, actions, narrow behavior and states.
 
 Keep important information prominent: errors/conflicts use error color, tint or border, an icon and
 a reason. Color alone, tooltips and silently added controls are insufficient. Generated export
@@ -178,7 +183,7 @@ and explain both blocking reasons and their resolution.
 >
 > Require encrypted exports for secrets, explicitly confirm generated passwords, and surface import conflicts before applying.
 >
-> - !check [web-tests](../../../tests/features/HostTransferDialogs.test.tsx)
+> - !check [web-tests](../../../tests/features/hosts/HostTransferDialogs.test.tsx)
 >   - !case `requires encryption for credentials but allows plain configuration export`
 >   - !case `generates a password without exporting until explicitly saved`
 >   - !case `cancelling password confirmation preserves the same password and requires explicit confirmation again`
@@ -205,9 +210,9 @@ be presented as suggestions with their purpose explained.
 >
 > Keep project guidance generally applicable and identify optional tooling recommendations as suggestions.
 >
-> - !check [docs-check](../../../scripts/ci/check-docs.mjs)
+> - !check [docs-check](../../../scripts/ci/docs/check-docs.mjs)
 >
-> - !check [ci-tests](../../../scripts/ci/check-docs.test.mjs)
+> - !check [ci-tests](../../../scripts/ci/docs/check-docs.test.mjs)
 >   - !case `rejects personal developer prescriptions across Markdown wrapping and languages`
 >   - !case `accepts project requirements product examples and optional recommendations`
 >   - !case `documentation gate scans authored guidance and propagates violations`
@@ -248,9 +253,9 @@ Use shared button styling for peer status entries. Explicit entry-point presenta
 >
 > Exclude resumed bytes from throughput and expire stalled samples.
 >
-> - !check [web-tests](../../../tests/lib/fileNavigation.test.ts)
+> - !check [web-tests](../../../tests/lib/files/fileNavigation.test.ts)
 >   - !case `does not count resumed bytes and expires stalled throughput`
 >   - !case `retains the overall baseline after the rolling window advances`
 >
-> - !check [web-tests](../../../tests/store/transfers.test.ts)
+> - !check [web-tests](../../../tests/store/files/transfers.test.ts)
 >   - !case `keeps the original average across pause/resume while resetting the rolling window`

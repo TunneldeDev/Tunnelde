@@ -6,7 +6,7 @@ import {
   type SshConnectRequest,
   type SshSession,
 } from "@/lib/api/types";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { STATUS_KEYS, type ConnectionPromptProps } from "./ConnectionPrompt";

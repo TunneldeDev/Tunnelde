@@ -1,6 +1,6 @@
 import type { PluginInfo } from "@/lib/api/types";
 import type { SettingsControlState } from "@/features/settings/components/controlState";
-import type { ConfirmOptions } from "@/store/dialogs";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
 import type { pluginConfigurationApi } from "@/lib/api/plugins/configuration";
 export type ConfigurationPlugin = Pick<
   PluginInfo,

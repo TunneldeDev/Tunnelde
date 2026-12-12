@@ -10,7 +10,7 @@ import {
   type PasteClip,
 } from "@/lib/files/dnd";
 import { runBackgroundTask } from "@/lib/tasks/background";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { useEffect } from "react";
 
 import { LOCAL_SOURCE } from "@/lib/files/fs";

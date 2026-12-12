@@ -1,9 +1,9 @@
-import { useFilePreview } from "@/store/filePreview";
-import { SYNTAX_TOKEN_TYPES } from "@/lib/plugins/syntax";
+import { useFilePreview } from "@/store/files/filePreview";
+import { SYNTAX_TOKEN_TYPES } from "@/lib/plugins/editor/syntax";
 import { previewSyntaxSource } from "./previewSyntax";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
-import { usePanelWindows } from "@/store/panelWindows";
-import { useSsh } from "@/store/ssh";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useSsh } from "@/store/session/ssh";
 import { useWorkspace } from "@/store/workspace";
 import { previewOwners } from "./owner";
 

@@ -1,6 +1,6 @@
 import type { Settings, SettingsPatch } from "@/lib/api/types";
 import { sameSettings } from "@/lib/prefs/profiles";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import type { EditorEntry } from ".";
 
 export const SETTINGS_EDITOR_ID = "editor:settings-json";

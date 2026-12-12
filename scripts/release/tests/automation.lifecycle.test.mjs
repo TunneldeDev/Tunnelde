@@ -223,7 +223,7 @@ test("migration waits for main metadata, and an identical source creates no rele
 
 test("non-product-only changes do not create a stable promotion", async () => {
   for (const filename of [
-    "docs/en-us/development/releases.md",
+    "docs/en-us/development/release/releases.md",
     "scripts/release/publishing/releases.mjs",
     ".github/workflows/ci.yml",
     "src-tauri/src/mounts/negotiation/tests.rs",

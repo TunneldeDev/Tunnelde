@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { canFloatTab } from "@/lib/plugins/presentation";
+import { canFloatTab } from "@/lib/plugins/workspace/presentation";
 import { usePlugins } from "@/store/plugins";
 import { PanelLayout } from "@/components/ui/layout/PanelLayout";
 import { PaneView } from "@/components/layout/panes/PaneView";

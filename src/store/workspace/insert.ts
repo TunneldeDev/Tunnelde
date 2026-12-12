@@ -1,7 +1,7 @@
-import { canFloatTab } from "@/lib/plugins/presentation";
-import { panelPresentation } from "../panelPresentation";
+import { canFloatTab } from "@/lib/plugins/workspace/presentation";
+import { panelPresentation } from "./panelPresentation";
 import { useEditors } from "../editors";
-import { sidebarTitle, sidebarViewOf } from "@/lib/session/sidebarDock";
+import { sidebarTitle, sidebarViewOf } from "@/lib/session/workspace/sidebarDock";
 import { addTabTo, dropTab, settle, withActiveTab } from "./layout";
 import type { WorkspaceStore, WorkspaceTab } from "./model";
 

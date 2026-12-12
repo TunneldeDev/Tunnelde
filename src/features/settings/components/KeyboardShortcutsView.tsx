@@ -7,7 +7,7 @@ import type { ParseKeys } from "i18next";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Switch } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
-import { ShortcutAdvancedDialog } from "../ShortcutAdvancedDialog";
+import { ShortcutAdvancedDialog } from "../keyboard/ShortcutAdvancedDialog";
 import { shortcutRule } from "@/lib/keyboard/rules";
 import { Input } from "@/components/ui/form/Field";
 import {
@@ -24,10 +24,10 @@ import {
   shortcutFilter,
   type ShortcutCommand,
 } from "@/lib/keyboard/registry";
-import "@/styles/shortcuts.css";
+import "@/features/settings/keyboard/shortcuts.css";
 
 import type { ShortcutRules } from "@/lib/keyboard/rules";
-import type { ConfirmOptions } from "@/store/dialogs";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
 import type { SettingsControlState } from "./controlState";
 import type { ShortcutSettingsChange } from "../data/shortcutMutations";
 export interface KeyboardShortcutsData {

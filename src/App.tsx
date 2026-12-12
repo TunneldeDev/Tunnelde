@@ -7,11 +7,11 @@ import { loadStartupFonts } from "@/app/startupFonts";
 import { AppShell } from "@/components/layout/AppShell";
 import { api, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { useWorkspace } from "@/store/workspace";
 import { NodeRuntimeGate } from "@/features/plugins/components/NodeRuntimeSection";
-import { PluginChatConnectHost } from "@/app/PluginChatConnectHost";
-import { PluginChatDialogHost } from "@/app/PluginChatDialogHost";
+import { PluginChatConnectHost } from "@/app/plugins/PluginChatConnectHost";
+import { PluginChatDialogHost } from "@/app/plugins/PluginChatDialogHost";
 import { ForwardStartGate } from "@/features/forwarding/start/ForwardStartGate";
 import {
   PluginPermissionGate,

@@ -1,8 +1,8 @@
 import { createSettingsEditorEntry, SETTINGS_EDITOR_ID } from "@/store/editors/settingsDocument";
 import { useEditors } from "@/store/editors";
 import type { TabRecord } from "@/lib/api/types";
-import { useNavigation } from "@/store/navigation";
-import { sidebarViewOf } from "@/lib/session/sidebarDock";
+import { useNavigation } from "@/store/workspace/navigation";
+import { sidebarViewOf } from "@/lib/session/workspace/sidebarDock";
 import {
   FIRST_PANE,
   SUPPORTED_KINDS,

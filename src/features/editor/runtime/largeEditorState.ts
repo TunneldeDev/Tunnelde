@@ -1,5 +1,5 @@
 import type { EditorSelectionSnapshot } from "@/store/editors";
-import { rememberViewElementState, viewElementState } from "@/lib/session/viewState";
+import { rememberViewElementState, viewElementState } from "@/lib/session/workspace/viewState";
 export { locationOffset } from "./editorText";
 
 const key = (tabId: string) => `editor:${tabId}:selection`;

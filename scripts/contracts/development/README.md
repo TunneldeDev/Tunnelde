@@ -15,7 +15,7 @@ Each definition uses a stable anchor immediately followed by a blockquote. Field
 >
 > Describe the behavior this rule requires.
 >
-> - !check [ci-tests](../../../scripts/ci/example.test.mjs)
+> - !check [ci-tests](../../../scripts/ci/development/example.test.mjs)
 >   - !case `rejects the documented violation`
 ```
 

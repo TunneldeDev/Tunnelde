@@ -1,7 +1,7 @@
 import { createSettingsEditorEntry, SETTINGS_EDITOR_ID } from "@/store/editors/settingsDocument";
-import { panelSessionIds, releaseClosedPanelSessions } from "@/lib/session/panelLifecycle";
+import { panelSessionIds, releaseClosedPanelSessions } from "@/lib/session/workspace/panelLifecycle";
 import { create } from "zustand";
-import { nextPanelOrder, panelPresentation } from "../panelPresentation";
+import { nextPanelOrder, panelPresentation } from "./panelPresentation";
 
 import { api } from "@/lib/api/ipc";
 import type { TabRecord } from "@/lib/api/types";
@@ -10,9 +10,9 @@ import { fileName, restoreEditorDraft, useEditors } from "@/store/editors";
 export type { SplitDirection } from "@/lib/layout/types";
 
 import i18n from "@/i18n/i18n";
-import { sidebarTabId } from "@/lib/session/sidebarDock";
-import { useDialogs } from "@/store/dialogs";
-import { useNavigation } from "@/store/navigation";
+import { sidebarTabId } from "@/lib/session/workspace/sidebarDock";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useNavigation } from "@/store/workspace/navigation";
 import { hydrateWorkspace } from "./hydrate";
 import { insert, materializeSidebar } from "./insert";
 import { dropTab, pane, settle, withActiveTab } from "./layout";

@@ -13,10 +13,10 @@ import {
   type SettingsProfile,
   type PortableSettings,
 } from "@/lib/prefs/profiles";
-import type { ConfirmOptions } from "@/store/dialogs";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
 import type { SettingsControlState } from "./controlState";
 import type { ApplySettingsProfile } from "@/lib/prefs/profiles";
-import "../settingsProfiles.css";
+import "../profiles/settingsProfiles.css";
 
 export interface SettingsProfilesData {
   snapshot: PortableSettings;

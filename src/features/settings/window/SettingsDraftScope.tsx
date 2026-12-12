@@ -10,10 +10,10 @@ import {
   type ReactNode,
 } from "react";
 import type { SettingsControlState } from "../components/controlState";
-import { PanelViewStateGroup, usePanelViewController } from "@/lib/panels/viewState";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
-import type { NativeViewProps } from "@/lib/panels/useNativeReadModel";
-import { useWindowViews } from "@/lib/panels/windowViews";
+import { PanelViewStateGroup, usePanelViewController } from "@/lib/panels/state/viewState";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
+import type { NativeViewProps } from "@/lib/panels/native/useNativeReadModel";
+import { useWindowViews } from "@/lib/panels/native/windowViews";
 import { createSettingsControlDrafts, isSettingsControlDrafts } from "./drafts";
 
 const Context = createContext<ReturnType<typeof binding> | null>(null);

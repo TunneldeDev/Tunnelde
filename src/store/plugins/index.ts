@@ -4,11 +4,11 @@ import i18n from "@/i18n/i18n";
 import { captureError, notifyError } from "@/lib/api/errors";
 import { api, isTauri } from "@/lib/api/ipc";
 import type { PluginInfo } from "@/lib/api/types";
-import { pluginFailure } from "@/lib/plugins/errors";
-import { normalizeResult } from "@/lib/plugins/pluginView";
-import { useShortcutConflicts } from "@/store/shortcutConflicts";
-import { trackStatusActivity } from "@/store/statusActivity";
-import { toast } from "@/store/toasts";
+import { pluginFailure } from "@/lib/plugins/runtime/errors";
+import { normalizeResult } from "@/lib/plugins/workspace/pluginView";
+import { useShortcutConflicts } from "@/store/preferences/shortcutConflicts";
+import { trackStatusActivity } from "@/store/workspace/statusActivity";
+import { toast } from "@/store/ui/toasts";
 
 import {
   isPluginInvocationCancelled,
@@ -151,7 +151,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
         } catch (error) {
           if (signal.aborted) return;
           if (isTauri()) {
-            const { reportPluginExecutionFailure } = await import("@/store/pluginSecurity");
+            const { reportPluginExecutionFailure } = await import("@/store/plugins/pluginSecurity");
             if (signal.aborted) return;
             reportPluginExecutionFailure(error);
           }
@@ -179,7 +179,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       : { root: id, packages: info ? [info] : [] };
     if (signal.aborted) return null;
     if (isTauri() && info) {
-      const { ensurePluginPermission } = await import("@/store/pluginSecurity");
+      const { ensurePluginPermission } = await import("@/store/plugins/pluginSecurity");
       for (const step of plan.packages) {
         if (signal.aborted || !(await ensurePluginPermission(step, signal))) return null;
       }
@@ -496,7 +496,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
             original,
             async (info, lifetime, check) => {
               if (isTauri()) {
-                const { ensurePluginPermission } = await import("@/store/pluginSecurity");
+                const { ensurePluginPermission } = await import("@/store/plugins/pluginSecurity");
                 check();
                 const allowed = await ensurePluginPermission(info, lifetime);
                 check();
@@ -528,7 +528,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
               original,
               async (info, lifetime, check) => {
                 if (isTauri()) {
-                  const { ensurePluginPermission } = await import("@/store/pluginSecurity");
+                  const { ensurePluginPermission } = await import("@/store/plugins/pluginSecurity");
                   check();
                   const allowed = await ensurePluginPermission(info, lifetime);
                   check();
@@ -556,7 +556,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
             )
               return;
             if (isTauri()) {
-              const { reportPluginExecutionFailure } = await import("@/store/pluginSecurity");
+              const { reportPluginExecutionFailure } = await import("@/store/plugins/pluginSecurity");
               if (signal.aborted) return;
               reportPluginExecutionFailure(error);
             }

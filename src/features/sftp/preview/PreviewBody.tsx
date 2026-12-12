@@ -1,4 +1,4 @@
-import { PanelViewStateGroup } from "@/lib/panels/viewState";
+import { PanelViewStateGroup } from "@/lib/panels/state/viewState";
 import type { ReactNode } from "react";
 
 /** All renderer-local state is qualified by the immutable read attempt. A new

@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { usePlugins } from "@/store/plugins";
-import { usePluginSecurity } from "@/store/pluginSecurity";
-import { syntaxProviders } from "@/lib/plugins/syntax";
-import { runSyntaxHighlighting } from "@/lib/plugins/syntaxRunner";
-import type { PreviewFile } from "@/store/filePreview";
+import { usePluginSecurity } from "@/store/plugins/pluginSecurity";
+import { syntaxProviders } from "@/lib/plugins/editor/syntax";
+import { runSyntaxHighlighting } from "@/lib/plugins/editor/syntaxRunner";
+import type { PreviewFile } from "@/store/files/filePreview";
 import type { PreviewReadSource } from "./readSource";
 import type { PreviewSyntaxSource } from "./usePreviewSyntax";
 

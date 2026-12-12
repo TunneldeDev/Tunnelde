@@ -1,4 +1,4 @@
-import type { PluginChatBlock } from "@/lib/plugins/pluginChat";
+import type { PluginChatBlock } from "@/lib/plugins/services/pluginChat";
 
 export const chat: PluginChatBlock = {
   type: "chat",

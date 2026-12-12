@@ -1,12 +1,12 @@
 import { usePlugins } from "@/store/plugins";
 import { selectedUiProvider } from "@/lib/extensions/providers";
-import type { NativePanelSnapshot } from "@/lib/panels/windowProtocol";
+import type { NativePanelSnapshot } from "@/lib/panels/native/windowProtocol";
 import { create } from "zustand";
 import { useWorkspace } from "@/store/workspace";
 import { frontendRuntime } from "@/lib/extensions/frontendRuntime";
-import { useSettings } from "@/store/settings";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
+import { useSettings } from "@/store/preferences/settings";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 export const useSettingsRegistrations = create<{ entries: ReadonlyMap<string, string> }>(() => ({
   entries: new Map(),
 }));

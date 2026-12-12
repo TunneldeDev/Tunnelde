@@ -1,11 +1,11 @@
-import { useTaskPanelModel } from "@/lib/panels/taskModel";
-import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/viewState";
+import { useTaskPanelModel } from "@/lib/panels/models/taskModel";
+import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/state/viewState";
 import { ListTodo, CheckCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { PanelHeader, useWorkbenchPanel } from "@/components/layout/panels/WorkbenchPanel";
-import { togglePanelAt } from "@/lib/panels/controller";
+import { togglePanelAt } from "@/lib/panels/presentation/controller";
 import { cn } from "@/lib/text/format";
 import {
   useBackgroundTasks,
@@ -16,7 +16,7 @@ import {
 import { useBackgroundTaskPanel } from "@/store/backgroundTaskPanel";
 import { taskPresentation } from "./presentation";
 import { BackgroundTaskRow } from "./BackgroundTaskRow";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import { BackgroundTasksSurface } from "./components/BackgroundTasksSurface";
 import "./backgroundTasks.css";

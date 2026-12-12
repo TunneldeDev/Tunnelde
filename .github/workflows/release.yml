@@ -221,7 +221,7 @@ jobs:
 
       - name: Discard incomplete Rust cache
         if: steps.rust-cache.outcome == 'failure'
-        run: node .release-tools/scripts/ci/reset-rust-cache.mjs src-tauri
+        run: node .release-tools/scripts/ci/build/reset-rust-cache.mjs src-tauri
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile

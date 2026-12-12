@@ -55,6 +55,9 @@ jobs:
       - name: Check documentation
         run: pnpm docs:check
 
+      - name: Check repository layout
+        run: pnpm check:layout
+
       - name: Check repository locales
         run: pnpm check:repository-locales
 
@@ -117,7 +120,7 @@ jobs:
 
       - name: Discard incomplete Rust cache
         if: steps.rust-cache.outcome == 'failure'
-        run: node scripts/ci/reset-rust-cache.mjs src-tauri
+        run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
 
       - name: Install Linux build dependencies
         timeout-minutes: 14
@@ -138,7 +141,7 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
       - name: Check glib security floor
-        run: node scripts/ci/check-glib-security.mjs
+        run: node scripts/ci/dependencies/check-glib-security.mjs
 
       - name: Check opt-in debugger adapter
         run: |
@@ -155,18 +158,18 @@ jobs:
       - name: Check stable plugin discovery contract
         run: |
           TUNNELDE_API_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-api-describe.json" cargo test --manifest-path src-tauri/Cargo.toml emit_discovery_contract_response
-          node scripts/ci/check-plugin-contract.mjs "$RUNNER_TEMP/plugin-api-describe.json"
-          TUNNELDE_EDITOR_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-editor.json" pnpm exec vitest run tests/app/pluginEditorContract.test.ts
-          TUNNELDE_WORKSPACE_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-workspace.json" pnpm exec vitest run tests/app/pluginWorkspaceContract.test.ts
-          TUNNELDE_UI_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-ui.json" pnpm exec vitest run tests/app/pluginUiContract.test.ts
+          node scripts/ci/contracts/check-plugin-contract.mjs "$RUNNER_TEMP/plugin-api-describe.json"
+          TUNNELDE_EDITOR_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-editor.json" pnpm exec vitest run tests/app/plugins/pluginEditorContract.test.ts
+          TUNNELDE_WORKSPACE_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-workspace.json" pnpm exec vitest run tests/app/plugins/pluginWorkspaceContract.test.ts
+          TUNNELDE_UI_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-ui.json" pnpm exec vitest run tests/app/plugins/pluginUiContract.test.ts
           TUNNELDE_EDITOR_CONTRACT_INPUT="$RUNNER_TEMP/plugin-editor.json" TUNNELDE_WORKSPACE_CONTRACT_INPUT="$RUNNER_TEMP/plugin-workspace.json" TUNNELDE_UI_CONTRACT_INPUT="$RUNNER_TEMP/plugin-ui.json" TUNNELDE_CORE_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-core.json" cargo test --manifest-path src-tauri/Cargo.toml emit_core_contract_responses
-          node scripts/ci/check-core-contract.mjs "$RUNNER_TEMP/plugin-api-describe.json" "$RUNNER_TEMP/plugin-core.json"
-          node scripts/ci/check-legacy-sdk.mjs "$RUNNER_TEMP/plugin-core.json"
+          node scripts/ci/contracts/check-core-contract.mjs "$RUNNER_TEMP/plugin-api-describe.json" "$RUNNER_TEMP/plugin-core.json"
+          node scripts/ci/contracts/check-legacy-sdk.mjs "$RUNNER_TEMP/plugin-core.json"
 
       - name: Check actual local automation API contracts
         run: |
           TUNNELDE_LOCAL_API_OUTPUT="$RUNNER_TEMP/local-api.json" cargo test --locked --manifest-path src-tauri/Cargo.toml --lib emit_actual_local_api_contracts
-          node scripts/ci/check-local-api-contract.mjs "$RUNNER_TEMP/local-api.json"
+          node scripts/ci/contracts/check-local-api-contract.mjs "$RUNNER_TEMP/local-api.json"
 
       - name: Checkout SDK catalogue parser
         uses: actions/checkout@v4
@@ -177,7 +180,7 @@ jobs:
           persist-credentials: false
 
       - name: Compare SDK parser with host discovery
-        run: node scripts/ci/check-sdk-parser.mjs . .sdk-parser "$RUNNER_TEMP/plugin-api-describe.json"
+        run: node scripts/ci/contracts/check-sdk-parser.mjs . .sdk-parser "$RUNNER_TEMP/plugin-api-describe.json"
 
       - name: Checkout file content SDK consumer
         uses: actions/checkout@v4
@@ -192,7 +195,7 @@ jobs:
         timeout-minutes: 3
         run: |
           TUNNELDE_FILE_CONTENT_OUTPUT="$RUNNER_TEMP/plugin-file-content.json" cargo test --manifest-path src-tauri/Cargo.toml --lib emit_actual_file_content_contracts
-          node scripts/ci/check-file-content-contract.mjs "$RUNNER_TEMP/plugin-file-content.json" .tmp/ci/file-content-consumer/sdk
+          node scripts/ci/contracts/check-file-content-contract.mjs "$RUNNER_TEMP/plugin-file-content.json" .tmp/ci/file-content-consumer/sdk
 
       - name: Checkout profile metadata SDK consumer
         uses: actions/checkout@v4
@@ -214,7 +217,7 @@ jobs:
         timeout-minutes: 3
         run: |
           TUNNELDE_PROFILE_CONTENT_OUTPUT="$RUNNER_TEMP/plugin-profile-content.json" cargo test --manifest-path src-tauri/Cargo.toml --lib large_public_body_emits_actual_segmented_sdk_interoperability_fixture
-          node scripts/ci/check-profile-content.mjs "$RUNNER_TEMP/plugin-profile-content.json" .tmp/ci/profile-content-consumer/sdk
+          node scripts/ci/contracts/check-profile-content.mjs "$RUNNER_TEMP/plugin-profile-content.json" .tmp/ci/profile-content-consumer/sdk
 
       - name: Checkout profile mutation SDK consumer
         uses: actions/checkout@v4
@@ -229,13 +232,13 @@ jobs:
         timeout-minutes: 3
         run: |
           TUNNELDE_PROFILE_MUTATION_OUTPUT="$RUNNER_TEMP/plugin-profile-mutations.json" cargo test --manifest-path src-tauri/Cargo.toml --lib emit_actual_public_profile_mutations_for_sdk
-          node scripts/ci/check-profile-mutations.mjs "$RUNNER_TEMP/plugin-profile-mutations.json" .tmp/ci/profile-mutation-consumer/sdk
+          node scripts/ci/contracts/check-profile-mutations.mjs "$RUNNER_TEMP/plugin-profile-mutations.json" .tmp/ci/profile-mutation-consumer/sdk
 
       - name: Check actual profile metadata against schema and SDK
         timeout-minutes: 3
         run: |
           TUNNELDE_PROFILE_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-profiles.json" cargo test --manifest-path src-tauri/Cargo.toml --lib maximum_metadata_fits_output_and_emits_real_protocol_fixtures
-          node scripts/ci/check-profile-contract.mjs "$RUNNER_TEMP/plugin-profiles.json" .tmp/ci/profile-consumer/sdk
+          node scripts/ci/contracts/check-profile-contract.mjs "$RUNNER_TEMP/plugin-profiles.json" .tmp/ci/profile-consumer/sdk
 
       - name: Checkout plugin storage SDK consumer
         uses: actions/checkout@v4
@@ -249,7 +252,7 @@ jobs:
         timeout-minutes: 3
         run: |
           TUNNELDE_STORAGE_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-storage.json" cargo test --manifest-path src-tauri/Cargo.toml --lib maximum_storage_and_unicode_emit_actual_sdk_interoperability_fixture
-          node scripts/ci/check-storage-contract.mjs "$RUNNER_TEMP/plugin-storage.json" .tmp/ci/storage-consumer/sdk
+          node scripts/ci/contracts/check-storage-contract.mjs "$RUNNER_TEMP/plugin-storage.json" .tmp/ci/storage-consumer/sdk
 
       - name: Test current and historical plugin transports
         run: TUNNELDE_TEST_NODE="$(command -v node)" cargo test --manifest-path src-tauri/Cargo.toml talks_json_rpc_with_the_ -- --ignored
@@ -266,7 +269,7 @@ jobs:
         timeout-minutes: 3
         run: |
           TUNNELDE_LOG_CONTRACT_OUTPUT="$RUNNER_TEMP/plugin-logs.json" cargo test --manifest-path src-tauri/Cargo.toml --lib emit_public_log_page_for_sdk
-          node scripts/ci/check-logging-contract.mjs "$RUNNER_TEMP/plugin-logs.json" .tmp/ci/logging-consumer/sdk
+          node scripts/ci/contracts/check-logging-contract.mjs "$RUNNER_TEMP/plugin-logs.json" .tmp/ci/logging-consumer/sdk
 
       - name: Checkout host storage location SDK consumer
         uses: actions/checkout@v4
@@ -280,7 +283,7 @@ jobs:
         timeout-minutes: 3
         run: |
           TUNNELDE_LOCATION_CONTRACT_OUTPUT="$RUNNER_TEMP/host-storage-locations.json" cargo test --manifest-path src-tauri/Cargo.toml --lib emit_host_storage_location_contract
-          node scripts/ci/check-storage-locations-contract.mjs "$RUNNER_TEMP/host-storage-locations.json" .tmp/ci/storage-locations-consumer/sdk
+          node scripts/ci/contracts/check-storage-locations-contract.mjs "$RUNNER_TEMP/host-storage-locations.json" .tmp/ci/storage-locations-consumer/sdk
 
       # Recovery is a separate contract; retain the historical location consumer.
       - name: Checkout host storage recovery SDK consumer
@@ -295,7 +298,7 @@ jobs:
         timeout-minutes: 3
         run: |
           TUNNELDE_RECOVERY_CONTRACT_OUTPUT="$RUNNER_TEMP/host-storage-recovery.json" cargo test --manifest-path src-tauri/Cargo.toml --lib emit_host_storage_recovery_contract
-          node scripts/ci/check-storage-recovery-contract.mjs "$RUNNER_TEMP/host-storage-recovery.json" .tmp/ci/storage-recovery-consumer/sdk
+          node scripts/ci/contracts/check-storage-recovery-contract.mjs "$RUNNER_TEMP/host-storage-recovery.json" .tmp/ci/storage-recovery-consumer/sdk
 
       - name: Checkout live file browser SDK consumer
         uses: actions/checkout@v4
@@ -308,8 +311,8 @@ jobs:
       - name: Check actual browser bridge against schema and SDK
         timeout-minutes: 3
         run: |
-          TUNNELDE_FILE_BROWSER_CONTRACT_OUTPUT="$RUNNER_TEMP/file-browser.json" pnpm exec vitest run tests/app/pluginFileBrowserContract.test.ts
-          node scripts/ci/check-file-browser-contract.mjs "$RUNNER_TEMP/file-browser.json" .tmp/ci/file-browser-consumer/sdk
+          TUNNELDE_FILE_BROWSER_CONTRACT_OUTPUT="$RUNNER_TEMP/file-browser.json" pnpm exec vitest run tests/app/plugins/pluginFileBrowserContract.test.ts
+          node scripts/ci/contracts/check-file-browser-contract.mjs "$RUNNER_TEMP/file-browser.json" .tmp/ci/file-browser-consumer/sdk
 
       - name: Checkout live preview SDK consumer
         uses: actions/checkout@v4
@@ -322,8 +325,8 @@ jobs:
       - name: Check actual preview bridge against schema and SDK
         timeout-minutes: 3
         run: |
-          TUNNELDE_FILE_PREVIEW_CONTRACT_OUTPUT="$RUNNER_TEMP/file-preview.json" pnpm exec vitest run tests/app/pluginFilePreviewContract.test.ts
-          node scripts/ci/check-file-preview-contract.mjs "$RUNNER_TEMP/file-preview.json" .tmp/ci/file-preview-consumer/sdk
+          TUNNELDE_FILE_PREVIEW_CONTRACT_OUTPUT="$RUNNER_TEMP/file-preview.json" pnpm exec vitest run tests/app/plugins/pluginFilePreviewContract.test.ts
+          node scripts/ci/contracts/check-file-preview-contract.mjs "$RUNNER_TEMP/file-preview.json" .tmp/ci/file-preview-consumer/sdk
 
       - name: Checkout cancellable transport SDK
         uses: actions/checkout@v4
@@ -463,7 +466,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' }}
       - name: Discard incomplete Rust cache
         if: steps.rust-cache.outcome == 'failure'
-        run: node scripts/ci/reset-rust-cache.mjs src-tauri
+        run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Test opt-in debugger adapter
@@ -679,7 +682,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' }}
       - name: Discard incomplete Rust cache
         if: steps.rust-cache.outcome == 'failure'
-        run: node scripts/ci/reset-rust-cache.mjs src-tauri
+        run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Test opt-in debugger adapter
@@ -765,4 +768,4 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check tracked files
-        run: bash scripts/ci/check-tree.sh
+        run: bash scripts/ci/repository/check-tree.sh

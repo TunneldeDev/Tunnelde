@@ -1,7 +1,7 @@
-import { usePanelWindows } from "@/store/panelWindows";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
-import type { WindowViewRecord } from "@/lib/panels/windowViews";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
+import type { WindowViewRecord } from "@/lib/panels/native/windowViews";
 import { createWindowForwardingActions } from "./windowActions";
 import type { WindowForwardingViewOwner } from "./windowProviderSource";
 

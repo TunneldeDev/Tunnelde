@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
-const script = fileURLToPath(new URL("../../ci/reset-rust-cache.mjs", import.meta.url));
+const script = fileURLToPath(new URL("../../ci/build/reset-rust-cache.mjs", import.meta.url));
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "tunnelde-cache-recovery-"));
