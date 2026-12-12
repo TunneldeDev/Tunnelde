@@ -12,10 +12,19 @@
 `profiles.read({id,revision,offset,limit})` 返回
 `{version:1,id,revision,offset,totalBytes,text,nextOffset}`。位置和上限均按 UTF-8
 字节计算；`limit` 为 4–65536，起点必须是字符边界。沿 `nextOffset` 读取至 null，
-拼接 text 后解析 JSON，得到遵循公共 Schema 的 11 个 `PreferenceValues` 分组。
+拼接 text 后解析 JSON，得到由
+`src-tauri/src/settings_profiles/content/values.schema.json` 定义的 11 个
+`ProfileValues` 分组。
 不返回私有提供者选择、宿主所有的 `settingsNavigationDepth`、运行元数据、独立
 密钥库或原生存储键，不能当作原生 Settings
 文档。代理用户名和配置的更新 URL 属于公共偏好，`settings.read` 允许读取这些保存值。
+
+公共 Profile v1 值 Schema 独立于实验偏好，`general.language` 仅接受 `system`、
+`zh-CN` 和 `en-US`。读取采用其他应用语言的原生配置时返回
+`profiles.content.invalidContent`；保存包含这些语言的公共正文时校验失败。
+原生配置控件支持全部已注册应用语言。公共配置通过明确拒绝保留已存语言。
+生成的 `contracts/profiles/data/content/values.gen.ts` 定义 `ProfileValues`，
+由 UI SDK 契约导出。
 
 JSON 转义可能使分段缩短，以保持编码响应不超过 128 KiB；每篇正文最多 16515072
 字节。原有原生集合及导入文件的限制不变，不以导入文件上限缩小旧保存正文的范围。
@@ -47,7 +56,7 @@ if (item) {
 
 使用支持取消与期限的传输。当前可信 UI 的 `api.call` 在透传第三个 options 参数
 时支持这些语义；自定义或历史传输需要提供等价实现。
-随客户端分发所引用的 preferences/schema.mjs、profiles 模块、runtime observation
+随客户端分发所引用的 Profile 值 Schema、profiles 模块、runtime observation
 模块及类型声明。不需要 Node 全局对象或用户 Node 运行时。结果为独立的深度冻结
 对象。读取必须绑定所属方的 AbortSignal，共用一次总期限，默认 30 秒，可设
 1–120000 ms；每客户端最多四个未结算操作、每次最多 4096 页。取消阻止迟到结果，

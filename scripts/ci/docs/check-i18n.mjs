@@ -1,48 +1,51 @@
 #!/usr/bin/env node
-//
-// Fails when the two catalogues drift apart: every key must exist in both
-// en-US and zh-CN with a non-empty string.
-
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { catalogueProblems, flattenCatalogue } from "./i18n-catalogues.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
-const locales = ["en-US", "zh-CN"];
-
-function flatten(value, prefix = "", out = new Map()) {
-  for (const [key, entry] of Object.entries(value)) {
-    const path = prefix ? `${prefix}.${key}` : key;
-    if (entry && typeof entry === "object" && !Array.isArray(entry)) {
-      flatten(entry, path, out);
-    } else {
-      out.set(path, entry);
-    }
-  }
-  return out;
-}
-
-const catalogues = {};
-for (const locale of locales) {
-  const file = join(root, "src", "i18n", `${locale}.json`);
-  catalogues[locale] = flatten(JSON.parse(readFileSync(file, "utf8")));
-}
-
+const directory = join(root, "src/i18n");
+const read = (path) => JSON.parse(readFileSync(path, "utf8"));
+const registry = read(join(directory, "locales.json"));
+const locales = Object.keys(registry);
 const problems = [];
-for (const locale of locales) {
-  const other = locales.find((candidate) => candidate !== locale);
-  for (const [key] of catalogues[locale]) {
-    if (!catalogues[other].has(key)) {
-      problems.push(`${locale}: ${key} is missing from ${other}`);
-    }
+for (const [locale, entry] of Object.entries(registry)) {
+  if (
+    new Intl.Locale(locale).baseName !== locale ||
+    !entry.name?.trim() ||
+    entry.language !== new Intl.Locale(locale).language
+  ) {
+    problems.push(`${locale}: invalid locale registration`);
   }
 }
-
-if (problems.length > 0) {
-  for (const problem of problems) {
-    console.error(`[i18n] ${problem}`);
+for (const folder of [directory, join(directory, "native")]) {
+  const reference = read(join(folder, "en-US.json"));
+  const native = folder.endsWith("native");
+  for (const locale of locales) {
+    try {
+      problems.push(
+        ...catalogueProblems(reference, read(join(folder, `${locale}.json`)), locale, {
+          native,
+        }).map((problem) => `${native ? "native " : ""}${locale}: ${problem}`),
+      );
+    } catch (error) {
+      problems.push(`${locale}: ${error.message}`);
+    }
   }
+  for (const name of readdirSync(folder).filter((name) => /^[a-z]{2}-[A-Z]{2}\.json$/.test(name))) {
+    if (!locales.includes(name.slice(0, -5))) problems.push(`${name}: unregistered catalogue`);
+  }
+}
+const nativeSource = readFileSync(join(root, "src-tauri/src/platform/locale/messages.rs"), "utf8");
+for (const locale of locales) {
+  if (!nativeSource.includes(`/native/${locale}.json`))
+    problems.push(`${locale}: native catalogue is not bundled`);
+}
+if (problems.length) {
+  for (const problem of problems) console.error(`[i18n] ${problem}`);
   process.exit(1);
 }
-
-console.log(`[i18n] ${catalogues["en-US"].size} keys match across ${locales.join(" and ")}`);
+console.log(
+  `[i18n] ${flattenCatalogue(read(join(directory, "en-US.json"))).size} source keys and native messages validated across ${locales.length} locales`,
+);

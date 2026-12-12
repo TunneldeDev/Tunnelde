@@ -38,6 +38,7 @@ export type * from "./contracts/profiles/data/snapshot.js";
 export type * from "./contracts/profiles/data/observation.js";
 export type * from "./contracts/profiles/data/content/catalogue.js";
 export type * from "./contracts/profiles/data/content/read.js";
+export type * from "./contracts/profiles/data/content/values.gen.js";
 export type * from "./contracts/profiles/data/mutations/drafts.js";
 export type * from "./contracts/profiles/data/mutations/writes.js";
 export type * from "./contracts/localization.js";

@@ -234,7 +234,7 @@
     "addressPlaceholder": "example.com",
     "usernamePlaceholder": "root",
     "tagsPlaceholder": "输入标签后按 Enter 添加",
-    "notePlaceholder": "",
+    "notePlaceholder": "可选备注",
     "auth": {
       "password": "密码",
       "key": "密钥",

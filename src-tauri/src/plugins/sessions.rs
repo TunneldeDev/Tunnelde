@@ -199,12 +199,9 @@ pub(super) async fn request_handoff(context: &HostContext, session_id: String) -
         .clone()
         .try_acquire_owned()
         .map_err(|_| AppError::validation("plugin.sessions.confirmationBusy"))?;
-    let chinese = state.locale().starts_with("zh");
-    let (title, explanation, yes, no) = if chinese {
-        ("保留此连接？", "保留后，此 SSH 连接将由你管理，插件停止、撤权或进入受限模式时仍会保持连接。你可以随时主动断开；退出 Tunnelde 时连接仍会关闭。", "保留连接", "取消")
-    } else {
-        ("Keep this connection?", "This SSH connection will be managed by you and remain connected when the plugin stops, loses permission or enters restricted mode. You can disconnect it at any time; quitting Tunnelde still closes it.", "Keep connection", "Cancel")
-    };
+    let locale = state.locale();
+    let t = |message| crate::platform::locale::text(&locale, message);
+    let (title, explanation, yes, no) = (t("Keep this connection?"), t("This SSH connection will be managed by you and remain connected when the plugin stops, loses permission or enters restricted mode. You can disconnect it at any time; quitting Tunnelde still closes it."), t("Keep connection"), t("Cancel"));
     // Only host-owned identity and bounded display text enter the consent UI.
     let display: String = session
         .title
@@ -212,17 +209,16 @@ pub(super) async fn request_handoff(context: &HostContext, session_id: String) -
         .filter(|c| !c.is_control())
         .take(80)
         .collect();
-    let message = if chinese {
-        format!(
-            "{explanation}\n\n插件：{}\n主机：{display}\n连接：{session_id}",
-            context.id
-        )
-    } else {
-        format!(
-            "{explanation}\n\nPlugin: {}\nHost: {display}\nSession: {session_id}",
-            context.id
-        )
-    };
+    let message = crate::platform::locale::render(
+        &locale,
+        "{{explanation}}\n\nPlugin: {{0}}\nHost: {{display}}\nSession: {{session_id}}",
+        &[
+            ("explanation", explanation.to_string()),
+            ("display", display.to_string()),
+            ("session_id", session_id.to_string()),
+            ("0", context.id.to_string()),
+        ],
+    );
     let (sender, receiver) = tokio::sync::oneshot::channel();
     context
         .app

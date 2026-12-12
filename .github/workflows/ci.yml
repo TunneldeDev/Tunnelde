@@ -72,6 +72,8 @@ jobs:
 
       - name: Check public preference contracts
         run: node scripts/contracts/preferences/generate.mjs --check
+      - name: Check public profile value contract
+        run: node scripts/contracts/profiles/generate.mjs --check
 
       - name: Typecheck
         run: pnpm typecheck
