@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import localeCases from "../fixtures/plugin-localization-locales.json";
-import { isPluginLocalizationLocale } from "@/lib/extensions/contracts/localizationLocale";
+import { isPluginLocalizationLocale } from "@/features/plugins/configuration/data/locale";
 import { localizeConfiguration } from "@/features/plugins/configuration/data/localization";
 import { matchingConfigurationFields } from "@/features/plugins/configuration/data/search";
 import type { ConfigurationPlugin } from "@/features/plugins/configuration/data/services";

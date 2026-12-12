@@ -1,4 +1,4 @@
-import { isPluginLocalizationLocale } from "@/lib/extensions/contracts/localizationLocale";
+import { isPluginLocalizationLocale } from "./locale";
 import type { PluginInfo } from "@/lib/api/types";
 import type {
   ConfigurationField,
