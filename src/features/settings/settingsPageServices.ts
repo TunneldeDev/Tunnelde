@@ -35,7 +35,7 @@ export interface SettingsPageServices {
   useData(): SettingsPageData;
   useViewState<T>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>];
   update(patch: SettingsPatch): Promise<boolean>;
-  updateJson(patch: SettingsPatch): Promise<boolean>;
+  openJson(): Promise<void>;
   reset(): Promise<void>;
   confirm(options: ConfirmOptions): void;
   selectSection(section: SettingsSection): void;

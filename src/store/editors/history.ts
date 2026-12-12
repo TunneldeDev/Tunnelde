@@ -1,3 +1,4 @@
+import { SETTINGS_EDITOR_PATH } from "./settingsDocument";
 import { isIpcError, type TextEncoding } from "@/lib/api/types";
 import type { EditorDraft } from "@/lib/editor/recovery/contracts";
 import { createFileReadResource, type FileReadResource } from "@/lib/files/resources/read";
@@ -565,14 +566,16 @@ export function restoreEditorDraft(tabId: string, draft: EditorDraft): void {
   if (useEditors.getState().entries[tabId]) return;
   versions.set(tabId, Symbol());
   const remote = draft.source.kind === "remote";
+  const settings = draft.source.kind === "settings";
   useEditors.setState((state) => ({
     entries: {
       ...state.entries,
       [tabId]: {
         tabId,
         sessionId: remote ? "recovered" : null,
-        path: draft.path,
-        name: fileName(draft.path),
+        ...(settings ? { origin: { kind: "settings" as const } } : {}),
+        path: settings ? SETTINGS_EDITOR_PATH : draft.path,
+        name: settings ? "settings.json" : fileName(draft.path),
         content: draft.content,
         baseline: draft.baseline,
         encoding: draft.encoding ?? "utf-8",

@@ -1,3 +1,4 @@
+import { saveSettingsDocument, settingsJsonText, rebaseSettingsDraft } from "./settingsDocument";
 import i18n from "@/i18n/i18n";
 import { presentError } from "@/lib/api/errors";
 import { api } from "@/lib/api/ipc";
@@ -49,7 +50,10 @@ export function saveActions(
       const submitted = current.content;
       const operation = (async () => {
         try {
-          if (current.sessionId === null) {
+          let baseline = submitted;
+          if (current.origin?.kind === "settings") {
+            baseline = await saveSettingsDocument(current);
+          } else if (current.sessionId === null) {
             await api.localWriteText(
               current.path,
               submitted,
@@ -72,6 +76,8 @@ export function saveActions(
             );
           }
           if (versions.get(tabId) !== version || !get().entries[tabId]) return false;
+          if (get().entries[tabId]?.content === submitted && baseline !== submitted)
+            get().change(tabId, baseline);
           set((state) => {
             const entry = state.entries[tabId];
             if (!entry) {
@@ -82,7 +88,8 @@ export function saveActions(
                 ...state.entries,
                 [tabId]: {
                   ...entry,
-                  baseline: submitted,
+                  baseline,
+                  content: entry.content === submitted ? baseline : entry.content,
                   baselineEncoding: current.encoding ?? "utf-8",
                   baselineBom: current.bom ?? false,
                   saving: false,
@@ -109,12 +116,14 @@ export function saveActions(
                   saving: false,
                   saveFailure: presentError(error),
                   saveConflict:
-                    isIpcError(error) &&
-                    [
-                      "editor.localFileChanged",
-                      "editor.remoteFileChanged",
-                      "editor.textFormatChanged",
-                    ].includes(error.message),
+                    (error instanceof Error && error.message === "settings.jsonChanged") ||
+                    (isIpcError(error) &&
+                      [
+                        "settings.jsonChanged",
+                        "editor.localFileChanged",
+                        "editor.remoteFileChanged",
+                        "editor.textFormatChanged",
+                      ].includes(error.message)),
                 },
               },
             };
@@ -142,6 +151,10 @@ export function saveActions(
         entry.documentId !== document.documentId ||
         entry.version !== document.version
       ) {
+        toast(i18n.t("editor.reviewStale"), "error");
+        return false;
+      }
+      if (entry.origin?.kind === "settings" && disk.content !== settingsJsonText()) {
         toast(i18n.t("editor.reviewStale"), "error");
         return false;
       }
@@ -175,11 +188,14 @@ export function saveActions(
         queueSelectionRestore(document.tabId, reloaded, disk.content, afterSelection);
         set((state) => ({ entries: { ...state.entries, [document.tabId]: reloaded } }));
       } else {
+        if (entry.origin?.kind === "settings")
+          get().change(document.tabId, rebaseSettingsDraft(entry, disk.content));
+        const current = get().entries[document.tabId]!;
         set((state) => ({
           entries: {
             ...state.entries,
             [document.tabId]: {
-              ...entry,
+              ...current,
               baseline: disk.content,
               encoding: entry.encoding,
               bom: entry.bom,

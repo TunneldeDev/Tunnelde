@@ -31,9 +31,12 @@ function drafts(entries: Record<string, EditorEntry>): EditorDraft[] {
       {
         id: entry.documentId,
         path: entry.path,
-        source: entry.recoveryTarget
-          ? { kind: "remote" as const, ...entry.recoveryTarget }
-          : { kind: "local" as const },
+        source:
+          entry.origin?.kind === "settings"
+            ? { kind: "settings" as const }
+            : entry.recoveryTarget
+              ? { kind: "remote" as const, ...entry.recoveryTarget }
+              : { kind: "local" as const },
         baseline: entry.baseline,
         content: entry.content,
         encoding: entry.encoding,

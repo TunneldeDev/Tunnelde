@@ -539,3 +539,19 @@ describe("editor formatting shortcuts", () => {
     expect(api.pluginRun).not.toHaveBeenCalled();
   });
 });
+
+it("uses the production code editor and save shortcut for the virtual settings document", async () => {
+  const { createSettingsEditorEntry } = await import("@/store/editors/settingsDocument");
+  const settings = createSettingsEditorEntry();
+  useEditors.setState({ entries: { editor: { ...settings, tabId: "editor" } } });
+  const text = JSON.stringify({ ...JSON.parse(settings.content), monoFontSize: 21 }, null, 2);
+  useEditors.getState().change("editor", text);
+  const save = vi.spyOn(useEditors.getState(), "save").mockResolvedValue(true);
+  render(<EditorPage tabId="editor" active />);
+  const textbox = await editorBox("settings.json");
+  expect(editorText(textbox)).toBe(text);
+  expect(screen.queryByRole("button", { name: "Save encoding" })).toBeNull();
+  textbox.focus();
+  fireEvent.keyDown(textbox, { key: "s", ctrlKey: true });
+  await waitFor(() => expect(save).toHaveBeenCalledWith("editor"));
+});

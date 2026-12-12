@@ -198,3 +198,16 @@ describe("complete production native Settings composition", () => {
     ).toEqual(loads);
   });
 });
+
+it("opens JSON through the native Settings owner action without a renderer-local dialog", async () => {
+  const f = fixture();
+  render(f.display());
+  fireEvent.click(await screen.findByRole("button", { name: "Open JSON settings" }));
+  await waitFor(() =>
+    expect(f.action).toHaveBeenCalledWith(f.record.lease, {
+      kind: "settings",
+      command: { operation: "openJson", args: [] },
+    }),
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

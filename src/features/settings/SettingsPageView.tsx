@@ -16,7 +16,7 @@ import {
   SETTINGS_SECTIONS,
 } from "./catalog";
 import { PreferenceFieldsView } from "./components/PreferenceFieldsView";
-import { SettingsJsonDialog } from "./components/SettingsJsonDialog";
+import { SettingsJsonButton } from "./components/SettingsJsonButton";
 import { SettingsPluginNavigation } from "./components/SettingsPluginNavigation";
 import { preferenceMetadata, protectedPreference } from "./data/preferenceMetadata";
 import type { SettingsPageServices } from "./settingsPageServices";
@@ -106,7 +106,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
               {t("settings.modifiedOnly")}
               <span>{definitions.filter(isModified).length}</span>
             </label>
-            <SettingsJsonDialog services={services} settings={settings} />
+            <SettingsJsonButton services={services} />
           </>
         }
       />

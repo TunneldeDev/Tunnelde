@@ -338,28 +338,30 @@ export function EditorPageView({
         <span className="editor-head__path" title={entry.path}>
           {entry.path}
         </span>
-        <Select
-          className="editor-head__encoding"
-          value={entry.encoding ?? "utf-8"}
-          label={t(entry.decodeError ? "editor.reopenEncodingTitle" : "editor.saveEncoding")}
-          disabled={
-            reopening ||
-            entry.loading ||
-            (!!entry.error && !entry.decodeError) ||
-            entry.disconnected ||
-            entry.saving
-          }
-          options={encodingOptions}
-          onChange={(value) => changeEncoding(value as TextEncoding)}
-          footerAction={
-            !dirty
-              ? {
-                  label: t("editor.reopenEncoding"),
-                  onSelect: () => setReopenPicker(true),
-                }
-              : undefined
-          }
-        />
+        {entry.origin?.kind !== "settings" ? (
+          <Select
+            className="editor-head__encoding"
+            value={entry.encoding ?? "utf-8"}
+            label={t(entry.decodeError ? "editor.reopenEncodingTitle" : "editor.saveEncoding")}
+            disabled={
+              reopening ||
+              entry.loading ||
+              (!!entry.error && !entry.decodeError) ||
+              entry.disconnected ||
+              entry.saving
+            }
+            options={encodingOptions}
+            onChange={(value) => changeEncoding(value as TextEncoding)}
+            footerAction={
+              !dirty
+                ? {
+                    label: t("editor.reopenEncoding"),
+                    onSelect: () => setReopenPicker(true),
+                  }
+                : undefined
+            }
+          />
+        ) : null}
         {entry.sessionId ? (
           <Tooltip
             content={

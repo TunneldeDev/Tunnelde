@@ -148,3 +148,27 @@ it("requires a fresh comparison when the draft changes and writes only the refre
     ),
   );
 });
+
+it("reviews settings through the current owner snapshot and rejects a stale reload without file IO", async () => {
+  const { useWorkspace } = await import("@/store/workspace");
+  const { useSettings } = await import("@/store/settings");
+  const { SETTINGS_EDITOR_ID, settingsJsonText } = await import("@/store/editors/settingsDocument");
+  const localRead = vi.spyOn(api, "localReadText");
+  useWorkspace.getState().openSettingsEditor();
+  useEditors.getState().change(SETTINGS_EDITOR_ID, '{"monoFontSize":21}');
+  const onClose = vi.fn();
+  render(<EditorConflictDialog tabId={SETTINGS_EDITOR_ID} onClose={onClose} />);
+  await waitFor(() =>
+    expect(
+      (screen.getByRole("textbox", { name: /Current settings/ }) as HTMLTextAreaElement).value,
+    ).toBe(settingsJsonText()),
+  );
+  act(() =>
+    useSettings.setState({ settings: { ...useSettings.getState().settings, monoFontSize: 24 } }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Reload current settings" }));
+  await screen.findByRole("alert");
+  expect(onClose).not.toHaveBeenCalled();
+  expect(useEditors.getState().entries[SETTINGS_EDITOR_ID]?.content).toBe('{"monoFontSize":21}');
+  expect(localRead).not.toHaveBeenCalled();
+});
