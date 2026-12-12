@@ -101,3 +101,12 @@ ignore unknown response fields. Schemas validate structure; option-value uniquen
 selection membership, command ownership and runtime limits are checked separately.
 
 [简体中文](../../../zh-cn/development/plugins/tab-bar.md)
+
+<a id="rule-tab-contribution"></a>
+
+> !rule-id `tab-contribution`
+>
+> Keep scoped tab-bar contributions and disregard old-owner disposal.
+>
+> - !check [web-tests](../../../../tests/components/TabBarContributions.test.tsx)
+>   - !case `registers scoped core content, replaces it and ignores an old owner's late disposal`

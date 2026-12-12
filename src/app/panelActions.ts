@@ -1,12 +1,12 @@
 import { executeSettingsWindowAction } from "@/features/settings/window/actions";
 import { executeHostDetailAction } from "@/features/hosts/detail/actions";
-import { executeEditorWindowAction } from "@/features/editor/editorWindowActions";
-import { executeFileWindowAction } from "@/features/sftp/fileWindowActions";
-import { executeTerminalWindowAction } from "@/features/terminal/terminalWindowActions";
+import { executeEditorWindowAction } from "@/features/editor/runtime/editorWindowActions";
+import { executeFileWindowAction } from "@/features/sftp/runtime/fileWindowActions";
+import { executeTerminalWindowAction } from "@/features/terminal/runtime/terminalWindowActions";
 import { executePluginListCommand } from "@/features/plugins/panel/actions";
 import { executeHostPanelCommand } from "@/features/hosts/panel/execute";
 import { executePreviewWindowAction } from "@/features/sftp/preview/windowActions";
-import { createTransferWindowActions } from "@/features/sftp/transferWindowActions";
+import { createTransferWindowActions } from "@/features/sftp/transfers/transferWindowActions";
 import { forwardingStore } from "@/features/forwarding/data/store";
 import { forwardingGroupsStore } from "@/features/forwarding/data/groups";
 import { useKnownHostsSource } from "@/features/settings/knownHosts/source";

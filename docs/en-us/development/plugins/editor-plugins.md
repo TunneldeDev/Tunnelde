@@ -117,7 +117,7 @@ whether a host supports the parameter.
     {
       "id": "format",
       "title": "Format document",
-      "keybindings": ["Mod+Shift+F"],
+      "keybindings": ["Alt+Shift+F"],
       "editor": { "extensions": ["json"], "format": true }
     },
     {
@@ -147,7 +147,17 @@ network permission is needed for a pure text transformation.
 `keybindings` and optional `macKeybindings` accept up to four combinations using
 `Mod`, `Ctrl`, `Meta`, `Alt`, `Shift`, and a letter, number, function key or named key
 such as `Comma`. `Mod` maps to Ctrl on Windows/Linux and Command on macOS. Actual
-AltGraph input and IME composition never trigger commands. Matching editor and workbench commands can both run when their binding is retained.
+AltGraph input and IME composition never trigger commands. Alt/Option letter shortcuts use the physical letter key so macOS special characters still match. Matching editor and workbench commands can both run when their binding is retained.
+
+<a id="rule-alt-letter-shortcuts"></a>
+
+> !rule-id `alt-letter-shortcuts`
+>
+> Match and record Alt/Option letter shortcuts by physical letter while rejecting composition and AltGraph input.
+>
+> - !check [web-tests](../../../../tests/lib/keyboard.test.ts)
+>   - !case `matches and records Option letter shortcuts when macOS produces special characters`
+>   - !case `records canonical bindings and rejects composition, AltGr and modifier-only input`
 
 ## Host API
 

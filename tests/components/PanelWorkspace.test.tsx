@@ -2,7 +2,7 @@ import "@/i18n/i18n";
 import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { useEffect, useState } from "react";
-import { PanelWorkspace } from "@/components/layout/PanelWorkspace";
+import { PanelWorkspace } from "@/components/layout/panels/PanelWorkspace";
 import { useLocalPanelScope } from "@/lib/panels/localWorkspaceScope";
 import type { LocalPanelWorkspace } from "@/lib/panels/localWorkspace";
 let workspace: LocalPanelWorkspace;
@@ -59,6 +59,15 @@ it("supports tab keyboard navigation and retires only removed native memberships
   view.rerender(<PanelWorkspace entries={entries.slice(1)} />);
   expect(screen.getByRole("textbox", { name: "connections" }).isConnected).toBe(true);
   expect(unmounts).toBe(1);
+});
+
+it("marks compact native tab strips as deep drag regions only when requested", () => {
+  const view = render(<PanelWorkspace nativeWindowDrag entries={entries} />);
+  const strip = view.container.querySelector(".pane__tabs")!;
+  expect(strip.getAttribute("data-tauri-drag-region")).toBe("deep");
+  expect(strip.querySelector('[role="tab"]')?.hasAttribute("data-tauri-drag-region")).toBe(false);
+  view.rerender(<PanelWorkspace entries={entries} />);
+  expect(strip.getAttribute("data-tauri-drag-region")).toBeNull();
 });
 
 it("drags tabs to split edges, merges in the center and discards cancelled hover previews without remounting content", async () => {

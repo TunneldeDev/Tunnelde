@@ -13,7 +13,7 @@ import type { ComponentProps } from "react";
 import type { PreferenceSurfaceServices } from "@/features/settings/components/PreferenceSurfaceView";
 import i18n from "@/i18n/i18n";
 // xterm requires real browser font/layout APIs, covered by native acceptance.
-vi.mock("@/features/terminal/TerminalPreview", () => ({
+vi.mock("@/features/terminal/components/TerminalPreview", () => ({
   TerminalPreview: () => <div data-testid="terminal-preview" />,
 }));
 const defaults = createDefaultSettings("macos");
@@ -24,6 +24,7 @@ function projection(): SettingsProjection {
       defaults,
       platform: "macos",
       plugins: [],
+      pluginSources: [],
       error: null,
       saving: false,
       updatesBusy: false,

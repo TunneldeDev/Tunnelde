@@ -7,22 +7,26 @@ import { subscribePanels } from "@/lib/panels/observation";
 import { ShortcutConflictDialog } from "@/features/settings/ShortcutConflictDialog";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { createWorkbenchSurfaces } from "./WorkbenchSurfaces";
-import { ProviderSurface } from "./ProviderSurface";
+import { createWorkbenchSurfaces } from "./panels/WorkbenchSurfaces";
+import { ProviderSurface } from "./panels/ProviderSurface";
 
-import { FloatingWorkspaceLayer } from "@/components/layout/PaneLayout";
-import { SidebarArea, SidebarContents, FloatingPanelLayer } from "@/components/layout/SidebarDock";
+import { FloatingWorkspaceLayer } from "@/components/layout/panes/PaneLayout";
+import {
+  SidebarArea,
+  SidebarContents,
+  FloatingPanelLayer,
+} from "@/components/layout/sidebar/SidebarDock";
 import { CommandPalette } from "@/components/layout/CommandPalette";
-import { FormatterPicker } from "@/features/editor/FormatterPicker";
+import { FormatterPicker } from "@/features/editor/components/FormatterPicker";
 import { isWorkspaceDrag, readWorkspaceDrop } from "@/lib/session/workspaceDrag";
-import { PaneLayout } from "@/components/layout/PaneLayout";
-import { WorkspaceContents } from "@/components/layout/TabContent";
-import { ActivityBar } from "@/components/layout/ActivityBar";
+import { PaneLayout } from "@/components/layout/panes/PaneLayout";
+import { WorkspaceContents } from "@/components/layout/panes/TabContent";
+import { ActivityBar } from "@/components/layout/sidebar/ActivityBar";
 import { WindowTitleBar } from "@/components/layout/WindowTitleBar";
 import { useNavigation } from "@/store/navigation";
 import { ContextMenuHost } from "@/components/ui/overlay/ContextMenu";
 import { Resizer } from "@/components/layout/Resizer";
-import { StatusBar } from "@/components/layout/StatusBar";
+import { StatusBar } from "@/components/layout/status/StatusBar";
 
 import { ToastHost } from "@/components/ui/overlay/Toast";
 import { DialogHost } from "@/features/dialogs/DialogHost";
@@ -36,8 +40,8 @@ import { isTauri } from "@/lib/api/ipc";
 import { useWorkspace, type PanePosition, type SplitDirection } from "@/store/workspace";
 import { sidebarTabId } from "@/lib/session/sidebarDock";
 import { useQuickAccess } from "@/store/quickAccess";
-import { RestartPrompt } from "@/components/layout/RestartPrompt";
-import { FilePreview } from "@/features/sftp/FilePreview";
+import { RestartPrompt } from "@/components/layout/status/RestartPrompt";
+import { FilePreview } from "@/features/sftp/preview/FilePreview";
 import { BackgroundTaskStatusButton } from "@/features/tasks/BackgroundTasks";
 import { useBackgroundWindow } from "@/app/backgroundWindow";
 import { wireTabBarContributions } from "@/store/tabBar";

@@ -35,6 +35,12 @@
 和选择清理。并发原生保存或旧写入者的正文变化会返回 `profiles.conflict`，需要
 刷新并审查后重新发起。仅选择项变化不改变正文版本；保留的配置会保留最新选择。
 
+<a id="rule-profile-mutations"></a>
+
+> !rule-id `profile-mutations`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/profile-mutations.md#rule-profile-mutations)
+
 ## 运行归属和取消
 
 草稿归属于插件 ID、安装指纹和运行代次，知道草稿 ID 并不代表有权使用。全局最多

@@ -16,6 +16,17 @@ flight; its scope reservation stays occupied until the actual promise settles.
 Consumers also fence results against the current document or preview activation.
 Closing a view never implies that a filesystem write stopped or rolled back.
 
+<a id="rule-file-read-lifetime"></a>
+
+> !rule-id `file-read-lifetime`
+>
+> Read the exact file and session, release tickets on cancellation and late admission, and never deliver partial failed reads.
+>
+> - !check [web-tests](../../../tests/lib/fileReadResources.test.ts)
+>   - !case `captures the exact session and path and retains unsettled IPC after cancellation`
+>   - !case `releases a native ticket both before registration and after a late open`
+>   - !case `releases failed range reads and does not deliver partial text`
+
 ## Preview ownership
 
 Local preview ranges, built-in text previews and plugin local text reads use the
@@ -76,6 +87,17 @@ Changing language does not reopen a working preview.
 These retained file handles do not promise an immutable filesystem snapshot. The
 existing native preview registry, I/O limits and remote-session checks remain
 authoritative. A cleanup request does not prove native cleanup succeeded.
+
+<a id="rule-preview-native-handle"></a>
+
+> !rule-id `preview-native-handle`
+>
+> Promote the staged preview handle without reopening; retire previous owners and keep ticket metadata private.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/preview/tests.rs)
+>   - !case `staged_handle_promotes_without_reopening_and_previous_owner_loses_access`
+>   - !case `cancellation_reload_replacement_and_aba_never_revive_handles`
+>   - !case `target_is_exact_and_ticket_metadata_never_appears_in_snapshot`
 
 ## Editor requests
 
@@ -213,6 +235,14 @@ path-scope contracts. Public preview lifecycle and presentation have their own
 [experimental contract](plugins/file-preview.md); mutation transactions remain
 separate work. These methods do not expand the stable API set.
 
+<a id="rule-public-file-content"></a>
+
+> !rule-id `public-file-content`
+>
+> Validate native file content responses and bounded SDK segments against the declared contract.
+>
+> - !check [file-content-contract](../../../scripts/ci/check-file-content-contract.mjs)
+
 ## Private native file-page resource boundary
 
 The coordinator explicitly binds a file page to existing user-managed SSH
@@ -241,3 +271,15 @@ This boundary does not yet expose native file-page presentation. Text editing,
 provider/action integration and end-to-end SFTP handoff remain
 separate integration work. Keep the existing main-window workflow available;
 do not advertise complete native file-page support based on resource tests.
+
+<a id="rule-native-file-page"></a>
+
+> !rule-id `native-file-page`
+>
+> Enforce an acknowledged tab and exact session before file owner effects; reject forged paths and stale contribution identities.
+>
+> - !check [web-tests](../../../tests/lib/fileWindowActions.test.ts)
+>   - !case `requires a live acknowledged file tab before any owner effect`
+>   - !case `rejects unbound and dedicated sessions before opening editor or showing main`
+>   - !case `rediscovers plugin menu authority rather than executing a supplied stale fingerprint`
+>   - !case `does not accept a forged local launch path or foreign clipboard source`

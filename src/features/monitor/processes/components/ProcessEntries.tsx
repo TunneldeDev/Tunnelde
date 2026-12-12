@@ -1,3 +1,4 @@
+import { PROCESS_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { ChevronsLeft, ChevronsRight, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { useContextMenu } from "@/store/contextMenu";
 import { useState } from "react";
@@ -116,14 +117,7 @@ export function ProcessEntries({ manager }: { manager: ProcessManager }) {
         aria-label={t("processes.search")}
         placeholder={t("processes.search")}
         value={query}
-        presets={[
-          { key: "name", value: "", label: t("searchUi.name") },
-          { key: "pid", value: "", label: t("searchUi.pid") },
-          { key: "user", value: "", label: t("searchUi.user") },
-          { key: "group", value: "", label: t("searchUi.group") },
-          { key: "cpu", value: ">10", label: t("searchUi.cpu") },
-          { key: "memory", value: ">100MB", label: t("searchUi.memory") },
-        ]}
+        fields={PROCESS_SEARCH_FIELDS}
         onChange={(value) => {
           setQuery(value);
           setPage(0);

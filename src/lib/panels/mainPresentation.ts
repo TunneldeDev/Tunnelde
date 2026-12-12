@@ -2,7 +2,7 @@ import { closeTab } from "@/lib/session/tabActions";
 import {
   canonicalWorkspacePanelId,
   nativeWorkspaceTabId,
-} from "@/features/editor/editorWindowRegistration";
+} from "@/features/editor/runtime/editorWindowRegistration";
 import { useWorkspace } from "@/store/workspace";
 import type { SourcePanelMetadata } from "./sourcePresentation";
 import type { NativePanelSnapshot } from "./windowProtocol";

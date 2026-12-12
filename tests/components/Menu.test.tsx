@@ -3,7 +3,36 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Menu } from "@/components/ui/overlay/Menu";
 
+import { readStylesheet } from "../readStylesheet";
+
+const appCss = readStylesheet("src/styles/app.css");
+
 describe("Menu", () => {
+  it("sizes custom triggers to their content so every interaction state covers the hit target", () => {
+    render(
+      <Menu
+        label="Markdown view"
+        trigger={
+          <>
+            <span>Source</span>
+            <span aria-hidden="true">⌄</span>
+          </>
+        }
+        items={[{ label: "Source", checked: true, onSelect: vi.fn() }]}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Markdown view" });
+    expect(trigger.classList.contains("td-menu__trigger--custom")).toBe(true);
+    fireEvent.click(trigger);
+    expect(trigger.classList.contains("is-active")).toBe(true);
+    const rule = appCss.match(/\.td-menu__trigger--custom\s*\{([^}]*)\}/s)?.[1];
+    expect(rule).toBeDefined();
+    expect(rule).toMatch(/width:\s*auto;/);
+    expect(rule).toMatch(/min-width:\s*22px;/);
+    expect(rule).toMatch(/padding-inline:\s*3px;/);
+  });
+
   it("renders action groups and navigates enabled items with wrapping, Home and End", () => {
     const selected = vi.fn();
     render(

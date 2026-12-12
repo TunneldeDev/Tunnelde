@@ -6,7 +6,7 @@ import type { FilePreviewInfo } from "@/lib/api/types";
 import type { PreviewFile } from "@/store/filePreview";
 import { createPreviewReadSource } from "@/features/sftp/preview/readSource";
 import { usePreviewReadOwner } from "@/features/sftp/preview/usePreviewReadSource";
-import { ProviderPreview } from "@/features/sftp/ProviderPreview";
+import { ProviderPreview } from "@/features/sftp/preview/ProviderPreview";
 
 vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (id: string) => `preview://localhost/${id}`,

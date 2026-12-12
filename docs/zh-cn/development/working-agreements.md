@@ -4,14 +4,44 @@
 
 **新增或修改开发规范，或修复违反规范的问题时，凡能由工程手段约束的，必须在同一变更中落实，并接入阻断合并的 CI。不要只改文档、提示词或审查清单。** 优先用类型、公共入口或校验让错误难以发生；再用静态检查、契约测试或行为回归测试检测违规。复用有效检查，并验证正常行为能通过、代表性违规会失败。
 
-变更规则时，同步更新中英文来源和[规则台账](../../../scripts/contracts/development/)，运行 `pnpm check:dev-rules` 和对应测试。确实不能自动判定的部分，记录原因和可观察的人工验收标准；不能把缺失的自动化检查标为人工。台账门禁只验证覆盖记录、来源和 CI 接线，不能替代对语义与测试断言的审查。
+变更规则时，同步更新中英文来源及正文旁的 `!rule-id` 定义。按[Markdown 字段格式](../../../scripts/contracts/development/README.md)，在英文定义中统一维护 `!check`、`!case` 检查绑定，中文定义使用 `!evidence` 链接对应依据。运行 `pnpm generate`、`pnpm check:dev-rules` 和对应测试。确实不能自动判定的部分，记录原因和可观察的人工验收标准；不能把缺失的自动化检查标为人工。门禁校验明确声明的规则、双语来源、规则链接和 CI 接线，普通说明章节自动索引。规则语义和测试断言通过 PR 审阅，生成的章节摘要用于确认产物与来源一致。
 
-源码和测试文件的 1,000 行上限由 `pnpm check:file-size` 执行；超限时拆分文件，不为个例提高上限或增加豁免。
+源码、测试和样式文件的 600 行上限由 `pnpm check:file-size` 执行；超限时拆分为职责清晰的模块，不为个例提高上限或增加豁免。
+
+<a id="rule-source-line-limit"></a>
+
+> !rule-id `source-line-limit`
+>
+> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-source-line-limit)
+
+<a id="rule-development-rule-enforcement"></a>
+
+> !rule-id `development-rule-enforcement`
+>
+> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-development-rule-enforcement)
+
+<a id="rule-bilingual-docs"></a>
+
+> !rule-id `bilingual-docs`
+>
+> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-bilingual-docs)
+
+### 生成文件
+
+生成文件统一使用 `<文件名>.gen.<后缀>`，且不纳入 Git 跟踪。保留源输入和生成器的跟踪，通过 `pnpm generate` 重建产物。
 
 以下规范适用于内置功能和插件贡献。这里只保留长期约定；临时计划、截图和交接记录放在
 `.tmp/`，不要混入正式开发文档。
 
+<a id="rule-generated-file-policy"></a>
+
+> !rule-id `generated-file-policy`
+>
+> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-generated-file-policy)
+
 ## 产品与展示
+
+- 所有内置筛选器统一使用公共 `SearchField`，由同一份字段定义提供解析、字段菜单、值补全和仅值高亮。选择菜单字段时插入 `@字段:` 前缀；有界值归属于字段定义，只在前缀后的补全中出现。插件市场标签等高基数元数据保留手动输入或结果卡片点选入口，不加入筛选菜单和空输入补全。
 
 - 在既有设计上渐进精修。能用层次、间距、对齐的小调整解决时，不做大范围视觉重构。
 - 复用公共控件包装与主题 token；长文字不得挤压开关或图标。使用已有连续曲率圆角及
@@ -73,6 +103,18 @@ tooltip 或静默出现的控件。自动生成导出密码必须打开独立保
 与继续／取消，用户确认保存后才进入文件导出。导入预览逐项标出直接及依赖冲突，阻断原因
 与处理后的结果都要可见。
 
+<a id="rule-host-transfer-consent"></a>
+
+> !rule-id `host-transfer-consent`
+>
+> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-host-transfer-consent)
+
+<a id="rule-collaborator-model-policy"></a>
+
+> !rule-id `collaborator-model-policy`
+>
+> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-collaborator-model-policy)
+
 ## 修复提交与验证
 
 一个独立功能或修复对应一个提交，相关回归测试随该提交；UI/UX 和设计规范同步维护
@@ -85,3 +127,15 @@ tooltip 或静默出现的控件。自动生成导出密码必须打开独立保
 剩余时间；恢复时重置实时窗口，保留已观察的平均起点，应用重启后不伪造历史采样。
 
 状态栏同类入口复用共享按钮样式。明确指定展示形式的入口优先于历史偏好；只有可见小窗可以持久化浮动几何，隐藏或停靠布局不得污染坐标。删除旧面板时同步删除导航、设置和命令入口，并保留已冻结的外部契约兼容性。
+
+<a id="rule-review-and-isolation"></a>
+
+> !rule-id `review-and-isolation`
+>
+> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-review-and-isolation)
+
+<a id="rule-transfer-throughput"></a>
+
+> !rule-id `transfer-throughput`
+>
+> !evidence [检查与验收依据](../../en-us/development/working-agreements.md#rule-transfer-throughput)

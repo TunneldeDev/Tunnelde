@@ -64,3 +64,11 @@ physical power-loss/media-failure guarantees, downgrade recovery, automatic orph
 cleanup or a complete archive inventory. Keep external backups. The location APIs
 and their existing snapshots remain unchanged; `storage.locations.cancel` still
 rejects recovery artifacts instead of deleting them.
+
+<a id="rule-host-storage-recovery"></a>
+
+> !rule-id `host-storage-recovery`
+>
+> Validate the actual host storage reconciliation contract without exposing private data.
+>
+> - !check [storage-recovery-contract](../../../../scripts/ci/check-storage-recovery-contract.mjs)

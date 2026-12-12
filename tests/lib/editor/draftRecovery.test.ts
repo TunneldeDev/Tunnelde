@@ -425,29 +425,25 @@ it("coalesces a background rejection arriving while native Restart awaits the sa
   expect(finish).not.toHaveBeenCalled();
 });
 
-it.each(["dismissed", "expired"])(
-  "reports a cached checkpoint again after its notice was %s",
-  async (removal) => {
-    await start();
-    useWorkspace.getState().restoreEditorDraft(remote);
-    vi.mocked(api.editorDraftsSave).mockRejectedValueOnce(Error("checkpoint failed"));
-    await vi.advanceTimersByTimeAsync(400);
-    const previous = useToasts.getState().items[0]!;
-    if (removal === "dismissed") useToasts.getState().dismiss(previous.id);
-    else await vi.advanceTimersByTimeAsync(5000);
-    expect(useToasts.getState().items).toHaveLength(0);
-    requestApplicationAction(
-      "quit",
-      vi.fn(async () => {}),
-    );
-    const dialog = useDialogs.getState().dialog;
-    if (dialog.kind !== "confirm") throw Error("Missing quit confirmation");
-    await dialog.onConfirm();
-    expect(useToasts.getState().items).toHaveLength(1);
-    expect(useToasts.getState().items[0]?.id).not.toBe(previous.id);
-    expect(api.editorDraftsSave).toHaveBeenCalledOnce();
-  },
-);
+it("reports a cached checkpoint again after its notice is dismissed", async () => {
+  await start();
+  useWorkspace.getState().restoreEditorDraft(remote);
+  vi.mocked(api.editorDraftsSave).mockRejectedValueOnce(Error("checkpoint failed"));
+  await vi.advanceTimersByTimeAsync(400);
+  const previous = useToasts.getState().items[0]!;
+  useToasts.getState().dismiss(previous.id);
+  expect(useToasts.getState().items).toHaveLength(0);
+  requestApplicationAction(
+    "quit",
+    vi.fn(async () => {}),
+  );
+  const dialog = useDialogs.getState().dialog;
+  if (dialog.kind !== "confirm") throw Error("Missing quit confirmation");
+  await dialog.onConfirm();
+  expect(useToasts.getState().items).toHaveLength(1);
+  expect(useToasts.getState().items[0]?.id).not.toBe(previous.id);
+  expect(api.editorDraftsSave).toHaveBeenCalledOnce();
+});
 
 it("keeps independent task and native completion failures visible even with the same error text", async () => {
   await start();

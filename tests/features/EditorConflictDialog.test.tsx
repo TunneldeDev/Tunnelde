@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { EditorConflictDialog } from "@/features/editor/EditorConflictDialog";
+import { EditorConflictDialog } from "@/features/editor/components/EditorConflictDialog";
 import { api } from "@/lib/api/ipc";
 import { useEditors } from "@/store/editors";
 

@@ -37,3 +37,14 @@ Each value map is limited to 32 KiB of serialized UTF-8 JSON, with 4 MiB per plu
 Successful writes emit advisory native `hosts://fields-changed` notifications with `{pluginId, hostId, revision}` and an operation audit record containing no values. Notifications can be missed; revisions remain authoritative. The host form refreshes clean drafts and retains edited drafts on external changes. This native notification is not a new plugin subscription API. Typed table columns are described in [host columns](host-columns.md). Host source providers and connection ownership are separate extension capabilities.
 
 See [UI providers](ui-providers.md) and [plugin development](README.md).
+
+<a id="rule-host-fields"></a>
+
+> !rule-id `host-fields`
+>
+> Enforce native host field schema, original revision and current grants.
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/host_fields/tests.rs)
+>   - !case `host_field_wait_rechecks_revocation_and_preserves_original_cas`
+>   - !case `native_fields_writes_preserve_plugin_schema_and_original_cas`
+>   - !case `native_origin_does_not_supply_a_missing_host_write_grant`

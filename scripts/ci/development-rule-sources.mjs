@@ -49,14 +49,12 @@ export function documentSections(text) {
   }));
 }
 
-export function collectSources(root) {
+export function collectSourceTexts(root) {
   const paths = [
     "CONTRIBUTING.md",
     ...languages.flatMap((language) => [...markdownPaths(root, `docs/${language}/development`)]),
   ].sort();
-  return Object.fromEntries(
-    paths.map((path) => [path, documentSections(readFileSync(join(root, path), "utf8"))]),
-  );
+  return Object.fromEntries(paths.map((path) => [path, readFileSync(join(root, path), "utf8")]));
 }
 
 function containsLink(node, url) {
@@ -65,18 +63,15 @@ function containsLink(node, url) {
     : Boolean(node.children?.some((child) => containsLink(child, url)));
 }
 
-export function checkDevelopmentEntrypoints({ inventory, sources, read }) {
+export function checkDevelopmentEntrypoints({ inventory, read }) {
   const failures = [];
   const policyLinks = new Map();
   for (const language of languages) {
     const directory = `docs/${language}/development`;
     const policy = `${directory}/working-agreements.md`;
-    const [title, first] = sources[policy] ?? [];
-    if (
-      !title ||
-      !first ||
-      !inventory[policy]?.[first.heading]?.rules?.includes("development-rule-enforcement")
-    ) {
+    const [title, first] = inventory.documents[policy]?.sections ?? [];
+    const definition = inventory.rules["development-rule-enforcement"]?.sources[language];
+    if (!title || !first || definition?.path !== policy || definition.heading !== first.heading) {
       failures.push(
         `${policy}: development enforcement must be in the first section after the title`,
       );

@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { api } from "@/lib/api/ipc";
-import { useEditorCleanup } from "@/store/editorCleanup";
+import { useEditorCleanup } from "@/store/editors/editorCleanup";
 
 beforeEach(() => {
   useEditorCleanup.setState({ items: [] });

@@ -2,7 +2,7 @@ import { WindowTaskProvider } from "./WindowTaskProvider";
 import { useRemoteTaskModel } from "@/lib/panels/taskModel";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ProviderSurface } from "@/components/layout/ProviderSurface";
+import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";
 import { createPersistentSurface } from "@/lib/extensions/persistentSurface";
 import { createBackgroundTasksContext } from "@/lib/extensions/backgroundTasks/context";
 import { useBackgroundTasks } from "@/lib/tasks/registry";

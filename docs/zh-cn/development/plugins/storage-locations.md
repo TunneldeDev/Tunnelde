@@ -31,3 +31,9 @@ const result = await client.schedule(
 机器 Schema 位于 `src-tauri/src/plugins/api/domains/storage/locations/schema.json`，独立 DTO 位于 `contracts/storage/locations/`，自动镜像到 SDK 并检查偏差。快照最多 127 KiB，回复及持久化配置最多 128 KiB。测试将真实原生输出、Schema 与实际 SDK 消费者联检。这些保证针对计划元数据，不代表迁移恢复、文件修改及跨卷操作全部安全；接口仍为实验状态。
 
 若原生存储操作占用写锁，提交围栏返回 `storage.locations.busy`，不持有插件策略锁等待目录扫描；请重新读取状态后重试。
+
+<a id="rule-host-storage-location"></a>
+
+> !rule-id `host-storage-location`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/storage-locations.md#rule-host-storage-location)

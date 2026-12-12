@@ -7,7 +7,7 @@ import type * as FrontendRuntimeModule from "@/lib/extensions/frontendRuntime";
 
 const fixture = vi.hoisted(() => ({ activate: vi.fn(), close: vi.fn() }));
 vi.mock("@/lib/api/ipc", () => ({ api: {}, isTauri: () => false }));
-vi.mock("@/features/plugins/PluginSecuritySection", () => ({
+vi.mock("@/features/plugins/components/PluginSecuritySection", () => ({
   PluginRestrictedAction: () => <p>Restricted</p>,
 }));
 vi.mock("@/lib/extensions/frontendRuntime", async (original) => {
@@ -35,18 +35,18 @@ vi.mock("@/lib/extensions/frontendRuntime", async (original) => {
 });
 
 import "@/i18n/i18n";
-import { PluginComponentView } from "@/features/plugins/PluginComponentView";
+import { PluginComponentView } from "@/features/plugins/views/components/PluginComponentView";
 import { frontendRuntime } from "@/lib/extensions/frontendRuntime";
 import { usePlugins } from "@/store/plugins";
 import { usePluginSecurity } from "@/store/pluginSecurity";
 import type { FrontendContext, FrontendViewProps } from "@/lib/extensions/uiSdk";
 import type { UiResourceScope } from "@/lib/extensions/contracts/runtime/resources";
 import { deferred } from "../fixtures/plugins";
-import { ProviderSurface } from "@/components/layout/ProviderSurface";
-import { createWorkbenchSurfaces } from "@/components/layout/WorkbenchSurfaces";
+import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";
+import { createWorkbenchSurfaces } from "@/components/layout/panels/WorkbenchSurfaces";
 import { useSettings } from "@/store/settings";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
-import { TerminalSurface } from "@/features/terminal/TerminalSurface";
+import { TerminalSurface } from "@/features/terminal/components/TerminalSurface";
 import type { TerminalBridge } from "@/lib/extensions/terminal/bridge";
 
 const plugin = {
@@ -63,7 +63,7 @@ const plugin = {
   runtime: "frontend",
   frontend: { entry: "ui/index.mjs", sdk: "^0.1.0" },
   commands: [],
-  views: [{ id: "main", title: "Main", kind: "component" }],
+  views: [{ id: "main", title: "Main", kind: "component", isolation: "none" }],
   permissions: ["ui.trusted"],
 } as PluginInfo;
 
@@ -76,6 +76,22 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   frontendRuntime.dispose();
+});
+
+it("renders default component views inside an isolated shadow root", async () => {
+  usePlugins.setState({
+    items: [{ ...plugin, views: [{ id: "main", title: "Main", kind: "component" }] }],
+  });
+  fixture.activate.mockImplementation((ctx: FrontendContext) => {
+    ctx.views.register("main", () => <button>Shadow content</button>);
+  });
+  const { container } = render(<PluginComponentView pluginId={plugin.id} viewId="main" />);
+  await waitFor(() =>
+    expect(container.querySelector(".plugin-view-shadow-host")?.shadowRoot?.textContent).toContain(
+      "Shadow content",
+    ),
+  );
+  expect(document.body.textContent).not.toContain("Shadow content");
 });
 
 it("reports missing registered views after activation instead of loading indefinitely", async () => {
@@ -384,7 +400,13 @@ it("keeps nested terminal validation and its scope live while a workbench provid
     permissions: ["ui.trusted", "sessions.read", "ssh.exec"],
     views: [
       { ...plugin.views[0]!, provider: "workbench" },
-      { id: "terminal", title: "Terminal", kind: "component", provider: "terminal" },
+      {
+        id: "terminal",
+        title: "Terminal",
+        kind: "component",
+        provider: "terminal",
+        isolation: "none",
+      },
     ],
   } as PluginInfo;
   usePlugins.setState({ items: [providerPlugin] });

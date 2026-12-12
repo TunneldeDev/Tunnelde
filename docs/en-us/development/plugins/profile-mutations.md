@@ -44,6 +44,18 @@ old writer's content change causes `profiles.conflict`; refresh and review befor
 starting another operation. A selected-ID change alone does not invalidate the
 content revision and is preserved if the profile still exists.
 
+<a id="rule-profile-mutations"></a>
+
+> !rule-id `profile-mutations`
+>
+> Validate actual public profile mutations against the SDK and preserve confirmed state when mutations fail.
+>
+> - !check [profile-mutations](../../../../scripts/ci/check-profile-mutations.mjs)
+>
+> - !check [web-tests](../../../../tests/store/settingsProfiles.test.ts)
+>   - !case `keeps confirmed snapshots and selection after a save or delete fails`
+>   - !case `prevents overlapping mutations and preserves active selection when renaming another profile`
+
 ## Runtime ownership and cancellation
 
 Drafts belong to the plugin ID, installed fingerprint and runtime generation;

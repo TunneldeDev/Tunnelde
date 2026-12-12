@@ -1,4 +1,4 @@
-import { canonicalWorkspacePanelId } from "@/features/editor/editorWindowRegistration";
+import { canonicalWorkspacePanelId } from "@/features/editor/runtime/editorWindowRegistration";
 import type { PanelWindowClient } from "./windowClient";
 import { transferablePanel } from "./windowViews";
 import { movePanelToWindow } from "./windowMoves";

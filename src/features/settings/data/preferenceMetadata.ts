@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { SettingDefinition } from "../catalog";
 import type { FrontendPreferenceField } from "@/lib/extensions/contracts/preferences/provider";
-import { preferencePaths } from "@/lib/preferences/mapping";
+import { preferencePaths } from "@/lib/preferences/mapping.gen";
 
 /** Host-owned trust, credentials and conflict resolution never move into Fields. */
 export function protectedPreference(definition: SettingDefinition): boolean {

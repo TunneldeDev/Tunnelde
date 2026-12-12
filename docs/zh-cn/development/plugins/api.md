@@ -51,6 +51,12 @@
 使用较新的字段类型前请先检查；不认识的类型会被丢弃。`multiselect` 字段的值是
 已声明选项值的 JSON 数组字符串，宿主会按选项声明顺序提交。
 
+<a id="rule-core-api-compatibility"></a>
+
+> !rule-id `core-api-compatibility`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/api.md#rule-core-api-compatibility)
+
 ## 稳定核心的行为
 
 | 方法             | 权限            | 输入与返回值                                                                        |

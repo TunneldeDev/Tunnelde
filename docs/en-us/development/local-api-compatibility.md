@@ -70,6 +70,18 @@ provide correlation, not deduplication. Domain-specific receipt IDs can provide
 bounded replay as explicitly documented for forwarding startup. Do not
 automatically replay timed-out writes or infer rollback from cancellation.
 
+<a id="rule-local-api-stability"></a>
+
+> !rule-id `local-api-stability`
+>
+> Reject drift in frozen local API input, data, errors, discovery and scope while allowing additions to experimental surfaces.
+>
+> - !check [ci-tests](../../../scripts/ci/check-local-api-stability.test.mjs)
+>   - !case `finite stable declaration preserves every historical data/input/error field`
+>   - !case `frozen historical fixtures, stable discovery and method scope cannot silently change`
+>   - !case `stable discovery requires method lifecycle metadata but tolerates future experimental methods`
+>   - !case `producer validation rejects stability regression without weakening the frozen method`
+
 ## Stable declaration rules
 
 A stable declaration names the protocol and finite method/schema baseline.

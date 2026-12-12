@@ -34,7 +34,7 @@ vi.mock("@/store/pluginSecurity", () => ({
   reportPluginExecutionFailure: vi.fn(),
 }));
 import i18n from "@/i18n/i18n";
-import { PluginChat } from "@/features/plugins/PluginChat";
+import { PluginChat } from "@/features/plugins/chat/components/PluginChat";
 import { useHosts } from "@/store/hosts";
 import { useSsh } from "@/store/ssh";
 import { useDialogs } from "@/store/dialogs";

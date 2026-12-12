@@ -5,7 +5,7 @@ import { matchingUpdateState, updateHistoryKey, useUpdates } from "@/store/updat
 import { toast } from "@/store/toasts";
 import { UpdateDiagnostics } from "./UpdateDiagnostics";
 import { ReleaseHistoryPanel } from "./components/ReleaseHistoryPanel";
-import { PluginMarkdown } from "@/features/plugins/PluginMarkdown";
+import { PluginMarkdown } from "@/features/plugins/views/components/PluginMarkdown";
 import { UpdateNotes } from "./UpdateNotes";
 import { UpdateSourceUrlView } from "./components/UpdateSourceUrlView";
 import { UpdateStatusView } from "./components/UpdateStatusView";

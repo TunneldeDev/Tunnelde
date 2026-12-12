@@ -34,6 +34,12 @@
 已审核路由的宿主管理连接。终端、其他组及插件自行创建的连接返回 `forward.sessionScope`。
 新接入请使用管理式启动接口。配置及运行变化沿用 `forwards` 失效通知域。
 
+<a id="rule-forwarding-domain"></a>
+
+> !rule-id `forwarding-domain`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/forwarding-groups.md#rule-forwarding-domain)
+
 ## 主机配置迁移
 
 `hosts.transfer.export({ids})` 返回 `tunnelde-hosts` 第 1 版文档，包含所选根主机及依赖闭包：

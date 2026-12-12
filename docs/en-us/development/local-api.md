@@ -168,6 +168,18 @@ actually exits. Invalid parameters return `invalid_request` (exit 2); unavailabl
 or malformed storage and exhausted readers return `operation_rejected` (exit 1).
 The seven stable methods and existing plugin forwarding contracts are unchanged.
 
+<a id="rule-local-api-forwarding"></a>
+
+> !rule-id `local-api-forwarding`
+>
+> Reject malformed requests and maintain bounded resumable keyset pages without leaking private forwarding fields.
+>
+> - !check [rust-tests](../../../src-tauri/src/automation/domains/forwarding/tests.rs)
+>   - !case `parameters_reject_unknown_fields_wrong_types_and_out_of_budget_tokens`
+>   - !case `live_keyset_pages_survive_deleted_continuations_and_keep_private_fields_out`
+>   - !case `byte_budget_returns_a_progressing_continuation_without_dropping_rules`
+>   - !case `cancelled_read_stops_before_entering_persistence`
+
 ## Confirmed forwarding changes (experimental)
 
 `forwards.save`, `forwards.remove` and `forwards.stop` request a native confirmation
@@ -212,6 +224,17 @@ normal host-key and credential interaction. The installed CLI can use
 `call forwards.save` and the other generic forms too. These three methods remain
 experimental; they do not expand the seven-method stable promise.
 
+<a id="rule-forwarding-origin-consent"></a>
+
+> !rule-id `forwarding-origin-consent`
+>
+> Require original consent and exact captured rule/runtime; ignore late cancelled acquisitions and keep disconnect targets fixed.
+>
+> - !check [web-tests](../../../tests/features/WindowForwardingConfirmationScope.test.tsx)
+>   - !case `acquires original consent before rendering any destructive approval; Cancel retires a late acquisition`
+>   - !case `passes exact original token and captured rule/runtime despite read-model refresh, and keeps consent until actual completion`
+>   - !case `keeps disconnect batch targets and original consent stable while reporting an individual failure`
+
 ## Forwarding startup receipts (experimental)
 
 `forwards.start` accepts `{id, revision, requestId}` and returns immediately with
@@ -255,6 +278,18 @@ before deciding whether to submit with a **new** UUID. Never reuse an unknown UU
 Native events and a pending-request query both deliver the credential prompt.
 These three methods are experimental and keep the ordinary 10-second local API
 exchange budget; they do not expand the stable API baseline.
+
+<a id="rule-forwarding-start-receipt"></a>
+
+> !rule-id `forwarding-start-receipt`
+>
+> Fence replay, prompt ownership, cancellation and retries by the exact start request.
+>
+> - !check [rust-tests](../../../src-tauri/src/services/forwarding/start/receipt/tests.rs)
+>   - !case `replay_conflict_and_one_prompt_are_atomic`
+>   - !case `cancel_and_expiry_signal_inflight_work_and_reject_late_commit`
+>   - !case `lost_ui_cannot_be_replaced_or_used_after_heartbeat_deadline`
+>   - !case `releasing_an_old_document_never_claims_or_cancels_an_unowned_request`
 
 ## Structured log reading (experimental)
 
@@ -373,3 +408,11 @@ packaged binaries and installation/upgrade retention remain release checks;
 schema equality alone is insufficient.
 New write methods must use existing validation, authorization, revisions and
 invalidation rather than introducing another persistence path.
+
+<a id="rule-local-api-contract"></a>
+
+> !rule-id `local-api-contract`
+>
+> Validate actual local host responses against versioned schemas and track stable declaration changes.
+>
+> - !check [local-api-contract](../../../scripts/ci/check-local-api-contract.mjs)

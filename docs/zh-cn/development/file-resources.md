@@ -13,6 +13,12 @@
 结算才释放。消费者还根据当前文档或预览激活状态检查返回结果。关闭视图不表示
 文件写入已停止或回滚。
 
+<a id="rule-file-read-lifetime"></a>
+
+> !rule-id `file-read-lifetime`
+>
+> !evidence [检查与验收依据](../../en-us/development/file-resources.md#rule-file-read-lifetime)
+
 ## 预览所有权
 
 每次提供者预览都使用宿主新生成的唯一凭据 ID。原生提供者发现尚未结束时关闭
@@ -27,6 +33,12 @@ PDF 或媒体失败时立即开始清理。重试使用新凭据；切换语言�
 
 保留文件句柄不承诺文件系统快照不可变。原生预览注册表、I/O 限制和远端会话检查
 仍为最终依据；发出清理请求不能证明原生清理已经成功。
+
+<a id="rule-preview-native-handle"></a>
+
+> !rule-id `preview-native-handle`
+>
+> !evidence [检查与验收依据](../../en-us/development/file-resources.md#rule-preview-native-handle)
 
 ## 原生本地读取
 
@@ -158,6 +170,12 @@ ID 不代替运行实例所有权；每次操作独立检查，插件停止、�
 [实验性契约](plugins/file-preview.md)，文件修改事务仍独立推进；本批次不扩大稳定
 API 集合。
 
+<a id="rule-public-file-content"></a>
+
+> !rule-id `public-file-content`
+>
+> !evidence [检查与验收依据](../../en-us/development/file-resources.md#rule-public-file-content)
+
 ## 原生文件页面的私有资源边界
 
 协调窗口显式将文件页面绑定到已有、由用户管理的 SSH 会话和/或本地文件系统。
@@ -180,3 +198,9 @@ API 集合。
 此边界尚未开放原生文件页面入口。文本编辑、提供者及操作集成、SFTP
 完整迁移验收仍需继续完成。保留原有主窗口工作流，不能仅凭资源测试宣称原生文件
 页面已完整支持。
+
+<a id="rule-native-file-page"></a>
+
+> !rule-id `native-file-page`
+>
+> !evidence [检查与验收依据](../../en-us/development/file-resources.md#rule-native-file-page)

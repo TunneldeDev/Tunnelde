@@ -6,6 +6,7 @@ import type { SshConnectRequest, SshSession } from "@/lib/api/types";
 import { toast } from "@/store/toasts";
 import { useWorkspace } from "@/store/workspace";
 import { useMonitor } from "@/store/monitor";
+import { trackStatusActivity } from "@/store/statusActivity";
 
 import { recordSessionEvent, type SessionHistory } from "./sshHistory";
 
@@ -111,7 +112,9 @@ export const useSsh = create<SshStore>((set, get) => ({
     }));
     const operation = (async () => {
       try {
-        const session = await (acquisition?.connect ?? api.sshConnect)(request);
+        const session = await trackStatusActivity("connection", () =>
+          (acquisition?.connect ?? api.sshConnect)(request),
+        );
         get().acceptSession(session);
         if (!request.hostId.startsWith("source:"))
           void api.markHostUsed(request.hostId).catch(() => undefined);

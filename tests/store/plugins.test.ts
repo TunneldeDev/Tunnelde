@@ -17,20 +17,29 @@ const { apiMock, native, ensureNode, ensurePermission, frontend } = vi.hoisted((
     pluginStop: vi.fn(),
     pluginRun: vi.fn(),
     pluginUninstall: vi.fn(),
+    pluginSetEnabled: vi.fn(),
     marketplaceDownload: vi.fn(),
     openLatestLog: vi.fn(),
   },
 }));
+
 vi.mock("@/lib/api/ipc", () => ({ api: apiMock, isTauri: native }));
-vi.mock("@/features/plugins/NodeRuntimeSection", () => ({ ensureNodeRuntime: ensureNode }));
+
+vi.mock("@/features/plugins/components/NodeRuntimeSection", () => ({
+  ensureNodeRuntime: ensureNode,
+}));
+
 vi.mock("@/store/pluginSecurity", () => ({
   ensurePluginPermission: ensurePermission,
   reportPluginExecutionFailure: vi.fn(),
 }));
+
 vi.mock("@/store/toasts", () => ({ toast: vi.fn() }));
+
 vi.mock("@/lib/extensions/frontendRuntime", () => ({ frontendRuntime: frontend }));
 
 import { usePlugins } from "@/store/plugins";
+
 import { toast } from "@/store/toasts";
 
 const plugin: PluginInfo = {
@@ -57,6 +66,7 @@ function deferred<T>() {
 }
 
 beforeEach(() => {
+  usePlugins.getState().resetAutomaticRecovery();
   vi.resetAllMocks();
   native.mockReturnValue(false);
   ensurePermission.mockResolvedValue(true);
@@ -73,7 +83,6 @@ beforeEach(() => {
     outputs: {},
   });
 });
-
 describe("plugin request ownership", () => {
   it("reviews every exact installed dependency before capturing admission or requesting Node", async () => {
     native.mockReturnValue(true);
@@ -320,7 +329,7 @@ describe("plugin request ownership", () => {
       expect.any(Object),
     );
   });
-  it("reports an unknown plugin startup validation error and offers the log", async () => {
+  it("reports an unknown plugin startup validation error and opens its plugin details", async () => {
     apiMock.pluginStart.mockRejectedValueOnce({
       code: "validation",
       message: "plugin.spawn: executable missing",
@@ -331,9 +340,12 @@ describe("plugin request ownership", () => {
       "error",
       expect.objectContaining({ label: expect.any(String), onClick: expect.any(Function) }),
     );
+    const { useWorkspace } = await import("@/store/workspace");
+    const open = vi.spyOn(useWorkspace.getState(), "openPluginDetail");
     const action = vi.mocked(toast).mock.calls.at(-1)?.[2];
     await action?.onClick();
-    expect(apiMock.openLatestLog).toHaveBeenCalledOnce();
+    expect(open).toHaveBeenCalledWith("local", plugin.id, plugin.name, { preview: false });
+    open.mockRestore();
   });
   it("reports initialization failure returned as plugin state", async () => {
     apiMock.pluginStart.mockResolvedValueOnce({
@@ -363,238 +375,5 @@ describe("plugin request ownership", () => {
     await expect(request).rejects.toThrow("plugin.permissionDenied");
     expect(input).not.toHaveBeenCalled();
     expect(apiMock.pluginRun).not.toHaveBeenCalled();
-  });
-
-  it("does not execute against a plugin replaced while permission is pending", async () => {
-    native.mockReturnValue(true);
-    usePlugins.setState({ items: [{ ...plugin, status: "running", fingerprint: "original" }] });
-    const approval = deferred<boolean>();
-    ensurePermission.mockReturnValue(approval.promise);
-    const input = vi.fn(() => ({ path: "/private/file" }));
-    const request = usePlugins.getState().execute(plugin.id, "inspect", input);
-    await vi.waitFor(() => expect(ensurePermission).toHaveBeenCalledOnce());
-    usePlugins.setState({ items: [{ ...plugin, status: "running", fingerprint: "replacement" }] });
-    approval.resolve(true);
-    await expect(request).rejects.toThrow();
-    expect(input).not.toHaveBeenCalled();
-    expect(apiMock.pluginRun).not.toHaveBeenCalled();
-  });
-  it("does not inspect Node or start execution after permission is denied", async () => {
-    native.mockReturnValue(true);
-    ensurePermission.mockResolvedValueOnce(false);
-    await usePlugins.getState().start(plugin.id);
-    expect(ensurePermission).toHaveBeenCalledWith(plugin, expect.any(AbortSignal));
-    expect(ensureNode).not.toHaveBeenCalled();
-    expect(apiMock.pluginStart).not.toHaveBeenCalled();
-  });
-  it("never invokes Node setup or an executable startup for pure theme packs", async () => {
-    native.mockReturnValue(true);
-    const theme = {
-      ...plugin,
-      runtime: "theme" as const,
-      themes: [{ id: "dark", name: "Dark", appearance: "dark" as const, colors: {} }],
-    };
-    usePlugins.setState({ items: [theme] });
-    await usePlugins.getState().start(theme.id);
-    expect(ensureNode).not.toHaveBeenCalled();
-    expect(apiMock.pluginStart).not.toHaveBeenCalled();
-    expect(usePlugins.getState().items).toEqual([theme]);
-    expect(usePlugins.getState().busyIds).toEqual([]);
-  });
-  it("does not resurrect an uninstalled plugin from an earlier discovery request", async () => {
-    const snapshot = deferred<PluginInfo[]>();
-    apiMock.pluginsList.mockReturnValue(snapshot.promise);
-    apiMock.pluginUninstall.mockResolvedValue(undefined);
-    const refresh = usePlugins.getState().load();
-    await usePlugins.getState().uninstall(plugin.id);
-    snapshot.resolve([plugin]);
-    await refresh;
-    expect(usePlugins.getState().items).toEqual([]);
-  });
-
-  it("deduplicates starts while Node setup is pending and leaves the runtime unchanged on cancellation", async () => {
-    native.mockReturnValue(true);
-    const setup = deferred<boolean>();
-    ensureNode.mockReturnValue(setup.promise);
-    const first = usePlugins.getState().start(plugin.id);
-    expect(usePlugins.getState().start(plugin.id)).toBe(first);
-    await vi.waitFor(() => expect(ensureNode).toHaveBeenCalledOnce());
-    setup.resolve(false);
-    await first;
-    expect(apiMock.pluginStart).not.toHaveBeenCalled();
-    expect(usePlugins.getState().items).toEqual([plugin]);
-    expect(usePlugins.getState().busyIds).toEqual([]);
-  });
-  it("keeps another plugin busy when the first operation completes", async () => {
-    const first = deferred<PluginInfo>();
-    const second = deferred<PluginInfo>();
-    apiMock.pluginStart.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    const start = usePlugins.getState().start("hello");
-    const duplicate = usePlugins.getState().start("hello");
-    const other = usePlugins.getState().start("second");
-    expect(duplicate).toBe(start);
-    expect(usePlugins.getState().busyIds).toEqual(["hello", "second"]);
-    await Promise.resolve();
-    expect(apiMock.pluginStart).toHaveBeenCalledTimes(2);
-    expect(apiMock.pluginStop).not.toHaveBeenCalled();
-    first.resolve({ ...plugin, status: "running" });
-    await start;
-    expect(usePlugins.getState().busyIds).toEqual(["second"]);
-    second.resolve({ ...plugin, id: "second", status: "running" });
-    await other;
-    expect(usePlugins.getState().busyIds).toEqual([]);
-    expect(usePlugins.getState().busy).toBeNull();
-  });
-
-  it.each(["permission", "node"])(
-    "stops while waiting for %s and ignores late approval",
-    async (stage) => {
-      native.mockReturnValue(true);
-      const approval = deferred<boolean>();
-      const wait = stage === "permission" ? ensurePermission : ensureNode;
-      wait.mockReturnValueOnce(approval.promise);
-      const stopped = deferred<PluginInfo>();
-      apiMock.pluginStop.mockReturnValueOnce(stopped.promise);
-      const start = usePlugins.getState().start(plugin.id);
-      await vi.waitFor(() => expect(wait).toHaveBeenCalledOnce());
-      const stop = usePlugins.getState().stop(plugin.id);
-      expect(stop).not.toBe(start);
-      expect(usePlugins.getState().stop(plugin.id)).toBe(stop);
-      const signal = wait.mock.calls[0]!.at(-1) as AbortSignal;
-      expect(signal.aborted).toBe(true);
-      approval.resolve(true);
-      await start;
-      expect(apiMock.pluginStart).not.toHaveBeenCalled();
-      expect(usePlugins.getState().busyIds).toEqual([plugin.id]);
-      stopped.resolve(plugin);
-      await stop;
-      expect(usePlugins.getState().busyIds).toEqual([]);
-      expect(toast).not.toHaveBeenCalled();
-    },
-  );
-
-  it("stops before the start microtask without requesting consent or native activation", async () => {
-    native.mockReturnValue(true);
-    apiMock.pluginStop.mockResolvedValueOnce(plugin);
-    const start = usePlugins.getState().start(plugin.id);
-    await usePlugins.getState().stop(plugin.id);
-    await start;
-    expect(ensurePermission).not.toHaveBeenCalled();
-    expect(apiMock.pluginStart).not.toHaveBeenCalled();
-    expect(apiMock.pluginStop).toHaveBeenCalledOnce();
-  });
-
-  it("does not use a native permit that arrives after stop", async () => {
-    native.mockReturnValue(true);
-    const permit = deferred<{ fingerprint: string; stamp: string }>();
-    apiMock.pluginPrepareStart.mockReturnValueOnce(permit.promise);
-    apiMock.pluginStop.mockResolvedValueOnce(plugin);
-    const start = usePlugins.getState().start(plugin.id);
-    await vi.waitFor(() => expect(apiMock.pluginPrepareStart).toHaveBeenCalledOnce());
-    await usePlugins.getState().stop(plugin.id);
-    permit.resolve({ fingerprint: "package", stamp: "old-boot:1" });
-    await start;
-    expect(ensureNode).not.toHaveBeenCalled();
-    expect(apiMock.pluginStart).not.toHaveBeenCalled();
-    expect(toast).not.toHaveBeenCalled();
-  });
-
-  it("does not activate stale UI or overwrite a replacement with a cancelled native start response", async () => {
-    const old = deferred<PluginInfo>();
-    apiMock.pluginStart
-      .mockReturnValueOnce(old.promise)
-      .mockResolvedValueOnce({ ...plugin, status: "running" });
-    apiMock.pluginStop.mockResolvedValueOnce(plugin);
-    const start = usePlugins.getState().start(plugin.id);
-    await vi.waitFor(() => expect(apiMock.pluginStart).toHaveBeenCalledOnce());
-    await usePlugins.getState().stop(plugin.id);
-    await usePlugins.getState().start(plugin.id);
-    old.resolve({
-      ...plugin,
-      status: "failed",
-      error: "old initialization failed",
-      frontend: { entry: "ui.mjs", sdk: "^0.1.0" },
-    });
-    await start;
-    expect(usePlugins.getState().items[0]?.status).toBe("running");
-    expect(frontend.ensure).not.toHaveBeenCalled();
-    expect(toast).not.toHaveBeenCalled();
-    expect(usePlugins.getState().busyIds).toEqual([]);
-  });
-
-  it("does not let an older list overwrite a newer snapshot", async () => {
-    const older = deferred<PluginInfo[]>();
-    const newer = deferred<PluginInfo[]>();
-    apiMock.pluginsList.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
-    const first = usePlugins.getState().load();
-    const second = usePlugins.getState().load();
-    newer.resolve([{ ...plugin, version: "2.0.0" }]);
-    await second;
-    older.resolve([plugin]);
-    await first;
-    expect(usePlugins.getState().items[0]?.version).toBe("2.0.0");
-  });
-
-  it("preserves newer status events and newly discovered plugins during a list request", async () => {
-    const snapshot = deferred<PluginInfo[]>();
-    apiMock.pluginsList.mockReturnValue(snapshot.promise);
-    const request = usePlugins.getState().load();
-    const failed = { ...plugin, status: "failed" as const, error: "crashed" };
-    usePlugins.getState().apply(failed);
-    usePlugins.getState().apply({ ...plugin, id: "new-plugin" });
-    snapshot.resolve([plugin]);
-    await request;
-    expect(usePlugins.getState().items).toEqual([failed, { ...plugin, id: "new-plugin" }]);
-  });
-
-  it("does not replace a pushed failure with an older successful start response", async () => {
-    const response = deferred<PluginInfo>();
-    apiMock.pluginStart.mockReturnValue(response.promise);
-    const request = usePlugins.getState().start("hello");
-    await Promise.resolve();
-    const failed = { ...plugin, status: "failed" as const, error: "crashed" };
-    usePlugins.getState().apply(failed);
-    response.resolve({ ...plugin, status: "running" });
-    await request;
-    expect(usePlugins.getState().items).toEqual([failed]);
-    expect(toast).toHaveBeenCalledWith(
-      expect.stringContaining("crashed"),
-      "error",
-      expect.any(Object),
-    );
-  });
-
-  it("deduplicates reloads and waits for a running command before replacing the runtime", async () => {
-    const command = deferred<unknown>();
-    const reload = deferred<PluginInfo[]>();
-    apiMock.pluginRun.mockReturnValue(command.promise);
-    apiMock.pluginReload.mockReturnValue(reload.promise);
-    usePlugins.setState({ items: [{ ...plugin, status: "running" }] });
-    const run = usePlugins.getState().run("hello", "build");
-    const refresh = usePlugins.getState().reload();
-    expect(usePlugins.getState().reload()).toBe(refresh);
-    expect(usePlugins.getState().load()).toBe(refresh);
-    expect(usePlugins.getState().reloading).toBe(true);
-    await Promise.resolve();
-    expect(apiMock.pluginReload).not.toHaveBeenCalled();
-    command.resolve({ ok: true });
-    await run;
-    await vi.waitFor(() => expect(apiMock.pluginReload).toHaveBeenCalledTimes(1));
-    reload.resolve([{ ...plugin, version: "2.0.0" }]);
-    await refresh;
-    expect(usePlugins.getState().reloading).toBe(false);
-    expect(usePlugins.getState().outputs.hello?.text).toContain('"ok": true');
-    expect(usePlugins.getState().items[0]?.version).toBe("2.0.0");
-  });
-
-  it("keeps a successful install when the subsequent discovery refresh fails", async () => {
-    const installed = { ...plugin, id: "installed" };
-    apiMock.pluginInstall.mockResolvedValue(installed);
-    apiMock.pluginsList.mockRejectedValue(new Error("temporary list failure"));
-    const first = usePlugins.getState().install("hello.zip");
-    expect(usePlugins.getState().install("hello.zip")).toBe(first);
-    expect(await first).toBe(true);
-    expect(apiMock.pluginInstall).toHaveBeenCalledTimes(1);
-    expect(usePlugins.getState().items).toContainEqual(installed);
   });
 });

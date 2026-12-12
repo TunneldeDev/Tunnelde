@@ -62,3 +62,9 @@ function Workbench({ workbench }) {
 代码阻塞界面时应通过受限模式恢复。
 
 本能力不代表全领域服务、依赖管理及跨平台验收已经完成；既有稳定 RPC 契约保持不变。
+
+<a id="rule-plugin-view-provider"></a>
+
+> !rule-id `plugin-view-provider`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/ui-providers.md#rule-plugin-view-provider)

@@ -71,3 +71,15 @@ ID/名称唯一性、首尾空白、修订号配对及输出大小。CI 使用�
 [公共正文读取](profile-content.md) 使用独立正文修订号及 SDK read 方法。
 [草稿写入与确认启用](profile-mutations.md) 需要单独写权限。文件导入导出和持久订阅
 仍是独立契约；已有原生控件及稳定设置/编辑器 API 保持兼容。
+
+<a id="rule-profile-metadata"></a>
+
+> !rule-id `profile-metadata`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/profiles.md#rule-profile-metadata)
+
+<a id="rule-sdk-adopter-lifecycle"></a>
+
+> !rule-id `sdk-adopter-lifecycle`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/profiles.md#rule-sdk-adopter-lifecycle)

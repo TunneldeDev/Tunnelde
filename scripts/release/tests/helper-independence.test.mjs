@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { test } from "node:test";
+import yaml from "js-yaml";
 import { VERSION_PATHS } from "../metadata/version-files.mjs";
 
 const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
@@ -51,4 +52,28 @@ test("pull-request CI runs only for a non-draft reviewable head", () => {
     ].length,
     5,
   );
+});
+
+test("PR policy runs on the ordinary pull_request event without checking out PR code", () => {
+  const policy = read(".github/workflows/pr-policy.yml");
+  assert.match(policy, /pull_request:\n\s+branches: \[main, dev\]/);
+  assert.doesNotMatch(policy, /pull_request_target/);
+  assert.match(policy, /Read the base branch policy; never check out or execute PR code/);
+  assert.match(policy, /ref: \$\{\{ github\.event\.pull_request\.base\.ref \|\| 'dev' \}\}/);
+});
+
+test("branch protection contexts are produced by named Actions jobs", () => {
+  const actionJobs = new Set();
+  for (const path of [".github/workflows/ci.yml", ".github/workflows/pr-policy.yml"]) {
+    const workflow = yaml.load(read(path));
+    for (const [id, job] of Object.entries(workflow.jobs)) actionJobs.add(job.name ?? id);
+  }
+  for (const path of [".github/dev-ruleset.json", ".github/main-ruleset.json"]) {
+    const rules = JSON.parse(read(path)).rules;
+    const checks = rules
+      .find((rule) => rule.type === "required_status_checks")
+      .parameters.required_status_checks.map((check) => check.context);
+    for (const check of checks)
+      assert(actionJobs.has(check), `${path}: required check "${check}" has no Actions job`);
+  }
 });

@@ -1,7 +1,7 @@
 import {
   canonicalWorkspacePanelId,
   nativeWorkspaceTabId,
-} from "@/features/editor/editorWindowRegistration";
+} from "@/features/editor/runtime/editorWindowRegistration";
 import { useWorkspace } from "@/store/workspace";
 import { rememberDetachedWorkspaceTab } from "./detachedWorkspaceTabs";
 import type { PanelLease } from "./windowProtocol";

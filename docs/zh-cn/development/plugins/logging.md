@@ -42,6 +42,12 @@ URL 路径中的秘密无法可靠清除。消息最多 16 KiB，编码后每项
 操作历史投影固定动作与不透明对象 ID；只有记录插件目标的
 动作才提供插件身份，其余为 null。
 
+<a id="rule-persisted-log-notes"></a>
+
+> !rule-id `persisted-log-notes`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/logging.md#rule-persisted-log-notes)
+
 ## 游标与生命周期
 
 返回 `{version:1,source,entries,cursor,hasMore,reset,gap}`；后续读取使用相同 source/filter

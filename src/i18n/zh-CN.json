@@ -441,6 +441,16 @@
     "autoSavedHint": "更改自动保存；数值按 Enter 或离开输入框后应用。",
     "resultCount": "{{count}} 项匹配设置",
     "clearFilters": "清除筛选",
+    "openJson": "打开 JSON 配置",
+    "jsonTitle": "JSON 配置",
+    "jsonInvalid": "请输入有效的 JSON。",
+    "jsonObjectRequired": "配置必须是 JSON 对象。",
+    "jsonUnknownKey": "配置包含不支持的设置项。",
+    "nodeStatus": "状态",
+    "nodeActions": "操作",
+    "jsonSaveFailed": "设置保存失败，请查看校验错误后重试。",
+    "jsonHint": "以 JSON 编辑应用设置，点击应用后保存到设置数据库。关闭后保留草稿。",
+    "resizeNavigation": "调整设置目录宽度",
     "customCssHint": "自定义样式需要点击应用，切换分类时保留草稿。",
     "cssEmpty": "无自定义样式",
     "cssDraft": "草稿，尚未应用",
@@ -560,6 +570,13 @@
   },
   "status": {
     "ready": "就绪",
+    "activity": {
+      "startup": "正在启动…",
+      "plugins": "插件加载中…",
+      "marketplace": "正在获取插件市场…",
+      "hosts": "主机加载中…",
+      "connection": "主机连接中…"
+    },
     "hosts": "{{count}} 台主机",
     "memory": "{{value}} MB",
     "version": "v{{version}}",
@@ -1011,6 +1028,11 @@
     "launched": "任务已提交 · PID {{pid}}"
   },
   "editor": {
+    "markdownView": "Markdown 视图",
+    "source": "编辑源码",
+    "preview": "预览 Markdown",
+    "previewSide": "侧边预览",
+    "previewWidth": "编辑区宽度",
     "open": "编辑",
     "save": "保存",
     "saved": "已保存",
@@ -1315,6 +1337,11 @@
     "recent": "最近",
     "empty": "添加一台主机开始使用"
   },
+  "quickMenu": {
+    "commandPalette": "命令面板",
+    "extensions": "扩展",
+    "themes": "主题"
+  },
   "palette": {
     "title": "快速访问",
     "placeholder": "搜索文件，或输入 > 命令、% 内容、@ 主机",
@@ -1383,12 +1410,17 @@
     "cancel": "取消下载",
     "retry": "重试",
     "refresh": "刷新目录",
+    "refreshing": "刷新插件市场",
+    "refreshComplete": "插件市场已更新。",
+    "refreshFailed": "插件市场刷新失败，请检查网络和插件源设置后重试。",
     "installConfirm": "安装 {{name}}？",
     "installBody": "{{name}} {{version}}\n{{source}}\n\n此 {{runtime}} 插件包含可执行代码，安装后保持停止状态。",
     "updateBody": "从 {{source}} 将 {{name}} 更新至 {{version}}？正在运行的插件将停止，替换失败时恢复旧版本。",
     "openTool": "打开工具",
     "stopFirst": "卸载前停止插件",
     "incompatibleApi": "此插件需要当前软件不支持的插件 API 版本。",
+    "frontendAssetsSize": "前端资源：{{size}} MiB · 每个插件上限为 32 MiB。",
+    "frontendAssetsTooLarge": "前端资源：{{size}} MiB，超过每插件 32 MiB 限制；已禁用安装。",
     "searchHint": "搜索名称、发布者或描述",
     "invalidUrl": "请输入完整 HTTPS 地址，不包含账号密码或片段。",
     "network": "连接失败，请检查网络后重试。",
@@ -1578,7 +1610,7 @@
       "expired": "此插件界面会话已失效，请重启插件。",
       "unavailable": "此插件没有可用的前端模块。",
       "snapshot": "无法加载已批准的插件界面资源，请查看软件日志。",
-      "assetsTooLarge": "插件界面资源超过每个插件 8 MiB 的限制。",
+      "assetsTooLarge": "插件界面资源超过每个插件 32 MiB 的限制。",
       "undeclaredContribution": "插件前端尝试注册清单中未声明的视图或命令。",
       "duplicateContribution": "插件前端重复注册了同一视图或命令。",
       "missingActivate": "插件前端模块必须导出 activate 函数。",
@@ -2208,6 +2240,7 @@
     "hostVersionUnsupported": "此插件不支持当前 Tunnelde 版本。请在插件详情中查看版本要求，再更新软件或安装兼容的插件版本。",
     "startFailed": "无法启动 {{name}}：{{error}}",
     "openLog": "打开日志",
+    "openPlugin": "打开插件",
     "spawn": "无法启动插件进程",
     "write": "无法与插件进程通信",
     "exited": "插件进程已退出或通信连接已关闭，请打开日志查看详情。",
@@ -2715,6 +2748,8 @@
     }
   },
   "configuration": {
+    "saveHint": "修改插件设置后，点击“保存”生效。",
+    "noSettings": "此插件尚未声明设置项。",
     "title": "插件配置",
     "hint": "无需启动插件即可编辑其声明的设置。更改需明确保存；凭据请使用密钥 API 保存。",
     "search": "搜索插件设置",

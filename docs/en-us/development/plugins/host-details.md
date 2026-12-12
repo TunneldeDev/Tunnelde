@@ -47,3 +47,17 @@ permission. Auto-start takes effect on the next application launch; saving does 
 SOCKS5 domain routes use the separate experimental `proxy.*` domain. See
 [SOCKS5 domain routes and TUN adapters](../socks-tun.md) for listener policy,
 route priority, TUN attachment and migration rules.
+
+<a id="rule-host-details"></a>
+
+> !rule-id `host-details`
+>
+> Compose per-host contributions and remove stopped/revoked providers; validate mount-contribution permissions.
+>
+> - !check [web-tests](../../../../tests/features/HostDetailsSections.test.tsx)
+>   - !case `composes ordinary sections and switches the single mount contributor for the current host`
+>   - !case `unmounts revoked, stopped and restricted contributions`
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/host_details/tests.rs)
+>   - !case `accepts_interactive_mount_contribution_and_requires_its_permissions`
+>   - !case `rejects_missing_views_duplicate_ids_and_provider_reuse`

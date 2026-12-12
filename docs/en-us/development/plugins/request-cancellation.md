@@ -43,3 +43,12 @@ mutation after losing its reply. Read the operation's revision or durable status
 and follow its domain-specific recovery contract. Mutating domains need their own
 commit fence, resource budget, idempotency and compensation rules; the transport
 alone cannot provide them.
+
+<a id="rule-rpc-cancellation"></a>
+
+> !rule-id `rpc-cancellation`
+>
+> Cancel the native-owned future via actual SDK control frames while preserving the next reply.
+>
+> - !check [actual-sdk-cancellation](../../../../src-tauri/src/plugins/host/inbound/integration_tests.rs)
+>   - !case `current_sdk_control_frames_cancel_native_owned_futures_and_preserve_next_reply`

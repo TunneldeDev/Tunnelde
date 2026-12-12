@@ -1,7 +1,7 @@
 import { isIpcError, type TextEncoding } from "@/lib/api/types";
 import type { EditorDraft } from "@/lib/editor/recovery/contracts";
 import { createFileReadResource, type FileReadResource } from "@/lib/files/resources/read";
-import { useEditors, type EditorEntry } from "../editors";
+import { useEditors, type EditorEntry } from ".";
 
 export const versions = new Map<string, symbol>();
 const RETRYABLE_DECODE_ERRORS = ["sftp.binaryFile", "sftp.unsupportedEncoding"];
@@ -162,6 +162,37 @@ export function diffSelection(from: string, to: string): EditorSelectionSnapshot
   const { prefix, suffix } = commonAffixes(from, to);
   const end = Math.max(prefix, to.length - suffix);
   return { start: prefix, end, direction: end === prefix ? "none" : "forward" };
+}
+
+/** Keep caret/range ownership when a formatter replaces the buffer. */
+function replacementSelection(
+  from: string,
+  to: string,
+  selection: EditorSelectionSnapshot | null,
+): EditorSelectionSnapshot {
+  const { prefix, suffix } = commonAffixes(from, to);
+  const map = (offset: number) => {
+    if (offset <= prefix) return offset;
+    if (offset >= from.length - suffix) return to.length - (from.length - offset);
+    // Inside the changed span, retain the logical line/column where possible.
+    const lines = from.slice(prefix, offset).split("\n");
+    let start = prefix;
+    for (let line = 1; line < lines.length; line++) {
+      const next = to.indexOf("\n", start);
+      if (next < 0) return Math.min(start, to.length - suffix);
+      start = next + 1;
+    }
+    const end = to.indexOf("\n", start);
+    return Math.min(
+      start + (lines.at(-1)?.length ?? 0),
+      end < 0 ? to.length : end,
+      to.length - suffix,
+    );
+  };
+  if (!selection) return { start: prefix, end: prefix, direction: "none" };
+  const start = map(selection.start);
+  const end = Math.max(start, map(selection.end));
+  return { ...selection, start, end, direction: start === end ? "none" : selection.direction };
 }
 
 function breakCoalescing(history: EditHistory | undefined) {
@@ -476,7 +507,7 @@ export function replaceEditorDocument(
       content: entry.content,
       selection: cloneSelection(selections.get(entry.tabId) ?? null),
     };
-    const afterSelection = diffSelection(entry.content, text);
+    const afterSelection = replacementSelection(entry.content, text, before.selection);
     const after = { content: text, selection: afterSelection };
     clearEditorTransients(entry.tabId);
     recordEdit(entry, before, after, "insertReplacementText", false);
@@ -486,7 +517,7 @@ export function replaceEditorDocument(
       documentId: entry.documentId ?? crypto.randomUUID(),
       version: document.version + 1,
     };
-    rememberEditorSelection(entry.tabId, afterSelection);
+    selections.set(entry.tabId, normalizeSelection(afterSelection, text.length)!);
     queueSelectionRestore(entry.tabId, replaced, text, afterSelection);
     useEditors.setState((state) => ({
       entries: { ...state.entries, [entry.tabId]: replaced },
@@ -517,7 +548,7 @@ export function undoEditorEdit(tabId: string, redo = false): boolean {
     documentId: entry.documentId ?? crypto.randomUUID(),
     version: (entry.version ?? 0) + 1,
   };
-  rememberEditorSelection(tabId, restoredSelection);
+  selections.set(tabId, normalizeSelection(restoredSelection, item.content.length)!);
   queueSelectionRestore(tabId, restored, item.content, restoredSelection);
   useEditors.setState((state) => ({
     entries: { ...state.entries, [tabId]: restored },

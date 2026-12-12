@@ -6,6 +6,81 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.12.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.11.1...v2.12.0) - 2026-12-12
+
+### 更新概览 | Highlights
+
+- **plugins:** support managed view refresh
+- **plugins:** add extensible isolated frontend UI
+- **plugins:** improve marketplace search filters
+- **search:** share filter completions across search fields
+- **plugins:** cancel installation from marketplace lists
+
+<details open>
+<summary>详细变更 | Details (41)</summary>
+
+### 新增 | New
+
+- **plugins:** support managed view refresh ([#660](https://github.com/TunneldeDev/Tunnelde/pull/660)) @quyansiyuanwang
+- **plugins:** add extensible isolated frontend UI ([#661](https://github.com/TunneldeDev/Tunnelde/pull/661)) @quyansiyuanwang
+- **plugins:** improve marketplace search filters ([#662](https://github.com/TunneldeDev/Tunnelde/pull/662)) @quyansiyuanwang
+- **search:** share filter completions across search fields ([#663](https://github.com/TunneldeDev/Tunnelde/pull/663)) @quyansiyuanwang
+- **plugins:** cancel installation from marketplace lists ([#665](https://github.com/TunneldeDev/Tunnelde/pull/665)) @quyansiyuanwang
+- **settings:** navigate plugin configuration by plugin and group ([#666](https://github.com/TunneldeDev/Tunnelde/pull/666)) @quyansiyuanwang
+- **editor:** add markdown source and split preview ([#668](https://github.com/TunneldeDev/Tunnelde/pull/668), [7fef2c0](https://github.com/TunneldeDev/Tunnelde/commit/7fef2c0d77667c8657e529848847648d6a080b55)) @quyansiyuanwang
+- **status:** show tracked work activity ([#671](https://github.com/TunneldeDev/Tunnelde/pull/671)) @quyansiyuanwang
+- **activity-bar:** add settings quick menu ([#672](https://github.com/TunneldeDev/Tunnelde/pull/672)) @quyansiyuanwang
+
+### 改进 | Improved
+
+- **search:** derive filters and completion from shared field definitions ([#668](https://github.com/TunneldeDev/Tunnelde/pull/668), [6d2b79d](https://github.com/TunneldeDev/Tunnelde/commit/6d2b79d2e374e1633a51795818f1f2f026bd9bc4)) @quyansiyuanwang
+- **settings:** clarify plugin section hierarchy ([#673](https://github.com/TunneldeDev/Tunnelde/pull/673)) @quyansiyuanwang
+- **settings:** add navigation hierarchy guides ([#674](https://github.com/TunneldeDev/Tunnelde/pull/674)) @quyansiyuanwang
+- split oversized files and organize module directories ([#678](https://github.com/TunneldeDev/Tunnelde/pull/678)) @quyansiyuanwang
+- **dev-rules:** derive inventory from marked Markdown ([#679](https://github.com/TunneldeDev/Tunnelde/pull/679)) @quyansiyuanwang
+
+### 修复 | Fix
+
+- **terminal:** acknowledge disconnect after panel removal ([#658](https://github.com/TunneldeDev/Tunnelde/pull/658)) @quyansiyuanwang
+- **deps:** bump prettier from 3.10.1 to 3.10.2 in the tooling group ([#647](https://github.com/TunneldeDev/Tunnelde/pull/647))
+- **deps:** bump lucide-react from 1.82.0 to 1.87.0 ([#648](https://github.com/TunneldeDev/Tunnelde/pull/648))
+- **deps:** bump tauri-plugin-window-state from 2.5.0 to 2.5.1 in /src-tauri in the tauri group ([#649](https://github.com/TunneldeDev/Tunnelde/pull/649))
+- **deps:** bump @xterm/addon-webgl from 0.20.0-beta.332 to 0.20.0-beta.333 ([#650](https://github.com/TunneldeDev/Tunnelde/pull/650))
+- **deps:** bump @xterm/addon-serialize from 0.15.0-beta.333 to 0.15.0-beta.334 ([#651](https://github.com/TunneldeDev/Tunnelde/pull/651))
+- **deps:** bump @xterm/addon-unicode-graphemes from 0.5.0-beta.333 to 0.5.0-beta.334 ([#652](https://github.com/TunneldeDev/Tunnelde/pull/652))
+- **deps:** bump ipnet from 2.12.2 to 2.12.3 in /src-tauri ([#653](https://github.com/TunneldeDev/Tunnelde/pull/653))
+- **deps:** bump byteorder from 1.5.0 to 1.5.1 in /src-tauri ([#654](https://github.com/TunneldeDev/Tunnelde/pull/654))
+- **deps:** bump curve25519-dalek from 5.0.0 to 5.1.0 in /src-tauri ([#655](https://github.com/TunneldeDev/Tunnelde/pull/655))
+- **deps:** bump hyper from 1.12.0 to 1.13.0 in /src-tauri ([#656](https://github.com/TunneldeDev/Tunnelde/pull/656))
+- **shortcuts:** match Option letter keys on macOS ([#667](https://github.com/TunneldeDev/Tunnelde/pull/667)) @quyansiyuanwang
+- **editor:** preserve caret selection across formatting and redo ([#668](https://github.com/TunneldeDev/Tunnelde/pull/668), [f23030a](https://github.com/TunneldeDev/Tunnelde/commit/f23030ac0a39b007fbe087322a3d97788bee513f)) @quyansiyuanwang
+- **editor:** route close shortcuts from focused and native editors ([#668](https://github.com/TunneldeDev/Tunnelde/pull/668), [2500969](https://github.com/TunneldeDev/Tunnelde/commit/2500969b498bb68fff1adb4c9778dec15359dfdb)) @quyansiyuanwang
+- **editor:** guard preview focus and validate native close requests ([#668](https://github.com/TunneldeDev/Tunnelde/pull/668), [b6db7f4](https://github.com/TunneldeDev/Tunnelde/commit/b6db7f4b83c1372f995b1de24f2d8bafd812a79a)) @quyansiyuanwang
+- **plugins:** bound automatic recovery and persist startup errors ([#668](https://github.com/TunneldeDev/Tunnelde/pull/668)) @quyansiyuanwang
+- **terminal:** preserve glyph rendering across unchanged preference refreshes ([#669](https://github.com/TunneldeDev/Tunnelde/pull/669)) @quyansiyuanwang
+- **plugins:** show marketplace refresh feedback ([#670](https://github.com/TunneldeDev/Tunnelde/pull/670)) @quyansiyuanwang
+- **settings:** improve plugin navigation and JSON editing ([#675](https://github.com/TunneldeDev/Tunnelde/pull/675)) @quyansiyuanwang
+- **editor:** use a radio menu for Markdown views ([#676](https://github.com/TunneldeDev/Tunnelde/pull/676)) @quyansiyuanwang
+- **ui:** size custom menu triggers to content ([#680](https://github.com/TunneldeDev/Tunnelde/pull/680)) @quyansiyuanwang
+- **ui:** restore shared menu layout styles ([#681](https://github.com/TunneldeDev/Tunnelde/pull/681), [d35426e](https://github.com/TunneldeDev/Tunnelde/commit/d35426e82e9f5999b993e6de242f40afa831bebf)) @quyansiyuanwang
+- **settings:** omit empty preference navigation group ([#681](https://github.com/TunneldeDev/Tunnelde/pull/681), [ac0ec0a](https://github.com/TunneldeDev/Tunnelde/commit/ac0ec0aee819033e6aa335e7542db939910867d7)) @quyansiyuanwang
+- **shortcuts:** open settings from Windows IME comma chords ([#681](https://github.com/TunneldeDev/Tunnelde/pull/681)) @quyansiyuanwang
+- **window:** restore compact tab-strip dragging ([#682](https://github.com/TunneldeDev/Tunnelde/pull/682)) @quyansiyuanwang
+
+### 文档 | Docs
+
+- **plugins:** record trusted UI native acceptance ([#664](https://github.com/TunneldeDev/Tunnelde/pull/664)) @quyansiyuanwang
+
+### 其他 | Other
+
+- **contracts:** ignore reproducible generated files ([#677](https://github.com/TunneldeDev/Tunnelde/pull/677)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.11.1](https://github.com/TunneldeDev/Tunnelde/compare/v2.11.0...v2.11.1) - 2026-12-07
 
 ### 更新概览 | Highlights

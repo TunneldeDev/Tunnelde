@@ -1,6 +1,6 @@
 import { useWorkspace } from "@/store/workspace";
 import { useNavigation } from "@/store/navigation";
-import { SidebarContents, FloatingPanelLayer } from "@/components/layout/SidebarDock";
+import { SidebarContents, FloatingPanelLayer } from "@/components/layout/sidebar/SidebarDock";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";

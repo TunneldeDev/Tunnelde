@@ -1,3 +1,4 @@
+import { CONFIGURATION_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { Settings } from "@/lib/api/types";
 import type { ParseKeys } from "i18next";
 import {
@@ -538,3 +539,11 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
     hint: "settings.customCssHint",
   },
 ];
+
+export const SETTINGS_SEARCH_FIELDS = CONFIGURATION_SEARCH_FIELDS.map((field) => ({
+  ...field,
+  ...(field.key === "section" && {
+    values: SETTINGS_SECTIONS.map((value) => ({ value, label: SECTION_LABELS[value] })),
+  }),
+  ...(field.key === "is" && { values: [{ value: "modified", label: "searchUi.modified" }] }),
+}));

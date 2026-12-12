@@ -1,7 +1,7 @@
 import "@/i18n/i18n";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { panelActionsContainer } from "@/components/layout/panelSlots";
+import { panelActionsContainer } from "@/components/layout/panels/panelSlots";
 import { WindowPreview } from "@/features/sftp/preview/WindowPreview";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/viewState";
 import type { WindowProviderOwner } from "@/lib/panels/windowProviderSource";

@@ -56,6 +56,21 @@ until a reply or session disposal; late channels close without running a sample.
 Cleanup closes only the sampling channel and preserves the parent SSH connection.
 Closing a channel does not prove that an already dispatched remote command exited.
 
+<a id="rule-monitor-provider"></a>
+
+> !rule-id `monitor-provider`
+>
+> Retain sampling across render changes, reject old context actions, pause inactive surfaces and reauthorize reads.
+>
+> - !check [web-tests](../../../../tests/features/MonitorProvider.test.tsx)
+>   - !case `retains the same native chart nodes and sampler through provider restoration`
+>   - !case `samples without Charts, rejects retained refreshes after new data and pauses inactive pages`
+>   - !case `reauthorizes token, selection and read permissions without requiring write permissions`
+>
+> - !check [web-tests](../../../../tests/features/MonitorDashboard.test.tsx)
+>   - !case `commits resize only on release and rolls a preview back on Escape`
+>   - !case `shows persistence failures and rejects foreign drag data without changing layout`
+
 ## Detailed performance metrics
 
 Experimental RPC `monitor.stats` adds optional `details`, sharing the existing SSH sample channel, eight-second total deadline and counter lifecycle. The UI SDK latest/history projections retain their contract; custom plugins can read details through RPC. Sources are `/proc`, `/sys`, optional `ip`, and optional `nvidia-smi` limited to one second. Sampling is read-only and unprivileged. Missing values, initial rates and reset counters stay unavailable. Samples are bounded to 4096 logical CPUs, 32 leaf disks, 64 adapters and 16 GPUs. Process/thread counts precede the top-five truncation.

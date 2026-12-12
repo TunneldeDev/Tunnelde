@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 import {
   terminalPreferenceKeys,
   terminalPreferenceProjection,
-} from "@/features/terminal/terminalViewServices";
+} from "@/features/terminal/runtime/terminalViewServices";
 
 it("projects only terminal display/input preferences, never full writable host settings", () => {
   const settings = {

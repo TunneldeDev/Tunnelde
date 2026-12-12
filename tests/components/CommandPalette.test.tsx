@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n/i18n";
@@ -14,7 +14,7 @@ import { usePlugins } from "@/store/plugins";
 import { useSearchRoots } from "@/store/searchRoots";
 import { useSsh } from "@/store/ssh";
 import { useEditors } from "@/store/editors";
-import { useEditorLocation } from "@/store/editorLocation";
+import { useEditorLocation } from "@/store/editors/editorLocation";
 import { api } from "@/lib/api/ipc";
 import type { Host, PluginInfo, SshSession } from "@/lib/api/types";
 
@@ -92,7 +92,7 @@ describe("CommandPalette", () => {
     expect(screen.getAllByRole("option")).toHaveLength(100);
     expect(screen.getByRole("status").textContent).toContain("100 results");
   });
-  it("keeps explicit host mode while inserting @tag presets", () => {
+  it("keeps explicit host mode and requires typing dynamic tag values", () => {
     useQuickAccess.setState({ query: "@ " });
     useHosts.setState({
       hosts: [
@@ -107,10 +107,14 @@ describe("CommandPalette", () => {
       ],
     });
     render(<CommandPalette />);
-    fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));
-    fireEvent.click(screen.getByText("@tag:production").closest("button")!);
-    expect((screen.getByRole("combobox") as HTMLInputElement).value).toBe("@ @tag:production");
+    const input = screen.getByRole("combobox") as HTMLInputElement;
+    expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /production/ })).toBeNull();
+    fireEvent.change(input, { target: { value: "@ @tag:production" } });
+    expect(input.value).toBe("@ @tag:production");
     expect(screen.getByRole("option", { name: /^Connect · QA host/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));
+    expect(within(screen.getByRole("menu")).queryByText("@tag:production")).toBeNull();
   });
   it("applies file qualifiers to unsaved content without losing eligible draft results", async () => {
     useQuickAccess.setState({ query: "% match @ext:json" });

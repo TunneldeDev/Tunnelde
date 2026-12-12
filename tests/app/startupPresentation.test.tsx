@@ -21,8 +21,10 @@ vi.mock("@/lib/api/ipc", () => ({
 vi.mock("@/components/layout/AppShell", () => ({
   AppShell: () => <div data-testid="shell">Restored workspace</div>,
 }));
-vi.mock("@/features/plugins/NodeRuntimeSection", () => ({ NodeRuntimeGate: () => null }));
-vi.mock("@/features/plugins/PluginPermissionGate", () => ({
+vi.mock("@/features/plugins/components/NodeRuntimeSection", () => ({
+  NodeRuntimeGate: () => null,
+}));
+vi.mock("@/features/plugins/components/PluginPermissionGate", () => ({
   PluginPermissionGate: () => null,
   PluginRecoveryPrompt: () => null,
 }));

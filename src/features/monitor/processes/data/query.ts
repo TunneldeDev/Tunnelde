@@ -1,3 +1,4 @@
+import { PROCESS_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { RemoteProcess } from "@/lib/api/types";
 import type { FrontendProcessSort } from "@/lib/extensions/contracts/monitor/processes/query";
 import { matchesSearch, matchesSearchNumber, parseSearchQuery } from "@/lib/search/query";
@@ -10,7 +11,7 @@ export function queryProcesses(
   sort: FrontendProcessSort,
   language?: string,
 ): RemoteProcess[] {
-  const search = parseSearchQuery(query, ["name", "pid", "user", "group", "cpu", "memory"]);
+  const search = parseSearchQuery(query, PROCESS_SEARCH_FIELDS);
   return items
     .filter((process) =>
       matchesSearch(

@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/components/layout/TabContent", () => ({ TabContent: () => null }));
+vi.mock("@/components/layout/panes/TabContent", () => ({ TabContent: () => null }));
 
 import "@/i18n/i18n";
-import { zoneOf } from "@/components/layout/PaneView";
-import { PaneLayout } from "@/components/layout/PaneLayout";
+import { zoneOf } from "@/components/layout/panes/PaneView";
+import { PaneLayout } from "@/components/layout/panes/PaneLayout";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 import { useSettings } from "@/store/settings";
 import { useWorkspace } from "@/store/workspace";

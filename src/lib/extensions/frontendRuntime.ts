@@ -301,6 +301,17 @@ export function createFrontendRuntime(transport: FrontendTransport) {
     });
   };
   return {
+    assetUrl: (pluginId: string, asset: string) => {
+      const session = runtimes.get(pluginId)?.session;
+      if (
+        !session ||
+        !asset ||
+        asset.split("/").some((part) => !part || part === "." || part === "..")
+      )
+        throw new Error("plugin.frontend.expired");
+      const base = convertFileSrc(session.token, "tunnelde-ui");
+      return `${base}/${asset.split("/").map(encodeURIComponent).join("/")}`;
+    },
     ensure: async (plugin: PluginInfo) => {
       await ensure(plugin);
     },
@@ -369,11 +380,7 @@ export function createFrontendRuntime(transport: FrontendTransport) {
     },
     /** Explicit isolated-registration candidate for legacy `activate` modules.
      * The caller must not treat this as a singleton activation or factory. */
-    legacyOwner(
-      id: string,
-      viewId: string,
-      fingerprint?: string,
-    ): FrontendViewOwner | undefined {
+    legacyOwner(id: string, viewId: string, fingerprint?: string): FrontendViewOwner | undefined {
       const runtime = runtimes.get(id);
       const contribution = runtime?.plugin.views.find((view) => view.id === viewId);
       if (

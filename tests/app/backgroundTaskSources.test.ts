@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
 import { api } from "@/lib/api/ipc";
 import { registerBackgroundTaskSources } from "@/app/backgroundTaskSources";
-import { useEditorCleanup } from "@/store/editorCleanup";
+import { useEditorCleanup } from "@/store/editors/editorCleanup";
 import { useBackgroundTasks } from "@/lib/tasks/background";
 import { useTransfers } from "@/store/transfers";
 

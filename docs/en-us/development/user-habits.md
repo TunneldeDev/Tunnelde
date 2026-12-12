@@ -28,3 +28,21 @@ See the [UI surface catalog](ui-surface-catalog.md) for visual conventions.
 Each category has an independent disclosure that loads concrete records on demand, labels saved/current/default values, and allows selecting long paths. Expanding never selects a reset. Failed reads show an error and refresh action. Reset invalidates old details. Current/saved window geometry uses physical pixels; default sizes use logical pixels, as explained in the details. Workspace details expose only known layout/path fields, never editor content.
 
 Monitoring card order, column spans and heights are panel habits stored per host and retained across upgrades. Resetting panel habits clears all monitor layouts. Narrow panels temporarily use one column without replacing saved wide-panel dimensions.
+
+<a id="rule-user-habits"></a>
+
+> !rule-id `user-habits`
+>
+> Only visible floats persist geometry; keep habits private and writes ordered without clearing live editors.
+>
+> - !check [web-tests](../../../tests/components/useFloatingPanel.test.tsx)
+>   - !case `never persists hidden/docked geometry during resize and clears inline geometry on docking`
+>
+> - !check [web-tests](../../../tests/store/habits.test.ts)
+>   - !case `serializes changes so a slow write cannot replace a newer position`
+>   - !case `clears only the next-start workspace snapshot and preserves current editors`
+>   - !case `restores private floating geometry without changing public workspace records`
+>
+> - !check [web-tests](../../../tests/store/habitDetails.test.ts)
+>   - !case `projects only the requested settings fields, without network credentials`
+>   - !case `projects known workspace fields and excludes arbitrary tab state`

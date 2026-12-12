@@ -15,12 +15,12 @@ import {
   editorWindowIds,
   editorWindowTabId,
   bindEditorWindow,
-} from "@/features/editor/editorWindowRegistration";
+} from "@/features/editor/runtime/editorWindowRegistration";
 import {
   bindFileWindow,
   fileWindowTabs,
   synchronizeFileWindows,
-} from "@/features/sftp/fileWindowRegistration";
+} from "@/features/sftp/runtime/fileWindowRegistration";
 import { useWorkspace } from "@/store/workspace";
 import { useSsh } from "@/store/ssh";
 import { useSettings } from "@/store/settings";

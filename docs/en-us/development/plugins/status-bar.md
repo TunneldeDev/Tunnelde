@@ -63,3 +63,25 @@ RPC errors. A stale UI click returns `plugin.statusBar.expired`. The machine-rea
 input/result/error schemas are embedded in `api.describe`, synchronized to the SDK,
 and tested against a frozen v1 fixture. Breaking changes need a new contract or an
 explicit compatibility migration; UI implementation details are not public API.
+
+<a id="rule-status-contribution"></a>
+
+> !rule-id `status-contribution`
+>
+> Subscribe before the host snapshot; discard delayed contributions and do not publish after disposal.
+>
+> - !check [web-tests](../../../../tests/store/statusBar.test.ts)
+>   - !case `subscribes before its snapshot and ignores delayed snapshots and events`
+>   - !case `restores contributions from the host after remount and refreshes security changes`
+>   - !case `does not publish an in-flight response after disposal`
+
+<a id="rule-status-presentation"></a>
+
+> !rule-id `status-presentation`
+>
+> Render contribution labels as plain text, use the host-issued click identity and break sort ties deterministically.
+>
+> - !check [web-tests](../../../../tests/components/PluginStatusItem.test.tsx)
+>   - !case `renders plain text with plugin identity and no clickable control for informational items`
+>   - !case `executes the host-issued click identity and prevents duplicate pending clicks`
+>   - !case `orders priorities descending with locale-independent ID tie breaking`

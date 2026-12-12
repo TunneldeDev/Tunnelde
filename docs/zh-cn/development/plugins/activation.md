@@ -26,8 +26,19 @@ JSON-RPC API 及其稳定契约仍为版本 1。`initialize.apiVersion` 是插�
 
 已安装插件无需卸载即可禁用。禁用会停止当前运行实例并移除临时贡献；禁用期间，
 激活计划、命令、视图及其他贡献发现都会被阻止。选择结果保存在插件配置中。
-启用只恢复使用资格，不会自动启动运行实例，用户仍可自行决定何时再次启动。
-如果必需的依赖已禁用，激活计划会以 `plugin.disabled` 失败。
+桌面端在安全状态及已安装元数据加载后自动启动已启用的运行插件，用户启用插件时也会启动。
+纯主题包保持独立的主题加载流程。如果必需的依赖已禁用，激活计划会以 `plugin.disabled` 失败。
+
+插件意外停止或失败时，恢复流程复用显式启动的权限审阅、准入与运行环境准备，每轮最多尝试三次。
+尝试耗尽后显示一条持久错误通知，按钮打开对应插件详情，后续状态事件不能重新触发已耗尽的恢复。
+用户拒绝权限或运行环境准备时结束本轮恢复。显式启动或启用插件会恢复自动启动资格。
+手动停止会在当前桌面会话内抑制恢复。销毁 bootstrap 会取消进行中的恢复，并忽略其延迟响应。
+
+<a id="rule-plugin-enablement"></a>
+
+> !rule-id `plugin-enablement`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/activation.md#rule-plugin-enablement)
 
 ## 审阅与执行
 
@@ -50,6 +61,12 @@ WASM 在此阶段准备；Node 每个计划仅解析一次，再分别检查每�
 根插件后续失败或取消时，已经就绪的依赖继续运行。
 停止或撤销依赖会通过已有运行归属与清理服务，退役正在使用它的插件。
 请求取消不代表远端资源已经实际停止。
+
+<a id="rule-plugin-permission-prompts"></a>
+
+> !rule-id `plugin-permission-prompts`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/activation.md#rule-plugin-permission-prompts)
 
 ## 边界与发现
 

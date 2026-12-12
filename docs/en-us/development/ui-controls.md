@@ -31,6 +31,16 @@ shared component, feature-specific arrangement in feature CSS, and preserve
 native keyboard, focus, disabled and label behavior. Host file import/export use
 `FileInput`/`FileOutput`; download arrows are reserved for download actions.
 
+<a id="rule-responsive-toolbar"></a>
+
+> !rule-id `responsive-toolbar`
+>
+> Apply overflow at resize time without layout animation; retain original controls and invocable overflow actions.
+>
+> - !check [web-tests](../../../tests/components/TabBarToolbar.test.tsx)
+>   - !case `commits responsive overflow before the resize callback returns and retains controls`
+>   - !case `does not animate responsive toolbar geometry but keeps decorative transitions`
+
 ## Form width and responsive constraints
 
 A form or business grid owns its width; fields fill the grid column they occupy by
@@ -71,6 +81,16 @@ When adding or refactoring a page, inspect `max-width`, fixed `width`, `flex-bas
 and `min-width`. If sibling fields or the page body are fragmented by several pixel
 constants, remove the limits and return to container, grid and breakpoint rules.
 
+<a id="rule-design-review"></a>
+
+> !rule-id `design-review`
+>
+> Prefer incremental refinement and validate visual hierarchy, typographic quality, themes and realistic widths.
+>
+> !manual-reason Perceived hierarchy, intentional visual tradeoffs and OS-rendered typography cannot be determined from a JSX or snapshot test.
+>
+> !manual-acceptance Inspect wide and narrow layouts in both themes; show that controls do not collide and that the smallest sufficient change preserves the intended hierarchy.
+
 ## Help and passwords in compact surfaces
 
 `overlay/Tooltip` provides delayed hover, focus and touch/click help, Escape-first
@@ -93,6 +113,17 @@ right. It supports controlled visibility; revealing never changes the password o
 submits its form. Copy requires an explicit callback and never reads the clipboard.
 Host export selection actions sit before Cancel in the footer and affect only
 shown hosts when filtering.
+
+<a id="rule-dialog-focus"></a>
+
+> !rule-id `dialog-focus`
+>
+> Keep focus in the active dialog, restore the opener, and let a child Select consume Escape before its parent.
+>
+> - !check [web-tests](../../../tests/components/Dialog.test.tsx)
+>   - !case `focuses a usable input and traps Tab while ignoring hidden and excluded controls`
+>   - !case `recovers focus from outside and restores the opener on close`
+>   - !case `uses Escape to dismiss a child Select before closing the dialog`
 
 ## VS Code workbench reference
 

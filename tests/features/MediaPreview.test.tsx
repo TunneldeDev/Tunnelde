@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { MediaPreview } from "@/features/sftp/MediaPreview";
+import { MediaPreview } from "@/features/sftp/preview/MediaPreview";
 
 beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});

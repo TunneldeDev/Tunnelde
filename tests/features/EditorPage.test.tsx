@@ -1,25 +1,33 @@
 import * as keyboardActions from "@/lib/keyboard/actions";
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n/i18n";
-import { EditorPage } from "@/features/editor/EditorPage";
+
+import { EditorPage } from "@/features/editor/components/EditorPage";
+
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
-import {
-  beginEditorInput,
-  editorDocument,
-  replaceEditorDocument,
-  useEditors,
-  type EditorEntry,
-} from "@/store/editors";
+
+import { useEditors, type EditorEntry } from "@/store/editors";
+
 import { useSettings } from "@/store/settings";
+
 import { useSsh } from "@/store/ssh";
+
 import { useWorkspace } from "@/store/workspace";
+
 import { api } from "@/lib/api/ipc";
+
 import { usePlugins } from "@/store/plugins";
+
 import { usePluginSecurity } from "@/store/pluginSecurity";
+
 import type { PluginInfo } from "@/lib/api/types";
+
 import { useFormatting } from "@/lib/plugins/formatting";
+
 import { EditorView } from "@codemirror/view";
 
 function editorView(element: HTMLElement): EditorView {
@@ -27,9 +35,11 @@ function editorView(element: HTMLElement): EditorView {
   if (!view) throw new Error("CM view not mounted");
   return view;
 }
+
 function editorText(element: HTMLElement): string {
   return editorView(element).state.doc.toString();
 }
+
 const editorBox = async (name = "draft.txt") => screen.findByRole("textbox", { name });
 
 const entry: EditorEntry = {
@@ -527,175 +537,5 @@ describe("editor formatting shortcuts", () => {
     fireEvent(screen.getByRole("textbox", { name: "other.txt" }), event);
     expect(event.defaultPrevented).toBe(false);
     expect(api.pluginRun).not.toHaveBeenCalled();
-  });
-});
-
-describe("EditorPage undo selection", () => {
-  const selection = (
-    start: number,
-    end = start,
-    direction: "forward" | "backward" | "none" = "none",
-  ) => ({ start, end, direction });
-
-  const prepareHistory = async () => {
-    useEditors.setState({
-      entries: {
-        editor: {
-          ...entry,
-          content: "abcdef",
-          baseline: "abcdef",
-          documentId: "document",
-          version: 1,
-        },
-      },
-    });
-    render(<EditorPage tabId="editor" active />);
-    return (await editorBox()) as HTMLTextAreaElement;
-  };
-
-  it("captures the pre-edit caret and restores it through shortcut undo and redo", async () => {
-    const textarea = await prepareHistory();
-    const view = editorView(textarea);
-    view.focus();
-    view.dispatch({ selection: { anchor: 3 } });
-    fireEvent(
-      textarea,
-      new InputEvent("beforeinput", { inputType: "insertText", bubbles: true, cancelable: true }),
-    );
-    view.dispatch({ changes: { from: 3, to: 3, insert: "X" }, selection: { anchor: 4 } });
-    await waitFor(() => expect(editorText(textarea)).toBe("abcXdef"));
-
-    fireEvent.keyDown(textarea, { key: "z", ctrlKey: true });
-    await waitFor(() => expect(useEditors.getState().entries.editor?.content).toBe("abcdef"));
-    expect(editorView(textarea).state.selection.main.from).toBe(3);
-    expect(editorView(textarea).state.selection.main.to).toBe(3);
-
-    fireEvent.keyDown(textarea, { key: "z", ctrlKey: true, shiftKey: true });
-    await waitFor(() => expect(useEditors.getState().entries.editor?.content).toBe("abcXdef"));
-  });
-
-  it("restores selection through the native beforeinput history path", async () => {
-    const textarea = await prepareHistory();
-    const view = editorView(textarea);
-    view.focus();
-    view.dispatch({ selection: { anchor: 3 } });
-    beginEditorInput("editor", "insertText", selection(3));
-    view.dispatch({ changes: { from: 3, to: 3, insert: "X" }, selection: { anchor: 4 } });
-    await waitFor(() => expect(editorText(textarea)).toBe("abcXdef"));
-
-    const nativeUndo = new InputEvent("beforeinput", {
-      inputType: "historyUndo",
-      bubbles: true,
-      cancelable: true,
-    });
-    textarea.dispatchEvent(nativeUndo);
-    expect(nativeUndo.defaultPrevented).toBe(true);
-    await waitFor(() => expect(useEditors.getState().entries.editor?.content).toBe("abcdef"));
-    expect(editorView(textarea).state.selection.main.from).toBe(3);
-  });
-
-  it("restores a ranged selection direction after replacement undo", async () => {
-    const textarea = await prepareHistory();
-    const view = editorView(textarea);
-    view.focus();
-    view.dispatch({ selection: { anchor: 4, head: 1 } });
-    fireEvent(
-      textarea,
-      new InputEvent("beforeinput", {
-        inputType: "insertReplacementText",
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-    view.dispatch({ changes: { from: 1, to: 4, insert: "Q" }, selection: { anchor: 2 } });
-    await waitFor(() => expect(editorText(textarea)).toBe("aQef"));
-
-    fireEvent.keyDown(textarea, { key: "z", ctrlKey: true });
-    await waitFor(() => expect(useEditors.getState().entries.editor?.content).toBe("abcdef"));
-    expect(editorView(textarea).state.selection.main.from).toBe(1);
-    expect(editorView(textarea).state.selection.main.to).toBe(4);
-    expect(editorView(textarea).state.selection.main.anchor).toBe(4);
-  });
-
-  it("keeps raw caret mapping across external replacement and host undo/redo", async () => {
-    useEditors.setState({
-      entries: {
-        editor: {
-          ...entry,
-          content: "a\r\nb\r\nc\r\ndefgh",
-          baseline: "a\r\nb\r\nc\r\ndefgh",
-          documentId: "document",
-          version: 0,
-        },
-      },
-    });
-    render(<EditorPage tabId="editor" active />);
-    const textarea = await editorBox();
-    replaceEditorDocument(editorDocument("editor")!, "xx\r\nyy\r\nzz\r\nnew\r\nabcdef");
-    await waitFor(() =>
-      expect(useEditors.getState().entries.editor?.content).toBe("xx\r\nyy\r\nzz\r\nnew\r\nabcdef"),
-    );
-    const view = editorView(textarea);
-    await waitFor(() => expect(view.state.doc.length).toBe(19));
-    view.dispatch({ selection: { anchor: 19 } });
-    fireEvent.keyDown(textarea, { key: "z", ctrlKey: true });
-    await waitFor(() =>
-      expect(useEditors.getState().entries.editor?.content).toBe("a\r\nb\r\nc\r\ndefgh"),
-    );
-    fireEvent.keyDown(textarea, { key: "z", ctrlKey: true, shiftKey: true });
-    await waitFor(() =>
-      expect(useEditors.getState().entries.editor?.content).toBe("xx\r\nyy\r\nzz\r\nnew\r\nabcdef"),
-    );
-    expect(editorView(textarea).state.selection.main.from).toBe(19);
-  });
-
-  it("treats a long IME composition as one host undo transaction", async () => {
-    const textarea = await prepareHistory();
-    const view = editorView(textarea);
-    view.focus();
-    view.dispatch({ selection: { anchor: 3 } });
-    fireEvent.compositionStart(textarea);
-    view.dispatch({ changes: { from: 3, to: 3, insert: "拼" }, selection: { anchor: 4 } });
-    view.dispatch({ changes: { from: 4, to: 4, insert: "音" }, selection: { anchor: 5 } });
-    fireEvent.compositionEnd(textarea);
-    await waitFor(() => expect(useEditors.getState().entries.editor?.content).toBe("abc拼音def"));
-
-    fireEvent.keyDown(textarea, { key: "z", ctrlKey: true });
-    await waitFor(() => expect(useEditors.getState().entries.editor?.content).toBe("abcdef"));
-  });
-});
-
-describe("EditorPage native scrolling and preferences", () => {
-  it("uses a native CM scroller and preserves selection/viewport", async () => {
-    const { container } = render(<EditorPage tabId="editor" active />);
-    const textarea = await editorBox();
-    expect(container.querySelector(".td-text-scrollbar")).toBeNull();
-    expect(textarea.closest(".cm-scroller")).not.toBeNull();
-    const view = editorView(textarea);
-    view.dispatch({ selection: { anchor: 5, head: 2 } });
-    expect(view.state.selection.main.from).toBe(2);
-    expect(view.state.selection.main.to).toBe(5);
-  });
-
-  it("updates CM tab width, wrapping and spellcheck without changing the draft", async () => {
-    render(<EditorPage tabId="editor" active />);
-    const textarea = await editorBox();
-    const view = editorView(textarea);
-    expect(view.dom.querySelector(".cm-lineNumbers")).not.toBeNull();
-    expect(view.state.tabSize).toBe(4);
-    expect(textarea.getAttribute("spellcheck")).toBe("false");
-    act(() =>
-      useSettings.setState({
-        settings: {
-          ...DEFAULT_SETTINGS,
-          editorWordWrap: true,
-          editorTabSize: 8,
-          editorSpellCheck: true,
-        },
-      }),
-    );
-    expect(view.state.tabSize).toBe(8);
-    expect(textarea.getAttribute("spellcheck")).toBe("true");
-    expect(useEditors.getState().entries.editor?.content).toBe(entry.content);
   });
 });

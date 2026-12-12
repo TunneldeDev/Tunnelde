@@ -90,3 +90,34 @@ it("ignores a late action failure after the notification was dismissed", async (
   await act(async () => fail(new Error("Already dismissed")));
   expect(useToasts.getState().items).toEqual([]);
 });
+
+it("keeps errors without actions visible until explicitly dismissed", () => {
+  vi.useFakeTimers();
+  render(<ToastHost />);
+  act(() => useToasts.getState().push("Persistent failure", "error"));
+  act(() => vi.advanceTimersByTime(60_000));
+  expect(screen.getByText("Persistent failure")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByText("Persistent failure")).toBeNull();
+});
+
+it("still dismisses ordinary information and success notifications automatically", () => {
+  vi.useFakeTimers();
+  render(<ToastHost />);
+  for (const variant of ["info", "success"] as const) {
+    act(() => useToasts.getState().push("Completed", variant));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.queryByText("Completed")).toBeNull();
+  }
+});
+
+it("preserves errors when later notifications exceed the transient display limit", () => {
+  act(() => {
+    useToasts.getState().push("Persistent failure", "error");
+    for (let index = 0; index < 6; index += 1) useToasts.getState().push(`Update ${index}`, "info");
+  });
+  expect(useToasts.getState().items.some((item) => item.message === "Persistent failure")).toBe(
+    true,
+  );
+  expect(useToasts.getState().items.filter((item) => item.variant === "info")).toHaveLength(4);
+});

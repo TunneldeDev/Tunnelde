@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { act, fireEvent, render, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { useFloatingPanel } from "@/components/layout/useFloatingPanel";
+import { useFloatingPanel } from "@/components/layout/panels/useFloatingPanel";
 
 const saved = { x: 700, y: 400, width: 400, height: 300 };
 afterEach(() => vi.restoreAllMocks());

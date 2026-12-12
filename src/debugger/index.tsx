@@ -30,7 +30,7 @@ import { Field, Input, Textarea } from "@/components/ui/form/Field";
 import { Button } from "@/components/ui/form/Button";
 import { SwitchRow } from "@/components/ui/form/Switch";
 import { Dialog } from "@/components/ui/overlay/Dialog";
-import { EditorConflictDialog } from "@/features/editor/EditorConflictDialog";
+import { EditorConflictDialog } from "@/features/editor/components/EditorConflictDialog";
 import { initializeFixture, fixtureSnapshot, fixturePlugin } from "./mock";
 import type { DebugParameters, DebugScene } from "./contracts";
 const session = {

@@ -67,3 +67,9 @@ Shell 执行结果。自动记录仍遵循用户的“记录终端历史”设�
 
 不需要系统 Node。该能力仍为实验性 UI SDK，不代表终端／历史领域全部稳定。
 另见[历史语义](../../guide/history.md)。
+
+<a id="rule-history-provider"></a>
+
+> !rule-id `history-provider`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/history.md#rule-history-provider)

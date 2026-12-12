@@ -1,6 +1,6 @@
 # Plugin configuration
 
-The optional manifest `configuration` contribution provides plugin-owned settings. Users can edit them under **Settings → Plugins → Plugin configuration** without starting or approving plugin code. Groups are collapsed until opened. Both settings searches support `@plugin:identifier`, `@group:general` and `@id:field`, with filter presets in the funnel menu. Changes require **Save**. Conflicts keep the draft and require review; they are never retried automatically.
+The optional manifest `configuration` contribution provides plugin-owned settings. Settings → Plugins lists every installed plugin, including disabled plugins. Select a plugin and then a group in the navigation to edit its declared fields without starting or approving plugin code. Plugins without a declaration show an empty-settings explanation. The overview keeps plugin groups collapsed until opened; matching search results open automatically. Both settings searches support `@plugin:identifier`, `@group:general` and `@id:field`, with filter presets in the funnel menu. Group navigation preserves drafts across groups. Changes require **Save**. Conflicts keep the draft and require review; they are never retried automatically.
 
 Configuration is application-wide per plugin identifier, stored inside the relocatable **Plugin data** category. Uninstalling preserves it. Application preference Profiles and the stable `storage.*` key/value API retain their existing behavior. Credentials belong in `secrets.*`, not configuration defaults or values.
 
@@ -44,6 +44,22 @@ This is a closed JSON Schema subset. Every unknown keyword is rejected. Supporte
 No references, external schemas, executable validators or coercion are supported. String lengths count Unicode code points. Integers and integer bounds must be safe JavaScript integers. Every top-level field needs a valid default and must be present in a saved document; unknown fields are rejected. Nested objects can have optional declared properties. Scalar fields use native controls; arrays and objects use a validated JSON editor. Metadata is plain text, not markup.
 
 Limits: 16 groups, 64 fields, 64 KiB declaration, 64 KiB values, nesting depth 8 and 512 schema nodes. Strings allow at most 16,384 code points, arrays 256 items and enums 128 choices. The database allows 4,096 plugin documents and 64 MiB serialized values including backups. A full backup allocation blocks migrations/restoration until a user or owning plugin explicitly deletes a backup.
+
+<a id="rule-plugin-configuration"></a>
+
+> !rule-id `plugin-configuration`
+>
+> Navigate every installed plugin and its declared groups, preserve dirty drafts and original revisions, subscribe before reads, and save only explicitly.
+>
+> - !check [web-tests](../../../../tests/features/PluginConfigurationView.test.tsx)
+>   - !case `retains a dirty draft and its original revision when a remount observes a newer saved document`
+>   - !case `subscribes before its first read and ignores unrelated configuration notices`
+>   - !case `preserves section query and open-group drafts through capture without automatically saving`
+>   - !case `opens a selected plugin and group without starting code and retains drafts when changing groups`
+>   - !case `shows plugins without declared settings and automatically opens matching search results`
+>
+> - !check [web-tests](../../../../tests/features/SettingsPageView.test.tsx)
+>   - !case `navigates installed plugins and groups, including disabled and unconfigured plugins`
 
 ## Owned API and concurrency
 

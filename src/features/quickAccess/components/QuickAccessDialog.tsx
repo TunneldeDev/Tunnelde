@@ -1,10 +1,11 @@
-import { FolderOpen, Search } from "lucide-react";
+import { QUICK_ACCESS_SEARCH_FIELDS } from "@/lib/search/definitions";
+import { FolderOpen } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuickAccess } from "@/store/quickAccess";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Select } from "@/components/ui/form/Select";
-import { SearchFilterMenu } from "@/components/ui/form/SearchField";
+import { SearchField } from "@/components/ui/form/SearchField";
 import { QUICK_ACCESS_PAGE_SIZE, useQuickAccessController } from "../runtime/useController";
 import { QuickAccessEntries } from "./QuickAccessEntries";
 import { QuickAccessSurface } from "./QuickAccessSurface";
@@ -26,8 +27,6 @@ function QuickAccessDialog({ initialQuery }: { initialQuery: string }) {
     setIndex,
     mode,
     rawNeedle,
-    hosts,
-    plugins,
     roots,
     root,
     sessions,
@@ -99,106 +98,57 @@ function QuickAccessDialog({ initialQuery }: { initialQuery: string }) {
           }
         }}
       >
-        <div className="td-palette__input">
-          <Search size={15} aria-hidden="true" />
-          <input
-            ref={input}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded="true"
-            aria-controls={`${id}-results`}
-            aria-activedescendant={filtered[current] ? `${id}-${current}` : undefined}
-            value={query}
-            spellCheck={false}
-            maxLength={4096}
-            placeholder={t("palette.placeholder")}
-            aria-label={t("palette.placeholder")}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setIndex(0);
-            }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                setIndex(
-                  Math.max(
-                    0,
-                    Math.min(filtered.length - 1, current + (event.key === "ArrowDown" ? 1 : -1)),
-                  ),
-                );
-              }
-              if (event.key === "Enter") {
-                event.preventDefault();
-                runNative(filtered[current]);
-              }
-            }}
-          />
-          <SearchFilterMenu
-            query={rawNeedle}
-            filterKeys={
-              mode === "commands"
-                ? ["id", "category", "plugin"]
-                : mode === "hosts"
-                  ? ["name", "host", "user", "tag", "is", "port"]
-                  : ["name", "path", "ext"]
-            }
-            onChange={(value) => {
-              setQuery(
-                (mode === "files"
-                  ? ""
-                  : mode === "commands"
-                    ? ">"
-                    : mode === "content"
-                      ? "%"
-                      : "@ ") + value,
+        <SearchField
+          className="td-palette__input"
+          inputRef={input}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          aria-expanded="true"
+          aria-controls={`${id}-results`}
+          aria-activedescendant={filtered[current] ? `${id}-${current}` : undefined}
+          value={query}
+          completionQuery={mode === "files" ? query : query.slice(mode === "hosts" ? 2 : 1)}
+          completionNavigation
+          filterQuery={rawNeedle}
+          spellCheck={false}
+          maxLength={4096}
+          placeholder={t("palette.placeholder")}
+          aria-label={t("palette.placeholder")}
+          fields={QUICK_ACCESS_SEARCH_FIELDS[mode]}
+          onChange={(value) => {
+            setQuery(value);
+            setIndex(0);
+          }}
+          onFilterChange={(value) => {
+            setQuery(
+              (mode === "files"
+                ? ""
+                : mode === "commands"
+                  ? ">"
+                  : mode === "content"
+                    ? "%"
+                    : "@ ") + value,
+            );
+            setIndex(0);
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              setIndex(
+                Math.max(
+                  0,
+                  Math.min(filtered.length - 1, current + (event.key === "ArrowDown" ? 1 : -1)),
+                ),
               );
-              setIndex(0);
-            }}
-            focusInput={() => input.current?.focus()}
-            presets={
-              mode === "commands"
-                ? [
-                    { key: "id", value: "", label: t("searchUi.id") },
-                    ...[
-                      "Application",
-                      "View",
-                      "Preferences",
-                      "Hosts",
-                      "Editor",
-                      "Plugins",
-                      "Port Forwarding",
-                    ].map((category) => ({
-                      key: "category",
-                      value: category,
-                      label: category,
-                      exclusive: true,
-                    })),
-                    ...plugins.map((plugin) => ({
-                      key: "plugin",
-                      value: plugin.id,
-                      label: plugin.name,
-                    })),
-                  ]
-                : mode === "hosts"
-                  ? [
-                      { key: "is", value: "favorite", label: t("searchUi.favorite") },
-                      { key: "host", value: "", label: t("searchUi.host") },
-                      { key: "user", value: "", label: t("searchUi.user") },
-                      ...[...new Set(hosts.flatMap((host) => host.tags))].map((tag) => ({
-                        key: "tag",
-                        value: tag,
-                        label: tag,
-                      })),
-                    ]
-                  : [
-                      { key: "ext", value: "", label: t("searchUi.extension") },
-                      { key: "path", value: "", label: t("searchUi.path") },
-                      { key: "name", value: "", label: t("searchUi.name") },
-                    ]
             }
-          />
-        </div>
+            if (event.key === "Enter") {
+              event.preventDefault();
+              runNative(filtered[current]);
+            }
+          }}
+        />
         <div className="td-palette__hint">{t("palette.modes")}</div>
         {(mode === "files" || mode === "content") && (
           <div className="td-palette__scope">

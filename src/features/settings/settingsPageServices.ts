@@ -1,5 +1,5 @@
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from "react";
-import type { Settings, SettingsPatch, PluginInfo } from "@/lib/api/types";
+import type { Settings, SettingsPatch, PluginInfo, MarketSource } from "@/lib/api/types";
 import type { SettingsSection } from "@/store/navigation";
 import type { ConfirmOptions } from "@/store/dialogs";
 import type { PreferenceFieldsServices } from "./components/PreferenceFieldsView";
@@ -10,6 +10,7 @@ export interface SettingsPageData {
   defaults: Settings;
   platform: string;
   plugins: Pick<PluginInfo, "id" | "name" | "configuration" | "enabled">[];
+  pluginSources: MarketSource[];
   error: string | null;
   saving: boolean;
   updatesBusy: boolean;
@@ -34,12 +35,21 @@ export interface SettingsPageServices {
   useData(): SettingsPageData;
   useViewState<T>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>];
   update(patch: SettingsPatch): Promise<boolean>;
+  updateJson(patch: SettingsPatch): Promise<boolean>;
   reset(): Promise<void>;
   confirm(options: ConfirmOptions): void;
   selectSection(section: SettingsSection): void;
   renderProfiles(props: { hasDraft: boolean; onApplied(): void }): ReactNode;
-  renderSpecial(section: SettingsSpecialSection, options?: { expanded?: boolean }): ReactNode;
-  renderConfiguration(props: { query: string; hidden: boolean; visible: boolean }): ReactNode;
+  renderSpecial(
+    section: SettingsSpecialSection,
+    options?: { expanded?: boolean; children?: ReactNode },
+  ): ReactNode;
+  renderConfiguration(props: {
+    query: string;
+    hidden: boolean;
+    visible: boolean;
+    selection?: { pluginId: string; groupId?: string } | null;
+  }): ReactNode;
   renderPreferenceSurface(props: ComponentProps<typeof PreferenceSurface>): ReactNode;
   renderProtectedRow(props: PreferenceRowProps): ReactNode;
   fields: PreferenceFieldsServices;

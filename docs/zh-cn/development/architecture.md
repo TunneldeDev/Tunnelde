@@ -21,6 +21,58 @@
 | 存储     | `src-tauri/src/db/*`                                                                                    | 使用编号迁移的 SQLite 数据，包括主机、设置、信任记录和命令历史 |
 | 平台     | `src-tauri/src/{lib,state,settings}.rs`、`platform/{window,tray,menu,logging,system}.rs`                | 应用组装、窗口、托盘、菜单、日志和本机采样                     |
 
+前端的编辑器和终端将视图放入 `components`，将生命周期接入放入 `runtime`。文件管理按浏览、预览、传输和窗口接入划分。插件聊天、命令、挂载、配置和恢复各有模块目录。工作台布局按主机导航、面板、分组、侧栏和状态控件归组。
+
+```text
+src/
+  app/
+  components/
+    layout/
+      hosts/
+      panels/
+      panes/
+      sidebar/
+      status/
+    ui/
+  features/
+    editor/{components,runtime}/
+    terminal/{components,runtime}/
+    sftp/
+      components/
+      page/
+      preview/
+      runtime/
+      transfers/
+    plugins/
+      chat/{components,runtime}/
+      commands/components/
+      mounts/components/
+      views/components/
+      components/
+      configuration/
+      data/
+      panel/
+      recovery/
+      runtime/
+  lib/
+  store/
+    editors/
+    plugins/
+    workspace/
+  styles/
+src-tauri/src/
+  automation/
+  platform/
+  plugins/
+  services/
+  ssh/
+  storage/
+scripts/{ci,contracts,release}/
+tests/{app,components,features,lib,store}/
+```
+
+此树展示主要模块边界，较小的功能区域和单文件状态模块与这些目录并列。编辑器、插件和工作区状态通过各自目录的 `index.ts` 暴露入口。
+
 ## 启动与窗口显示
 
 原生主窗口以隐藏状态创建。窗口状态恢复先应用保存的尺寸、位置和最大化状态，设置再应用原生窗口外观和背景色。窗口状态插件不恢复可见性或窗口装饰，这些由设置和启动、托盘处理逻辑负责。

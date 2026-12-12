@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { HostTableHeader, HostListViewMenu } from "@/components/layout/HostTable";
+import { HostTableHeader, HostListViewMenu } from "@/components/layout/hosts/HostTable";
 import { defaultHostListPreferences, type DisplayHostColumn } from "@/lib/hosts/columns";
 import { useSettings } from "@/store/settings";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";

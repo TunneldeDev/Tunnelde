@@ -18,11 +18,11 @@ vi.mock("@/lib/api/ipc", async (original) => ({
   isTauri: mocks.native,
 }));
 vi.mock("@/store/toasts", () => ({ toast: mocks.toast }));
-vi.mock("@/components/layout/TabContent", () => ({ TabContent: () => null }));
+vi.mock("@/components/layout/panes/TabContent", () => ({ TabContent: () => null }));
 
 import "@/i18n/i18n";
 import { WindowTitleBar } from "@/components/layout/WindowTitleBar";
-import { PaneLayout } from "@/components/layout/PaneLayout";
+import { PaneLayout } from "@/components/layout/panes/PaneLayout";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import type { AppInfo } from "@/lib/api/types";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
@@ -106,6 +106,33 @@ describe("compact window controls", () => {
     fireEvent.doubleClick(screen.getByRole("button", { name: "Group action" }));
     expect(mocks.startDragging).toHaveBeenCalledTimes(1);
     expect(mocks.toggleMaximize).not.toHaveBeenCalled();
+  });
+
+  it("marks docked compact tab strips as native deep drag regions", () => {
+    useWorkspace.setState({
+      tabs: [{ id: "a", kind: "about", title: "A", hostId: null, pinned: false }],
+      panes: [{ id: "a", tabIds: ["a"], activeId: "a" }],
+      activePaneId: "a",
+      activeId: "a",
+      layout: { kind: "pane", paneId: "a" },
+    });
+    const { container } = render(<PaneLayout />);
+    const strip = container.querySelector(".pane__tabs")!;
+    expect(strip.getAttribute("data-tauri-drag-region")).toBe("deep");
+    expect(strip.querySelector('[role="tab"]')?.hasAttribute("data-tauri-drag-region")).toBe(false);
+  });
+
+  it("leaves floating pane tab strips to the floating geometry gesture", () => {
+    render(
+      <>
+        <WindowTitleBar />
+        <div className="pane__header pane__header--movable">
+          <div className="pane__tabs" data-testid="floating-strip" />
+        </div>
+      </>,
+    );
+    fireEvent.mouseDown(screen.getByTestId("floating-strip"), { button: 0, detail: 1 });
+    expect(mocks.startDragging).not.toHaveBeenCalled();
   });
 
   it("keeps native macOS traffic lights and supports dragging the existing tab row", () => {

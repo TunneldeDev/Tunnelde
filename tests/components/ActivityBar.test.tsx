@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import "@/i18n/i18n";
-import { ActivityBar } from "@/components/layout/ActivityBar";
+import { ActivityBar } from "@/components/layout/sidebar/ActivityBar";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { useNavigation } from "@/store/navigation";
 import { useWorkspace } from "@/store/workspace";
@@ -64,6 +64,8 @@ describe("activity sidebar navigation", () => {
     act(() => useWorkspace.getState().openPage("welcome"));
     const welcome = useWorkspace.getState().activeId!;
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByRole("menuitem", { name: "Command Palette" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
     expect(
       useWorkspace.getState().tabs.find((tab) => tab.id === useWorkspace.getState().activeId)?.kind,
     ).toBe("settings");

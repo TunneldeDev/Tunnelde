@@ -45,6 +45,7 @@ interface SettingsStore {
   error: string | null;
   load: () => Promise<void>;
   update: (patch: SettingsPatch) => Promise<boolean>;
+  updateJson: (patch: SettingsPatch) => Promise<boolean>;
   applyProfile: (request: ApplySettingsProfile) => Promise<boolean>;
   reset: () => Promise<void>;
   applyRemote: (settings: Settings) => void;
@@ -97,9 +98,10 @@ export const useSettings = create<SettingsStore>((set, get) => {
     patch: SettingsPatch,
     reset = false,
     profile?: ApplySettingsProfile,
+    optimistic = true,
   ): Promise<boolean> => {
     if (pending.length === 0) confirmed = get().settings;
-    pending.push(patch);
+    pending.push(optimistic ? patch : {});
     display();
     const task = queue.then(async () => {
       let ok = true;
@@ -173,6 +175,9 @@ export const useSettings = create<SettingsStore>((set, get) => {
     },
 
     update: (patch) => commit(patch),
+    // Raw JSON must pass native deserialization before reaching appearance or views.
+    updateJson: (patch) =>
+      isTauri() ? commit(structuredClone(patch), false, undefined, false) : Promise.resolve(false),
     saveProxyProfile: (edit) => {
       const captured = structuredClone(edit);
       if (pending.length === 0) confirmed = get().settings;

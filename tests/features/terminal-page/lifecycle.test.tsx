@@ -3,12 +3,12 @@ import { StrictMode } from "react";
 import { act, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { TerminalPage } from "@/features/terminal/TerminalPage";
+import { TerminalPage } from "@/features/terminal/components/TerminalPage";
 
 import { useSettings } from "@/store/settings";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 
-import { terminalTheme } from "@/features/terminal/terminalTheme";
+import { terminalTheme } from "@/features/terminal/runtime/terminalTheme";
 
 import {
   apiMock,

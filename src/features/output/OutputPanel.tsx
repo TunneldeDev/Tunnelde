@@ -1,3 +1,4 @@
+import { OUTPUT_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { usePanelViewState } from "@/lib/panels/viewState";
 import { useRemoteOutputModel } from "@/lib/panels/outputModel";
 import { ArrowDownToLine, ListFilter, Trash2 } from "lucide-react";
@@ -8,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
 import { IconButton } from "@/components/ui/form/Button";
 import { Select } from "@/components/ui/form/Select";
-import { PanelHeader, useWorkbenchPanel } from "@/components/layout/WorkbenchPanel";
+import { PanelHeader, useWorkbenchPanel } from "@/components/layout/panels/WorkbenchPanel";
 import { api } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import { usePlugins } from "@/store/plugins";
@@ -127,10 +128,7 @@ export function OutputPanel({ active }: { active: boolean; docked?: boolean }) {
   const options = channels.some((item) => item.value === channel)
     ? channels
     : [...channels, { value: channel, label: channel.replace(/^(domain|plugin):/, "") }];
-  const parsed = useMemo(
-    () => parseSearchQuery(query, ["level", "domain", "plugin", "source"]),
-    [query],
-  );
+  const parsed = useMemo(() => parseSearchQuery(query, OUTPUT_SEARCH_FIELDS), [query]);
   const filtered = useMemo(
     () => entries.filter((entry) => matchesOutput(entry, channel, parsed, minimum)),
     [entries, channel, parsed, minimum],
@@ -228,26 +226,11 @@ export function OutputPanel({ active }: { active: boolean; docked?: boolean }) {
       <SearchToolbar
         className="output-panel__filters"
         aria-label={t("output.search")}
-        filterKeys={["level", "domain", "plugin", "source"]}
+        fields={OUTPUT_SEARCH_FIELDS}
         placeholder={t("output.search")}
         value={query}
         onChange={setQuery}
-        presets={[
-          ...["ERROR", "WARN", "INFO", "DEBUG", "TRACE"].map((level) => ({
-            key: "level",
-            value: level,
-            label: level,
-          })),
-          ...[...new Set(entries.map((entry) => entry.domain))].sort().map((domain) => ({
-            key: "domain",
-            value: domain,
-            label: `${t("searchUi.domain")}: ${domain}`,
-          })),
-          ...plugins.map((plugin) => ({ key: "plugin", value: plugin.id, label: plugin.name })),
-          { key: "source", value: "application", label: t("logs.diagnostic") },
-          { key: "source", value: "operations", label: t("logs.operations") },
-          { key: "source", value: "runtime", label: t("output.runtime") },
-        ]}
+
         actions={
           <>
             <Select

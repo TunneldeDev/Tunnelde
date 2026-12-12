@@ -36,22 +36,61 @@
 | 端口转发：`features/forwarding/ForwardingSection.tsx`、`forwarding.css`                                                                                                                       | 左侧标题与主机摘要；规则分组与内容行分层；页面为卡片，嵌入面板为紧凑板块                     | 右侧添加转发／新建转发组→帮助→刷新；批量启动靠近规则；编辑与错误在本板块；编辑字段填满容器网格，不设字段级固定宽度；窄空间工具栏换行并切为单列                                                                                                                                                       |
 | 代理转发：`features/forwarding/components/ProxySection.tsx`、`forwarding.css`                                                                                                                 | 与端口转发同级；组内显示已启用的监听地址、运行状态与规则                                     | 标题右侧新建代理组→帮助→刷新；启动／停止和更多位于分组行。编辑器按混合、SOCKS5、HTTP 排列，每行有端口输入框和开关。关闭时保留端口号；窄面板中编辑字段改为单列，各端口行保持对齐。 规则编辑器用不同标题区分添加和编辑。                                                                               |
 | 连接／质量：`components/layout/ConnectionStatus.tsx`、`connectionStatus.css`、`features/connect/connectionQuality.css`                                                                        | 连接摘要与状态点；详情再展开；质量信息使用次要文字                                           | 断开跟随连接；状态不能仅靠颜色；连接中、断线和失败有独立呈现                                                                                                                                                                                                                                         |
+| 工作状态：`components/layout/StatusBar.tsx`、`store/statusActivity.ts`                                                                                                                           | 统一活动生命周期驱动左下角状态；空闲时显示就绪，启动和请求活动显示本地化状态文字               | 覆盖启动、插件清单、市场请求、主机加载和 SSH 连接往返；并发请求全部结束后才恢复空闲                                                                                                                                                                                                                   |
 | 终端：`features/terminal/TerminalPage.tsx`、`NativeTerminalPage.tsx`                                                                                                                          | 内容铺满可用区域，终端使用等宽字体；工具条不侵占字符网格                                     | 菜单与快捷键复用；调整大小不重连；区分连接中、断线和重试；独立窗口沿用内容与主题；后台释放 WebView 后恢复工具栏、屏幕及解析器状态，沿用原会话                                                                                                                                                        |
 | 文件浏览：`features/sftp/SftpPage.tsx`、`NativeFilePage.tsx`                                                                                                                                  | 路径／工具条→文件列表；列对齐；名称为主，大小／时间为辅                                      | 导航、刷新与传输靠近路径；选择、加载、空目录、错误和断线分开；窄空间允许列表滚动                                                                                                                                                                                                                     |
-| 文件编辑：`features/editor/EditorPage.tsx`、`CodeEditorSurface.tsx`、`CodeEditorSurface.css`、`NativeEditorPage.tsx`                                                                          | 文档工具条、编辑面、状态信息分层；原生光标、选区、行号与等宽字体；查找面板可换行且不遮挡浮层 | 保存、编码、格式化在文档工具条；查找控件清晰，复选框标签不可选中，编码下拉框位于查找面板上方；迁移暂存时不可编辑，提交后恢复原草稿／位置；迟到读取不产生虚假失败；真实失败保留诊断                                                                                                                   |
+| 文件编辑：`features/editor/EditorPage.tsx`、`EditorPreview.tsx`、`CodeEditorSurface.tsx`、`CodeEditorSurface.css`、`NativeEditorPage.tsx`                                                                          | 文档工具条、编辑面、状态信息分层；原生光标、选区、行号与等宽字体；Markdown 源码、全文预览和左编辑右预览模式 | 工具条提供编码选择器及保存、格式化、安全保存图标按钮，支持延迟悬停和焦点 tooltip，窄屏换行保留操作；Markdown 视图图标展开互斥单选菜单，保留选项文字和当前模式标记；实时预览整个草稿，双栏独立滚动且分栏比例随面板迁移保留；切换模式保留选区和撤销历史；编辑输入区支持关闭快捷键并确认未保存修改；查找控件清晰，编码下拉框位于查找面板上方；迁移暂存时不可编辑，提交后恢复原草稿／位置；迟到读取不产生虚假失败；真实失败保留诊断 |
 | 文件预览：`features/sftp/preview/previewPanel.css`、`NativePreviewContent.tsx`                                                                                                                | 预览内容优先；类型特定工具留在预览区域                                                       | 显示加载、不可预览及失败；切换位置不重复持有资源；暂存只读                                                                                                                                                                                                                                           |
 | 后台任务与传输：`features/tasks/backgroundTasks.css`、`features/sftp/transferTasks.css`                                                                                                       | 状态栏摘要→任务列表→单项进度和结果                                                           | 暂停、继续、取消跟随任务；运行与需要处理有文字状态；隐藏面板不等于取消                                                                                                                                                                                                                               |
 | 输出与诊断：`features/output/OutputPanel.tsx`、`output.css`、`components/ui/overlay/DiagnosticNotice.tsx`                                                                                     | 工具条与筛选固定，日志内容独立滚动；错误摘要→展开详情→复制诊断                               | 保留事件ID、具体操作、安全错误原因、IPC子动作／面板类型／代次／耗时；不把请求正文、文件内容或凭据放入日志                                                                                                                                                                                            |
 | 历史：`features/history/HistoryPage.tsx`                                                                                                                                                      | 搜索、历史条目与次要元数据分层                                                               | 操作跟随条目；保留空态、加载和错误；复用共享菜单与筛选                                                                                                                                                                                                                                               |
 | 监控／进程：`features/monitor/MonitorPage.tsx`、`ProcessesPage.tsx`、`processes.css`                                                                                                          | 监控与进程为平级会话面板；各自复用既有正文；数值对齐                                         | 刷新位于标题工具栏；危险进程操作有明确确认；断线不伪装为零数据                                                                                                                                                                                                                                       |
-| 设置：`features/settings/SettingsPage.tsx`、`components/KeyboardShortcutsView.tsx`、`components/ShortcutSearchToolbar.tsx`、`fontSettings.css`、`settingsProfiles.css`、`storageSettings.css` | 分组标题→字段→说明；宽页面内联帮助，窄对话框使用提示                                         | 使用统一 Field／SwitchRow／Select；解释与验证关联字段；快捷键搜索让输入法预编辑留在本地，仅按上屏文字搜索，“录制快捷键”只查找绑定而不执行或修改快捷键，保留菜单筛选，并在 Esc、Tab 或失焦时取消；分区、搜索与表单填满可用正文宽度，不设页面级固定上限；字体、profile、存储子页复用相同尺寸与操作层级 |
+| 设置：`features/settings/SettingsPage.tsx`、`components/KeyboardShortcutsView.tsx`、`components/ShortcutSearchToolbar.tsx`、`fontSettings.css`、`settingsProfiles.css`、`storageSettings.css` | 分区→小组→设置项；插件→插件安全、远端任务恢复、插件源、Node 环境、界面提供者挂载及目标、插件配置→分组→字段；目录可用键盘或指针调整宽度；搜索工具栏提供 JSON 编辑器；窄屏导航保留分区入口 | 使用统一 Field／SwitchRow／Select；解释与验证关联字段；快捷键搜索让输入法预编辑留在本地，仅按上屏文字搜索，“录制快捷键”只查找绑定而不执行或修改快捷键，保留菜单筛选，并在 Esc、Tab 或失焦时取消；分区、搜索与表单填满可用正文宽度，不设页面级固定上限；JSON 编辑先校验对象结构和已知设置键，再经设置 owner 保存；字体、profile、存储子页复用相同尺寸与操作层级                                                                                                            |
 | 已知主机：`features/settings/KnownHostsPage.tsx`、`KnownHostsList.tsx`                                                                                                                        | 指纹与主机身份清晰分组；身份信息可选择复制                                                   | 刷新靠近标题；搜索与列表填满正文宽度；删除／忘记是明确的危险操作；空态和加载分开                                                                                                                                                                                                                     |
-| 插件列表、详情、配置、工具与视图：`features/plugins/PluginsSection.tsx`、`PluginDetailPage.tsx`、`configuration/components/configuration.css`                                                 | 列表→插件详情→配置分组；运行、权限与启用状态显式展示                                         | 安装／启用／启停／授权与配置保存分离；已安装列表可按启用状态筛选；禁用后只提供启用和卸载，不提供运行或贡献操作；复用共享按钮、菜单和表单；列表、详情、工具与配置填满正文，不设页面级固定宽度；长文/聊天可使用阅读宽度；失败带诊断入口；不隐藏授权风险说明                                            |
+| 插件列表、详情、配置、工具与视图：`features/plugins/PluginsSection.tsx`、`PluginDetailPage.tsx`、`configuration/components/configuration.css`                                                 | 列表→插件详情→配置分组；运行、权限与启用状态显式展示                                         | 安装／启用／启停／授权与配置保存分离；市场目录刷新显示旋转图标与实时状态，完成后提示成功或失败；目录失败保留行内诊断和重试入口；市场安装过程中可在集成和浮动列表取消，取消进行中禁用重复操作；已安装／市场／更新列表按插件启用状态筛选；搜索条件持续可见并提供固定字段／值预输入；禁用后只提供启用和卸载，不提供运行或贡献操作；复用共享按钮、菜单和表单；列表、详情、工具与配置填满正文，不设页面级固定宽度；长文/聊天可使用阅读宽度；失败带诊断入口；不隐藏授权风险说明                                            |
+| 可信插件组件视图：`features/plugins/PluginComponentView.tsx`、`lib/extensions/runtime/views/ShadowPluginView.tsx` | 各视图默认使用 Shadow Root；声明 CSS 限定在该根；仅兼容时使用 `isolation: "none"` | 保留主题变量、焦点、键盘操作、生命周期和提供者上下文；防止样式泄漏；Shadow DOM 不是安全边界 |
 | 插件视图与恢复：`features/plugins/PluginViewPage.tsx`、`recovery/components/recovery.css`、`components/layout/ProviderSurface.tsx`                                                            | 提供者复用宿主面板层级；恢复项有状态摘要和详情                                               | 加载、不可用、退役、恢复失败分开；不因切换呈现重启插件或丢弃草稿                                                                                                                                                                                                                                     |
 | 欢迎／关于：`features/welcome/WelcomePage.tsx`、`features/about/AboutPageView.tsx`                                                                                                            | 品牌与主要入口优先；次要说明为弱化文字                                                       | 新建连接、导入等入口可发现；关于入口统一进入设置中的关于；卡片不收缩且间隔16px，不额外创建独立控件风格                                                                                                                                                                                               |
 | 搜索、菜单、对话框及通知：`components/ui/`、`components/layout/HostSearch.tsx`                                                                                                                | 统一控件、焦点、禁用态、连续圆角与 Portal 浮层                                               | Escape顺序、键盘和触屏可用；帮助不被滚动区域裁剪；通知可展开并复制同一诊断                                                                                                                                                                                                                           |
 
+市场搜索只声明一次字段和有界值，由同一份声明驱动解析、字段菜单、值补全和仅值高亮。高基数动态标签保留 `@tag:` 手动输入入口，也可以从结果卡片点选。
+
+<a id="rule-editor-toolbar-choices"></a>
+
+> !rule-id `editor-toolbar-choices`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-editor-toolbar-choices)
+
+<a id="rule-marketplace-install-cancellation"></a>
+
+> !rule-id `marketplace-install-cancellation`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-marketplace-install-cancellation)
+
+<a id="rule-proxy-route-editor-title"></a>
+
+> !rule-id `proxy-route-editor-title`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-proxy-route-editor-title)
+
+<a id="rule-host-row-activation"></a>
+
+> !rule-id `host-row-activation`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-host-row-activation)
+
+<a id="rule-host-detail-heading-flow"></a>
+
+> !rule-id `host-detail-heading-flow`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-host-detail-heading-flow)
+
 ## 修改与验收记录
+
+2026-12-11：将固定的“就绪”指示改为统一请求活动生命周期，覆盖启动、插件清单、插件市场、主机加载和 SSH 连接。测试验证完成、并发和失败清理；仍需原生窗口视觉验收。
+2026-12-11：活动栏设置入口显示快捷菜单，包含命令面板、设置、扩展、键盘快捷键、任务、主题和检查更新；可用快捷键按用户当前绑定显示。
+
+2026-12-09：市场筛选现会显示查询条件、固定字段／值预输入及启用／禁用选项。目录标签不做枚举；测试验证动态标签不会出现在菜单或建议列表中。
 
 2026-12-05：新增持久化插件启用状态、已安装列表状态筛选及列表／详情切换操作；禁用后移除运行与贡献操作，启用后由用户再次启动。合成组件测试覆盖筛选与动作转发，仍需完成原生运行环境验收。
 2026-12-04：逐页审查固定宽度，移除端口转发、SOCKS5、插件配置、设置、插件列表/工具/视图、已知主机和使用习惯的页面级宽度上限，统一由容器网格与正文区域控制；新增允许保留宽度限制的开发规范。
@@ -60,6 +99,12 @@
 同时将自动生成导出密码改为独立保存确认对话框，突出导入冲突及受影响的依赖条目。
 这些位置的后续改动应同时核对主窗口／独立窗口、宽／窄面板、明／暗主题、空态／有内容／失败，
 并记录实际完成的检查，不把未进行的跨平台验收写成已完成。
+
+<a id="rule-marketplace-filter-completion"></a>
+
+> !rule-id `marketplace-filter-completion`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-marketplace-filter-completion)
 
 ## 使用习惯管理
 
@@ -126,3 +171,9 @@ Windows/Linux 和最终安装包仍需独立验收。具体公共规范见 [公�
 绘制前完成适配，不在已经重排的标题栏下显示上一帧的网格尺寸。终端表面通过 CSS 内联尺寸隔离
 拥有自身宽度，上一帧 xterm 网格宽度不得成为页面固有宽度并跨帧延迟标题栏重排。字体与渲染器的
 设置变更仍按帧合并。
+
+<a id="rule-terminal-live-resize"></a>
+
+> !rule-id `terminal-live-resize`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-terminal-live-resize)

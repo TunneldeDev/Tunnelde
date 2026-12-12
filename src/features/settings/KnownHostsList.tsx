@@ -1,3 +1,4 @@
+import { KNOWN_HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { RefreshCw, Trash2 } from "lucide-react";
 import { SearchField } from "@/components/ui/form/SearchField";
 import { matchesSearch, matchesSearchNumber, parseSearchQuery } from "@/lib/search/query";
@@ -9,7 +10,7 @@ import { usePanelViewState } from "@/lib/panels/viewState";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "@/components/ui/form/Button";
-import { PanelHeader } from "@/components/layout/WorkbenchPanel";
+import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
 import { presentError } from "@/lib/api/errors";
 import type { KnownHostEntry } from "@/lib/api/types";
 import { toast } from "@/store/toasts";
@@ -64,7 +65,7 @@ export function KnownHostsList({
   };
 
   const search = query.trim().toLocaleLowerCase();
-  const parsed = parseSearchQuery(query, ["host", "port", "algorithm"]);
+  const parsed = parseSearchQuery(query, KNOWN_HOST_SEARCH_FIELDS);
   const visible = (entries ?? []).filter((entry) =>
     matchesSearch(parsed, `${entry.host}:${entry.port} ${entry.algorithm} ${entry.fingerprint}`, {
       host: (value) => entry.host.toLocaleLowerCase().includes(value),
@@ -78,19 +79,10 @@ export function KnownHostsList({
       type="search"
       data-panel-focus="known-hosts.query"
       aria-label={t("settings.knownHostsSearch")}
-      filterKeys={["host", "port", "algorithm"]}
+      fields={KNOWN_HOST_SEARCH_FIELDS}
       placeholder={t("settings.knownHostsSearch")}
       value={query}
       onChange={setQuery}
-      presets={[
-        { key: "host", value: "", label: t("searchUi.host") },
-        { key: "port", value: "22", label: "SSH · 22" },
-        ...[...new Set((entries ?? []).map((entry) => entry.algorithm))].map((value) => ({
-          key: "algorithm",
-          value,
-          label: value,
-        })),
-      ]}
     />
   );
   const refreshButton = (

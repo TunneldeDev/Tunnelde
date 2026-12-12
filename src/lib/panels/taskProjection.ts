@@ -1,7 +1,11 @@
 import { create } from "zustand";
 import { useTransfers } from "@/store/transfers";
 import { useSsh } from "@/store/ssh";
-import { transferView, transferBinding, type TransferViewData } from "@/features/sftp/transferView";
+import {
+  transferView,
+  transferBinding,
+  type TransferViewData,
+} from "@/features/sftp/transfers/transferView";
 import type { BackgroundTaskEntry } from "@/lib/tasks/model";
 import {
   useBackgroundTasks,

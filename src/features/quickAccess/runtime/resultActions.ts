@@ -4,7 +4,7 @@ import { useDialogs } from "@/store/dialogs";
 import { useWorkspace, type WorkspaceTab } from "@/store/workspace";
 import { usePlugins } from "@/store/plugins";
 import { useSsh } from "@/store/ssh";
-import { useEditorLocation } from "@/store/editorLocation";
+import { useEditorLocation } from "@/store/editors/editorLocation";
 import { useFilePreview } from "@/store/filePreview";
 import { matchesPreview, previewKind, previewProviders } from "@/lib/files/preview";
 import type { Match } from "../data/model";

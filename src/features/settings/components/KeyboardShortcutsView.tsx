@@ -1,3 +1,4 @@
+import { SHORTCUT_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { Keyboard, Pencil, Plus, RotateCcw, Settings2, X } from "lucide-react";
 import { ShortcutSearchToolbar } from "./ShortcutSearchToolbar";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -9,10 +10,8 @@ import { Select } from "@/components/ui/form/Select";
 import { ShortcutAdvancedDialog } from "../ShortcutAdvancedDialog";
 import { shortcutRule } from "@/lib/keyboard/rules";
 import { Input } from "@/components/ui/form/Field";
-import type { MenuAction } from "@/components/ui/overlay/Menu";
 import {
   parseShortcutQuery,
-  clearShortcutFilters,
   recordShortcutQuery,
   toggleShortcutFilter,
   type ShortcutFilterKey,
@@ -53,7 +52,6 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
   const { t } = useTranslation();
   const {
     definitions,
-    plugins,
     overrides,
     rules,
     showDetails,
@@ -99,49 +97,12 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
   const hintId = useId();
   const filters = parseShortcutQuery(query);
   const modifiedOnly = filters.states.has("modified");
-  const hasFilters = !!(filters.states.size || filters.source || filters.plugins.length);
   const toggleFilter = (key: ShortcutFilterKey, value: string) => {
     setQuery(toggleShortcutFilter(query, key, value));
     requestSearchFocus((request) => request + 1);
   };
   const [recordRequest, setRecordRequest] = useState<number | null>(null);
   const recording = recordRequest === queryRequest;
-  const filterItems: MenuAction[] = [
-    ...(["conflict", "modified", "unassigned"] as const).map((value) => ({
-      label: t(`shortcuts.filters.${value}`),
-      description: `@is:${value}`,
-      checked: filters.states.has(value),
-      checkable: "checkbox" as const,
-      onSelect: () => toggleFilter("is", value),
-    })),
-    ...(["built-in", "plugin"] as const).map((value, index) => ({
-      label: t(value === "plugin" ? "shortcuts.filters.plugins" : "shortcuts.filters.builtin"),
-      description: `@source:${value}`,
-      checked: filters.source === value,
-      checkable: "radio" as const,
-      separatorBefore: index === 0,
-      onSelect: () => toggleFilter("source", value),
-    })),
-    ...plugins
-      .filter((plugin) => definitions.some((item) => item.plugin?.id === plugin.id))
-      .map((plugin, index) => ({
-        label: plugin.name,
-        description: `@plugins:${plugin.id}`,
-        checked: filters.plugins.some((name) => name.toLowerCase() === plugin.id.toLowerCase()),
-        checkable: "checkbox" as const,
-        separatorBefore: index === 0,
-        onSelect: () => toggleFilter("plugins", plugin.id),
-      })),
-    {
-      label: t("shortcuts.filters.clear"),
-      separatorBefore: true,
-      disabled: !hasFilters,
-      onSelect: () => {
-        setQuery(clearShortcutFilters(query));
-        requestSearchFocus((request) => request + 1);
-      },
-    },
-  ];
   const [editing, setEditing] = useViewState<{ id: string; index: number } | null>(
     "settings:shortcuts:editing",
     null,
@@ -219,7 +180,7 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
         placeholder={t("shortcuts.search" as ParseKeys)}
         aria-label={t("shortcuts.search" as ParseKeys)}
         aria-describedby={hintId}
-        filterItems={filterItems}
+        fields={SHORTCUT_SEARCH_FIELDS}
         filterLabel={t("shortcuts.filters.title")}
         actions={
           <>

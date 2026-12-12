@@ -32,6 +32,7 @@ export function createPluginListSource() {
       p.items,
       p.busyIds,
       m.tasks,
+      m.cancelling,
       w.activeId,
     ];
     if (cached && next.every((v, i) => v === inputs[i])) return cached;
@@ -115,7 +116,12 @@ export function createPluginListSource() {
       configLoading: m.configLoading,
       items,
       busyIds: [...p.busyIds],
-      tasks: Object.fromEntries(Object.keys(m.tasks).map((id) => [id, true])),
+      tasks: Object.fromEntries(
+        Object.entries(m.tasks).map(([id, task]) => [
+          id,
+          { taskId: task.taskId, cancelling: m.cancelling.includes(id) },
+        ]),
+      ),
       active: w.activeId,
       targets: modelTargets,
     });

@@ -19,14 +19,14 @@ vi.mock("@/store/pluginSecurity", async (original) => ({
   authorizePluginAction: authorizeMock,
 }));
 vi.mock("@/lib/session/clipboard", () => ({ copyText: copyMock }));
-vi.mock("@/features/plugins/PluginChat", () => ({
+vi.mock("@/features/plugins/chat/components/PluginChat", () => ({
   PluginChat: ({ visible }: { visible: boolean }) => (
     <div data-testid="plugin-chat" data-visible={visible} />
   ),
 }));
 
 import "@/i18n/i18n";
-import { PluginViewPage } from "@/features/plugins/PluginViewPage";
+import { PluginViewPage } from "@/features/plugins/views/components/PluginViewPage";
 import { usePlugins } from "@/store/plugins";
 import { installDeclarativeViewOwnerRegistry } from "@/lib/plugins/views/ownerRegistry";
 beforeEach(() => {

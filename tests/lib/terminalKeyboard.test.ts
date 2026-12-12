@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { terminalEditingSequence } from "@/features/terminal/terminalKeyboard";
+import { terminalEditingSequence } from "@/features/terminal/runtime/terminalKeyboard";
 import { bindingsFor } from "@/lib/keyboard/registry";
 const platform = Object.getOwnPropertyDescriptor(navigator, "platform");
 afterEach(() => {

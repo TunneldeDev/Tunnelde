@@ -100,6 +100,7 @@ describe("configuration owner-independent renderer and captured CAS drafts", () 
     const owner = fixture();
     const view = owner.mount();
     await screen.findByLabelText("Display name");
+    expect(document.getElementById("settings-plugin-configuration-example-general")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "my draft" } });
     view.unmount();
     vi.mocked(owner.services.client.get).mockResolvedValueOnce({
@@ -211,4 +212,77 @@ describe("configuration owner-independent renderer and captured CAS drafts", () 
     expect(screen.getByLabelText("Display name")).toHaveProperty("value", "retain me");
     expect(screen.getByText("Unsaved changes")).toBeTruthy();
   });
+});
+
+it("opens a selected plugin and group without starting code and retains drafts when changing groups", async () => {
+  const owner = fixture();
+  const groupedSchema = {
+    ...schema,
+    groups: [...schema.groups, { id: "extra", title: "Extra" }],
+    fields: [
+      ...schema.fields,
+      {
+        id: "flag",
+        group: "extra",
+        title: "Flag",
+        default: false,
+        schema: { type: "boolean" as const },
+      },
+    ],
+  };
+  const groupedPlugin = { ...plugin, configuration: groupedSchema };
+  vi.mocked(owner.services.client.get).mockResolvedValue({
+    ...snapshot(),
+    schema: groupedSchema,
+    values: { ...snapshot().values, flag: false },
+  });
+  const view = render(
+    <PluginConfigurationSectionView
+      plugins={[groupedPlugin]}
+      services={owner.services}
+      selection={{ pluginId: plugin.id, groupId: "general" }}
+    />,
+  );
+  await screen.findByLabelText("Display name");
+  fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "retained" } });
+  expect(screen.queryByRole("region", { name: "Extra" })).toBeNull();
+  view.rerender(
+    <PluginConfigurationSectionView
+      plugins={[groupedPlugin]}
+      services={owner.services}
+      selection={{ pluginId: plugin.id, groupId: "extra" }}
+    />,
+  );
+  expect(screen.getByRole("region", { name: "Extra" })).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "General" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(owner.services.client.update).toHaveBeenCalledWith(
+      plugin.id,
+      plugin.fingerprint,
+      expect.objectContaining({ values: { name: "retained", count: 0, flag: false } }),
+    ),
+  );
+});
+
+it("shows plugins without declared settings and automatically opens matching search results", async () => {
+  const owner = fixture();
+  const view = render(
+    <PluginConfigurationSectionView
+      plugins={[{ ...plugin, configuration: undefined }]}
+      services={owner.services}
+      selection={{ pluginId: plugin.id }}
+    />,
+  );
+  expect(screen.getByText(i18n.t("configuration.noSettings"))).toBeTruthy();
+  expect(owner.services.client.get).not.toHaveBeenCalled();
+  view.rerender(
+    <PluginConfigurationSectionView
+      plugins={[plugin]}
+      services={owner.services}
+      query="@id:count"
+    />,
+  );
+  await screen.findByLabelText("Count");
+  expect(screen.queryByRole("textbox", { name: "Display name" })).toBeNull();
 });

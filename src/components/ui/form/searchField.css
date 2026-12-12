@@ -52,3 +52,87 @@
   min-width: 230px;
   max-width: min(360px, calc(100vw - 16px));
 }
+.td-search__input-wrap {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 26px;
+}
+.td-search__input-wrap > input.td-input {
+  height: 26px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  outline: 0;
+  box-shadow: none;
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--td-text);
+}
+.td-search__input-wrap > input.td-input::placeholder {
+  color: var(--td-muted);
+  -webkit-text-fill-color: var(--td-muted);
+}
+.td-search__input-wrap.is-composing > input.td-input {
+  color: var(--td-text);
+  -webkit-text-fill-color: var(--td-text);
+}
+.td-search__query-display {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--td-text);
+  font-family: var(--td-ui-font);
+  font-size: 12.5px;
+  line-height: 26px;
+  white-space: pre;
+  pointer-events: none;
+}
+.td-search__query-value {
+  color: var(--td-accent);
+}
+.td-search__completions {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 5px);
+  left: -9px;
+  display: grid;
+  min-width: 230px;
+  max-width: min(360px, calc(100vw - 24px));
+  max-height: min(300px, 50vh);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--td-border-strong, var(--td-border));
+  border-radius: var(--td-radius-lg, 10px);
+  background: var(--td-elevated);
+  box-shadow: var(--td-shadow);
+}
+.td-search__completions > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--td-radius-sm, 4px);
+  background: transparent;
+  color: var(--td-text);
+  text-align: left;
+  cursor: pointer;
+}
+.td-search__completions > button.is-active,
+.td-search__completions > button:hover {
+  background: var(--td-hover);
+}
+.td-search__completion-syntax {
+  flex: 0 0 auto;
+  color: var(--td-accent);
+  font-family: var(--td-font-mono, monospace);
+}

@@ -61,6 +61,9 @@ jobs:
       - name: Check development rules
         run: pnpm check:dev-rules
 
+      - name: Check generated files
+        run: pnpm check:generated-files
+
       - name: Check source file size
         run: pnpm check:file-size
 

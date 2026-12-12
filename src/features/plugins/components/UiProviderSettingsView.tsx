@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Disclosure } from "@/components/ui/layout/Disclosure";
 import { Select } from "@/components/ui/form/Select";
@@ -26,6 +26,7 @@ export interface ProviderSettingsRow {
 }
 export function UiProviderSettingsView({
   rows,
+  children,
   busy,
   expanded = false,
   choose,
@@ -33,6 +34,7 @@ export function UiProviderSettingsView({
   useBusyGuard,
 }: {
   rows: ProviderSettingsRow[];
+  children?: ReactNode;
   busy: boolean;
   expanded?: boolean;
   choose(target: FrontendProviderTarget, value: string): Promise<void>;
@@ -52,9 +54,13 @@ export function UiProviderSettingsView({
       ),
   ).length;
   return (
-    <section className="settings-subsection ui-provider-settings" aria-label={t("providers.title")}>
+    <section
+      id="settings-plugin-providers"
+      className="settings-subsection ui-provider-settings settings-anchor"
+      aria-label={t("providers.title")}
+    >
       <Disclosure
-        heading={t("providers.title")}
+        heading={<h3 className="settings-subtitle">{t("providers.title")}</h3>}
         summary={[
           customCount
             ? t("providers.customCount", { count: customCount })
@@ -67,29 +73,36 @@ export function UiProviderSettingsView({
         onToggle={(event) => setOpened(event.currentTarget.open)}
       >
         <p className="settings-hint">{t("providers.hint")}</p>
-        <div className="ui-provider-settings__rows">
-          {rows.map(({ target, selected, candidates }) => {
-            const value = selected ? JSON.stringify([selected.pluginId, selected.viewId]) : "";
-            const options = [...candidates];
-            if (selected && !options.some((option) => option.value === value))
-              options.push({
-                value,
-                label: `${selected.pluginId} · ${selected.viewId} (${t("providers.unavailable")})`,
-              });
-            return (
-              <div key={target} className="ui-provider-settings__row">
-                <label htmlFor={`${id}-${target}`}>{t(`providers.${target}`)}</label>
-                <Select
-                  id={`${id}-${target}`}
-                  value={value}
-                  disabled={busy}
-                  label={t(`providers.${target}`)}
-                  options={[{ value: "", label: t("providers.builtin") }, ...options]}
-                  onChange={(next) => void choose(target, next)}
-                />
-              </div>
-            );
-          })}
+        <div className="settings-preference-group__body">
+          {children}
+          <div className="ui-provider-settings__rows">
+            {rows.map(({ target, selected, candidates }) => {
+              const value = selected ? JSON.stringify([selected.pluginId, selected.viewId]) : "";
+              const options = [...candidates];
+              if (selected && !options.some((option) => option.value === value))
+                options.push({
+                  value,
+                  label: `${selected.pluginId} · ${selected.viewId} (${t("providers.unavailable")})`,
+                });
+              return (
+                <div
+                  key={target}
+                  id={`settings-plugin-provider-${target}`}
+                  className="ui-provider-settings__row settings-anchor"
+                >
+                  <label htmlFor={`${id}-${target}`}>{t(`providers.${target}`)}</label>
+                  <Select
+                    id={`${id}-${target}`}
+                    value={value}
+                    disabled={busy}
+                    label={t(`providers.${target}`)}
+                    options={[{ value: "", label: t("providers.builtin") }, ...options]}
+                    onChange={(next) => void choose(target, next)}
+                  />
+                </div>
+              );
+            })}
+          </div>
         </div>
       </Disclosure>
     </section>

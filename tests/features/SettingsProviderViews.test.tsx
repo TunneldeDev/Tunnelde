@@ -6,7 +6,7 @@ import {
   UiProviderSettingsView,
   type ProviderSettingsRow,
 } from "@/features/plugins/components/UiProviderSettingsView";
-import { MountHostDetailsSettingsView } from "@/features/plugins/components/MountHostDetailsSettingsView";
+import { MountHostDetailsSettingsView } from "@/features/plugins/mounts/components/MountHostDetailsSettingsView";
 import { AboutPageView } from "@/features/about/AboutPageView";
 import type { SettingsControlState } from "@/features/settings/components/controlState";
 
@@ -53,6 +53,7 @@ describe("provider settings independent production views", () => {
       },
     ];
     render(<UiProviderSettingsView {...hooks} rows={rows} busy={false} expanded choose={choose} />);
+    expect(document.getElementById("settings-plugin-provider-terminal")).toBeTruthy();
     expect(screen.getByText("1 customized · 1 unavailable")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Terminal" }).textContent).toContain("Unavailable");
     expect(choose).not.toHaveBeenCalled();

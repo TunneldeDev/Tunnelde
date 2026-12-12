@@ -4,12 +4,12 @@ import { SplitGeometryScope } from "@/components/ui/layout/SplitGeometry";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PanelLayout } from "@/components/ui/layout/PanelLayout";
-import { PaneLayout } from "@/components/layout/PaneLayout";
+import { PaneLayout } from "@/components/layout/panes/PaneLayout";
 import { useWorkspace } from "@/store/workspace";
 import { viewIsBusy } from "@/lib/session/viewState";
 import type { PanelLayoutNode } from "@/lib/layout/types";
 
-vi.mock("@/components/layout/PaneView", () => ({
+vi.mock("@/components/layout/panes/PaneView", () => ({
   PaneView: ({ pane }: { pane: { id: string } }) => <div>{pane.id}</div>,
 }));
 

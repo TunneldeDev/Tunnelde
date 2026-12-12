@@ -64,3 +64,11 @@ fixtures pass through both the structural schema and real SDK consumer in CI.
 DTOs and schemas are generated from independent host contracts; historical SDK
 fixtures remain frozen. Host storage locations/migration and application log
 subscriptions need separate contracts and are not provided by this method.
+
+<a id="rule-plugin-storage-observation"></a>
+
+> !rule-id `plugin-storage-observation`
+>
+> Check native plugin storage snapshot and Unicode limits against the SDK.
+>
+> - !check [storage-contract](../../../../scripts/ci/check-storage-contract.mjs)

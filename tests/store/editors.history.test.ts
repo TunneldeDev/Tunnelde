@@ -245,6 +245,48 @@ describe("editor undo selection history", () => {
     ).toEqual({ start: 2, end: 4, direction: "forward" });
   });
 
+  it.each([0, 3, 6])(
+    "keeps a formatter caret collapsed at offset %i through undo and redo",
+    async (offset) => {
+      vi.mocked(api.sftpReadText).mockResolvedValue({
+        content: "abcdef",
+        size: 6,
+        encoding: "utf-8",
+        bom: false,
+      });
+      await state().open(id, "s1", "/a.txt");
+      rememberEditorSelection(id, { ...selection(offset), scrollTop: 90, scrollLeft: 12 });
+      replaceEditorDocument(editorDocument(id)!, "abFORMATef");
+      const read = () => {
+        const entry = state().entries[id]!;
+        return consumeEditorSelectionRestore(id, entry.documentId!, entry.version!, entry.content)!;
+      };
+      const after = read();
+      expect(after.start).toBe(after.end);
+      expect(after.scrollTop).toBe(90);
+      expect(after.scrollLeft).toBe(12);
+      expect(undoEditorEdit(id)).toBe(true);
+      expect(read()).toEqual({ ...selection(offset), scrollTop: 90, scrollLeft: 12 });
+      expect(undoEditorEdit(id, true)).toBe(true);
+      expect(read()).toEqual(after);
+    },
+  );
+
+  it("does not select replacement text when no selection was remembered", async () => {
+    vi.mocked(api.sftpReadText).mockResolvedValue({
+      content: "abcdef",
+      size: 6,
+      encoding: "utf-8",
+      bom: false,
+    });
+    await state().open(id, "s1", "/a.txt");
+    replaceEditorDocument(editorDocument(id)!, "abFORMATef");
+    const entry = state().entries[id]!;
+    expect(
+      consumeEditorSelectionRestore(id, entry.documentId!, entry.version!, entry.content),
+    ).toEqual(selection(2));
+  });
+
   it("discards malformed checkpoint entries without losing valid history", async () => {
     vi.mocked(api.sftpReadText).mockResolvedValue({
       content: "abcXdef",

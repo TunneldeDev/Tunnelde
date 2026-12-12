@@ -1,10 +1,10 @@
 import { render, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { DeclarativeNativeView } from "@/features/plugins/DeclarativeNativeView";
-import type { ChatServices } from "@/features/plugins/PluginChat";
-import type { MountServices } from "@/features/plugins/PluginMounts";
-import type { SharedMountServices } from "@/features/plugins/SharedMounts";
+import { DeclarativeNativeView } from "@/features/plugins/views/components/DeclarativeNativeView";
+import type { ChatServices } from "@/features/plugins/chat/components/PluginChat";
+import type { MountServices } from "@/features/plugins/mounts/components/PluginMounts";
+import type { SharedMountServices } from "@/features/plugins/mounts/components/SharedMounts";
 
 const captured = vi.hoisted(() => ({
   mount: undefined as MountServices | undefined,
@@ -14,11 +14,11 @@ const captured = vi.hoisted(() => ({
 const invoke = vi.hoisted(() => vi.fn(async () => null));
 
 vi.mock("@/lib/api/diagnosticInvoke", () => ({ diagnosticInvoke: invoke }));
-vi.mock("@/features/plugins/declarativeSecretDrafts", () => ({
+vi.mock("@/features/plugins/runtime/declarativeSecretDrafts", () => ({
   DeclarativeSecretDraftScope: ({ children }: { children: React.ReactNode }) => children,
   useDeclarativeSecretDraft: () => ["", vi.fn()],
 }));
-vi.mock("@/features/plugins/DeclarativePluginView", () => ({
+vi.mock("@/features/plugins/views/components/DeclarativePluginView", () => ({
   DeclarativePluginView: ({
     view,
     renderDomainBlock,
@@ -33,19 +33,19 @@ vi.mock("@/features/plugins/DeclarativePluginView", () => ({
     </div>
   ),
 }));
-vi.mock("@/features/plugins/PluginMounts", () => ({
+vi.mock("@/features/plugins/mounts/components/PluginMounts", () => ({
   PluginMounts: ({ services }: { services?: MountServices }) => {
     captured.mount = services;
     return <div>mount</div>;
   },
 }));
-vi.mock("@/features/plugins/SharedMounts", () => ({
+vi.mock("@/features/plugins/mounts/components/SharedMounts", () => ({
   SharedMounts: ({ services }: { services?: SharedMountServices }) => {
     captured.shared = services;
     return <div>shared mount</div>;
   },
 }));
-vi.mock("@/features/plugins/PluginChat", () => ({
+vi.mock("@/features/plugins/chat/components/PluginChat", () => ({
   PluginChat: ({ services }: { services?: ChatServices }) => {
     captured.chat = services;
     return <div>chat</div>;

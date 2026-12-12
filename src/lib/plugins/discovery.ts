@@ -1,3 +1,4 @@
+import { PLUGIN_SEARCH_FIELDS } from "@/lib/search/definitions";
 import {
   matchesSearch,
   parseSearchQuery,
@@ -30,7 +31,7 @@ export function matchesPlugin(
   const text =
     `${plugin.name} ${plugin.id} ${plugin.description ?? ""} ${plugin.author ?? ""} ${tags.join(" ")}`.toLocaleLowerCase();
   return matchesSearch(
-    typeof query === "string" ? parseSearchQuery(query, ["tag", "name", "id", "author"]) : query,
+    typeof query === "string" ? parseSearchQuery(query, PLUGIN_SEARCH_FIELDS) : query,
     text,
     {
       tag: tags,

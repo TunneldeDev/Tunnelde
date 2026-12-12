@@ -21,6 +21,22 @@ separate: translating an error must never change logging state.
   read or write, use an outage sampler so the first failure is recorded and repeated attempts
   do not crowd out unrelated diagnostics.
 
+Error notifications remain visible until the user dismisses them or successfully
+uses their recovery action. Informational and success notifications without actions
+retain their automatic dismissal.
+
+<a id="rule-persistent-error-notifications"></a>
+
+> !rule-id `persistent-error-notifications`
+>
+> Keep errors visible through elapsed time and later notifications until explicit dismissal or successful recovery, while transient information and success notifications expire.
+>
+> - !check [web-tests](../../../tests/components/ToastActions.test.tsx)
+>   - !case `keeps errors without actions visible until explicitly dismissed`
+>   - !case `preserves errors when later notifications exceed the transient display limit`
+>   - !case `still dismisses ordinary information and success notifications automatically`
+>   - !case `runs an asynchronous action once and dismisses only its own notification on success`
+
 ## Native boundaries
 
 `AppError` serialization only implements the existing wire format. Native operations that
@@ -48,6 +64,22 @@ A bounded rolling buffer keeps recent failures available when the directory, wri
 unavailable. Output merges matching records by event ID and prefers the disk copy. A
 diagnostic write failure must never recursively attempt the same write. See the
 [logging guide](../guide/logging.md) for user-facing troubleshooting and retention.
+
+
+<a id="rule-diagnostic-privacy"></a>
+
+> !rule-id `diagnostic-privacy`
+>
+> Reject forged diagnostic routing, redact credential fields and preserve safe error references.
+>
+> - !check [rust-tests](../../../src-tauri/src/diagnostics/tests.rs)
+>   - !case `legacy_and_structured_entries_validate_and_cannot_override_identity`
+>   - !case `structured_context_redacts_nested_credentials_and_url_secrets`
+>   - !case `rejects_oversized_deep_or_forged_routing_parameters_before_emitting`
+>
+> - !check [web-tests](../../../tests/lib/unifiedErrorDiagnostics.test.tsx)
+>   - !case `uses the same safe reference in diagnostics and toast details`
+>   - !case `keeps the specific validation key while presenting the generic category`
 
 ## IPC diagnostic context
 

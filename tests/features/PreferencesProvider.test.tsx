@@ -19,7 +19,7 @@ import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 import { usePluginSecurity } from "@/store/pluginSecurity";
 import { useNavigation } from "@/store/navigation";
 
-vi.mock("@/features/terminal/TerminalPreview", () => ({ TerminalPreview: () => null }));
+vi.mock("@/features/terminal/components/TerminalPreview", () => ({ TerminalPreview: () => null }));
 const permissions = ["ui.trusted", "settings.read", "settings.write"];
 const plugin = {
   id: "preferences-ui",

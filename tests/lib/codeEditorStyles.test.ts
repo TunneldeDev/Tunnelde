@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readStylesheet } from "../readStylesheet";
 
-const appCss = readFileSync("src/styles/app.css", "utf8");
+const appCss = readStylesheet("src/styles/app.css");
 
 it("defines the shared code editor font from the appearance tokens", () => {
   const rule = appCss.match(/\.td-code-editor\s*\{([^}]*)\}/s)?.[1];

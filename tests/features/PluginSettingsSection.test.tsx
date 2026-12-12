@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PluginSettingsSection } from "@/features/plugins/PluginSettingsSection";
+import { PluginSettingsSection } from "@/features/plugins/components/PluginSettingsSection";
 import { useMarketplace } from "@/store/marketplace";
 import { useDialogs } from "@/store/dialogs";
 import { usePluginSecurity } from "@/store/pluginSecurity";
@@ -9,7 +9,9 @@ import { community, config, deferred, official } from "../fixtures/plugins";
 const mock = vi.hoisted(() => ({ test: vi.fn(), copy: vi.fn() }));
 vi.mock("@/lib/api/ipc", () => ({ api: { pluginSourceTest: mock.test }, isTauri: () => false }));
 vi.mock("@/lib/session/clipboard", () => ({ copyText: mock.copy }));
-vi.mock("@/features/plugins/NodeRuntimeSection", () => ({ NodeRuntimeSection: () => null }));
+vi.mock("@/features/plugins/components/NodeRuntimeSection", () => ({
+  NodeRuntimeSection: () => null,
+}));
 const load = vi.fn(async () => {}),
   save = vi.fn(async () => {});
 const dialog = () => screen.getByRole("dialog");

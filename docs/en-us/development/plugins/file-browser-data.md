@@ -86,3 +86,18 @@ independent schema is `src-tauri/src/plugins/api/domains/files/browser/schema.js
 SDK sync checks both. CI executes the real frontend bridge and consumes its serialized
 results through that schema and the pinned SDK. File contents, preview resources,
 safe copy-based moves/deletion and durable filesystem receipts remain separate APIs.
+
+<a id="rule-live-file-browser"></a>
+
+> !rule-id `live-file-browser`
+>
+> Publish only committed browser state, preserve the scope on refresh and retire it on source changes; check current permissions.
+>
+> - !check [file-browser-contract](../../../../scripts/ci/check-file-browser-contract.mjs)
+>
+> - !check [web-tests](../../../../tests/app/pluginFileBrowserContract.test.ts)
+>   - !case `checks cancellation and live authorization on the real bridge before dispatch`
+>
+> - !check [web-tests](../../../../tests/features/FileBrowserSurface.test.tsx)
+>   - !case `publishes committed native browsers under StrictMode and retires frames on hide, source switch and close`
+>   - !case `retains the scope on directory refresh but retires it on source or remote-session changes`

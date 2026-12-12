@@ -1,4 +1,4 @@
-import { useEditorWindowRegistrations } from "@/features/editor/editorWindowRegistration";
+import { useEditorWindowRegistrations } from "@/features/editor/runtime/editorWindowRegistration";
 import { useEditors } from "@/store/editors";
 import { useDialogs } from "@/store/dialogs";
 import { afterEach, expect, it, vi } from "vitest";

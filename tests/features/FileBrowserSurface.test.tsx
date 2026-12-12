@@ -5,7 +5,7 @@ import { StrictMode, useEffect, useLayoutEffect } from "react";
 import { observeFileBrowsers, readFileBrowser } from "@/lib/plugins/files/browser/data";
 import { runFileBrowserAction } from "@/lib/plugins/files/browser/actions";
 import "@/i18n/i18n";
-import { FileBrowserSurface } from "@/features/sftp/FileBrowserSurface";
+import { FileBrowserSurface } from "@/features/sftp/components/FileBrowserSurface";
 import { frontendRuntime } from "@/lib/extensions/frontendRuntime";
 import type { FrontendFileBrowser, FrontendViewProps } from "@/lib/extensions/uiSdkContract";
 import type { PluginInfo } from "@/lib/api/types";

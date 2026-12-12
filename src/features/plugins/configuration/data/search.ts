@@ -1,8 +1,9 @@
+import { CONFIGURATION_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { matchesSearch, parseSearchQuery } from "@/lib/search/query";
 import type { PluginInfo } from "@/lib/api/types";
 import type { ConfigurationField } from "@/lib/extensions/contracts/configuration/schema";
 
-export const configurationFilterKeys = ["plugin", "group", "id", "section", "is"];
+export const configurationFilterKeys = CONFIGURATION_SEARCH_FIELDS;
 export function matchingConfigurationFields(
   plugin: Pick<PluginInfo, "id" | "name" | "configuration">,
   query: string,

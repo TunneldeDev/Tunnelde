@@ -2,7 +2,7 @@ import "./support";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { SftpPage } from "@/features/sftp/SftpPage";
+import { SftpPage } from "@/features/sftp/components/SftpPage";
 import type { FsSource } from "@/lib/api/types";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 
@@ -193,7 +193,7 @@ describe("SftpPage file interactions", () => {
   it.each(["background", "file", "folder"])(
     "resolves native drops against the ancestor column %s",
     async (target) => {
-      const { mainFilePageServices } = await import("@/features/sftp/mainFilePageServices");
+      const { mainFilePageServices } = await import("@/features/sftp/runtime/mainFilePageServices");
       const nativeDrop = vi.spyOn(mainFilePageServices, "onNativeDrop").mockResolvedValue(() => {});
       const external = {
         ...localListing.entries[0],

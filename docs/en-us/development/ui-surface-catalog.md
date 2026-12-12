@@ -43,22 +43,94 @@ the file save flow before confirmation.
 | Port forwarding: `features/forwarding/ForwardingSection.tsx`, `forwarding.css`                                                                                                                    | Heading and host summary left; groups and rows have separate hierarchy; card on page, compact section when embedded                                        | Add forwarding/add group → help → refresh on heading right; bulk actions near rows; local forms/errors; editor fields fill the container grid without field-level fixed widths; toolbars wrap and switch to one column when narrow                                                                                                                                                          |
 | Proxy forwarding: `features/forwarding/components/ProxySection.tsx`, `forwarding.css`                                                                                                             | Same card level as port forwarding; group rows show enabled endpoints, state and routes                                                                    | Add proxy group → help → refresh; start/stop and overflow on group rows. The editor lists Mixed, SOCKS5 and HTTP with a port field and switch per row. Disabled fields retain their port number. Narrow layouts stack editor fields while preserving each port row. Route editor headings distinguish adding from editing.                                                                  |
 | Connections/quality: `components/layout/ConnectionStatus.tsx`, `connectionStatus.css`, `features/connect/connectionQuality.css`                                                                   | Summary/status indicator then expanded details                                                                                                             | Disconnect follows connection; text accompanies state colors; distinguish connecting, disconnected and failed                                                                                                                                                                                                                                                                               |
+| Work activity status: `components/layout/StatusBar.tsx`, `store/statusActivity.ts`                                                                                                               | A shared activity lifecycle drives the lower-left indicator; idle is Ready, startup and active request types have localized labels                          | Track startup, plugin listing, marketplace requests, host loading and SSH connections; overlapping work remains active until every tracked request settles                                                                                                                                                                                                                                 |
 | Terminal: `features/terminal/TerminalPage.tsx`, `NativeTerminalPage.tsx`                                                                                                                          | Full available content area, monospace character grid and separate tools                                                                                   | Shared commands/shortcuts; resize without reconnect; loading/disconnect/retry distinct; same content and theme in satellite; after background WebView release, restore tools, screen and parser state using the existing session                                                                                                                                                            |
 | File browser: `features/sftp/SftpPage.tsx`, `NativeFilePage.tsx`                                                                                                                                  | Path/tools above aligned file list; name primary, size/time secondary                                                                                      | Navigation/refresh/transfers near path; distinguish selection, loading, empty, failed and disconnected; allow scrolling                                                                                                                                                                                                                                                                     |
-| File editor: `features/editor/EditorPage.tsx`, `CodeEditorSurface.tsx`, `CodeEditorSurface.css`, `NativeEditorPage.tsx`                                                                           | Document toolbar, editing surface and status; native caret/selection/line numbers/monospace metrics; wrapping find panel below toolbar popovers            | Save/encoding/format in toolbar; find/replace controls stay legible and checkbox labels non-selectable; encoding popup stays above the find panel; staging inert, committed view restores draft/location; retired reads cause no false failure, real failures keep diagnostics                                                                                                              |
+| File editor: `features/editor/EditorPage.tsx`, `EditorPreview.tsx`, `CodeEditorSurface.tsx`, `CodeEditorSurface.css`, `NativeEditorPage.tsx`                                                                           | Document toolbar, editing surface and status; native caret/selection/line numbers/monospace metrics; Markdown source, full preview or left-source/right-preview modes | Encoding selector and icon-only save/format/setup actions with delayed, focus-accessible tooltips in the wrapping toolbar; one Markdown view icon opens a radio menu with text labels and the selected mode; live draft preview renders the whole document, with independently scrolling panes and an adjustable split retained across panel moves; mode switches retain editor selection and undo history; close shortcut works inside editor inputs and confirms unsaved changes; find/replace stays legible, encoding popup stays above the find panel; staging inert, committed view restores draft/location; retired reads cause no false failure, real failures keep diagnostics                                                                                                              |
 | Preview: `features/sftp/preview/previewPanel.css`, `NativePreviewContent.tsx`                                                                                                                     | Content first, type-specific local tools                                                                                                                   | Loading/unsupported/failed states; no duplicate resource owner on move; staging read-only                                                                                                                                                                                                                                                                                                   |
 | Tasks/transfers: `features/tasks/backgroundTasks.css`, `features/sftp/transferTasks.css`                                                                                                          | Status summary → tasks → item progress/results                                                                                                             | Pause/resume/cancel follow item; textual running/attention state; hiding is separate from cancellation                                                                                                                                                                                                                                                                                      |
 | Output/diagnostics: `features/output/OutputPanel.tsx`, `output.css`, `components/ui/overlay/DiagnosticNotice.tsx`                                                                                 | Fixed tools/filters, scrolling records; summary → expandable details → copy                                                                                | Event ID, specific operation, safe reason, IPC action/panel kind/generation/duration; exclude request bodies, file content and credentials                                                                                                                                                                                                                                                  |
 | History: `features/history/HistoryPage.tsx`                                                                                                                                                       | Search, entries and secondary metadata                                                                                                                     | Local entry actions; distinct empty/loading/failed; shared filters/menus                                                                                                                                                                                                                                                                                                                    |
 | Monitor/processes: `features/monitor/MonitorPage.tsx`, `ProcessesPage.tsx`, `processes.css`                                                                                                       | Peer session panels for monitoring/processes, each reusing its existing content and aligned values                                                         | Refresh in heading; explicit confirmation for destructive process actions; disconnected is not zero data                                                                                                                                                                                                                                                                                    |
-| Settings: `features/settings/SettingsPage.tsx`, `components/KeyboardShortcutsView.tsx`, `components/ShortcutSearchToolbar.tsx`, `fontSettings.css`, `settingsProfiles.css`, `storageSettings.css` | Section → field → explanation; inline help on roomy pages, tooltips in narrow dialogs                                                                      | Shared Field/SwitchRow/Select, associated validation; keyboard-shortcut search keeps IME preedit local, records exact chords without executing or changing bindings, preserves menu filters, and cancels recording on Escape/Tab/blur; sections, search and forms fill the available body width without page-level fixed caps; consistent action hierarchy for fonts/profiles/storage       |
+| Settings: `features/settings/SettingsPage.tsx`, `components/KeyboardShortcutsView.tsx`, `components/ShortcutSearchToolbar.tsx`, `fontSettings.css`, `settingsProfiles.css`, `storageSettings.css` | Section → subgroup → setting; Plugins → security, recovery, sources, Node, provider mounts/targets and plugin configuration → groups → fields; navigation width is keyboard/pointer adjustable; JSON editor is available from the search toolbar; narrow navigation retains section entries | Shared Field/SwitchRow/Select, associated validation; keyboard-shortcut search keeps IME preedit local, records exact chords without executing or changing bindings, preserves menu filters, and cancels recording on Escape/Tab/blur; sections, search and forms fill the available body width without page-level fixed caps; JSON edits validate object shape and known keys before using the settings owner; consistent action hierarchy for fonts/profiles/storage       |
 | Known hosts: `features/settings/KnownHostsPage.tsx`, `KnownHostsList.tsx`                                                                                                                         | Readable host identity/fingerprint grouping, selectable text                                                                                               | Refresh near heading; search and list fill the body width; forget/delete clearly destructive; loading differs from empty                                                                                                                                                                                                                                                                    |
-| Plugins/list/detail/config/tools/views: `features/plugins/PluginsSection.tsx`, `PluginDetailPage.tsx`, `configuration/components/configuration.css`                                               | List → detail → configuration groups; explicit runtime/permission/enablement state                                                                         | Install/enable/start-stop/grants separate from config save; installed list filters by enabled state; disabled plugins expose enable and uninstall but no runtime or contribution actions; shared controls; lists, details, tools and configuration fill the body without page-level fixed widths; long-form/chat reading measures may remain; diagnostics on failure; visible consent risks |
+| Plugins/list/detail/config/tools/views: `features/plugins/PluginsSection.tsx`, `PluginDetailPage.tsx`, `configuration/components/configuration.css`                                               | List → detail → configuration groups; explicit runtime/permission/enablement state                                                                         | Install/enable/start-stop/grants separate from config save; catalogue refresh shows a spinner and live status, then reports success or failure; failed catalogues keep inline diagnostics and retry; active market installs expose cancellation in integrated and floating lists, with a disabled cancelling state until completion; installed/market/update lists filter installed items by enablement; search qualifiers remain visible and offer fixed field/value completion; disabled plugins expose enable and uninstall but no runtime or contribution actions; shared controls; lists, details, tools and configuration fill the body without page-level fixed widths; long-form/chat reading measures may remain; diagnostics on failure; visible consent risks |
+| Trusted plugin component view: `features/plugins/PluginComponentView.tsx`, `lib/extensions/runtime/views/ShadowPluginView.tsx` | Per-view Shadow Root by default; declared CSS stays in that root; `isolation: "none"` is compatibility-only | Preserve theme variables, focus, keyboard interaction, lifecycle and provider contexts; prevent style leakage; Shadow DOM is not a security boundary |
 | Plugin views/recovery: `features/plugins/PluginViewPage.tsx`, `recovery/components/recovery.css`, `components/layout/ProviderSurface.tsx`                                                         | Host panel hierarchy; recovery summary and details                                                                                                         | Distinct loading/unavailable/retired/recovery failure; moving does not restart plugin or discard draft                                                                                                                                                                                                                                                                                      |
 | Welcome/about: `features/welcome/WelcomePage.tsx`, `features/about/AboutPageView.tsx`                                                                                                             | Brand and main entry first, muted secondary information                                                                                                    | Discoverable connect/import; About entries route to Settings → About; nonshrinking cards with 16px gaps                                                                                                                                                                                                                                                                                     |
 | Search/menus/dialogs/notices: `components/ui/`, `components/layout/HostSearch.tsx`                                                                                                                | Shared controls, focus, disabled state, continuous corners and portal overlays                                                                             | Keyboard/touch/Escape ordering; help avoids scroll clipping; notifications expand/copy the same diagnostic                                                                                                                                                                                                                                                                                  |
 
+Marketplace search declares its fields and finite values once. The same declaration drives parsing, the field menu, value completion and value-only highlighting. Dynamic high-cardinality tags remain manually enterable through `@tag:` or selectable from a result card.
+
+<a id="rule-editor-toolbar-choices"></a>
+
+> !rule-id `editor-toolbar-choices`
+>
+> Offer Markdown modes through one icon-triggered radio menu with text choices and exactly one selected mode. Describe editor toolbar icons with delayed hover and focus-accessible help, preserve Escape ordering and retain the editor buffer across mode switches.
+>
+> - !check [web-tests](../../../tests/features/EditorPreview.test.tsx)
+>   - !case `shows exactly one selected text-labelled choice and changes modes`
+>   - !case `supports keyboard selection and Escape without changing the current choice`
+>   - !case `describes the icon and current mode after delayed hover and on focus`
+>
+> - !check [web-tests](../../../tests/features/EditorPage.formatting.test.tsx)
+>   - !case `uses labelled icon actions with delayed hover help, including disabled actions`
+>   - !case `previews the whole draft, updates beside edits, and preserves the editor and undo state`
+
+<a id="rule-marketplace-install-cancellation"></a>
+
+> !rule-id `marketplace-install-cancellation`
+>
+> Active marketplace installations expose cancellation in integrated and floating lists, disable repeated cancellation, and reject stale task identities after retry.
+>
+> - !check [web-tests](../../../tests/features/PluginsSection.test.tsx)
+>   - !case `offers cancellation directly on a marketplace row while installation is active`
+>
+> - !check [web-tests](../../../tests/features/PluginListWindow.test.tsx)
+>   - !case `relays installation cancellation from a floating list and reflects its pending state`
+>   - !case `rejects cancellation from an earlier installation after a retry starts`
+
+<a id="rule-proxy-route-editor-title"></a>
+
+> !rule-id `proxy-route-editor-title`
+>
+> Distinguish the add and edit actions in the proxy route editor heading.
+>
+> - !check [web-tests](../../../tests/features/forwarding-section/proxy.test.tsx)
+>   - !case `saves independent proxy port switches and displays enabled runtime endpoints`
+>   - !case `edits a legacy proxy route into a port list and preserves requested ports`
+
+<a id="rule-host-row-activation"></a>
+
+> !rule-id `host-row-activation`
+>
+> Connect on a host-row double click only when the consecutive clicks land on the same row; clicks across rows remain separate selections in tree and table views.
+>
+> - !check [web-tests](../../../tests/components/HostTree.test.tsx)
+>   - !case `treats rapid clicks on different hosts as separate selections in tree view`
+>   - !case `treats rapid clicks on different hosts as separate selections in table view`
+
+<a id="rule-host-detail-heading-flow"></a>
+
+> !rule-id `host-detail-heading-flow`
+>
+> Keep the host identity and actions as separate wrapping groups, wrap long identity text and keep each heading action available.
+>
+> - !check [web-tests](../../../tests/features/HostDetailPage.test.tsx)
+>   - !case `lets the host identity and actions reflow without hiding buttons`
+>   - !case `renders the complete production metadata and injected sections, routing all effects explicitly`
+>   - !case `preserves discovery-host restrictions and offers an explicit saved copy`
+
 ## Change and acceptance record
+
+2026-12-11: replaced the fixed Ready indicator with a shared request-activity lifecycle for startup,
+plugin listing, marketplace requests, host loading and SSH connections. Tests verify completion,
+overlap and rejection cleanup; native-window visual acceptance remains required.
+2026-12-11: the activity-bar Settings entry opens a shortcut menu for Command Palette, Settings,
+Extensions, Keyboard Shortcuts, Tasks, Themes and Check for Updates. Available shortcuts reflect
+the user's current bindings.
+
+2026-12-09: Marketplace filters now show visible query qualifiers, fixed field/value completion and enabled/disabled choices. Catalogue tags are not enumerated; tests verify dynamic tag values do not appear in menus or suggestions.
 
 2026-12-05: added persisted plugin enablement, installed-list status filtering and row/detail controls; disabling removes runtime and contribution actions until re-enabled. Synthetic component tests cover filtering and action relay; native runtime acceptance remains required.
 2026-12-04: audited fixed widths page by page and removed page-level caps from port forwarding, SOCKS5, plugin configuration, Settings, plugin lists/tools/views, known hosts and usage habits, leaving width to container grids and the page body; documented the limited cases where width caps remain valid.
@@ -68,6 +140,26 @@ and checked native ownership for editor reads racing a transfer commit. Generate
 now use a separate save confirmation; direct and dependent import conflicts are highlighted. Future changes must consider
 main/satellite, wide/narrow, light/dark and empty/populated/failed states. Record checks actually
 performed; do not imply unperformed cross-platform acceptance.
+
+<a id="rule-marketplace-filter-completion"></a>
+
+> !rule-id `marketplace-filter-completion`
+>
+> All built-in SearchField filters keep recognized query qualifiers visible and offer completion for declared fields and bounded values. Never enumerate high-cardinality metadata such as marketplace tags into filter UI.
+>
+> - !check [web-tests](../../../tests/features/PluginListWindow.test.tsx)
+>   - !case `offers fixed search fields and values without loading catalogue tag values`
+>   - !case `filters installed plugins by enablement and relays an enable action`
+>
+> - !check [web-tests](../../../tests/components/SearchField.test.tsx)
+>   - !case `offers shared field and bounded value completions while excluding dynamic tags`
+>
+> - !check [web-tests](../../../tests/components/CommandPalette.test.tsx)
+>   - !case `keeps explicit host mode and requires typing dynamic tag values`
+>
+> !manual-reason JSDOM assertions cannot verify OS font metrics, caret alignment, theme contrast or popover placement at real panel widths.
+>
+> !manual-acceptance Inspect the marketplace search at wide and narrow widths in light and dark themes; confirm qualifier highlighting stays aligned with the caret, completion remains keyboard usable, and no dynamic tag values appear in the filter menu or suggestions.
 
 ## Usage habit management
 
@@ -141,3 +233,15 @@ CSS-sized terminal surface in the same resize notification, before paint, so the
 the previous size under the reflowed header. The surface owns its inline size through CSS
 containment; the previous xterm grid width must not become the page's intrinsic width and delay
 header reflow across frames. Font and renderer preference changes remain frame-coalesced.
+
+<a id="rule-terminal-live-resize"></a>
+
+> !rule-id `terminal-live-resize`
+>
+> Fit the terminal grid before the resized page header paints, keep its stale intrinsic width out of page reflow, and keep preference changes frame-coalesced without reconnecting. Preserve renderer option identities across equal serialized preference snapshots so model refreshes do not clear the glyph renderer.
+>
+> - !check [web-tests](../../../tests/features/terminal-page/settings.test.tsx)
+>   - !case `fits the terminal grid in the resize notification before paint`
+>   - !case `does not let xterm's previous intrinsic width delay the page header reflow`
+>   - !case `coalesces font metrics and renderer layout work into a frame and cancels it on unmount`
+>   - !case `preserves renderer options across equal preference snapshots and unrelated settings changes`

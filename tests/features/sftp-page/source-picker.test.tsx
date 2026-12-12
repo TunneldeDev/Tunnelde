@@ -2,7 +2,7 @@ import "./support";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { SftpPage } from "@/features/sftp/SftpPage";
+import { SftpPage } from "@/features/sftp/components/SftpPage";
 import type { FsSource } from "@/lib/api/types";
 
 import { useSsh } from "@/store/ssh";

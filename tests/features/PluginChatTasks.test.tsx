@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
-import { PluginChatTasks } from "@/features/plugins/PluginChatTasks";
-import { PluginChatApprovalDetail } from "@/features/plugins/PluginChatApprovalDetail";
+import { PluginChatTasks } from "@/features/plugins/chat/components/PluginChatTasks";
+import { PluginChatApprovalDetail } from "@/features/plugins/chat/components/PluginChatApprovalDetail";
 import type { ChatTask } from "@/lib/plugins/pluginChat";
 
 beforeEach(async () => {

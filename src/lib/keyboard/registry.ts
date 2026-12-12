@@ -56,7 +56,7 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
   ]),
   command("font.decrease", "shortcuts.fontDecrease", "workbench", ["Mod+Minus"]),
   command("font.reset", "shortcuts.fontReset", "workbench", ["Mod+0"]),
-  command("tab.close", "tab.close", "workbench", ["Mod+W"]),
+  command("tab.close", "tab.close", "workbench", ["Mod+W"], { input: true }),
   command("tab.keepOpen", "tab.keepOpen", "workbench", []),
   command("pane.close", "shortcuts.closePane", "workbench", ["Mod+Shift+W"]),
   command("tab.splitRight", "tab.splitRight", "workbench", ["Mod+Backslash"]),
@@ -166,6 +166,13 @@ export function shortcutCommands(plugins: readonly PluginInfo[] = []): ShortcutC
       ]),
   ];
 }
+const legacyKeys: Record<number, string> = {
+  187: "Equal",
+  188: "Comma",
+  189: "Minus",
+  190: "Period",
+  220: "Backslash",
+};
 const aliases: Record<string, string> = {
   ",": "Comma",
   ".": "Period",
@@ -233,13 +240,26 @@ type KeyEvent = Pick<
 > & { keyCode?: number; getModifierState?: (key: string) => boolean };
 function eventKey(event: KeyEvent): string {
   if (["Comma", "Period", "Backslash", "Equal", "Minus"].includes(event.code)) return event.code;
+  if (event.altKey && /^Key[A-Z]$/.test(event.code)) return event.code.slice(3);
+  const legacy = event.keyCode === undefined ? undefined : legacyKeys[event.keyCode];
+  if (legacy) return legacy;
   return aliases[event.key] ?? event.key.toUpperCase();
+}
+
+/** Windows IMEs can mark the comma key as composing even when Ctrl is held.
+ * The physical comma chord still belongs to the application, not the IME. */
+export function isPrimaryCommaShortcut(event: KeyEvent): boolean {
+  return (
+    (event.code === "Comma" || event.keyCode === 188) &&
+    event.ctrlKey !== event.metaKey &&
+    !event.altKey &&
+    !event.shiftKey
+  );
 }
 
 export function shortcutMatches(event: KeyEvent, binding: string): boolean {
   if (
-    event.isComposing ||
-    event.keyCode === 229 ||
+    ((event.isComposing || event.keyCode === 229) && !isPrimaryCommaShortcut(event)) ||
     event.getModifierState?.("AltGraph") ||
     (event.ctrlKey && event.metaKey)
   )

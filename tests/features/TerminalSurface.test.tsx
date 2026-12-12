@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { StrictMode, useEffect, useLayoutEffect, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { TerminalSurface } from "@/features/terminal/TerminalSurface";
+import { TerminalSurface } from "@/features/terminal/components/TerminalSurface";
 import { frontendRuntime } from "@/lib/extensions/frontendRuntime";
 import type {
   FrontendTerminal,
