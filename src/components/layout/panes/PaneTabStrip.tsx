@@ -98,6 +98,7 @@ export function TabStrip({
     mac &&
     !sidebarOpen &&
     topCornerPane(layout, "left") === pane.id;
+  const nativeWindowDrag = isTauri() && compact && !pane.floating;
   const [before, setBefore] = useState<string | null>(null);
   const [dropActive, setDropActive] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
@@ -225,6 +226,7 @@ export function TabStrip({
         ref={strip}
         className={cn("pane__tabs", dropActive && before === null && "is-drop-end")}
         role="tablist"
+        data-tauri-drag-region={nativeWindowDrag ? "deep" : undefined}
         onDragOver={(event) => {
           if (!isWorkspaceDrag(event.dataTransfer)) {
             return;

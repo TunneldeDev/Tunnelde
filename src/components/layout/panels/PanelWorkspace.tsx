@@ -82,12 +82,14 @@ function Group({
   slots,
   titles,
   icons,
+  nativeWindowDrag,
 }: {
   id: string;
   workspace: LocalPanelWorkspace;
   slots: ReadonlyMap<string, Slot>;
   titles: ReadonlyMap<string, string>;
   icons: ReadonlyMap<string, ReactNode>;
+  nativeWindowDrag: boolean;
 }) {
   const { t } = useTranslation();
   const source = useStore(workspace.store);
@@ -160,6 +162,7 @@ function Group({
         <div
           className={`pane__tabs${dropActive && before === null ? " is-drop-end" : ""}`}
           role="tablist"
+          data-tauri-drag-region={nativeWindowDrag ? "deep" : undefined}
           ref={strip}
           onDragOver={(event) => {
             if (!readLocalPanelDrag(workspace, event.dataTransfer)) return;
@@ -294,10 +297,13 @@ function Group({
 export function PanelWorkspace({
   entries,
   windowId,
+  nativeWindowDrag = false,
 }: {
   entries: readonly PanelWorkspaceEntry[];
   /** Native source adapter is optional for independently composed workspaces. */
   windowId?: string;
+  /** Compact native chrome owns blank tab-strip space for moving the window. */
+  nativeWindowDrag?: boolean;
 }) {
   const { t } = useTranslation();
   const [workspace] = useState(createLocalPanelWorkspace);
@@ -336,7 +342,14 @@ export function PanelWorkspace({
           <PanelLayout
             layout={shown.layout}
             renderPane={(id) => (
-              <Group id={id} workspace={workspace} slots={slots} titles={titles} icons={icons} />
+              <Group
+                id={id}
+                workspace={workspace}
+                slots={slots}
+                titles={titles}
+                icons={icons}
+                nativeWindowDrag={nativeWindowDrag}
+              />
             )}
             onResize={(id, ratio) => workspace.resize({ [id]: ratio })}
             onResizeMany={workspace.resize}
