@@ -434,6 +434,7 @@ pub(super) async fn handshake(
 }
 
 pub(super) async fn authenticate(
+    app: &AppHandle,
     handle: &mut Handle<ClientHandler>,
     host: &Host,
     request: &SshConnectRequest,
@@ -449,8 +450,32 @@ pub(super) async fn authenticate(
                 .key_path
                 .clone()
                 .ok_or_else(|| AppError::Ssh("ssh.keyPathRequired".into()))?;
-            let key = russh::keys::load_secret_key(&path, request.passphrase.as_deref())
-                .map_err(|error| AppError::Ssh(format!("ssh.keyLoad: {error}")))?;
+            let app = app.clone();
+            let passphrase = request.passphrase.clone().map(zeroize::Zeroizing::new);
+            let key = crate::services::credentials::inspect(move || {
+                let state = app.state::<AppState>();
+                let path = std::path::Path::new(&path)
+                    .canonicalize()
+                    .map_err(|error| AppError::Ssh(format!("ssh.keyLoad: {error}")))?;
+                let managed = state
+                    .storage
+                    .dir(crate::storage::layout::Category::Keys)
+                    .canonicalize()
+                    .is_ok_and(|root| path.starts_with(root));
+                let passphrase = passphrase.as_ref().map(|value| value.as_str());
+                if managed {
+                    crate::vault::secure::private_keys::load(
+                        state.vault.security(),
+                        &path,
+                        passphrase,
+                    )
+                } else {
+                    russh::keys::load_secret_key(&path, passphrase)
+                        .map_err(|error| AppError::Ssh(format!("ssh.keyLoad: {error}")))
+                }
+            })
+            .await?;
+            crate::services::operations::WorkLifetime::check()?;
             let key = PrivateKeyWithHashAlg::new(Arc::new(key), Some(HashAlg::Sha512));
             handle
                 .authenticate_publickey(host.username.clone(), key)

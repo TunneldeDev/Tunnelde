@@ -1,3 +1,4 @@
+import { SecuritySettings } from "@/features/security/SecuritySettings";
 import { ReleaseHistoryPanel } from "../components/ReleaseHistoryPanel";
 import { HabitsSettingsView } from "../components/HabitsSettingsView";
 import {
@@ -447,6 +448,8 @@ function composition(
   }) {
     const data = useData();
     switch (section) {
+      case "security":
+        return <SecuritySettings satellite />;
       case "habits":
         return (
           <HabitsSettingsView

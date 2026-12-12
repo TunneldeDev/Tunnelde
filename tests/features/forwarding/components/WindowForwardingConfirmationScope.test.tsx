@@ -166,16 +166,24 @@ it("passes exact original token and captured rule/runtime despite read-model ref
 });
 it("binds exposed listener save to the dialog's interaction and editable snapshot", async () => {
   const f = fixture();
+  const admitted = deferred<unknown>();
+  f.control.mockImplementationOnce(() => admitted.promise);
   render(f.tree());
   fireEvent.click(screen.getByRole("button", { name: "Add forward" }));
   const fields = screen.getAllByRole("textbox");
   const listener = fields.find((x) => (x as HTMLInputElement).value === "127.0.0.1")!;
   fireEvent.change(listener, { target: { value: "0.0.0.0" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await screen.findByRole("button", { name: "Save" });
-  const dialog = screen.getByRole("dialog");
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).queryByRole("button", { name: "Save" })).toBeNull();
   expect(actions.save).not.toHaveBeenCalled();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  await act(async () => {
+    admitted.resolve("original-1");
+  });
+  const approval = await waitFor(() =>
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }),
+  );
+  fireEvent.click(approval);
   await waitFor(() =>
     expect(actions.save).toHaveBeenCalledWith(
       expect.objectContaining({ id: "", bindHost: "0.0.0.0" }),

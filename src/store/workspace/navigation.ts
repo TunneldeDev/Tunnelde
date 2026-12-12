@@ -6,6 +6,7 @@ import type { PluginSidebarView } from "@/lib/plugins/workspace/sidebars";
 
 export type SettingsSection =
   | "network"
+  | "security"
   | "general"
   | "appearance"
   | "workspace"

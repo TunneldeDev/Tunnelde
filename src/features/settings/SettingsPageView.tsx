@@ -235,6 +235,31 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         id: "storage",
                         is: [],
                       }));
+                const showSecurity =
+                  filtering &&
+                  !modifiedRequested &&
+                  matchesSearch(
+                    search,
+                    [
+                      "security",
+                      "2fa",
+                      "totp",
+                      ...["en-US", "zh-CN"].flatMap((language) => {
+                        const translate = i18n.getFixedT(language);
+                        return [
+                          translate("appSecurity.title"),
+                          translate("appSecurity.storage"),
+                          translate("appSecurity.protection"),
+                          translate("appSecurity.currentPassword"),
+                          translate("appSecurity.totp"),
+                          translate("appSecurity.idle"),
+                        ];
+                      }),
+                    ]
+                      .join(" ")
+                      .toLocaleLowerCase(),
+                    { section: "security", id: "security", is: [] },
+                  );
                 const showHabits =
                   !modifiedRequested &&
                   (!filtering
@@ -301,6 +326,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                               visible.length +
                               Number(showStorage) +
                               Number(showHabits) +
+                              Number(showSecurity) +
                               configurationCount,
                           })}
                         </span>
@@ -314,6 +340,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         visible.some((definition) => definition.section === item) ||
                         (item === "advanced" && showStorage) ||
                         (item === "habits" && showHabits) ||
+                        (item === "security" && showSecurity) ||
                         (!filtering && item === section),
                     ).map((item) => (
                       <section
@@ -324,6 +351,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         <div className="settings-section__head">
                           <h2 className="settings-section__title">{t(SECTION_LABELS[item])}</h2>
                           {item !== "habits" &&
+                          item !== "security" &&
                           item !== "plugins" &&
                           item !== "shortcuts" &&
                           item !== "about" ? (
@@ -350,6 +378,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                               {t("settings.filePaneDefaultsHint")}
                             </p>
                           ) : null}
+                          {item === "security" ? services.renderSpecial("security") : null}
                           {item === "habits" ? services.renderSpecial("habits") : null}
                           {item === "plugins" && !filtering && !selectedPlugin
                             ? services.renderSpecial("plugins")

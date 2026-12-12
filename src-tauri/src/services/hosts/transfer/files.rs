@@ -246,6 +246,7 @@ pub(crate) async fn hosts_file_apply(
                 &state.db,
                 state.storage.dir(crate::storage::layout::Category::Keys),
                 payload,
+                Some(state.vault.security()),
                 request,
                 || job.commit(),
             )?;
@@ -388,12 +389,13 @@ fn commit_import(
     database: &crate::db::Database,
     key_root: &std::path::Path,
     payload: &portable::Portable,
+    engine: Option<&crate::vault::secure::Engine>,
     request: FileRequest,
     admit: impl FnOnce() -> AppResult<()>,
 ) -> AppResult<(apply::Applied, Vec<credentials::transfer::Write>)> {
     payload.validate()?;
     let selected = dependencies(&payload.document, &request.selected)?;
-    let mut staged = portable::StagedKeys::create(key_root, payload, &selected)?;
+    let mut staged = portable::StagedKeys::create(key_root, payload, &selected, engine)?;
     let (applied, pending) = database.with(|conn| {
         crate::db::atomic(conn, |conn| {
             if revision(conn)? != request.revision {

@@ -196,6 +196,11 @@ pub(crate) async fn serve_in_window(
     mut request: http::Request<Vec<u8>>,
     origin: String,
 ) -> http::Response<Vec<u8>> {
+    let security = crate::vault::secure::lease::Lease::capture();
+    let may_deliver = || security.as_ref().is_none_or(|lease| lease.check().is_ok());
+    if !may_deliver() {
+        return crate::preview::denied(&origin);
+    }
     let id = request
         .uri()
         .path()
@@ -205,7 +210,17 @@ pub(crate) async fn serve_in_window(
     let registry = app.state::<native::Registry>();
     if !id.starts_with("panel-") {
         return if window == MAIN {
-            crate::preview::serve(&app.state::<crate::preview::Registry>(), request, origin).await
+            let response = crate::preview::serve(
+                &app.state::<crate::preview::Registry>(),
+                request,
+                origin.clone(),
+            )
+            .await;
+            if may_deliver() {
+                response
+            } else {
+                crate::preview::denied(&origin)
+            }
         } else {
             crate::preview::denied(&origin)
         };
@@ -223,10 +238,11 @@ pub(crate) async fn serve_in_window(
         origin.clone(),
     )
     .await;
-    if native::lock(&registry)
-        .resolve_preview_handle(window, &id, Instant::now())
-        .as_ref()
-        != Ok(&ticket)
+    if !may_deliver()
+        || native::lock(&registry)
+            .resolve_preview_handle(window, &id, Instant::now())
+            .as_ref()
+            != Ok(&ticket)
     {
         return crate::preview::denied(&origin);
     }
