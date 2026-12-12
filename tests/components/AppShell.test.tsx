@@ -328,6 +328,7 @@ describe("AppShell terminal shortcut ownership", () => {
     { key: ",", ctrlKey: true },
     { key: "，", code: "Comma", ctrlKey: true },
     { key: "，", code: "Comma", metaKey: true },
+    { key: "Process", code: "Comma", ctrlKey: true, isComposing: true },
   ])("opens settings before xterm receives the comma shortcut (%j)", (options) => {
     const input = terminal();
     const xterm = vi.fn();

@@ -4,6 +4,7 @@ import { usePlugins } from "@/store/plugins";
 import { runWorkbenchCommand } from "./actions";
 import {
   bindingsFor,
+  isPrimaryCommaShortcut,
   isTextTarget,
   shortcutCommands,
   shortcutMatches,
@@ -160,8 +161,7 @@ export function dispatchShortcuts(
   if (
     event.type !== "keydown" ||
     event.defaultPrevented ||
-    event.isComposing ||
-    event.keyCode === 229 ||
+    ((event.isComposing || event.keyCode === 229) && !isPrimaryCommaShortcut(event)) ||
     event.getModifierState("AltGraph") ||
     shortcutBlocked(event)
   )
