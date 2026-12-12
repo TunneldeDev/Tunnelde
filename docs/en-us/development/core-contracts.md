@@ -135,6 +135,49 @@ before spawning, without an intervening await. This is prelaunch admission, not
 an OS transaction with external credential changes or concurrent revocation after
 admission; launched children retain their existing owned cleanup rules.
 
+### Workspace protection and credential storage
+
+Existing databases start in original mode with per-item system credentials. A
+new database starts in unified mode. Unified mode encrypts each credential
+with a database-specific data key and authenticates its credential identity
+as associated data. With protection off, the native credential store holds
+the data key and Rust caches it after the first read. Mode changes journal a
+verified copy before switching readers and retire the source afterward.
+Application-managed private keys use encrypted records with opaque local
+references. External key files remain under the owner's control.
+
+App protection is off by default. When enabled, it wraps the data key with
+the app password and a separate recovery key. The optional system alternative
+uses a system-store copy of the data key and native verification in the app.
+TOTP and backup codes protect the app's unlock flow. The wrapping password and
+recovery key are the cryptographic protection for a copied vault. Lock
+revokes old workspace authority and discards the cached data key. Existing
+connections, transfers and forwards can continue while the workspace is
+locked.
+
+<a id="rule-workspace-vault"></a>
+
+> !rule-id `workspace-vault`
+>
+> Reuse one device key in unified mode, preserve the source until migration
+> verifies the target, and reject old credential authority and used factors
+> after locking or restarting the workspace.
+>
+> - !check [rust-tests](../../../src-tauri/src/vault/secure/tests.rs)
+>   - !case `unified_uses_one_device_key_read_for_all_credentials`
+>   - !case `migration_resumes_and_keeps_source_until_destination_is_verified`
+>   - !case `locked_workspace_rejects_old_leases_and_reused_backup_codes`
+>   - !case `totp_matches_rfc6238_and_rejects_replay`
+>   - !case `policy_rejects_out_of_range_custom_values`
+>   - !case `managed_key_reference_reads_encrypted_content_and_cleans_failed_publication`
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/ipc_authority/tests.rs)
+>   - !case `locked_workspace_admits_unlock_and_rejects_product_commands`
+>
+> !manual-reason An in-memory credential store cannot show prompts after replacing a signed macOS bundle or display an interactive Windows Hello dialog.
+>
+> !manual-acceptance Migrate two existing macOS host credentials, replace the app bundle with the next build, then connect to both in one run and observe at most one keychain read prompt with protection off. On Windows, verify both optional system unlock policies, cancel Hello to check that the workspace remains locked, and verify that a successful unlock still requires a code with TOTP enabled.
+
 <a id="rule-credential-owner-cas"></a>
 
 > !rule-id `credential-owner-cas`

@@ -33,6 +33,9 @@ impl Drop for Running {
 
 pub(crate) fn schedule(app: &AppHandle) {
     let state = app.state::<AppState>();
+    if !state.vault.security().can_retire_credentials() {
+        return;
+    }
     let busy = state.credentials.cleaning.clone();
     if !busy.request() {
         return;

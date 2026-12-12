@@ -184,6 +184,11 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(platform::ipc_authority::guard(tauri::generate_handler![
+            vault::secure::commands::security_status,
+            vault::secure::commands::security_activity,
+            vault::secure::commands::security_open_settings,
+            vault::secure::commands::security_lock,
+            vault::secure::commands::security_command,
             #[cfg(all(feature = "debugger", debug_assertions))]
             debugger::debugger_context,
             #[cfg(all(feature = "debugger", debug_assertions))]

@@ -21,6 +21,7 @@ import { lazy, StrictMode, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 
 import "@/i18n/i18n";
+import { SecurityBoundary } from "@/features/security/SecurityBoundary";
 import { DiagnosticNotice } from "@/components/ui/overlay/DiagnosticNotice";
 import { PanelViewBoundary } from "@/lib/panels/viewBoundary";
 import {
@@ -55,6 +56,15 @@ const Entry = lazy(() =>
       ? import("@/app/SatelliteApp").then(({ SatelliteApp }) => ({ default: SatelliteApp }))
       : import("@/App").then(({ App }) => ({ default: App })),
 );
+function openSecuritySettings() {
+  void Promise.all([import("@/store/workspace"), import("@/store/navigation")]).then(
+    ([{ useWorkspace }, { useNavigation }]) => {
+      useWorkspace.getState().openPage("settings");
+      useNavigation.getState().selectSettings("security");
+    },
+  );
+}
+
 function RootFailure({ event }: { event: DiagnosticEvent | null }) {
   useEffect(() => {
     if (!event || satellite || !("__TAURI_INTERNALS__" in window)) return;
@@ -89,7 +99,9 @@ createRoot(container, {
       fallback={(event) => <RootFailure event={event} />}
     >
       <Suspense fallback={<div className="splash" role="status" />}>
-        <Entry />
+        <SecurityBoundary satellite={satellite} onOpenSettings={openSecuritySettings}>
+          <Entry />
+        </SecurityBoundary>
       </Suspense>
     </PanelViewBoundary>
   </StrictMode>,

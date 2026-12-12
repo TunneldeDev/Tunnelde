@@ -67,3 +67,13 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         assert!(!allowed(label, "ssh_connect", true));
     }
 }
+
+#[test]
+fn locked_workspace_admits_unlock_and_rejects_product_commands() {
+    assert!(locked_allowed("security_command"));
+    assert!(locked_allowed("security_status"));
+    assert!(!locked_allowed("ssh_connect"));
+    assert!(!locked_allowed("panel_window_files"));
+    assert!(!allowed("satellite", "security_command", true));
+    assert!(allowed("satellite", "security_status", true));
+}

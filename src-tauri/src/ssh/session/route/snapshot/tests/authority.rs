@@ -60,6 +60,7 @@ fn snapshot(conn: &rusqlite::Connection, settings: &crate::settings::Settings) -
     let target = host(conn, "authority");
     let route = ConnectionRoute::default();
     Snapshot {
+        security: None,
         proxy_authority: crate::services::credentials::lifecycle::selection_authority(
             conn,
             &settings.network,

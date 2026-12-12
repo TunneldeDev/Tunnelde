@@ -93,6 +93,7 @@ pub(super) async fn connect_captured(
     tokio::time::timeout(
         CONNECT_TIMEOUT,
         authenticate(
+            &app,
             pending.target.as_mut().expect("route target"),
             &host,
             &authentication,

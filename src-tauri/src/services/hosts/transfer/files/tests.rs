@@ -80,8 +80,15 @@ fn encrypted_cross_database_import_restores_shared_keys_and_maps_credentials() {
     let restored: portable::Portable = serde_json::from_slice(&bytes).unwrap();
     let db = Database::in_memory().unwrap();
     let root = Directory::new();
-    let (applied, pending) =
-        commit_import(&db, &root.0, &restored, request(&db, &restored), || Ok(())).unwrap();
+    let (applied, pending) = commit_import(
+        &db,
+        &root.0,
+        &restored,
+        None,
+        request(&db, &restored),
+        || Ok(()),
+    )
+    .unwrap();
     assert_eq!(applied.hosts.len(), 2);
     assert_eq!(pending.len(), 3);
     let paths: HashSet<_> = applied
@@ -135,7 +142,7 @@ fn stale_cancelled_and_conflicting_imports_leave_no_keys_or_rows() {
             .unwrap();
             request.revision = db.with(revision).unwrap();
         }
-        assert!(commit_import(&db, &root.0, &payload, request, || {
+        assert!(commit_import(&db, &root.0, &payload, None, request, || {
             if scenario == "cancelled" {
                 Err(invalid())
             } else {

@@ -90,7 +90,7 @@ impl AppState {
 }
 
 pub fn init(app: &AppHandle) -> AppResult<()> {
-    let vault = crate::vault::Vault::new(&app.config().identifier)?;
+    let mut vault = crate::vault::Vault::new(&app.config().identifier)?;
     let override_dir = std::env::var_os("TUNNELDE_DATA_DIR").map(PathBuf::from);
     let data_dir = match &override_dir {
         Some(path) => path.clone(),
@@ -122,6 +122,7 @@ pub fn init(app: &AppHandle) -> AppResult<()> {
     let db_path = storage
         .dir(crate::storage::layout::Category::Database)
         .join("tunnelde.db");
+    let fresh = !db_path.exists();
     let database = Database::open(&db_path).inspect_err(|error| {
         tracing::error!(
             %error,
@@ -131,6 +132,7 @@ pub fn init(app: &AppHandle) -> AppResult<()> {
         );
     })?;
 
+    vault.attach(database.clone(), fresh)?;
     let credentials = crate::services::credentials::Runtime::initialize(&database, &vault)?;
     crate::storage::relocate_key_references(&database, &storage)?;
     let plugins_dir = storage
@@ -190,5 +192,7 @@ pub fn init(app: &AppHandle) -> AppResult<()> {
     });
 
     crate::services::credentials::schedule_cleanup(app);
+    crate::vault::secure::lease::install(app.state::<AppState>().vault.security());
+    crate::vault::secure::commands::watch(app);
     Ok(())
 }

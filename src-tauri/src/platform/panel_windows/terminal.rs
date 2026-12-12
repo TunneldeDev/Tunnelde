@@ -324,14 +324,16 @@ async fn execute(
         id,
     };
     let endpoint = source.endpoint.clone();
+    let security = crate::vault::secure::lease::Lease::capture();
     let check_app = app.clone();
     let caller = caller.to_owned();
     let document = document.to_owned();
     let authorization = Authorization {
         current: Arc::new(move || {
-            native::lock(&check_app.state::<native::Registry>())
-                .terminal_current(&caller, &document, &lease, &source, true)
-                .is_ok()
+            security.as_ref().is_none_or(|lease| lease.check().is_ok())
+                && native::lock(&check_app.state::<native::Registry>())
+                    .terminal_current(&caller, &document, &lease, &source, true)
+                    .is_ok()
         }),
         retention: Box::new(effect),
     };
