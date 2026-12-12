@@ -85,6 +85,27 @@ describe("application keyboard registry", () => {
       );
       expect(matchesCommand(key({ key: ",", ...primary }), "page.settings")).toBe(true);
     }
+    expect(
+      matchesCommand(
+        key({ key: "Process", code: "Comma", ctrlKey: true, isComposing: true }),
+        "page.settings",
+      ),
+    ).toBe(true);
+    expect(
+      matchesCommand(
+        {
+          key: "Unidentified",
+          code: "",
+          ctrlKey: true,
+          metaKey: false,
+          altKey: false,
+          shiftKey: false,
+          isComposing: true,
+          keyCode: 188,
+        },
+        "page.settings",
+      ),
+    ).toBe(true);
   });
   it("replaces defaults, supports explicit disable, and restores defaults by removing an override", () => {
     const custom = { "page.settings": ["Mod+Shift+Y"] };
