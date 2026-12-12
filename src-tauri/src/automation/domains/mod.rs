@@ -10,6 +10,12 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
 pub(super) async fn call(app: &AppHandle, method: &str, params: Value) -> Result<Value, Failure> {
+    if app.state::<AppState>().vault.security().is_locked() {
+        return Err(Failure::new(
+            "unavailable",
+            "Unlock Tunnelde to use local automation",
+        ));
+    }
     if method.starts_with("preferences.") {
         return preferences::call(app, method, params).await;
     }

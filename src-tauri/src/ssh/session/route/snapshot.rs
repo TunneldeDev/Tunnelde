@@ -21,6 +21,7 @@ pub(in super::super) struct Snapshot {
     pub(super) transport: TcpRoute,
     proxy: crate::network::proxy::Selected,
     proxy_authority: Vec<u8>,
+    security: Option<crate::vault::secure::lease::Lease>,
 }
 
 fn changed() -> AppError {
@@ -89,6 +90,7 @@ impl Snapshot {
 
     pub(in super::super) fn capture(app: &AppHandle, host: &Host) -> AppResult<Self> {
         let state = app.state::<AppState>();
+        let security = crate::vault::secure::lease::Lease::capture();
         let (route, nodes, network, proxy_authority) = state.db.with(|conn| {
             let (route, nodes) = capture_configuration(conn, host)?;
             let network = db::settings::load_checked(conn)?.network;
@@ -117,6 +119,7 @@ impl Snapshot {
             nodes,
             route,
             proxy_authority,
+            security,
         };
         snapshot.verify(app)?;
         Ok(snapshot)
@@ -179,6 +182,9 @@ impl Snapshot {
         review::revision(&self.nodes, &self.route, |digest| {
             use sha2::Digest;
             digest.update(&self.proxy_authority);
+            if let Some(security) = &self.security {
+                digest.update(security.generation().to_le_bytes());
+            }
             self.transport.update_review(digest);
             self.proxy.update_review(digest);
         })
@@ -209,6 +215,9 @@ impl Snapshot {
     }
 
     fn verify_saved(&self, conn: &rusqlite::Connection) -> AppResult<()> {
+        if let Some(security) = &self.security {
+            security.check()?;
+        }
         verify_configuration(conn, &self.target().id, &self.route, &self.nodes)?;
         let network = db::settings::load_checked(conn)
             .map_err(|_| changed())?

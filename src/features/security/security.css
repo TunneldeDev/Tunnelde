@@ -1,0 +1,114 @@
+.security-settings,
+.security-fields {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.security-group {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--td-border);
+  border-radius: var(--td-radius);
+}
+.security-group legend {
+  padding-inline: 8px;
+  font-weight: 600;
+}
+.security-group p {
+  margin: 0;
+}
+.security-mode {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.security-mode input {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.security-mode > span {
+  display: grid;
+  gap: 4px;
+}
+.security-mode > span > span {
+  color: var(--td-muted);
+  font-size: 12px;
+}
+.security-inline,
+.security-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.security-inline > .td-switch {
+  flex-shrink: 0;
+}
+.security-inline > span:first-child {
+  flex: 1;
+}
+.security-error {
+  color: var(--td-red);
+  padding: 12px;
+  border: 1px solid currentColor;
+}
+.security-setup {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.security-setup textarea {
+  resize: vertical;
+}
+.security-qr {
+  width: 220px;
+  max-width: 100%;
+  background: white;
+  padding: 12px;
+}
+.security-workspace {
+  height: 100%;
+  min-height: 0;
+}
+.security-workspace.is-locked {
+  visibility: hidden;
+  pointer-events: none;
+}
+.security-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 24px;
+  background: var(--td-bg);
+  color: var(--td-text);
+}
+.security-lock form {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 420px);
+}
+.security-lock h1 {
+  font-size: 20px;
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .security-group {
+    padding: 12px;
+  }
+  .security-actions > button {
+    max-width: 100%;
+  }
+}
+
+.security-lock__content {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 420px);
+}

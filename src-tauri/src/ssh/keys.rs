@@ -115,7 +115,8 @@ pub(crate) async fn install_target_checked(
         // Neither key generation/staging nor atomic file publication holds an
         // ownership/DB lock. Recheck immediately before admitting publication,
         // not merely before potentially slow key generation.
-        let pair = keypair::ensure_with(&directory, |_| {
+        let state = preparing_app.state::<AppState>();
+        let pair = keypair::ensure(&directory, Some(state.vault.security()), |_| {
             preparing_scope.current(&preparing_app, &preparing_target, |_| Ok(()))
         })?;
         preparing_scope.current(&preparing_app, &preparing_target, |_| Ok(()))?;

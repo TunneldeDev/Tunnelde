@@ -28,7 +28,8 @@ export type SettingsSpecialSection =
   | "shortcuts"
   | "storage"
   | "logs"
-  | "habits";
+  | "habits"
+  | "security";
 /** Document-local view services, not a serializable IPC or whole-store proxy.
  * A native owner must implement every section/effect before admitting a page. */
 export interface SettingsPageServices {
