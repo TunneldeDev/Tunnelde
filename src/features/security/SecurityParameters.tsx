@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Field, Switch } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
 import { NumericChoice } from "@/features/settings/components/NumericChoice";
-import { useViewState } from "@/lib/session/viewState";
+import { useViewState } from "@/lib/session/workspace/viewState";
 import type { SecurityPolicy, UnlockPolicy } from "./api";
 
 export function SecurityParameters({

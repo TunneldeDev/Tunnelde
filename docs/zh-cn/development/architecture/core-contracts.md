@@ -114,7 +114,7 @@ open 在异步准备期间预留已有连接；竞争请求返回 busy，不取�
 > 新模式复用一把设备密钥，迁移验证目标前保留来源，锁定或重启后拒绝旧的
 > 凭据操作授权和已使用的验证因子。
 >
-> !evidence [检查与验收依据](../../en-us/development/core-contracts.md#rule-workspace-vault)
+> !evidence [检查与验收依据](../../../en-us/development/architecture/core-contracts.md#rule-workspace-vault)
 
 <a id="rule-credential-owner-cas"></a>
 

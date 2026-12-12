@@ -163,7 +163,7 @@ locked.
 > verifies the target, and reject old credential authority and used factors
 > after locking or restarting the workspace.
 >
-> - !check [rust-tests](../../../src-tauri/src/vault/secure/tests.rs)
+> - !check [rust-tests](../../../../src-tauri/src/vault/secure/tests.rs)
 >   - !case `unified_uses_one_device_key_read_for_all_credentials`
 >   - !case `migration_resumes_and_keeps_source_until_destination_is_verified`
 >   - !case `locked_workspace_rejects_old_leases_and_reused_backup_codes`
@@ -171,7 +171,7 @@ locked.
 >   - !case `policy_rejects_out_of_range_custom_values`
 >   - !case `managed_key_reference_reads_encrypted_content_and_cleans_failed_publication`
 >
-> - !check [rust-tests](../../../src-tauri/src/platform/ipc_authority/tests.rs)
+> - !check [rust-tests](../../../../src-tauri/src/platform/ipc_authority/tests.rs)
 >   - !case `locked_workspace_admits_unlock_and_rejects_product_commands`
 >
 > !manual-reason An in-memory credential store cannot show prompts after replacing a signed macOS bundle or display an interactive Windows Hello dialog.

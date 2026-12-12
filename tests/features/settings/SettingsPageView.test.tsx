@@ -287,7 +287,7 @@ it("defaults to two levels and keeps deep content available with one navigation 
   owner.data.settings = { ...owner.data.settings, settingsNavigationDepth: "1" };
   view.rerender(<SettingsPageView services={owner.services} />);
   expect(within(nav).queryByRole("button", { name: "Typography" })).toBeNull();
-  expect(nav.querySelectorAll("button")).toHaveLength(14);
+  expect(nav.querySelectorAll("button")).toHaveLength(15);
   expect(within(nav).getByRole("button", { name: "Appearance" }).ariaCurrent).toBe("page");
   expect(document.querySelector('[data-setting="uiFontSize"]')).toBeTruthy();
   owner.data.settings = { ...owner.data.settings, settingsNavigationDepth: "2" };

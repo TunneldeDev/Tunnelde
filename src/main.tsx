@@ -57,7 +57,7 @@ const Entry = lazy(() =>
       : import("@/App").then(({ App }) => ({ default: App })),
 );
 function openSecuritySettings() {
-  void Promise.all([import("@/store/workspace"), import("@/store/navigation")]).then(
+  void Promise.all([import("@/store/workspace"), import("@/store/workspace/navigation")]).then(
     ([{ useWorkspace }, { useNavigation }]) => {
       useWorkspace.getState().openPage("settings");
       useNavigation.getState().selectSettings("security");
