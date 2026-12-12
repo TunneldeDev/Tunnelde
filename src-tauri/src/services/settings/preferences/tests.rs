@@ -82,6 +82,8 @@ fn independent_schema_covers_exactly_the_public_projection() {
         "disconnectOnPanelClose",
         // Native font references stay outside the frozen preferences v1.
         "fontSelections",
+        // Host-owned UI presentation stays outside public preferences and profiles.
+        "settingsNavigationDepth",
     ];
     let covered: std::collections::HashSet<_> = mapped
         .iter()
@@ -96,7 +98,7 @@ fn independent_schema_covers_exactly_the_public_projection() {
     for key in excluded {
         assert!(!covered.contains(key));
     }
-    assert_eq!(66, mapped.len());
+    assert_eq!(65, mapped.len());
 }
 
 #[test]
