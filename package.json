@@ -26,7 +26,7 @@
     "check:generated-files": "node scripts/ci/check-generated-files.mjs",
     "check:dev-rules": "node scripts/contracts/development/generate-sections.mjs --check && node scripts/ci/check-dev-rules.mjs",
     "check:repository-locales": "node scripts/ci/check-repository-locales.mjs",
-    "check": "pnpm check:dev-rules && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci && pnpm test",
+    "check": "pnpm docs:check && pnpm check:dev-rules && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci && pnpm test",
     "release:prepare": "node scripts/release/release.mjs",
     "release:notes": "node scripts/release/changelog.mjs notes",
     "version:check": "node scripts/release/version.mjs check",

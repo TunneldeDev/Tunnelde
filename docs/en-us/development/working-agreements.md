@@ -145,18 +145,17 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 
 ## Delivery and collaboration
 
-- Use isolated branches/worktrees and reviewable PRs. Never overwrite a dirty
-  sibling repository or unrelated user edits. Clean obsolete branches/worktrees
-  only after the work is merged and no longer needed.
+- Keep changes reviewable and protect unrelated work. Isolated branches or
+  worktrees can help when developing concurrent changes. Clean obsolete working
+  copies only after the work is merged and no longer needed.
 - Merge PRs individually after complete CI on their exact head, preserving a PR
   record and the linear development history. Update/retest remaining PRs against
   the new base. Resolve known P0/P1 failures before merging/releasing; track nonblocking
   P2 polish for subsequent versions instead of delaying usable primary flows.
   Do not bypass failed checks.
-- Publish a beta after roughly one to three coherent features and a final
-  acceptance beta after the requested scope is complete. Use the automated
-  immutable release snapshot workflow; verify platform builds, release assets,
-  signatures and updater metadata. A beta is not a claim of stable acceptance.
+- Use the automated immutable release snapshot workflow when preparing a beta.
+  Verify platform builds, release assets, signatures and updater metadata against
+  the release acceptance criteria.
 - Review the generated stable promotion PR, its exact-head CI and the final
   package/upgrade evidence before merging. A published Beta and separate Release
   acceptance marker are not required.
@@ -164,10 +163,6 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
   submission entry points aligned, including issue forms, contact links, PR
   guidance, contribution/security policies and automated thread messages.
   Document real limitations instead of marking partially implemented work done.
-- Coding subagents may use only `deepseek-ai/DeepSeek-V4.1-Flash` unless the
-  maintainer explicitly changes the allowlist. If unavailable, work directly;
-  do not silently substitute another model. Contributors implement and revise;
-  the coordinating reviewer remains responsible for review, merge and release.
 
 Keep the [UI/UX surface catalog](ui-surface-catalog.md) aligned with UI changes, including location, layout, actions, narrow behavior and states.
 
@@ -194,15 +189,32 @@ and explain both blocking reasons and their resolution.
 >   - !case `secret_exports_cannot_bypass_encryption`
 >   - !case `stale_cancelled_and_conflicting_imports_leave_no_keys_or_rows`
 
-<a id="rule-collaborator-model-policy"></a>
 
-> !rule-id `collaborator-model-policy`
+
+### Project-wide documentation
+
+Project documentation records generally applicable product behavior, technical
+contracts and contribution requirements with a project-wide rationale. Personal
+model choices, agent assignments and session-specific delivery preferences belong
+in the contributor's local configuration. Optional tooling recommendations should
+be presented as suggestions with their purpose explained.
+
+<a id="rule-project-neutral-documentation"></a>
+
+> !rule-id `project-neutral-documentation`
 >
-> Follow the maintainer-defined coding-subagent allowlist without bypassing a missing model.
+> Keep project guidance generally applicable and identify optional tooling recommendations as suggestions.
 >
-> !manual-reason The local contributor tooling, selected models and whether subagents ran are not observable from GitHub CI or a diff.
+> - !check [docs-check](../../../scripts/ci/check-docs.mjs)
 >
-> !manual-acceptance Check actual agent execution metadata when delegated; if the allowed model is unavailable, verify implementation proceeded without a substitute.
+> - !check [ci-tests](../../../scripts/ci/check-docs.test.mjs)
+>   - !case `rejects personal developer prescriptions across Markdown wrapping and languages`
+>   - !case `accepts project requirements product examples and optional recommendations`
+>   - !case `documentation gate scans authored guidance and propagates violations`
+>
+> !manual-reason General applicability and the technical rationale of arbitrary prose require semantic review.
+>
+> !manual-acceptance Review changed guidance for a project-wide rationale and confirm that individual workflow preferences are presented only as optional recommendations.
 
 ## Fix commits and verification
 
