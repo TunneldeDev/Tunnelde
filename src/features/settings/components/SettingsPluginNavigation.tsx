@@ -53,12 +53,7 @@ export function SettingsPluginNavigation({
       {group(
         "settings-plugin-sources",
         t("market.sources"),
-        <>
-          {entry("settings-plugin-sources", t("market.sources"))}
-          <div className="settings__nav-group">
-            {sources.map((source) => entry("settings-plugin-source-" + source.id, source.name))}
-          </div>
-        </>,
+        sources.map((source) => entry("settings-plugin-source-" + source.id, source.name)),
       )}
       {group(
         "settings-plugin-node",

@@ -1,6 +1,6 @@
 # Plugin configuration
 
-The optional manifest `configuration` contribution provides plugin-owned settings. Settings → Plugins lists every installed plugin, including disabled plugins. Select a plugin and then a group in the navigation to edit its declared fields without starting or approving plugin code. Plugins without a declaration show an empty-settings explanation. The overview keeps plugin groups collapsed until opened; matching search results open automatically. Both settings searches support `@plugin:identifier`, `@group:general` and `@id:field`, with filter presets in the funnel menu. Group navigation preserves drafts across groups. Changes require **Save**. Conflicts keep the draft and require review; they are never retried automatically.
+The optional manifest `configuration` contribution provides plugin-owned settings. Settings → Plugins lists every installed plugin, including disabled plugins. Select a plugin and then a group in the navigation to edit its declared fields without starting or approving plugin code. Plugins without a declaration show an empty-settings explanation. The overview keeps plugin groups collapsed until opened; matching search results open automatically. Both settings searches support `@plugin:identifier`, `@group:general` and `@id:field`, with filter presets in the funnel menu. Group navigation expands the selected plugin, waits for asynchronously loaded group fields, scrolls the local Settings body on every click and preserves drafts across groups. Changes require **Save**. Conflicts keep the draft and require review; they are never retried automatically.
 
 Configuration is application-wide per plugin identifier, stored inside the relocatable **Plugin data** category. Uninstalling preserves it. Application preference Profiles and the stable `storage.*` key/value API retain their existing behavior. Credentials belong in `secrets.*`, not configuration defaults or values.
 
@@ -60,6 +60,10 @@ Limits: 16 groups, 64 fields, 64 KiB declaration, 64 KiB values, nesting depth 8
 >
 > - !check [web-tests](../../../../tests/features/SettingsPageView.test.tsx)
 >   - !case `navigates installed plugins and groups, including disabled and unconfigured plugins`
+>
+> - !check [web-tests](../../../../tests/features/SettingsPluginNavigation.test.tsx)
+>   - !case `waits for deferred plugin and group mounts, repeats navigation and retains dirty drafts`
+>   - !case `cancels a deferred destination when another request or category supersedes it`
 
 ## Owned API and concurrency
 

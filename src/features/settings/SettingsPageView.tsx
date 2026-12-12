@@ -42,9 +42,9 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
     confirm,
     query,
     setQuery,
-    setPluginSelection,
+    showPlugin,
     pluginAnchor,
-    setPluginAnchor,
+    navigateTo,
     navWidth,
     setNavWidth,
     selectedPlugin,
@@ -146,10 +146,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                   selection={selectedPlugin}
                   anchor={pluginAnchor}
                   onAnchor={showPluginAnchor}
-                  onPlugin={(selection, anchor) => {
-                    setPluginAnchor(anchor);
-                    setPluginSelection(selection);
-                  }}
+                  onPlugin={showPlugin}
                 />
               ) : null}
               {!filtering && item === section && (SETTINGS_GROUPS[item]?.length ?? 0) > 0 ? (
@@ -160,17 +157,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                       key={group.id}
                       className="settings__nav-item settings__nav-item--child"
                       aria-controls={`${settingsId}-${group.id}`}
-                      onClick={() => {
-                        const scroller = body.current;
-                        const target = scroller?.ownerDocument.getElementById(
-                          `${settingsId}-${group.id}`,
-                        );
-                        if (!scroller || !target || !scroller.contains(target)) return;
-                        // scrollIntoView also scrolls clipped application ancestors.
-                        // Local layout offsets remain correct inside a scaled iframe.
-                        const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
-                        scroller.scrollTop = target.offsetTop - margin;
-                      }}
+                      onClick={() => navigateTo(`${settingsId}-${group.id}`)}
                     >
                       {t(group.label)}
                     </button>
