@@ -54,7 +54,7 @@ export const snapshot: ConfigurationSnapshot = {
 export function fixture() {
   const defaults = createDefaultSettings("windows");
   const data: SettingsPageData = {
-    settings: defaults,
+    settings: { ...defaults, settingsNavigationDepth: "full" },
     defaults,
     platform: "windows",
     error: null,

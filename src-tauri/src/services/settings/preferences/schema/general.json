@@ -5,11 +5,7 @@
   "properties": {
     "language": {
       "type": "string",
-      "enum": [
-        "system",
-        "zh-CN",
-        "en-US"
-      ]
+      "enum": ["system", "zh-CN", "en-US"]
     },
     "closeToTray": {
       "type": "boolean"

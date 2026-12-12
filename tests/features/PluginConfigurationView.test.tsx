@@ -1,4 +1,6 @@
-import { SettingsPluginNavigation } from "@/features/settings/components/SettingsPluginNavigation";
+import { SettingsNavigation } from "@/features/settings/components/SettingsNavigation";
+import { pluginNavigation } from "@/features/settings/data/pluginNavigation";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -331,16 +333,33 @@ it("updates navigation, forms, descriptions, enum labels and search live while r
     schema: localizedSchema,
     values: { ...snapshot().values, indentation: "editor" },
   });
+  function Navigation() {
+    const { t, i18n } = useTranslation();
+    return (
+      <SettingsNavigation
+        depth="3"
+        activeId={"settings-plugin-configuration-" + plugin.id}
+        nodes={[
+          {
+            id: "plugins",
+            label: t("settings.plugins"),
+            onSelect: vi.fn(),
+            children: pluginNavigation({
+              plugins: [{ ...localizedPlugin, enabled: false }],
+              sources: [],
+              t,
+              locale: i18n.language,
+              onAnchor: vi.fn(),
+              onPlugin: vi.fn(),
+            }),
+          },
+        ]}
+      />
+    );
+  }
   const view = render(
     <>
-      <SettingsPluginNavigation
-        plugins={[localizedPlugin]}
-        sources={[]}
-        selection={{ pluginId: plugin.id }}
-        anchor={null}
-        onAnchor={vi.fn()}
-        onPlugin={vi.fn()}
-      />
+      <Navigation />
       <PluginConfigurationSectionView plugins={[localizedPlugin]} services={owner.services} />
     </>,
   );

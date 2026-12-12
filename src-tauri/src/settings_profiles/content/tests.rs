@@ -312,6 +312,7 @@ fn large_public_body_emits_actual_segmented_sdk_interoperability_fixture() {
         &db,
         Settings {
             user_css: format!("{}{}", "\u{0001}".repeat(196_000), "中😀".repeat(500)),
+            settings_navigation_depth: "full".into(),
             ..Settings::default()
         },
     );
@@ -319,6 +320,15 @@ fn large_public_body_emits_actual_segmented_sdk_interoperability_fixture() {
     assert!(text.len() > super::super::MAX_FILE_BYTES);
     assert!(pages.len() > 1);
     let values: Value = serde_json::from_str(&text).unwrap();
+    assert!(values["general"].get("settingsNavigationDepth").is_none());
+    db.with(|conn| {
+        assert_eq!(
+            repository::read(conn)?.profiles[0].settings["settingsNavigationDepth"],
+            "full"
+        );
+        Ok(())
+    })
+    .unwrap();
     let cat = catalogue(&db, || Ok(())).unwrap();
     if let Some(path) = std::env::var_os("TUNNELDE_PROFILE_CONTENT_OUTPUT") {
         std::fs::write(

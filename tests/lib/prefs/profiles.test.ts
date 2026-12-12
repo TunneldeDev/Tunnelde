@@ -24,6 +24,7 @@ describe("portable settings snapshots", () => {
       skippedVersion: "2.0.0",
       lastUpdateCheck: 123,
       showDockIconInBackground: false,
+      settingsNavigationDepth: "full" as const,
       fileIconTheme: "file-icons:common",
       transferCompression: false,
       colors: { background: "#123456" },
@@ -43,6 +44,7 @@ describe("portable settings snapshots", () => {
     expect(snapshot).not.toHaveProperty("editorDraftRecovery");
     expect(snapshot).not.toHaveProperty("pluginConfig");
     expect(snapshot.showDockIconInBackground).toBe(false);
+    expect(snapshot.settingsNavigationDepth).toBe("full");
     expect(snapshot.fileIconTheme).toBe("file-icons:common");
     expect(snapshot.transferCompression).toBe(false);
     expect(snapshot.keyboardShortcuts).toEqual(settings.keyboardShortcuts);

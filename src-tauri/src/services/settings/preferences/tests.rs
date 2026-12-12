@@ -82,6 +82,8 @@ fn independent_schema_covers_exactly_the_public_projection() {
         "disconnectOnPanelClose",
         // Native font references stay outside the frozen preferences v1.
         "fontSelections",
+        // Host-owned UI presentation stays outside public preferences and profiles.
+        "settingsNavigationDepth",
     ];
     let covered: std::collections::HashSet<_> = mapped
         .iter()
@@ -239,4 +241,34 @@ fn preference_updates_and_public_profile_saves_preserve_native_font_references()
         json!({"appearance": {"fontSelections": {"ui": null, "mono": null, "editorCjk": null}}}),
     )
     .is_err());
+}
+
+#[test]
+fn settings_navigation_depth_is_host_owned_and_public_profiles_preserve_it() {
+    for depth in ["1", "2", "3", "full"] {
+        let native = Settings {
+            settings_navigation_depth: depth.into(),
+            ..Settings::default()
+        };
+        let values = profile_values(&native).unwrap();
+        assert!(values["general"].get("settingsNavigationDepth").is_none());
+        assert!(schema::groups()["general"]["properties"]
+            .get("settingsNavigationDepth")
+            .is_none());
+        let mut changes = values.clone();
+        changes["appearance"]["theme"] = json!("dark");
+        let updated = apply_profile_values(&native, changes).unwrap();
+        assert_eq!(updated.settings_navigation_depth, depth);
+        assert_eq!(updated.theme, "dark");
+        for value in [json!(depth), json!(2), json!(null)] {
+            assert!(update::apply(
+                &native,
+                json!({"general":{"settingsNavigationDepth":value}})
+            )
+            .is_err());
+            let mut invalid = values.clone();
+            invalid["general"]["settingsNavigationDepth"] = value;
+            assert!(apply_profile_values(&native, invalid).is_err());
+        }
+    }
 }

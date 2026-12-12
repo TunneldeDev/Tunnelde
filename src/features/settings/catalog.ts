@@ -297,6 +297,15 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
     { value: "zh-CN", label: "简体中文", literal: true },
     { value: "en-US", label: "English", literal: true },
   ]),
+  select(
+    "settingsNavigationDepth",
+    "general",
+    [
+      ...["1", "2", "3"].map((value) => ({ value, label: value, literal: true as const })),
+      choice("full", "settings.navigationDepthFull"),
+    ],
+    "settings.settingsNavigationDepthHint",
+  ),
   {
     ...select(
       "titleBarStyle",

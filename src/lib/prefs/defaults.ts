@@ -14,6 +14,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     shortcutRules: {},
     showShortcutDetails: false,
     language: "system",
+    settingsNavigationDepth: "2",
     theme: "system",
     accent: "blue",
     colors: {},

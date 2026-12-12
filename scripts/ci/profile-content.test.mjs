@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import Ajv from "ajv";
+import { loadGroups } from "../contracts/preferences/schema.mjs";
 import { checkProfileContent } from "./check-profile-content.mjs";
 
 function fixture() {
@@ -47,5 +50,25 @@ test("profile content CI rejects broken versions, byte offsets, totals, EOF, bud
     const f = fixture();
     mutate(f);
     assert.throws(() => checkProfileContent(f));
+  }
+});
+
+test("public preference schema keeps host navigation depth outside profile values", async () => {
+  const groups = await loadGroups(fileURLToPath(new URL("../../", import.meta.url)));
+  const general = groups.find((group) => group.name === "general");
+  const schema = { ...general.schema };
+  delete schema.$schema;
+  const validate = new Ajv({ allErrors: true }).compile(schema);
+  const values = {
+    language: "system",
+    closeToTray: true,
+    releaseWebviewInTray: false,
+    lightweightMode: false,
+    showDockIconInBackground: true,
+  };
+  assert.equal(validate(values), true);
+  for (const settingsNavigationDepth of ["1", "2", "3", "full", 2, null]) {
+    assert.equal(validate({ ...values, settingsNavigationDepth }), false);
+    assert(validate.errors.some((error) => error.keyword === "additionalProperties"));
   }
 });

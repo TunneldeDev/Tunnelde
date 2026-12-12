@@ -147,3 +147,36 @@ fn snapshots_are_persistent_unique_bounded_and_separate_from_current_settings() 
     })
     .unwrap();
 }
+
+#[test]
+fn settings_navigation_depth_profiles_round_trip_and_legacy_defaults() {
+    assert_eq!(
+        normalize(serde_json::json!({"theme":"dark"})).unwrap()["settingsNavigationDepth"],
+        "2"
+    );
+    for depth in ["1", "2", "3", "full"] {
+        let snapshot = normalize(serde_json::json!({"settingsNavigationDepth":depth})).unwrap();
+        let database = Database::in_memory().unwrap();
+        database
+            .with(|conn| {
+                upsert(conn, None, "Navigation".into(), snapshot.clone())?;
+                let restored = load(conn)?;
+                assert_eq!(restored[0].settings["settingsNavigationDepth"], depth);
+                let document = SettingsDocument {
+                    format: FORMAT.into(),
+                    version: 1,
+                    name: "Navigation".into(),
+                    settings: snapshot.clone(),
+                };
+                assert_eq!(
+                    parse_document(&serde_json::to_string(&document)?)?.settings,
+                    snapshot
+                );
+                Ok(())
+            })
+            .unwrap();
+    }
+    for depth in ["0", "4", "invalid"] {
+        assert!(normalize(serde_json::json!({"settingsNavigationDepth":depth})).is_err());
+    }
+}

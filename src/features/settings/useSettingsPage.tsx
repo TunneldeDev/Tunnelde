@@ -49,6 +49,10 @@ export function useSettingsPage({
     "settings:pluginAnchor",
     null,
   );
+  const [navigationGroup, setNavigationGroup] = services.useViewState<{
+    section: SettingsSection;
+    id: string;
+  } | null>("settings:navigationGroup", null);
   const [navWidth, setNavWidth] = services.useViewState("settings:navigationWidth", 192);
   const selectedPlugin = plugins.some((plugin) => plugin.id === pluginSelection?.pluginId)
     ? pluginSelection
@@ -70,6 +74,7 @@ export function useSettingsPage({
       setSeenSettingsRequest(settingsRequest);
       setPluginSelection(null);
       setPluginAnchor(null);
+      setNavigationGroup(null);
       setQuery("");
       setModifiedOnly(false);
     }
@@ -81,6 +86,7 @@ export function useSettingsPage({
     setModifiedOnly,
     setPluginSelection,
     setPluginAnchor,
+    setNavigationGroup,
   ]);
 
   useLayoutEffect(() => {
@@ -198,6 +204,8 @@ export function useSettingsPage({
     body,
     content,
     settingsId,
+    navigationGroup,
+    setNavigationGroup,
     clearNumberDrafts,
     filtering,
     definitions,
