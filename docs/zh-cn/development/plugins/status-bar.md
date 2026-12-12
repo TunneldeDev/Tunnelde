@@ -55,3 +55,15 @@ command 也接受 `null` 清除。为向前兼容，忽略未知字段。拒绝�
 `plugin.statusBar.expired`。输入、结果和错误的机器可校验结构由 `api.describe` 提供，
 同步到 SDK，并与冻结的 v1 样例比较。破坏兼容的变更需要新契约或明确迁移；
 宿主内部的布局状态不属于公开接口。
+
+<a id="rule-status-contribution"></a>
+
+> !rule-id `status-contribution`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/status-bar.md#rule-status-contribution)
+
+<a id="rule-status-presentation"></a>
+
+> !rule-id `status-presentation`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/status-bar.md#rule-status-presentation)

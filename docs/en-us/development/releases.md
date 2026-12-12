@@ -42,6 +42,34 @@ generated release promotion targets `main`, where **Create a merge commit** is t
 7. After preparing a stable tag, refresh development automation for work accumulated since the
    promotion. No new changes means no duplicate release PR.
 
+<a id="rule-release-promotion"></a>
+
+> !rule-id `release-promotion`
+>
+> Bind stable releases to reviewed promotion metadata, merge ancestry and the exact immutable tag.
+>
+> - !check [release-tests](../../../scripts/release/tests/automation.lifecycle.publishing.test.mjs)
+>   - !case `main migration skips publication and stable preparation requires reviewed promotion metadata`
+>   - !case `stable releases tag the exact reviewed merge while retaining the original dev ancestry`
+>   - !case `stable merge validation refuses squash, rebase, unreviewed content and broken ancestry`
+>
+> - !check [release-tests](../../../scripts/release/tests/automation.publication.test.mjs)
+>   - !case `direct tag publication validates all manifests, notes and branch ancestry`
+>   - !case `required checks stay bound to Actions and main protection has no bypass`
+
+
+<a id="rule-release-pr-policy"></a>
+
+> !rule-id `release-pr-policy`
+>
+> Reject incomplete or stale exact-head commit lists and validate conventional titles and every retained subject.
+>
+> - !check [release-tests](../../../scripts/release/tests/automation.lifecycle.pull-requests.test.mjs)
+>   - !case `contributions target dev, and invalid titles fail on the actual head`
+>   - !case `PR policy validates all retained subjects while allowing commit bodies and trailers`
+>   - !case `PR policy rejects truncated, changed and duplicate commit history`
+>   - !case `consistent but stale snapshots never approve a different generated head`
+
 ## Local development builds
 
 Nightly publication is disabled. There is no scheduled or manually dispatched Nightly workflow,
@@ -160,6 +188,27 @@ an executable, verifies that the same signer retains access with interaction dis
 checks that an ad-hoc replacement loses access. It restores the original Keychain search list
 and deletes its own fixture; it never reads application or login-Keychain credentials.
 
+<a id="rule-signed-release-build"></a>
+
+> !rule-id `signed-release-build`
+>
+> Verify macOS archives against the pinned product identifier and persistent signer.
+>
+> - !check [release-tests](../../../scripts/release/tests/macos-signing.test.mjs)
+>   - !case `release signing requires a persistent certificate and its pinned fingerprint`
+>   - !case `bundle verification requires the pinned signer and identifier, even if signature integrity passes`
+>   - !case `both macOS release architectures receive the persistent certificate without ad-hoc fallback`
+
+<a id="rule-release-acceptance"></a>
+
+> !rule-id `release-acceptance`
+>
+> Review the exact promotion head and accept the signed public package and real installed upgrades before the applicable release.
+>
+> !manual-reason A simulated or locally rebuilt artifact cannot certify behavior and user prompts on real public packages, signing identities and OS versions.
+>
+> !manual-acceptance Match the artifacts to the release tag and exact CI head, then record the documented platform install, OTA/rollback and launch observations before claiming acceptance.
+
 ## Credentials and protection
 
 Use the short-lived repository `GITHUB_TOKEN`. Enable **Settings → Actions → General → Workflow
@@ -211,6 +260,14 @@ Release collection reads the actual retained commit messages after either merge 
 the highest semantic bump across the batch. Rebased commits are associated with their merged
 PR even when their SHA is not the PR's final merge SHA. CHANGELOG retains their individual
 titles, PR/commit links, original commit authors, PR authors and recognized coauthor trailers.
+
+<a id="rule-repository-hygiene"></a>
+
+> !rule-id `repository-hygiene`
+>
+> Reject tracked local build artifacts, user paths and unapproved private key material.
+>
+> - !check [tracked-tree](../../../scripts/ci/check-tree.sh)
 
 ## Failed builds and recovery
 
@@ -317,3 +374,16 @@ operation guard, and progress events are throttled to avoid flooding the UI. Thi
 binary delta patching: extra differential formats are unnecessary for the current updater.
 Unsigned macOS and Linux system packages can still check their selected channel and open
 the corresponding release for manual installation. Development builds do not self-update.
+
+<a id="rule-updater-channel"></a>
+
+> !rule-id `updater-channel`
+>
+> Expose only Stable and Beta, and discard a superseded update history response.
+>
+> - !check [web-tests](../../../tests/features/UpdateSettings.test.tsx)
+>   - !case `offers only Stable and Beta channels and persists the selection`
+>   - !case `localizes failure details and hides them when the selected channel changes`
+>
+> - !check [web-tests](../../../tests/features/ReleaseHistoryPanel.test.tsx)
+>   - !case `discards a late response from a previously selected channel`

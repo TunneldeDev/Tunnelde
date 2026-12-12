@@ -17,6 +17,12 @@
 
 错误通知持续显示，直到用户关闭或成功执行恢复操作。没有操作按钮的信息和成功通知继续自动关闭。
 
+<a id="rule-persistent-error-notifications"></a>
+
+> !rule-id `persistent-error-notifications`
+>
+> !evidence [检查与验收依据](../../en-us/development/errors-and-diagnostics.md#rule-persistent-error-notifications)
+
 ## 原生边界
 
 `AppError` 序列化仅保留现有传输格式。自动更新、生命周期清理、原生窗口和事件发送等直接
@@ -38,6 +44,13 @@
 不表示已落盘。目录、写入器或 IPC 不可用时，近期故障留在有界内存缓冲区。输出按事件编号
 合并同一事件、优先显示磁盘副本。诊断写入失败不得递归重试。用户侧排查及保留规则参见
 [日志指南](../guide/logging.md)。
+
+
+<a id="rule-diagnostic-privacy"></a>
+
+> !rule-id `diagnostic-privacy`
+>
+> !evidence [检查与验收依据](../../en-us/development/errors-and-diagnostics.md#rule-diagnostic-privacy)
 
 ## IPC 诊断定位字段
 

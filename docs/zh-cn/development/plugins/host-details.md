@@ -30,6 +30,12 @@
 发现支持情况使用 `extensions.describe().hostDetails`。不要根据版本号猜测功能，也不要把
 `hostFields` 当作交互表单或渲染任意 HTML 的入口。
 
+<a id="rule-host-details"></a>
+
+> !rule-id `host-details`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/host-details.md#rule-host-details)
+
 ## 宿主渲染的挂载视图
 
 Node 和声明式插件可声明 `views[].kind: "sharedMounts"`，由宿主提供共享挂载总览。

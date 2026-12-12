@@ -32,6 +32,20 @@ Behavioral checks live in `tests/components/PanelLayout.test.tsx`,
 the workspace/sidebar docking suites. Add consumers through these shared controls
 rather than implementing another pointer listener or persistence mechanism.
 
+<a id="rule-shared-layout"></a>
+
+> !rule-id `shared-layout`
+>
+> Preview splitter changes without remounting content or persisting, batch the final commit, and restore on cancellation.
+>
+> - !check [web-tests](../../../tests/components/SplitIntersections.test.tsx)
+>   - !case `previews a cross in both axes without remounting or persisting, then commits one batch`
+>   - !case `updates the workspace split tree and its subscribers in one transaction`
+>   - !case `restores the latest controlled ratios on cancellation rather than stale gesture origins`
+>
+> - !check [web-tests](../../../tests/components/PanelLayout.test.tsx)
+>   - !case `does not send duplicate commit callbacks for stationary splitter clicks`
+
 ## Integrated workbench panels
 
 `WorkbenchPanel` is the default container for built-in and contributed sidebar
@@ -76,6 +90,17 @@ remain in place. `workspace://panels-changed` is an advisory UI invalidation wit
 only `{windowId}`; RPC plugins should use `observe` and reread the snapshot, not
 infer state from a delivered event. Frozen `workspace.snapshot` v1 is unchanged.
 
+<a id="rule-public-window-boundary"></a>
+
+> !rule-id `public-window-boundary`
+>
+> Advertise only permission-checked native window operations; reject unsafe closes and reap cancelled window creation.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/public/tests.rs)
+>   - !case `discovery_and_metadata_advertise_only_permission_checked_native_capabilities`
+>   - !case `close_never_targets_coordinator_unready_active_handoffs_or_consent`
+>   - !case `cancellation_reaps_both_late_construction_and_sent_but_unconsumed_creation_results`
+
 ## Intersecting separators
 
 `SplitGeometryScope` joins layouts across retained React portals without adding a
@@ -103,6 +128,17 @@ transaction. Plugin callers can use experimental
 `workspace.resizeSplits({ratios:{splitId:ratio,...}})` with `workspace.write`:
 1–32 known IDs and finite 0.1–0.9 ratios are fully validated before one mutation;
 existing workspace size limits still clamp values. Frozen workspace v1 is unchanged.
+
+<a id="rule-async-split-resize"></a>
+
+> !rule-id `async-split-resize`
+>
+> Coalesce pointer previews per frame, commit final pixels on release, and roll back on lost capture.
+>
+> - !check [web-tests](../../../tests/components/Resizer.test.tsx)
+>   - !case `commits the release position and ignores a click with no movement`
+>   - !case `coalesces pointer bursts per frame and flushes the last pixel before committing`
+>   - !case `rolls back when pointer capture is lost, without committing or resizing on hover afterwards`
 
 ## Native view handoff
 
@@ -218,6 +254,21 @@ native capture listeners for the opaque document-local token. Exclude the dragge
 floating surface from hit testing for that gesture and restore its original
 style on release, Escape, cancellation, blur and teardown.
 
+<a id="rule-panel-lease-fence"></a>
+
+> !rule-id `panel-lease-fence`
+>
+> Transfer via prepare/ready/commit with exact document and lease fencing, and revoke stale authority on reload or interruption.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/tests.rs)
+>   - !case `transfers_are_prepare_ready_commit_with_exact_document_and_lease_fences`
+>   - !case `cancellation_timeout_and_destination_reload_restore_source_authority`
+>   - !case `reloads_revoke_old_document_generations_without_stealing_other_window_views`
+>   - !case `crashed_source_recovers_latest_prepared_state_and_crashed_destination_never_steals`
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/tests/actions_and_drag.rs)
+>   - !case `reordered_checkpoints_cannot_replace_a_newer_draft_and_revision_resets_on_ownership_change`
+
 ### Native drag bridge
 
 The common pointer driver reports a genuine release separately from Escape,
@@ -245,6 +296,20 @@ not actual OS pointer capture, all platform input paths, mixed-monitor hardware,
 SSH transport continuity or complete built-in/plugin support. Those acceptance
 requirements remain before exposing the complete capability or releasing it.
 
+<a id="rule-native-drag-grant"></a>
+
+> !rule-id `native-drag-grant`
+>
+> Keep drag grants exact-source, opaque, bounded and single-use; reject stale grant after reload or transfer.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/tests.rs)
+>   - !case `drags_are_opaque_bounded_single_use_and_do_not_transfer_authority`
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/tests/actions_and_drag.rs)
+>   - !case `pointer_drag_release_and_cancel_require_the_exact_source_and_are_single_use`
+>   - !case `drag_renewal_extends_only_the_exact_live_source_grant`
+>   - !case `drag_release_rechecks_blocking_actions_reload_and_transfer_incarnations`
+
 ### Output adapter and singleton readers
 
 Output uses one coordinator `OutputSource`, not one log cursor per WebView.
@@ -265,6 +330,20 @@ Bound output by the complete UTF-8 JSON rows, not UTF-16 message length. Output'
 private read model has a separate 2 MiB envelope for bounded lines plus display
 metadata; other read models and draft capsules retain their 1 MiB limit. No output
 or copy text is sent through public metadata or invalidation events.
+
+<a id="rule-output-and-keys-scope"></a>
+
+> !rule-id `output-and-keys-scope`
+>
+> Restrict output and known-host actions to the current exact panel and bounded command grammar.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/tests/actions_and_drag.rs)
+>   - !case `output_actions_are_closed_panel_scoped_and_migration_fenced`
+>   - !case `output_projection_has_a_separate_byte_bound_without_relaxing_draft_capsules`
+>   - !case `known_host_action_grammar_is_bounded_and_only_admitted_for_its_own_panel`
+>
+> - !check [web-tests](../../../tests/components/ToastActions.test.tsx)
+>   - !case `keeps actionable errors visible until their log action succeeds`
 
 ### Trusted-key adapter and document-local consent
 
@@ -352,6 +431,28 @@ Origin header echoed from a request or a hardcoded port. Packaged application
 origins stay unchanged. Keep isolated native QA identifiers/data separate from
 the installed application and test actual module imports, not only mock loaders.
 
+<a id="rule-natively-staged-plugin-view"></a>
+
+> !rule-id `natively-staged-plugin-view`
+>
+> Promote the same staged component and attachment without reactivation; opt-in legacy registration must stay isolated, reject non-reset state, and preserve the source on cancelled or unsupported moves.
+>
+> - !check [web-tests](../../../tests/components/NativePluginPanel.test.tsx)
+>   - !case `renders an explicitly opted-in legacy registration through the isolated path`
+>   - !case `waits for real staged restoration and promotes the same component, DOM node and attachment without reactivation`
+>   - !case `retirement aborts the pending scoped factory and cannot acknowledge a late restored tree`
+>
+> - !check [web-tests](../../../tests/lib/legacyViewRuntime.test.ts)
+>   - !case `runs an opted-in legacy activate in a view-scoped registration context`
+>   - !case `refuses to silently drop legacy view state`
+>   - !case `rejects undeclared legacy view registration instead of activating a singleton`
+>
+> - !check [web-tests](../../../tests/lib/frontendViewRuntime.test.tsx)
+>   - !case `does not project legacy owners without the explicit manifest opt-in`
+>
+> - !check [web-tests](../../../tests/lib/panelWindowDrag.test.ts)
+>   - !case `does not opt an unsupported panel into native movement`
+
 ### Public native-window metadata and lifecycle APIs
 
 `extensions.describe().nativeWindows` advertises the permission-checked
@@ -420,6 +521,18 @@ The caller owns request error presentation; satellites do not show unsolicited
 error toasts for a plugin's cancelled operation. Transferability remains explicit
 adapter opt-in; this API does not grant unsupported providers native parity.
 
+<a id="rule-public-source-move"></a>
+
+> !rule-id `public-source-move`
+>
+> Claim move work once in the exact source document; recheck policy before commit and preserve the source if interrupted.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/moves/tests.rs)
+>   - !case `admission_is_exact_owner_ready_destination_and_interaction_fenced`
+>   - !case `only_source_claims_once_and_commit_not_coordinator_cache_completes_reply`
+>   - !case `policy_is_rechecked_at_claim_prepare_and_acknowledged_commit`
+>   - !case `source_or_destination_document_loss_retires_pending_moves_and_preserves_prepared_source_draft`
+
 ### Source-document presentation adapters
 
 Install one private presentation adapter per document. The coordinator adapter
@@ -441,6 +554,18 @@ an unrelated active tab. Notify only the native-sampled owner lease after focus;
 recheck document/generation, and let the source reveal only its exact current,
 non-staged lease. Focus never starts resources, restores plugin activation, or
 grants a satellite additional application IPC authority.
+
+<a id="rule-panel-presentation-effects"></a>
+
+> !rule-id `panel-presentation-effects`
+>
+> Require the real source to claim a presentation effect, retain admitted cleanup fences and report only valid completion.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/presentation_jobs/tests.rs)
+>   - !case `only_real_source_claims_once_and_reply_waits_for_admitted_effect_completion`
+>   - !case `admitted_effect_is_not_released_by_cancel_timeout_close_rollback_or_panel_reuse`
+>   - !case `admission_rechecks_consent_and_supported_presentation_and_never_uses_main_cache`
+>   - !case `set_returns_actual_source_metadata_and_mismatched_completion_does_not_commit`
 
 ### Public panel metadata and admitted presentation effects
 
@@ -483,6 +608,18 @@ Limit pending operations to 32 globally/eight per plugin, with a 15-second queue
 TTL and a 20-second RPC wait. These are presentation-only operations: hide keeps
 the renderer, slot and drafts, and never stops SSH or other running resources.
 Unsupported source presentations fail explicitly rather than retarget main.
+
+
+<a id="rule-panel-model-projection"></a>
+
+> !rule-id `panel-model-projection`
+>
+> Keep read models bounded and out of metadata; retain cleanup fences on document reload.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/read_models/tests.rs)
+>   - !case `projections_are_scoped_revisioned_bounded_and_never_in_metadata`
+>   - !case `removal_preserves_direct_native_cleanup_fences_across_main_reload`
+>   - !case `native_actions_freeze_transfers_across_reload_until_cleanup_finishes`
 
 ### Asynchronous ephemeral view capture
 
@@ -597,6 +734,21 @@ until real adapters, actual effect lifetimes and native acceptance are finished.
 Panel IDs accept the complete combined plugin/view identity (7 + 128 + 1 + 128
 ASCII bytes); do not truncate distinct IDs to fit an older 256-byte limit.
 
+<a id="rule-scope-consent"></a>
+
+> !rule-id `scope-consent`
+>
+> Open prompts once for the original scope, reject stale replies, and do not replace another dialog.
+>
+> - !check [web-tests](../../../tests/lib/nativePluginUi.test.ts)
+>   - !case `shows once, approves only once and does not repeat a still-listed prompt`
+>   - !case `replies false on cancellation and cannot approve the stale callback`
+>   - !case `never replaces an existing host dialog and reports busy`
+>   - !case `withdraws revoked or expired prompts without sending approval`
+>
+> - !check [web-tests](../../../tests/features/PluginSecurity.test.tsx)
+>   - !case `does not show a permission modal without an explicit pending execution request`
+
 ## Ordinary pages and empty groups
 
 All built-in workspace pages can move to a same-document floating window through
@@ -640,6 +792,19 @@ changing the query clears it. Batch confirmation binds a fixed set of IDs and
 cleanup runs with bounded concurrency, retaining failures for retry. History is
 searchable but never selectable for disconnection.
 
+<a id="rule-presentation-ownership"></a>
+
+> !rule-id `presentation-ownership`
+>
+> Move or hide live content without discarding drafts or acquiring another resource.
+>
+> - !check [web-tests](../../../tests/components/SidebarDock.test.tsx)
+>   - !case `collapses and restores a docked AI panel through its activity icon while preserving its DOM, draft and split`
+>   - !case `discovers contributed chat sidebars and preserves their live draft when docked and restored`
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/tests.rs)
+>   - !case `closing_returns_multiple_panels_to_hidden_main_without_disconnecting_resources`
+
 ### Forwarding view-state adapter
 
 Forwarding host selection, rule editor identity, partial input strings and group
@@ -657,6 +822,17 @@ rejected. This capture-time guard is not a native effect fence or proof of a
 complete forwarding native-window adapter: native resource admission, origin UI,
 shared data/action transports and provider handles still require their own gates.
 
+<a id="rule-forwarding-scope-state"></a>
+
+> !rule-id `forwarding-scope-state`
+>
+> Capture an unsaved draft without triggering save/reconnect; do not restore it to another host or replay an in-flight save.
+>
+> - !check [web-tests](../../../tests/features/ForwardingViewState.test.tsx)
+>   - !case `captures external host selection and incomplete rule fields without saving or reconnecting`
+>   - !case `does not restore another host's rule or group draft into the destination host`
+>   - !case `rejects group work in flight rather than replaying its save in a destination`
+
 ### Forwarding shared read sources
 
 Host details and the global forwarding panel retain the same singleton rule and
@@ -668,6 +844,15 @@ observation, clears the snapshot and fences abandoned responses. Invalidations
 coalesce to one trailing read. Group mutations refresh both sources even after
 partial failure, and manual refresh retries both. This document-local source is
 a prerequisite, not an implementation of cross-window data/action transport.
+
+<a id="rule-forwarding-reader-owner"></a>
+
+> !rule-id `forwarding-reader-owner`
+>
+> Refresh the singleton native forwarding readers, not a display copy or arbitrary command.
+>
+> - !check [web-tests](../../../tests/app/forwardingRefreshActions.test.ts)
+>   - !case `refreshes the actual singleton native readers, not the satellite's display copy or an arbitrary command`
 
 ### Host-owned mount maintenance and legacy documentation
 
@@ -790,6 +975,17 @@ requiring fresh consent to dispose the original resources. Remote-forward
 cancellation retains it through the SSH peer acknowledgement, not just enqueue.
 Admitted listeners release the temporary start effect while keeping their group
 transport, so a running rule does not permanently block panel movement.
+
+<a id="rule-host-forwarding-start"></a>
+
+> !rule-id `host-forwarding-start`
+>
+> Use exact request-owned forwarding operations, cancel the captured request and release its document lease on reload.
+>
+> - !check [web-tests](../../../tests/features/ForwardStartGate.test.tsx)
+>   - !case `queries pending requests without needing an event, shows captured endpoints, and cancels the exact request`
+>   - !case `handles a native event and releases the document lease before the actual application reload`
+>   - !case `uses only request-owned native operations and the captured jump list`
 
 ### Reviewed builtin forwarding credentials (private gateway)
 
@@ -967,6 +1163,22 @@ provider renderer. A native child cannot use the raw main-document
 their own exact-origin native services before the forwarding adapter is admitted
 for discovery; an attachment does not register an ordinary sidebar adapter or
 enable native-window discovery.
+
+<a id="rule-forwarding-provider-fence"></a>
+
+> !rule-id `forwarding-provider-fence`
+>
+> Keep the child attachment bound to selected exact provider; revoked or old callbacks cannot fall back to main or gain write access.
+>
+> - !check [web-tests](../../../tests/features/windowForwardingProvider.test.tsx)
+>   - !case `loads only the selected native child and maps all write continuations to that exact attachment`
+>   - !case `snapshots read-only grant hints and does not promote declared or mutated metadata into write access`
+>   - !case `retires original callbacks on owner replacement even if the old action service still exists`
+>   - !case `denies all retained callbacks after selection retirement or view disposal, without main fallback`
+>
+> - !check [web-tests](../../../tests/features/ForwardingProviderFactory.test.tsx)
+>   - !case `preserves a real main provider factory draft through native staging and back without reactivating the singleton`
+>   - !case `never reactivates a no-createView legacy module in the destination or discards the still-mounted source draft`
 
 ### Native forwarding-provider mutation ingress
 
@@ -1253,6 +1465,15 @@ search/collapse, favorite writes, table/sort actions, main-owned export-dialog
 opening, singleton activation count and isolated plugin/host/session cleanup.
 It is not real SSH, physical pointer drag or cross-platform acceptance.
 
+<a id="rule-host-navigator-natively-retained"></a>
+
+> !rule-id `host-navigator-natively-retained`
+>
+> Retain host search, focused row and collapsed groups through native restore.
+>
+> - !check [web-tests](../../../tests/features/HostPanelWindow.test.tsx)
+>   - !case `preserves search, collapsed groups and focused row through native capture/restore`
+
 ### Native plugin-list presentation
 
 The plugin browser has one shared renderer and an explicit metadata-only model.
@@ -1268,6 +1489,15 @@ The actual archive URL/hash and installation authorization stay main-owned.
 Local installation dialogs live outside the movable browser, so moving the list
 does not discard an archive inspection or install draft. Detail/settings actions
 reveal main; this adapter does not claim native detail-page/settings support.
+
+<a id="rule-native-plugin-list-actions"></a>
+
+> !rule-id `native-plugin-list-actions`
+>
+> Reject plugin list install payloads at the closed native action grammar.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/actions/plugins/tests.rs)
+>   - !case `commands_are_closed_and_never_accept_install_payloads`
 
 ### Native host metadata reads
 
@@ -1285,6 +1515,17 @@ column/decorations publication, credentials and connection APIs are not admitted
 by this change. General `viewFactories.nativeWindows` remains false. Existing
 reader cancellation/revocation tests and native policy/lifetime tests are not a
 claim of actual SSH/FUSE or cross-platform UI acceptance.
+
+<a id="rule-host-window-actions"></a>
+
+> !rule-id `host-window-actions`
+>
+> Native host display and actions keep exact target identity, recheck confirmation and do not mutate source-owned hosts.
+>
+> - !check [web-tests](../../../tests/features/HostPanelWindow.test.tsx)
+>   - !case `projects only display metadata and rotates target incarnations across edits/deletion/recreation`
+>   - !case `rejects stale target mutations, revalidates after revealing main and never edits source-owned hosts`
+>   - !case `revalidates destructive confirmation after the main-owned dialog is opened`
 
 ### Terminal session handoff foundation
 
@@ -1311,6 +1552,17 @@ xterm parser across JSON, Unicode packet boundaries, alternate buffers, charsets
 and keyboard modes. It does not enable terminal native windows. Document/panel-
 leased native PTY endpoints, main-owned actions/shared resource handles, the page
 adapter and real SSH window acceptance remain required.
+
+<a id="rule-native-terminal-admission"></a>
+
+> !rule-id `native-terminal-admission`
+>
+> Bind a concrete terminal only through main and separate exact-generation stream input/output authority.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/terminal/tests.rs)
+>   - !case `only_main_binds_a_live_concrete_resource_not_an_arbitrary_prefixed_panel`
+>   - !case `exact_document_and_generation_control_input_and_output_separately`
+>   - !case `grammar_rejects_arbitrary_ssh_selectors_and_unknown_operations`
 
 ### Native terminal stream endpoint
 
@@ -1486,6 +1738,15 @@ hosts/sessions/known-host entries were cleaned. Physical pointer/mixed-DPI,
 Windows/Linux and real plugin-formatting/conflict-dialog flows are not covered
 by this native-window acceptance; their contract/component tests are separate.
 
+<a id="rule-native-editor-admission"></a>
+
+> !rule-id `native-editor-admission`
+>
+> Reject unregistered prefixed editors and revoke editor resource registration on reload.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/editor_pages/tests.rs)
+>   - !case `prefixes_are_not_admission_and_reload_revokes_registration`
+
 ### Native host-detail pages
 
 Builtin host details share `HostPageView` and explicit effect services. Main
@@ -1509,6 +1770,16 @@ not permission to silently omit a contributor or replay singleton activation.
 Settings and factoryless plugin pages remain separate rollout work. Physical
 pointer/mixed-DPI, Windows/Linux and live SSH/FUSE continuity require separate
 acceptance; this adapter does not claim those checks or a general public API.
+
+<a id="rule-native-host-actions"></a>
+
+> !rule-id `native-host-actions`
+>
+> Admit host effects only against the bound host and closed command grammar, independently of view movement.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/host_pages/tests.rs)
+>   - !case `host_actions_cannot_escape_the_bound_host_or_command_grammar`
+>   - !case `admission_identity_and_movement_are_independent`
 
 ### Settings renderer boundary
 
@@ -1606,6 +1877,17 @@ supply that presentation contract as well, rather than substituting the builtin
 form merely because a provider cannot yet move. Stale/hidden/unmounted frames
 retain their read/mutation fences.
 
+<a id="rule-native-settings-draft"></a>
+
+> !rule-id `native-settings-draft`
+>
+> Keep the private draft on exact transfer; no non-settings or stale lease can read credentials.
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/settings_pages/tests.rs)
+>   - !case `private_draft_follows_exact_transfer_but_never_public_state`
+>   - !case `bounds_reload_and_non_settings_leases_cannot_expose_credentials`
+>   - !case `main_secret_reader_requires_main_document_and_current_registered_owner`
+
 ### Settings native document contract
 
 The Settings adapter uses the same complete production renderer in main and
@@ -1645,6 +1927,21 @@ was saved to the OS keychain. All categories render in the independent window.
 This does not prove actual SSH recovery authentication, Windows/Linux or physical
 pointer/mixed-DPI behavior. Factory preferences are admitted by exact renderer
 identity, not the sidebar-only `factoryOwner` contract.
+
+
+<a id="rule-native-settings-actions"></a>
+
+> !rule-id `native-settings-actions`
+>
+> Keep settings actions in the closed grammar; obtain secrets privately and reject injected plaintext or a replaced owner.
+>
+> - !check [web-tests](../../../tests/features/SettingsWindowGrammar.test.ts)
+>   - !case `keeps every main Settings handler in the closed native grammar`
+>
+> - !check [web-tests](../../../tests/features/SettingsWindowOwnerActions.test.ts)
+>   - !case `obtains password only from the private owner reader, not the action job`
+>   - !case `rejects injected plaintext fields rather than treating the action as credential authority`
+>   - !case `rejects a closed or replaced owner after an in-flight private read`
 
 ### Native host metadata mutations
 
@@ -1749,6 +2046,23 @@ rejects late dialog, render and run replies; already-admitted cleanup keeps its
 effect fence. This does not claim complete legacy renderer or cross-platform
 input acceptance.
 
+<a id="rule-native-resource-rpc"></a>
+
+> !rule-id `native-resource-rpc`
+>
+> Use dedicated native document requests; cancel late reservations, retire every attachment and reject former owners, and stop cancelled releases before disposal without interrupting admitted cleanup.
+>
+> - !check [web-tests](../../../tests/lib/nativePluginViewClient.test.ts)
+>   - !case `uses only the dedicated native document gateway, with no raw IPC or singleton activation secret`
+>   - !case `cancels a late reservation without dispatch when caller abort wins`
+>   - !case `disposal cancels active calls, closes attachments exactly once and discards late results`
+>
+> - !check [rust-tests](../../../src-tauri/src/plugins/runtime/lifecycle/rpc.rs)
+>   - !case `native_release_never_polls_disposal_after_request_cancellation`
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/plugin_views/tests/ownership.rs)
+>   - !case `staged_resource_reads_are_admitted_but_release_requires_commit`
+
 ### Native chat lifecycle ownership
 
 Native declarative chat render/run and target discovery use the exact view token
@@ -1761,6 +2075,29 @@ into the exact plugin command and again before acknowledging success. Closing or
 retiring the view rejects late dialog, render and run replies. This does not make
 factoryless/legacy renderers movable or close the remaining platform acceptance
 items.
+
+<a id="rule-native-chat-owner"></a>
+
+> !rule-id `native-chat-owner`
+>
+> Use the reviewed main-window connection and edited dialog response without forwarding credentials or running an unowned editor.
+>
+> - !check [web-tests](../../../tests/features/PluginChatConnectHost.test.tsx)
+>   - !case `replies with the reviewed main-window session and never forwards credentials`
+>
+> - !check [web-tests](../../../tests/features/PluginChatDialogHost.test.tsx)
+>   - !case `returns only the edited main-window config to the native command bridge`
+>   - !case `rejects a dialog for a plugin that is not running without mounting an editor`
+
+<a id="rule-native-chat-mode"></a>
+
+> !rule-id `native-chat-mode`
+>
+> Bind readiness and initialization to the selected target and permission mode; do not dispatch Enter first or lose the draft.
+>
+> - !check [web-tests](../../../tests/features/PluginChatInitialization.test.tsx)
+>   - !case `requires initialization for the selected permission mode and sends that mode to the plugin`
+>   - !case `shows initialization instead of Send, blocks Enter, then preserves the draft for a verified target`
 
 ### Installed-build lifecycle diagnostics
 
@@ -1803,3 +2140,32 @@ Blank areas of a floating group's tab strip drag the window using the shared geo
 Tabs, buttons and inputs do not start background dragging. The existing keyboard drag handle remains
 available. Release commits position; Escape or pointer cancellation rolls back. Moving the window
 must not remount its content.
+
+<a id="rule-retained-panel-drag"></a>
+
+> !rule-id `retained-panel-drag`
+>
+> Preserve a suspended panel location, keep at most one panel slot and do not guess the drop target after a native geometry error.
+>
+> - !check [web-tests](../../../tests/lib/localPanelWorkspace.test.ts)
+>   - !case `keeps every panel exactly once and prunes empty split branches under repeated presentation changes`
+>   - !case `hides without deleting slots or split geometry and reveal restores the exact group`
+>
+> - !check [web-tests](../../../tests/lib/sourcePanelPresentation.test.ts)
+>   - !case `hide retains floating/group location and metadata while reveal or set changes only source presentation`
+>
+> - !check [web-tests](../../../tests/lib/panelWindowDrag.test.ts)
+>   - !case `never guesses outside on a native geometry error and reports the failure`
+>   - !case `retires late grants after teardown and never moves after a late hit-test reply`
+>   - !case `does not opt an unsupported panel into native movement`
+
+<a id="rule-titlebar-controls"></a>
+
+> !rule-id `titlebar-controls`
+>
+> Drag empty tab space without intercepting native window control actions.
+>
+> - !check [web-tests](../../../tests/components/WindowTitleBar.test.tsx)
+>   - !case `allows dragging and double click on empty tab space while buttons keep their own actions`
+>   - !case `drags an empty group header while fixed group action buttons stay interactive`
+>   - !case `keeps native macOS traffic lights and supports dragging the existing tab row`

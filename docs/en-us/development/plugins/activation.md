@@ -44,6 +44,43 @@ Declining permission or runtime setup ends that recovery. Explicit start or enab
 restores recovery eligibility. Manual stop suppresses recovery for the current desktop
 session. Disposing bootstrap cancels outstanding recovery and its late responses.
 
+<a id="rule-plugin-enablement"></a>
+
+> !rule-id `plugin-enablement`
+>
+> Persist plugin enablement, block disabled activation and contributions, start enabled plugins automatically, bound recovery to three attempts, and preserve manual stops.
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/runtime/activation/execution/planning/tests.rs)
+>   - !case `disabled_root_or_dependency_cannot_be_planned`
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/config/tests.rs)
+>   - !case `save_load_preserves_runtime_consent_and_custom_sources`
+>   - !case `rejects_invalid_or_duplicate_disabled_plugin_ids`
+>
+> - !check [web-tests](../../../../tests/features/PluginListWindow.test.tsx)
+>   - !case `filters installed plugins by enablement and relays an enable action`
+>
+> - !check [web-tests](../../../../tests/store/plugins.activation.test.ts)
+>   - !case `starts enabled plugins while excluding disabled, theme and already running packages`
+>   - !case `bounds rejected activation to three attempts with one final error`
+>   - !case `bounds failed activation states to three attempts with one final error`
+>   - !case `honors manual stop until a manual restart`
+>   - !case `starts after re-enabling a manually stopped plugin`
+>   - !case `cancels recovery when stopped during permission approval`
+>   - !case `retires old recovery before a new bootstrap generation`
+>
+> - !check [web-tests](../../../../tests/store/plugins.test.ts)
+>   - !case `reports an unknown plugin startup validation error and opens its plugin details`
+>
+> - !check [web-tests](../../../../tests/app/bootstrap.test.ts)
+>   - !case `waits for security initialization before automatically starting plugins without blocking presentation`
+>   - !case `reconciles pushed plugin states after applying their snapshots`
+>   - !case `resets plugin recovery when disposing and starting a new bootstrap`
+>
+> !manual-reason Synthetic component tests and activation planning do not prove that a running native runtime and its transient contributions stop before the disabled state is persisted.
+>
+> !manual-acceptance Disable a running plugin in a native build and verify that its runtime stops, its transient contributions disappear, and its disabled choice survives restart. Enable it and verify automatic activation, stop it manually and verify that it remains stopped for the current session, then restart the app and verify automatic activation. Cause an unexpected runtime exit and verify bounded recovery and a bottom-right persistent error with a working plugin-details action after three failed attempts.
+
 ## Review and execution
 
 The host plans from installed metadata without starting engines, detecting Node,
@@ -71,6 +108,21 @@ Already ready dependencies remain running if a root later fails or is cancelled.
 Stopping or revoking a dependency retires its active dependents through the
 existing runtime ownership and cleanup services. A cancellation request does not
 prove that a remote resource has already stopped.
+
+<a id="rule-plugin-permission-prompts"></a>
+
+> !rule-id `plugin-permission-prompts`
+>
+> Isolate permission prompts by caller and artifact, reject stale approval, and keep permission reviews gated on pending work.
+>
+> - !check [web-tests](../../../../tests/store/pluginSecurity.test.ts)
+>   - !case `cancels one caller without dismissing another caller's permission prompt`
+>   - !case `closes the prompt when its last caller cancels and rejects stale approvals`
+>   - !case `does not share a permission prompt across replaced contents or changed declarations`
+>
+> - !check [web-tests](../../../../tests/features/PluginSecurity.test.tsx)
+>   - !case `does not show a permission modal without an explicit pending execution request`
+>   - !case `explains each requested capability and Node process access before allowing execution`
 
 ## Bounds and discovery
 

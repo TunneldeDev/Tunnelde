@@ -143,6 +143,12 @@ tunnelde-cli forwards list --params '{"after":"上一页返回的ID","limit":20}
 （退出码 2）；存储不可用、记录损坏或读取繁忙返回 `operation_rejected`（退出码 1）。
 七个稳定方法和既有插件转发契约保持不变。
 
+<a id="rule-local-api-forwarding"></a>
+
+> !rule-id `local-api-forwarding`
+>
+> !evidence [检查与验收依据](../../en-us/development/local-api.md#rule-local-api-forwarding)
+
 ## 确认后修改转发（实验）
 
 `forwards.save`、`forwards.remove`、`forwards.stop` 在运行中的桌面程序弹出原生确认。
@@ -177,6 +183,12 @@ tunnelde-cli forwards remove --params '{"id":"规则ID","revision":"读取到的
 请求流程接入正常的主机密钥和凭据交互。也可使用 `call forwards.save` 等通用 CLI
 形式。这三个方法保持实验状态，不扩大七个稳定方法的兼容承诺。
 
+<a id="rule-forwarding-origin-consent"></a>
+
+> !rule-id `forwarding-origin-consent`
+>
+> !evidence [检查与验收依据](../../en-us/development/local-api.md#rule-forwarding-origin-consent)
+
 ## 转发启动回执（实验）
 
 `forwards.start` 接受 `{id, revision, requestId}`，立即返回回执。`revision` 使用
@@ -210,6 +222,12 @@ tunnelde-cli forwards cancel-start --params '{"requestId":"ddc61387-4c72-4cc2-8a
 是否使用**新的** UUID 发起请求，禁止复用未知 UUID。凭据弹窗同时使用原生事件和
 待处理查询投递，避免丢事件。三个接口均为实验状态，保持普通本地 API 的 10 秒
 交换时限，不扩大稳定契约范围。
+
+<a id="rule-forwarding-start-receipt"></a>
+
+> !rule-id `forwarding-start-receipt`
+>
+> !evidence [检查与验收依据](../../en-us/development/local-api.md#rule-forwarding-start-receipt)
 
 ## 结构化日志读取（实验）
 
@@ -290,3 +308,9 @@ Schema 和保持不变的历史夹具摘要。CI 对实际生产者输出校验�
 行为、打包程序及安装升级数据保留仍是发布检查，Schema 相等本身不足以验收。
 新增写方法必须
 复用已有校验、授权、修订号及变更通知，不得另建持久化路径。
+
+<a id="rule-local-api-contract"></a>
+
+> !rule-id `local-api-contract`
+>
+> !evidence [检查与验收依据](../../en-us/development/local-api.md#rule-local-api-contract)

@@ -26,6 +26,42 @@ is newer than installed `0.28.0-beta.9`, `.10` and `.11`; both the Stable and
 Beta update channels can offer it. Switching the channel does not downgrade an
 already installed newer version.
 
+<a id="rule-verify-release-versions"></a>
+
+> !rule-id `verify-release-versions`
+>
+> Keep package and build version manifests consistent.
+>
+> - !check [version-check](../../../scripts/release/version.mjs)
+
+<a id="rule-release-recovery-authorization"></a>
+
+> !rule-id `release-recovery-authorization`
+>
+> Do not delete public release history or reuse numbers without explicit authorization and verified replacement provenance.
+>
+> !manual-reason GitHub CI does not observe the intent or authorization for an administrator action performed outside repository automation.
+>
+> !manual-acceptance Obtain explicit authorization, back up metadata and tag history, verify replacement source and rebuild the exact replacement before publishing.
+
+<a id="rule-beta-publication"></a>
+
+> !rule-id `beta-publication`
+>
+> Enforce Beta sequence 1–9, immutable retries, no Nightly and no Beta promotion to Latest.
+>
+> - !check [release-tests](../../../scripts/release/tests/automation.lifecycle.publishing.test.mjs)
+>   - !case `Beta uses versioned manifests, its own immutable tag and does not become latest stable`
+>   - !case `beta.9 can be retried but a new source cannot allocate beta.10 or recycle historical numbers`
+>   - !case `all publishing entry points reject out-of-policy Beta tags before mutation`
+>
+> - !check [release-tests](../../../scripts/release/tests/automation.lifecycle.test.mjs)
+>   - !case `Beta reruns reuse their immutable tag rather than creating another commit`
+>
+> - !check [release-tests](../../../scripts/release/tests/automation.publication.test.mjs)
+>   - !case `retired Nightly tags cannot create, resume or publish releases`
+>   - !case `older Beta recovery preserves newer versions and cannot change latest stable`
+
 ## Local testing and stable publication
 
 Nightly publication is disabled. There is no scheduled or manually dispatched

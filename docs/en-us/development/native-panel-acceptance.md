@@ -13,6 +13,16 @@ rejects document IDs, drag tokens, permissions, credentials and other sensitive
 keys. A valid snapshot is diagnostic evidence, not proof of physical input or
 installed-app acceptance.
 
+<a id="rule-panel-diagnostics"></a>
+
+> !rule-id `panel-diagnostics`
+>
+> Reject sensitive fields and invalid build/scale data in panel diagnostic evidence.
+>
+> - !check [ci-tests](../../../scripts/ci/panel-diagnostics.test.mjs)
+>   - !case `accepts a complete negative-coordinate mixed-DPI snapshot`
+>   - !case `rejects sensitive fields, invalid SHA and non-positive scales`
+
 ## Physical input matrix
 
 Run the following on real Windows and Linux machines and record the snapshot plus
@@ -27,6 +37,16 @@ the move/drag trace IDs for each case:
 
 Keep the source panel and resources intact when the move is rejected. Do not
 weaken native ownership checks to make a synthetic input pass.
+
+<a id="rule-native-panel-acceptance"></a>
+
+> !rule-id `native-panel-acceptance`
+>
+> Native physical window moves and real SSH/FUSE continuity require packaged-app acceptance separate from synthetic tests.
+>
+> !manual-reason CI protocol fixtures do not represent OS input, mixed-DPI physical drag, live endpoint topology or the actual user credential store.
+>
+> !manual-acceptance Follow the physical input matrix in the native acceptance guide, preserve the installed build identity and verify the documented session/lease evidence with each real move.
 
 ## SSH/FUSE and detached panels
 

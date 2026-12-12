@@ -31,3 +31,9 @@
 `extensions/search/quickAccess/{projection,context,provider}` 分类，功能实现
 区分 `data/`、`runtime/`、`components/`。旧组件入口只保留兼容导出。
 此能力仍是 experimental；插件依赖图和完整激活编排仍需单独完善。
+
+<a id="rule-quick-access"></a>
+
+> !rule-id `quick-access`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/quick-access-ui.md#rule-quick-access)

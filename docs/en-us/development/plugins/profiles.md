@@ -92,3 +92,25 @@ content token and SDK read method. [Staged writes and confirmed activation](prof
 require separate write permission. File import/export and durable subscriptions
 remain separate contracts; existing native controls and stable preference/editor
 APIs remain compatible.
+
+<a id="rule-profile-metadata"></a>
+
+> !rule-id `profile-metadata`
+>
+> Keep public metadata bounded and API/SDK-compatible; invalidate superseded native reads.
+>
+> - !check [profile-contract](../../../../scripts/ci/check-profile-contract.mjs)
+>
+> - !check [web-tests](../../../../tests/store/settingsProfiles.test.ts)
+>   - !case `coalesces change events during reads and rejects the superseded response`
+>   - !case `queues an authoritative refresh after a mutation and rejects reads begun before it`
+
+<a id="rule-sdk-adopter-lifecycle"></a>
+
+> !rule-id `sdk-adopter-lifecycle`
+>
+> Adopters release subscriptions on disposal, honor documented runtime guards and avoid making guarantees for untested third-party environments.
+>
+> !manual-reason Host tests cannot prove that an external plugin calls its cleanup or uses an approved dependency and deployment configuration.
+>
+> !manual-acceptance For the affected adopter verify subscription setup, cancellation, cleanup, and stale-identity handling in its actual host/SDK integration.

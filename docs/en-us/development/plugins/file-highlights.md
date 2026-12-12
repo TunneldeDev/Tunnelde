@@ -50,3 +50,13 @@ Limits are 256 rules and 256 KiB per collection, eight collections per plugin an
 128 across all plugins. Invalid batches are rejected atomically. Known errors are
 `plugin.fileList.invalidHighlight` and `plugin.fileList.limit`, plus ordinary
 permission and runtime failures.
+
+<a id="rule-file-highlights"></a>
+
+> !rule-id `file-highlights`
+>
+> Validate semantic-tone DTOs and never interpret plugin label text as markup.
+>
+> - !check [web-tests](../../../../tests/lib/fileHighlightContributions.test.ts)
+>   - !case `accepts detached native DTOs with semantic tones and null optional fields`
+>   - !case `does not interpret plugin text as markup`

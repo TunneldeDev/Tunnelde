@@ -46,6 +46,22 @@ reviewed route. Terminal, other-group and plugin-created sessions fail with
 `forward.sessionScope`. Use the managed methods for new integrations. Configuration
 and runtime changes use the existing `forwards` invalidation domain.
 
+<a id="rule-forwarding-domain"></a>
+
+> !rule-id `forwarding-domain`
+>
+> Share transports only within the exact host and group; grouped mutations are revisioned and atomic; disconnect excludes other groups and hosts.
+>
+> - !check [rust-tests](../../../../src-tauri/src/services/forwarding/groups/tests.rs)
+>   - !case `membership_is_host_scoped_revisioned_and_preserves_automation`
+>   - !case `failed_grouped_save_rolls_back_endpoints_membership_and_revision`
+>
+> - !check [rust-tests](../../../../src-tauri/src/services/forwarding/connections/tests.rs)
+>   - !case `pool_keys_share_only_within_the_exact_host_and_group`
+>
+> - !check [rust-tests](../../../../src-tauri/src/services/forwarding/disconnect/tests.rs)
+>   - !case `explicit_disconnect_pauses_pending_siblings_but_never_other_groups_hosts_or_ungrouped_rules`
+
 ## Portable hosts
 
 `hosts.transfer.export({ids})` returns a `tunnelde-hosts` version-1 document with

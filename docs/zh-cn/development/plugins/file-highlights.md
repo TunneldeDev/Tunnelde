@@ -45,3 +45,9 @@ await host.call("fileList.removeHighlights", { id: "generated" });
 每个集合最多 256 条规则和 256 KiB，每个插件最多 8 个集合，所有插件共 128 个。
 无效批次整体拒绝。已知错误为 `plugin.fileList.invalidHighlight`、`plugin.fileList.limit`，
 以及通常的权限和运行时错误。
+
+<a id="rule-file-highlights"></a>
+
+> !rule-id `file-highlights`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/file-highlights.md#rule-file-highlights)

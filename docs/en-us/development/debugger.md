@@ -13,3 +13,13 @@ The independent loopback TCP endpoint publishes a private descriptor containing 
 Adding a surface requires matching registrations in the debugger's `shared/scenarios.ts`, this adapter and Rust's registered surfaces. State presets should be marked unsupported unless the production component's state is actually adapted. Browser, native UI simulation and real-service results must remain distinguishable. Verify type checking, relevant regressions, feature/non-feature Rust builds and production bundle exclusion after modifying the boundary.
 
 Use the debugger repository's setup command to apply its pinned integration patch in a separate worktree; do not overwrite a developer's dirty checkout. Source identity includes revision, working-change fingerprint and protocol version. Screenshots are target-window evidence; automatic checks do not grant manual visual approval.
+
+<a id="rule-debugger-admission"></a>
+
+> !rule-id `debugger-admission`
+>
+> Validate debugger authentication, protocol and bounded scene parameters.
+>
+> - !check [debugger-tests](../../../src-tauri/src/debugger/tests.rs)
+>   - !case `rejects_authentication_and_old_protocol`
+>   - !case `rejects_invalid_scene_parameters`

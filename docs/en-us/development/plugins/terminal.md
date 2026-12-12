@@ -71,3 +71,24 @@ not sandbox trusted code or undo commands already sent. No system Node is requir
 
 This additive UI SDK capability remains experimental; it does not stabilize the entire
 terminal/history domain or add a raw output recording API.
+
+<a id="rule-terminal-provider"></a>
+
+> !rule-id `terminal-provider`
+>
+> Transfer screen/input ownership without replacing native DOM and retire plugin subscriptions on revocation.
+>
+> - !check [web-tests](../../../../tests/features/TerminalSurface.test.tsx)
+>   - !case `moves the same screen and input into a provider and back, then rejects retained contexts`
+>   - !case `cleans subscriptions even if the plugin forgets, and fences reads on stop or revocation`
+>   - !case `survives StrictMode lifecycle replay without duplicating subscriptions or replacing its screen`
+
+<a id="rule-terminal-window-stream"></a>
+
+> !rule-id `terminal-window-stream`
+>
+> Use a closed document-scoped broker and exact lease; removing a local listener does not end the underlying stream.
+>
+> - !check [web-tests](../../../../tests/lib/terminalWindowClient.test.ts)
+>   - !case `uses only the closed document-scoped broker and exact lease, never arbitrary SSH IPC`
+>   - !case `receives packets before attach resolves and retires only the local listener, not the stream`

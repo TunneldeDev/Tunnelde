@@ -57,3 +57,9 @@ export function activate(context) {
 路径栏、来源选择、筛选、工具栏、状态与恢复入口仍由宿主管理；内联新建或重命名暂时恢复原生列表。
 停用、卸载、受限模式或渲染失败恢复内置列表，保留所有者、导航、选择和列偏好。
 既有文件 RPC、格式化、图标和预览扩展继续兼容。
+
+<a id="rule-file-browser-provider-fence"></a>
+
+> !rule-id `file-browser-provider-fence`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/file-browser.md#rule-file-browser-provider-fence)

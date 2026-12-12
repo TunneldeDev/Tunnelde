@@ -59,3 +59,15 @@ a stopped, replaced or unapproved plugin is discarded.
 
 Existing RPC contracts are unchanged. This adds a menu contribution, not host
 sources, extensible columns, alternative host views or complete domain migration.
+
+<a id="rule-host-menu"></a>
+
+> !rule-id `host-menu`
+>
+> Bound host commands, expose only public advisory metadata and recheck selected host and permission after consent.
+>
+> - !check [web-tests](../../../../tests/lib/pluginHostMenu.test.ts)
+>   - !case `requires executable plugins and hosts.read, with deterministic bounded composition`
+>   - !case `projects only public advisory metadata and captures the selected host after consent`
+>   - !case `does not execute deleted hosts or replaced plugin menu entries`
+>   - !case `rechecks host changes and plugin permission changes after the approval prompt`

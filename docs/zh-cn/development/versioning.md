@@ -21,6 +21,24 @@
 `0.28.0-beta.9`、`.10` 和 `.11`，正式与公测更新渠道都能提供该正式版。
 切换渠道不会自动降级已经安装的较新版本。
 
+<a id="rule-verify-release-versions"></a>
+
+> !rule-id `verify-release-versions`
+>
+> !evidence [检查与验收依据](../../en-us/development/versioning.md#rule-verify-release-versions)
+
+<a id="rule-release-recovery-authorization"></a>
+
+> !rule-id `release-recovery-authorization`
+>
+> !evidence [检查与验收依据](../../en-us/development/versioning.md#rule-release-recovery-authorization)
+
+<a id="rule-beta-publication"></a>
+
+> !rule-id `beta-publication`
+>
+> !evidence [检查与验收依据](../../en-us/development/versioning.md#rule-beta-publication)
+
 ## 本地测试与正式发布
 
 停止发布 Nightly：不再提供定时或手动 Nightly 工作流，发布入口也会拒绝创建、

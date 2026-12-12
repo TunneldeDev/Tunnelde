@@ -93,6 +93,12 @@ open 在异步准备期间预留已有连接；竞争请求返回 busy，不取�
 原运行代次的授权和取消状态，中间不 await。这是启动准入，不是与外部凭据
 变化或准入后并发撤权的系统级事务；已启动子进程沿用原有归属和清理规则。
 
+<a id="rule-credential-owner-cas"></a>
+
+> !rule-id `credential-owner-cas`
+>
+> !evidence [检查与验收依据](../../en-us/development/core-contracts.md#rule-credential-owner-cas)
+
 ## 兼容规则
 
 - 稳定接口必须有明确归属的请求、结果和错误 Schema，说明副作用及生命周期，

@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkDevelopmentRules } from "./check-dev-rules.mjs";
+import { buildDevelopmentInventory } from "./development-rule-inventory.mjs";
 import { checkDevelopmentEntrypoints, documentSections } from "./development-rule-sources.mjs";
 import { ciPath, stableRulesets } from "./development-rule-evidence.mjs";
 
@@ -12,24 +13,13 @@ const testPath = "scripts/ci/ownership.test.mjs";
 const command = "node --test scripts/ci/*.test.mjs";
 
 function fixture() {
-  const sources = {
-    [english]: documentSections("# Ownership\n\nOnly the owner can write.\n"),
-    [chinese]: documentSections("# 所有权\n\n只有所有者可写。\n"),
-  };
-  const inventory = Object.fromEntries(
-    Object.entries(sources).map(([path, sections]) => [
-      path,
-      {
-        [sections[0].heading]: { digest: sections[0].digest, rules: ["owner-only"] },
-      },
-    ]),
-  );
-  const rules = {
-    "owner-only": {
-      assertion: "A stale caller may not write.",
-      checks: [{ runner: "node-ci", path: testPath, cases: ["rejects stale callers"] }],
-    },
-  };
+  const { inventory } = buildDevelopmentInventory({
+    [english]:
+      '# Ownership\n\n<a id="rule-owner-only"></a>\n\n> !rule-id `owner-only`\n>\n> A stale caller may not write.\n>\n> - !check [node-ci](../../../scripts/ci/ownership.test.mjs)\n>   - !case `rejects stale callers`\n',
+    [chinese]:
+      '# 所有权\n\n只有所有者可写。\n\n<a id="rule-owner-only"></a>\n\n> !rule-id `owner-only`\n>\n> !evidence [检查依据](../../en-us/development/rules.md#rule-owner-only)\n',
+  });
+  const rules = inventory.rules;
   const runners = { "node-ci": { job: "web", step: "Test CI", kind: "node-test", command } };
   const protection = {
     enforcement: "active",
@@ -61,7 +51,7 @@ jobs:
     if (!files.has(path)) throw new Error("missing file");
     return files.get(path);
   };
-  return { sources, inventory, rules, runners, read, files };
+  return { inventory, rules, runners, read, files };
 }
 
 function rejects(setup, expected) {
@@ -82,24 +72,20 @@ test("extracts Markdown sections without interpreting headings in code or quotes
   assert.deepEqual(documentSections(markdown.replaceAll("\n", "\r\n")), documentSections(markdown));
 });
 
-test("rejects unclassified, edited and obsolete sections", () => {
+test("accepts ordinary sections and rejects malformed rule definitions", () => {
   const setup = fixture();
-  setup.sources[english] = documentSections(
-    "# Ownership\n\nAnyone can write.\n\n## New limit\n\nLimit 42.\n",
-  );
-  setup.inventory[english].obsolete = { info: "Old index" };
-  rejects(setup, /source changed/);
-  rejects(setup, /unclassified development section/);
-  rejects(setup, /obsolete section/);
+  setup.inventory.documents[english].sections.push({ heading: "Ownership › Background", line: 20 });
+  assert.deepEqual(checkDevelopmentRules(setup), []);
+  const parsed = buildDevelopmentInventory({
+    [english]: "# Rules\n\n> !rule-id `Invalid ID`\n>\n> !unknown `value`\n",
+  });
+  assert.match(parsed.failures.join("\n"), /valid inline-code rule ID/);
 });
 
 test("requires corresponding sources in both languages", () => {
   const setup = fixture();
-  const entry = setup.inventory[chinese]["所有权"];
-  delete entry.rules;
-  entry.info = "Background only";
+  delete setup.rules["owner-only"].sources["zh-cn"];
   rejects(setup, /missing rule source in zh-cn/);
-  rejects(setup, /missing paired rule owner-only/);
 });
 
 test("rejects missing evidence and a named test that is only skipped", () => {
@@ -173,25 +159,27 @@ test("puts the primary policy link in the opening paragraphs and rule in the fir
     ["zh-cn", "首要规则：落实约束", "首要规则落实约束"],
   ];
   const files = {};
-  const sources = {};
-  const inventory = {};
+  const inventory = { documents: {}, rules: { "development-rule-enforcement": { sources: {} } } };
   const links = [];
   for (const [locale, name, slug] of byLanguage) {
     const base = `docs/${locale}/development`;
     const path = `${base}/working-agreements.md`;
     const [title, rule] = documentSections(`# Rules\n\n## ${name}\n\nFollow the rule.\n`);
-    sources[path] = [title, rule];
-    inventory[path] = { [rule.heading]: { rules: ["development-rule-enforcement"] } };
+    inventory.documents[path] = { sections: [title, rule] };
+    inventory.rules["development-rule-enforcement"].sources[locale] = {
+      path,
+      heading: rule.heading,
+    };
     files[`${base}/README.md`] = `# Developer docs\n\n[Read first](working-agreements.md#${slug})`;
     links.push(`[Rule](${path}#${slug})`);
   }
   files["AGENTS.md"] = `# Agents\n\n${links[0]}`;
   files["CONTRIBUTING.md"] = `# Contributing\n\n${links.join(" / ")}`;
-  const inputs = { sources, inventory, read: (path) => files[path] };
+  const inputs = { inventory, read: (path) => files[path] };
   assert.deepEqual(checkDevelopmentEntrypoints(inputs), []);
   files["AGENTS.md"] = `# Agents\n\nUnrelated opening paragraph.\n\n${links[0]}`;
   assert.match(checkDevelopmentEntrypoints(inputs).join("\n"), /AGENTS\.md: link the primary rule/);
-  const document = sources["docs/en-us/development/working-agreements.md"];
+  const document = inventory.documents["docs/en-us/development/working-agreements.md"].sections;
   document.splice(1, 0, { heading: "Rules › Unrelated" });
   assert.match(checkDevelopmentEntrypoints(inputs).join("\n"), /first section after the title/);
 });

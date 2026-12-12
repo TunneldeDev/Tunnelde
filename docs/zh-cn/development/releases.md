@@ -14,6 +14,19 @@
 6. 所有构建先共享一个暂存草稿。全部桌面资源、签名及 `latest.json` 验证成功后才公开。标题使用完整版本标签，例如 `v0.28.0-beta.3` 或 `v0.27.1`。Beta 固定使用 `prerelease: true` 和 `make_latest: false`；稳定版使用 `/releases/latest/`，恢复较旧稳定版本不能将该指针倒退。历史 Release 和不可变标签保留。
 7. 准备稳定标签后，刷新开发自动化以处理推进后累积的工作；没有新变更时不会创建重复发布 PR。
 
+<a id="rule-release-promotion"></a>
+
+> !rule-id `release-promotion`
+>
+> !evidence [检查与验收依据](../../en-us/development/releases.md#rule-release-promotion)
+
+
+<a id="rule-release-pr-policy"></a>
+
+> !rule-id `release-pr-policy`
+>
+> !evidence [检查与验收依据](../../en-us/development/releases.md#rule-release-pr-policy)
+
 ## macOS 签名与钥匙串授权延续
 
 两个 macOS 架构及所有渠道使用同一份长期代码签名证书。临时签名会随每次构建改变应用的
@@ -38,6 +51,18 @@ Apple 公证或 Gatekeeper 认可。不要要求用户信任根证书，也不�
 macOS CI 使用随机临时钥匙串和合成凭据：重新构建可执行文件，在禁用交互时验证同一签名者
 仍可读取凭据，再验证临时签名替代程序无法继承授权。夹具恢复原钥匙串搜索列表并删除自有
 资源，不读取应用或登录钥匙串中的凭据。
+
+<a id="rule-signed-release-build"></a>
+
+> !rule-id `signed-release-build`
+>
+> !evidence [检查与验收依据](../../en-us/development/releases.md#rule-signed-release-build)
+
+<a id="rule-release-acceptance"></a>
+
+> !rule-id `release-acceptance`
+>
+> !evidence [检查与验收依据](../../en-us/development/releases.md#rule-release-acceptance)
 
 ## 本地开发构建
 
@@ -102,6 +127,12 @@ PR 策略按 Conventional Commits 验证标题和每个提交标题。两种贡�
 
 无论采用哪种合并方式，发布汇总都读取实际保留的提交消息，并按整个批次中的最高语义升级幅度确定版本。rebase 后的提交即使 SHA 不等于 PR 最终合并 SHA，也会关联到已合并 PR。CHANGELOG 保留独立标题、PR/提交链接、原提交作者、PR 作者及识别到的共同作者标记。
 
+<a id="rule-repository-hygiene"></a>
+
+> !rule-id `repository-hygiene`
+>
+> !evidence [检查与验收依据](../../en-us/development/releases.md#rule-repository-hygiene)
+
 ## 构建失败与恢复
 
 中断的构建会留下草稿和不可变标签。从包含当前工作流的分支运行 **Release**，将 `existing_tag` 设为原标签。工作流重新构建该标签源码，所有构建器共享草稿，验证每项资源后自动发布。准备步骤会拒绝已公开的 Release；恢复不会替换公开安装包。不要移动已有标签或重复使用废弃版本。
@@ -148,3 +179,9 @@ Rust 缓存恢复是可选的：每个步骤最长三分钟，缓存下载的分
 `requireSignedVersion` 还会将声明版本绑定到已签名安装包，防止镜像以新版本清单重放旧签名安装包。可信签名注释中不含版本的旧包需要手动更新。
 
 现有发布流程已为 Windows 和 AppImage 安装提供**带签名的完整安装包 OTA 更新**。安装会保留检查时选中的准确安装包、验证签名并重启应用。检查和安装共享互斥操作保护，进度事件会节流，避免淹没界面。这不是二进制差量补丁；当前更新器不需要额外差量格式。未签名的 macOS 和 Linux 系统包仍可检查所选渠道并打开对应 Release 手动安装；开发构建不自更新。
+
+<a id="rule-updater-channel"></a>
+
+> !rule-id `updater-channel`
+>
+> !evidence [检查与验收依据](../../en-us/development/releases.md#rule-updater-channel)

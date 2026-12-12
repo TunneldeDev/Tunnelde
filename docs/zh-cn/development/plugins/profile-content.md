@@ -56,3 +56,9 @@ if (item) {
 转义正文验证 Schema 和 SDK，继续检查冻结的元数据及稳定核心消费者。这些接口
 仍为实验状态；[草稿写入与确认启用](profile-mutations.md) 需要单独写权限。已有
 原生控件及 `profiles.observe` 契约保留。
+
+<a id="rule-profile-content"></a>
+
+> !rule-id `profile-content`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/profile-content.md#rule-profile-content)

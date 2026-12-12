@@ -26,6 +26,12 @@
 保留原生键盘、焦点、禁用和标签行为。主机文件导入、导出分别使用 `FileInput`、
 `FileOutput`，下载箭头留给下载操作。
 
+<a id="rule-responsive-toolbar"></a>
+
+> !rule-id `responsive-toolbar`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-controls.md#rule-responsive-toolbar)
+
 ## 表单宽度与响应式约束
 
 表单宽度由表单容器或业务网格决定，字段本身默认填满所在网格列。不要给同级字段
@@ -56,6 +62,12 @@
 新增页面或重构时应先检查 `max-width`、固定 `width`、`flex-basis` 和 `min-width`。
 发现同级字段或页面正文被多个像素常量切碎时，应删除限制并回到容器、网格和断点约束。
 
+<a id="rule-design-review"></a>
+
+> !rule-id `design-review`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-controls.md#rule-design-review)
+
 ## 紧凑空间的说明与密码
 
 `overlay/Tooltip` 用于非交互帮助文字，提供延迟悬停、聚焦和触屏点击展示，支持
@@ -73,6 +85,12 @@ Escape 优先关闭、移入提示继续阅读、视口边界定位及卸载清�
 `PasswordInput` 统一密码框右侧的显示／隐藏小眼睛，支持受控显示状态和可选复制动作。
 复制由调用方明确提供，不默认读取剪贴板；切换显示不改密码、不提交表单。主机导出
 的全选／取消全选放在底部取消按钮左侧，筛选时仅改变可见主机的选择。
+
+<a id="rule-dialog-focus"></a>
+
+> !rule-id `dialog-focus`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-controls.md#rule-dialog-focus)
 
 ## VS Code 工作台设计参照
 

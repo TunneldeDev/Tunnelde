@@ -52,6 +52,17 @@ do not interrupt started SQLite statements or make native effects transactional.
 Proxy credential operations remain separate from the settings commit, after
 the ordered writer has been released.
 
+<a id="rule-public-preference-contract"></a>
+
+> !rule-id `public-preference-contract`
+>
+> Generate/check public preference data from the authoritative definitions and return stable validation errors.
+>
+> - !check [preferences-check](../../../../scripts/contracts/preferences/generate.mjs)
+>
+> - !check [web-tests](../../../../tests/lib/preferenceErrors.test.ts)
+>   - !case `keeps the public field path and explains stale revisions`
+
 ## Updating a snapshot
 
 ```ts

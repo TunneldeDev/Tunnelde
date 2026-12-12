@@ -45,6 +45,12 @@ Manifest 的可选 `configuration` 扩展点用于声明插件自有设置。**�
 
 上限为 16 个分组、64 个字段、64 KiB 声明、64 KiB 配置、嵌套深度 8、512 个 Schema 节点；字符串最多 16,384 码点，数组最多 256 项，枚举最多 128 个选择。数据库最多保存 4,096 个插件文档，含备份的序列化值总计不超过 64 MiB。备份已满时必须由用户或所属插件明确删除不再需要的备份，之后才能迁移或恢复。
 
+<a id="rule-plugin-configuration"></a>
+
+> !rule-id `plugin-configuration`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/configuration.md#rule-plugin-configuration)
+
 ## 自有 API 与并发
 
 所有 `configuration.*` 方法均为**实验接口**，可通过 `api.describe` 与 `plugin.configuration` 扩展点发现。调用需要当前代次的已批准插件运行环境，不要求全局设置权限。身份由运行环境提供，方法不接受目标插件标识。原生设置表单读取已安装的惯性元数据，编辑不授予执行权限。

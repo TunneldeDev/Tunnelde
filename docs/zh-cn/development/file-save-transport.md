@@ -214,3 +214,9 @@ Windows 盘符和大小写按远端平台归一化，不使用桌面系统的路
 重建、先取消占位和绑定修订的释放；另测历史 helper 维持不支持。独立规范摘要样例、
 畸形响应和权威变化测试补充实际生产者／消费者验证。上述测试不能替代真实认证
 SSH 断线、桌面进程重启、安装授权、物理平台验收，也不能结算旧 SFTP 未知结果。
+
+<a id="rule-native-save-transport"></a>
+
+> !rule-id `native-save-transport`
+>
+> !evidence [检查与验收依据](../../en-us/development/file-save-transport.md#rule-native-save-transport)

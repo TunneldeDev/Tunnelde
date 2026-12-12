@@ -37,6 +37,18 @@ event log. Closing/reopening or replacing a buffer changes `documentId`. Loading
 errored and disconnected buffers are unavailable. Selected files are not loaded
 implicitly on a plugin's behalf.
 
+<a id="rule-editor-buffer-fence"></a>
+
+> !rule-id `editor-buffer-fence`
+>
+> Read or write only the matching live buffer identity and revision, with bounded Unicode-safe pages.
+>
+> - !check [web-tests](../../../../tests/app/pluginEditorBufferData.test.ts)
+>   - !case `returns unavailable metadata for closed, loading, errored and disconnected buffers`
+>   - !case `reads a large buffer in bounded scalar-aligned pages and reaches EOF`
+>   - !case `rejects invalid page bounds and never bisects a surrogate pair`
+>   - !case `uses exact identity/version for read and write across edits, disconnects and reopening`
+
 ## Bounded reads and atomic edits
 
 Offsets and half-open ranges count UTF-16 code units. Read limits are 2–16384

@@ -51,3 +51,9 @@ Node、WASM 和可信前端命令均可贡献菜单；主题和声明式插件�
 文本结果与文件菜单共用有大小限制的输出页；插件已停止、被替换或撤权时丢弃结果。
 
 既有 RPC 契约保持兼容。本次仅增加菜单贡献，主机来源、扩展列、替代视图及完整领域迁移仍待实现。
+
+<a id="rule-host-menu"></a>
+
+> !rule-id `host-menu`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/host-menu.md#rule-host-menu)

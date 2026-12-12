@@ -48,6 +48,14 @@ or internal store shapes are returned. Message/context metadata may include path
 sensitive. Operation history projects fixed actions and opaque target IDs, with null
 plugin identity unless the action records a plugin target.
 
+<a id="rule-persisted-log-notes"></a>
+
+> !rule-id `persisted-log-notes`
+>
+> Verify actual persisted log projection, pages and SDK wire compatibility.
+>
+> - !check [logging-contract](../../../../scripts/ci/check-logging-contract.mjs)
+
 ## Cursor and lifetime
 
 Each page has `{version:1,source,entries,cursor,hasMore,reset,gap}`. Pass its cursor on the

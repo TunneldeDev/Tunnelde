@@ -55,3 +55,14 @@ retrieves current contributions. Security changes clear visible contributions
 before an authoritative refresh, ignoring queued pre-change snapshots.
 
 For typed table columns and their display preferences, see [host columns](host-columns.md). Dynamic host sources and connection ownership remain separate capabilities. Workbench providers are described in the [UI provider guide](ui-providers.md).
+
+<a id="rule-host-list"></a>
+
+> !rule-id `host-list`
+>
+> Accept only atomic, bounded known-host batches and preserve other owners on replacement or revocation.
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/host_list/tests.rs)
+>   - !case `validates_atomic_batches_and_rejects_unknown_hosts`
+>   - !case `replacement_revocation_and_runtime_boundaries_preserve_other_owners`
+>   - !case `invalid_batch_is_atomic_and_quotas_use_domain_errors`

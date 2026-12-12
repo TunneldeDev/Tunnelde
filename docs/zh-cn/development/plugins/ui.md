@@ -23,6 +23,13 @@
 新增实验性目标带来的联合类型扩展；历史样例保持原样。UI SDK 仍为实验性 0.1.0，
 不将其提升为稳定，也不改变 RPC 方法名。
 
+
+<a id="rule-ui-sdk-imports"></a>
+
+> !rule-id `ui-sdk-imports`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/ui.md#rule-ui-sdk-imports)
+
 ## 宿主渲染视图刷新
 
 声明式 JSON 视图可在根对象返回 `refreshIntervalMs`，请求仅在视图可见时定期刷新。
@@ -30,6 +37,12 @@
 宿主会取消计时器，并等待每次刷新结束后再安排下一次。表单操作可设置
 `refreshOnSuccess: true`，在命令成功后重新加载视图。这两个字段均为可选；旧版宿主会忽略它们，
 并保留手动刷新控件。
+
+<a id="rule-plugin-view-refresh"></a>
+
+> !rule-id `plugin-view-refresh`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/ui.md#rule-plugin-view-refresh)
 
 ## 清单和模块
 
@@ -136,6 +149,13 @@ Node 运行时，再进入激活。预检失败不会新建运行或使原授权
 此 SDK 提供组件视图、命令，以及显式选择的主机列表和工作台提供者。全领域服务迁移尚未完成。
 
 界面替换及恢复流程见[界面提供者](ui-providers.md)。其余领域服务和依赖管理仍在实施。
+
+
+<a id="rule-frontend-plugin-trust"></a>
+
+> !rule-id `frontend-plugin-trust`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/ui.md#rule-frontend-plugin-trust)
 
 ## 端口转发表现提供者
 

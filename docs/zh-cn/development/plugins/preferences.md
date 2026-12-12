@@ -37,6 +37,12 @@ Profile 激活和更新检查元数据共用。同一 worker 持有设置串行�
 顺序。这些调整不会抢占已开始的 SQLite 语句，也不承诺原生效果参与数据库原子事务。
 代理凭据操作仍在有序写入结束之后单独执行，与设置保存分别处理结果。
 
+<a id="rule-public-preference-contract"></a>
+
+> !rule-id `public-preference-contract`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/preferences.md#rule-public-preference-contract)
+
 ## 修改快照
 
 ```ts

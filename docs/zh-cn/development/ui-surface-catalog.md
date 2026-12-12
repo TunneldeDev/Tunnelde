@@ -55,6 +55,36 @@
 
 市场搜索只声明一次字段和有界值，由同一份声明驱动解析、字段菜单、值补全和仅值高亮。高基数动态标签保留 `@tag:` 手动输入入口，也可以从结果卡片点选。
 
+<a id="rule-editor-toolbar-choices"></a>
+
+> !rule-id `editor-toolbar-choices`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-editor-toolbar-choices)
+
+<a id="rule-marketplace-install-cancellation"></a>
+
+> !rule-id `marketplace-install-cancellation`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-marketplace-install-cancellation)
+
+<a id="rule-proxy-route-editor-title"></a>
+
+> !rule-id `proxy-route-editor-title`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-proxy-route-editor-title)
+
+<a id="rule-host-row-activation"></a>
+
+> !rule-id `host-row-activation`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-host-row-activation)
+
+<a id="rule-host-detail-heading-flow"></a>
+
+> !rule-id `host-detail-heading-flow`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-host-detail-heading-flow)
+
 ## 修改与验收记录
 
 2026-12-11：将固定的“就绪”指示改为统一请求活动生命周期，覆盖启动、插件清单、插件市场、主机加载和 SSH 连接。测试验证完成、并发和失败清理；仍需原生窗口视觉验收。
@@ -69,6 +99,12 @@
 同时将自动生成导出密码改为独立保存确认对话框，突出导入冲突及受影响的依赖条目。
 这些位置的后续改动应同时核对主窗口／独立窗口、宽／窄面板、明／暗主题、空态／有内容／失败，
 并记录实际完成的检查，不把未进行的跨平台验收写成已完成。
+
+<a id="rule-marketplace-filter-completion"></a>
+
+> !rule-id `marketplace-filter-completion`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-marketplace-filter-completion)
 
 ## 使用习惯管理
 
@@ -135,3 +171,9 @@ Windows/Linux 和最终安装包仍需独立验收。具体公共规范见 [公�
 绘制前完成适配，不在已经重排的标题栏下显示上一帧的网格尺寸。终端表面通过 CSS 内联尺寸隔离
 拥有自身宽度，上一帧 xterm 网格宽度不得成为页面固有宽度并跨帧延迟标题栏重排。字体与渲染器的
 设置变更仍按帧合并。
+
+<a id="rule-terminal-live-resize"></a>
+
+> !rule-id `terminal-live-resize`
+>
+> !evidence [检查与验收依据](../../en-us/development/ui-surface-catalog.md#rule-terminal-live-resize)
