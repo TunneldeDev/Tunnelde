@@ -3,7 +3,9 @@ use super::*;
 fn local_stability_does_not_promote_the_plugin_adapter() {
     assert_eq!(describe().stability, "stable");
     assert_eq!(preferences::describe().stability, "experimental");
-    assert_eq!(describe().groups, preferences::describe().groups);
+    let mut expanded = preferences::describe().groups;
+    expanded["general"]["properties"]["language"] = legacy::language_schema();
+    assert_eq!(describe().groups, expanded);
 }
 
 #[test]
@@ -31,5 +33,43 @@ fn public_errors_do_not_leak_private_values_or_os_details() {
             map_error(AppError::validation(reason)).code,
             "operation_rejected"
         );
+    }
+}
+
+#[test]
+fn expanded_application_locales_preserve_the_frozen_local_v1_contract() {
+    let historical: Value = serde_json::from_str(include_str!(
+        "../../../../../tests/fixtures/local-api/preferences-v1.json"
+    ))
+    .unwrap();
+    for mut expected in historical["methods"].as_array().unwrap().clone() {
+        expected["stability"] = serde_json::json!("stable");
+        expected["since"] = serde_json::json!("0.38.0-beta.1");
+        if expected["name"] == "preferences.schema" {
+            expected["resultSchema"]["properties"]["stability"] =
+                serde_json::json!({"const":"stable"});
+        }
+        let actual = methods()
+            .into_iter()
+            .find(|method| method["name"] == expected["name"])
+            .unwrap();
+        assert_eq!(actual, expected);
+    }
+    for locale in crate::platform::locale::LANGUAGES.iter() {
+        let changes = serde_json::json!({"general":{"language":locale}});
+        let request = serde_json::json!({"revision":"r","changes":changes});
+        let supported = ["system", "zh-CN", "en-US"].contains(locale);
+        assert_eq!(parse_update(request).is_ok(), supported);
+        assert_eq!(
+            legacy::validate_current(locale, &serde_json::json!({})).is_ok(),
+            supported
+        );
+        assert!(legacy::validate_current(
+            locale,
+            &serde_json::json!({"general":{"language":"en-US"}})
+        )
+        .is_ok());
+        let value = serde_json::json!({"values":{"general":{"language":locale}},"defaults":{"general":{"language":"system"}}});
+        assert_eq!(legacy::snapshot(value).is_ok(), supported);
     }
 }

@@ -1,8 +1,9 @@
+import type { ApplicationLocale } from "@/i18n/locales";
 /** Private development contract; never a stable plugin/local API. */
 export interface DebugParameters {
   preset: "normal" | "empty" | "loading" | "error" | "boundary" | "disabled";
   theme: "dark" | "light";
-  locale: "zh-CN" | "en-US";
+  locale: ApplicationLocale;
   width: number;
   height: number;
   count: number;

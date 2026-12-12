@@ -21,9 +21,7 @@ pub(super) async fn call(context: &HostContext, params: Value) -> AppResult<Valu
         context,
         "__mounts.forceUnmount",
         json!({
-            "message": if state.locale().starts_with("zh") {
-                "强制卸载可能丢失尚未写入的文件内容。是否继续？"
-            } else { "Force unmount may discard pending file writes. Continue?" }
+            "message": crate::platform::locale::text(&state.locale(), "Force unmount may discard pending file writes. Continue?")
         }),
         &["mounts.write"],
     )

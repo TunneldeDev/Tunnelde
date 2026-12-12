@@ -1,3 +1,4 @@
+import { applicationLocales } from "@/i18n/locales";
 import { Resizer } from "@/components/layout/Resizer";
 import { Button } from "@/components/ui/form/Button";
 import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
@@ -216,7 +217,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                 const storageText = [
                   "storage",
                   "migration",
-                  ...["en-US", "zh-CN"].flatMap((language) => {
+                  ...applicationLocales.flatMap((language) => {
                     const translate = i18n.getFixedT(language);
                     return [
                       translate("storage.title"),
@@ -244,7 +245,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         search,
                         [
                           "habits",
-                          ...["en-US", "zh-CN"].flatMap((language) => {
+                          ...applicationLocales.flatMap((language) => {
                             const translate = i18n.getFixedT(language);
                             return [
                               translate("habits.title"),
@@ -266,7 +267,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                   if (modifiedOnly && !isModified(item)) return false;
                   const text = [
                     item.key,
-                    ...["en-US", "zh-CN"].flatMap((language) => {
+                    ...applicationLocales.flatMap((language) => {
                       const translate = i18n.getFixedT(language);
                       return [
                         translate(item.label),

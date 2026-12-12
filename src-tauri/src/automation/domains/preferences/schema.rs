@@ -6,11 +6,12 @@ pub(in super::super) fn describe() -> crate::services::settings::preferences::co
     // Stability belongs to this local adapter's frozen v1 projection. The
     // separate plugin adapter and its additional methods remain experimental.
     schema.stability = "stable";
+    schema.groups["general"]["properties"]["language"] = super::legacy::language_schema();
     schema
 }
 
 pub(in super::super) fn methods() -> Vec<Value> {
-    let mut groups = crate::services::settings::preferences::describe().groups;
+    let mut groups = describe().groups;
     for group in groups
         .as_object_mut()
         .expect("preference groups")

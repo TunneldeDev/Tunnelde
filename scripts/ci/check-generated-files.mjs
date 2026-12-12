@@ -31,6 +31,7 @@ async function main() {
   const generated = [
     ...await collectFiles("src/lib/extensions/contracts/preferences/data"),
     "src/lib/preferences/mapping.gen.ts",
+    "src/lib/extensions/contracts/profiles/data/content/values.gen.ts",
     "scripts/contracts/development/sections.gen.json",
   ];
   for (const path of generated) assert.ok((await stat(join(root, path))).isFile(), `${path}: missing, run pnpm generate`);

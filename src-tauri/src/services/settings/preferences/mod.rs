@@ -2,6 +2,7 @@
 pub(crate) mod contracts;
 mod mapping;
 pub(super) mod observation;
+mod profile;
 pub(super) mod projection;
 mod schema;
 mod update;
@@ -21,11 +22,7 @@ pub(crate) fn describe() -> contracts::Schema {
 /// private native fields never cross this boundary. Legacy bodies that cannot
 /// satisfy the current public schema are rejected rather than silently repaired.
 pub(crate) fn profile_values(settings: &crate::settings::Settings) -> AppResult<serde_json::Value> {
-    let values = projection::values(settings)?;
-    for (id, value) in values.as_object().expect("public preference groups") {
-        schema::check(&schema::groups()[id], value, id)?;
-    }
-    Ok(values)
+    profile::values(settings)
 }
 
 /// Full public profile onto a native baseline. Excluded private fields retain
@@ -34,7 +31,7 @@ pub(crate) fn apply_profile_values(
     previous: &crate::settings::Settings,
     values: serde_json::Value,
 ) -> AppResult<crate::settings::Settings> {
-    update::full(previous, values)
+    profile::apply(previous, values)
 }
 
 impl<'a> Writer<'a> {

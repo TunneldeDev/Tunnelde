@@ -28,7 +28,18 @@ fn rejects_invalid_scene_parameters() {
         count: 24,
         seed: 42,
     };
-    assert!(p.validate().is_ok());
+    for locale in crate::platform::locale::LANGUAGES
+        .iter()
+        .filter(|id| **id != "system")
+    {
+        p.locale = (*locale).into();
+        assert!(p.validate().is_ok(), "{locale}");
+    }
+    for locale in ["system", "zz-ZZ", "zh-Hant"] {
+        p.locale = locale.into();
+        assert!(p.validate().is_err(), "{locale}");
+    }
+    p.locale = "en-US".into();
     p.count = 10001;
     assert!(p.validate().is_err());
 }
