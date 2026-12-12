@@ -274,7 +274,9 @@ it("navigates installed plugins and groups, including disabled and unconfigured 
     owner.renderSpecial.mock.calls.filter(([kind]) => kind === "uiProviders").at(-1)?.[1],
   ).toMatchObject({ expanded: true, children: expect.anything() });
   fireEvent.click(screen.getByRole("button", { name: "Community" }));
-  expect(owner.selectSection).toHaveBeenLastCalledWith("plugins");
+  expect(screen.getByRole("button", { name: "Community" }).getAttribute("aria-current")).toBe(
+    "location",
+  );
   fireEvent.click(screen.getByRole("button", { name: "Formatter" }));
   expect(renderConfiguration.mock.lastCall?.[0].selection).toEqual({ pluginId: "formatter" });
   expect(screen.queryByTestId("special-plugins")).toBeNull();
