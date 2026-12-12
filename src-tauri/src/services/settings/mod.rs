@@ -20,6 +20,16 @@ pub async fn update(app: &AppHandle, patch: Value) -> AppResult<Settings> {
     write(app, move |writer| writer.update(patch)).await
 }
 
+/// JSON editor writes compare only edited keys while holding the ordered writer.
+pub async fn update_json(app: &AppHandle, patch: Value, expected: Value) -> AppResult<Settings> {
+    write(app, move |writer| {
+        writer.commit(mutation::Kind::Preferences, |previous| {
+            patch::apply_json(previous, patch, expected)
+        })
+    })
+    .await
+}
+
 pub async fn reset(app: &AppHandle) -> AppResult<Settings> {
     write(app, |writer| {
         writer.commit(mutation::Kind::Preferences, |_| {

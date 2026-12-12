@@ -52,3 +52,62 @@ fn preference_patch_preserves_committed_update_metadata() {
     assert_eq!(next.last_update_check, Some(42));
     assert_eq!(next.skipped_version.as_deref(), Some("1.2.3"));
 }
+
+#[test]
+fn json_editor_checks_original_changed_keys_and_preserves_other_preferences() {
+    let previous = apply(&Settings::default(), json!({"theme":"light"})).unwrap();
+    let expected = json!({"language": previous.language});
+    let next = apply_json(&previous, json!({"language":"zh-CN"}), expected).unwrap();
+    assert_eq!(next.theme, "light");
+    assert_eq!(next.language, "zh-CN");
+    let error = apply_json(
+        &next,
+        json!({"language":"en-US"}),
+        json!({"language":"system"}),
+    )
+    .unwrap_err();
+    assert_eq!(error.to_string(), "settings.jsonChanged");
+    assert_eq!(next.language, "zh-CN");
+}
+
+#[test]
+fn json_editor_rejects_unknown_private_missing_baseline_and_invalid_values() {
+    let previous = Settings::default();
+    for (patch, expected) in [
+        (json!({"unknown":true}), json!({"unknown":false})),
+        (
+            json!({"skippedVersion":"1.2.3"}),
+            json!({"skippedVersion":null}),
+        ),
+        (json!({"theme":"light"}), json!({})),
+        (json!({}), json!({"theme":"system"})),
+        (
+            json!({"closeToTray":"invalid"}),
+            json!({"closeToTray":previous.close_to_tray}),
+        ),
+        (json!([]), json!({})),
+    ] {
+        assert!(apply_json(&previous, patch, expected).is_err());
+    }
+}
+
+#[test]
+fn json_editor_accepts_json_number_roundtrips_in_original_values() {
+    let previous = Settings {
+        terminal_line_height: 1.0,
+        ..Settings::default()
+    };
+    let next = apply_json(
+        &previous,
+        json!({"terminalLineHeight": 1.4}),
+        json!({"terminalLineHeight": 1}),
+    )
+    .unwrap();
+    assert_eq!(next.terminal_line_height, 1.4);
+    assert!(apply_json(
+        &next,
+        json!({"terminalLineHeight": 1.5}),
+        json!({"terminalLineHeight": 1}),
+    )
+    .is_err());
+}

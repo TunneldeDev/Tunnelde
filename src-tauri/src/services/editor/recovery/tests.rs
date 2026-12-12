@@ -156,3 +156,17 @@ fn rejects_duplicate_ids_relative_paths_and_utf8_overflow_without_losing_checkpo
         })
         .unwrap();
 }
+
+#[test]
+fn settings_drafts_retain_virtual_origin_and_reject_file_targets() {
+    let mut value = draft("tunnelde://settings/settings.json".into());
+    value.source = Source::Settings;
+    assert!(super::contracts::validate(&[value.clone()]).is_ok());
+    let mut duplicate = value.clone();
+    duplicate.id = uuid::Uuid::new_v4().to_string();
+    assert!(super::contracts::validate(&[value.clone(), duplicate]).is_err());
+    let encoded = serde_json::to_value(&value).unwrap();
+    assert_eq!(encoded["source"], serde_json::json!({"kind":"settings"}));
+    value.path = "/tmp/settings.json".into();
+    assert!(super::contracts::validate(&[value]).is_err());
+}

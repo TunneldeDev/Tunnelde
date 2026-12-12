@@ -158,7 +158,7 @@ export function fixture() {
     useData: () => data,
     useViewState,
     update: vi.fn(async () => true),
-    updateJson: vi.fn(async () => true),
+    openJson: idle,
     reset: idle,
     confirm: vi.fn(),
     selectSection: vi.fn((section) => {

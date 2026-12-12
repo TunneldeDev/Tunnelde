@@ -247,14 +247,6 @@
   color: var(--td-text);
   font-weight: 500;
 }
-.settings-json-editor {
-  width: 100%;
-  min-height: 420px;
-  resize: vertical;
-  font-family: var(--td-mono);
-  line-height: 1.55;
-  tab-size: 2;
-}
 .settings-anchor {
   scroll-margin-top: 14px;
 }
