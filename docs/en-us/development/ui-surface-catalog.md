@@ -73,10 +73,11 @@ levels. The closest visible ancestor is the sole active navigation entry when a
 selected destination exceeds the depth. Content and configuration selection remain
 accessible through the body and search at every depth.
 
-Native persistence, portable profiles and the experimental plugin public preference
-schema carry this field. Legacy profiles use depth `2`. Settings windows consume the
-same projection and preference command. The frozen local CLI preferences v1 adapter
-keeps its published field set through its own schema and snapshot projection.
+This host-owned UI presentation preference persists through native Settings, JSON
+editing and native portable profiles. Legacy native profiles use depth `2`. Settings
+windows consume the same projection and preference command. Public plugin preferences,
+public profiles and local CLI preferences v1 exclude the field. Public profile
+replacement preserves the saved depth and activation preserves the current depth.
 
 <a id="rule-settings-navigation-depth"></a>
 
@@ -102,11 +103,10 @@ keeps its published field set through its own schema and snapshot projection.
 >   - !case `settings_navigation_depth_profiles_round_trip_and_legacy_defaults`
 >
 > - !check [rust-tests](../../../src-tauri/src/services/settings/preferences/tests.rs)
->   - !case `settings_navigation_depth_public_preferences_validate_and_round_trip`
+>   - !case `settings_navigation_depth_is_host_owned_and_public_profiles_preserve_it`
 >
-> - !check [rust-tests](../../../src-tauri/src/automation/domains/preferences/tests.rs)
->   - !case `local_v1_snapshots_keep_navigation_depth_out_of_the_frozen_schema`
->   - !case `local_v1_updates_reject_new_plugin_fields_and_keep_existing_changes`
+> - !check [ci-tests](../../../scripts/ci/profile-content.test.mjs)
+>   - !case `public preference schema keeps host navigation depth outside profile values`
 
 <a id="rule-editor-toolbar-choices"></a>
 

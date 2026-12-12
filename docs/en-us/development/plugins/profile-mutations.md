@@ -26,8 +26,8 @@ collection limits still apply. The partial preference-update RPC keeps its
 separate 256 KiB bound; a segmented profile is not reduced to that bound.
 
 Creation uses native defaults for excluded private fields. Replacement preserves
-the saved profile's private provider selections. Neither operation applies the
-profile or alters current preferences. Invalid legacy snapshots are rejected
+the saved profile's private provider selections and host-owned navigation depth.
+Neither operation applies the profile or alters current preferences. Invalid legacy snapshots are rejected
 without repair; metadata renaming/deletion remain available.
 
 `profiles.rename({id,name,revision})` retains the body and selection.
@@ -51,6 +51,11 @@ content revision and is preserved if the profile still exists.
 > Validate actual public profile mutations against the SDK and preserve confirmed state when mutations fail.
 >
 > - !check [profile-mutations](../../../../scripts/ci/check-profile-mutations.mjs)
+>
+> - !check [rust-tests](../../../../src-tauri/src/settings_profiles/mutations/tests.rs)
+>   - !case `public_crud_round_trips_without_changing_current_preferences`
+>   - !case `replacement_preserves_saved_private_fields_and_activation_preserves_current_ones`
+>   - !case `invalid_full_values_names_missing_targets_and_stale_drafts_do_not_write`
 >
 > - !check [web-tests](../../../../tests/store/settingsProfiles.test.ts)
 >   - !case `keeps confirmed snapshots and selection after a save or delete fails`
@@ -87,9 +92,10 @@ database lock is held while waiting for the dialog. Denial returns
 After confirmation, the ordered settings writer and final transaction recheck
 both versions. Changes to either saved content or current preferences fail with
 `profiles.conflict` or `preferences.staleRevision`. Only public values are applied
-onto current native settings, retaining private UI provider selections and update
-metadata. Preferences, their new revision and selected ID persist atomically;
-committed native effects/events publish even if the caller disappears. Removed
+onto current native settings, retaining private UI provider selections, host-owned
+navigation depth and update metadata. Preferences, their new revision and selected
+ID persist atomically; committed native effects/events publish even if the caller
+disappears. Removed
 proxy profiles follow the existing credential-cleanup behavior.
 
 The result is `{version:1,id,revision,preferencesRevision}`. `activeId` records the

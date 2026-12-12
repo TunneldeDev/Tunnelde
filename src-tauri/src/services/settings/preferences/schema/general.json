@@ -18,10 +18,6 @@
     },
     "showDockIconInBackground": {
       "type": "boolean"
-    },
-    "settingsNavigationDepth": {
-      "type": "string",
-      "enum": ["1", "2", "3", "full"]
     }
   },
   "required": [
@@ -29,8 +25,7 @@
     "closeToTray",
     "releaseWebviewInTray",
     "lightweightMode",
-    "showDockIconInBackground",
-    "settingsNavigationDepth"
+    "showDockIconInBackground"
   ],
   "additionalProperties": false
 }

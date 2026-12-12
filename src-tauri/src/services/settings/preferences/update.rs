@@ -12,12 +12,7 @@ pub(super) fn apply(previous: &Settings, changes: Value) -> AppResult<Settings> 
 
 /// A saved profile is a complete public value, not a partial preference patch.
 /// Its domain owns body/collection bounds; keep the partial RPC's 256KiB limit.
-pub(super) fn full(previous: &Settings, mut values: Value) -> AppResult<Settings> {
-    if let Some(general) = values.get_mut("general").and_then(Value::as_object_mut) {
-        general
-            .entry("settingsNavigationDepth")
-            .or_insert_with(|| Value::String("2".into()));
-    }
+pub(super) fn full(previous: &Settings, values: Value) -> AppResult<Settings> {
     let fields = values.as_object().ok_or_else(|| invalid("values"))?;
     if fields.len() != GROUPS.len() {
         return Err(invalid("values"));

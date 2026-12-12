@@ -242,54 +242,31 @@ fn preference_updates_and_public_profile_saves_preserve_native_font_references()
 }
 
 #[test]
-fn settings_navigation_depth_public_preferences_validate_and_round_trip() {
-    let previous = Settings::default();
-    assert_eq!(
-        projection::values(&previous).unwrap()["general"]["settingsNavigationDepth"],
-        "2"
-    );
+fn settings_navigation_depth_is_host_owned_and_public_profiles_preserve_it() {
     for depth in ["1", "2", "3", "full"] {
-        let next = update::apply(
-            &previous,
-            json!({"general":{"settingsNavigationDepth":depth}}),
-        )
-        .unwrap();
-        assert_eq!(next.settings_navigation_depth, depth);
-        let values = profile_values(&next).unwrap();
-        assert_eq!(values["general"]["settingsNavigationDepth"], depth);
-        assert_eq!(
-            apply_profile_values(&previous, values)
-                .unwrap()
-                .settings_navigation_depth,
-            depth
-        );
-    }
-    let mut legacy = profile_values(&previous).unwrap();
-    legacy["general"]
-        .as_object_mut()
-        .unwrap()
-        .remove("settingsNavigationDepth");
-    let changed = Settings {
-        settings_navigation_depth: "full".into(),
-        ..previous.clone()
-    };
-    assert_eq!(
-        apply_profile_values(&changed, legacy)
-            .unwrap()
-            .settings_navigation_depth,
-        "2"
-    );
-    for value in [
-        json!("0"),
-        json!("4"),
-        json!("invalid"),
-        json!(2),
-        json!(null),
-    ] {
-        assert!(update::apply(
-            &previous,
-            json!({"general":{"settingsNavigationDepth":value}})
-        )
-        .is_err());
+        let native = Settings {
+            settings_navigation_depth: depth.into(),
+            ..Settings::default()
+        };
+        let values = profile_values(&native).unwrap();
+        assert!(values["general"].get("settingsNavigationDepth").is_none());
+        assert!(schema::groups()["general"]["properties"]
+            .get("settingsNavigationDepth")
+            .is_none());
+        let mut changes = values.clone();
+        changes["appearance"]["theme"] = json!("dark");
+        let updated = apply_profile_values(&native, changes).unwrap();
+        assert_eq!(updated.settings_navigation_depth, depth);
+        assert_eq!(updated.theme, "dark");
+        for value in [json!(depth), json!(2), json!(null)] {
+            assert!(update::apply(
+                &native,
+                json!({"general":{"settingsNavigationDepth":value}})
+            )
+            .is_err());
+            let mut invalid = values.clone();
+            invalid["general"]["settingsNavigationDepth"] = value;
+            assert!(apply_profile_values(&native, invalid).is_err());
+        }
     }
 }

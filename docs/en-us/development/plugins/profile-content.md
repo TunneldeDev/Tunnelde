@@ -17,9 +17,10 @@ content revision.
 UTF-8 bytes; `limit` is 4–65536 and the starting offset must be a character
 boundary. Follow `nextOffset` until null, then parse the concatenated text as JSON.
 The result has the 11 public `PreferenceValues` groups and their schemas. It omits
-private provider selections, runtime metadata, separate secret stores and native
-storage keys. Proxy usernames and configured update URLs are public preferences;
-`settings.read` therefore permits reading those saved values.
+private provider selections, host-owned `settingsNavigationDepth`, runtime metadata,
+separate secret stores and native storage keys. Proxy usernames and configured
+update URLs are public preferences; `settings.read` therefore permits reading
+those saved values.
 Do not interpret it as a native Settings document.
 
 Escaping may shorten a segment so its encoded response stays within 128 KiB.
@@ -77,3 +78,9 @@ separate write permission; existing native controls and `profiles.observe` retai
 > Emit and consume bounded public profile segments without breaking the SDK contract.
 >
 > - !check [profile-content](../../../../scripts/ci/check-profile-content.mjs)
+>
+> - !check [rust-tests](../../../../src-tauri/src/settings_profiles/content/tests.rs)
+>   - !case `large_public_body_emits_actual_segmented_sdk_interoperability_fixture`
+>
+> - !check [ci-tests](../../../../scripts/ci/profile-content.test.mjs)
+>   - !case `public preference schema keeps host navigation depth outside profile values`

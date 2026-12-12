@@ -5,8 +5,6 @@ use crate::{
     error::AppError,
     services::settings::{preferences, read, write},
 };
-#[cfg(test)]
-pub(super) use schema::snapshot;
 pub(super) use schema::{describe, methods};
 
 pub(super) async fn call(app: &AppHandle, method: &str, params: Value) -> Result<Value, Failure> {
@@ -24,11 +22,16 @@ pub(super) async fn call(app: &AppHandle, method: &str, params: Value) -> Result
                 read::snapshot(app, || Ok(()))
                     .await
                     .map(serde_json::to_value)
-                    .map(|result| result.map(schema::snapshot))
             }
         }
         "preferences.update" => {
-            let request = parse_update(params)?;
+            let request: preferences::contracts::Update =
+                serde_json::from_value(params).map_err(|_| {
+                    Failure::new(
+                        "invalid_request",
+                        "Expected a bounded revision and a changes object",
+                    )
+                })?;
             write(app, move |writer| {
                 let mut prepared = writer.prepare_preferences(request)?;
                 prepared.persist()?;
@@ -36,7 +39,6 @@ pub(super) async fn call(app: &AppHandle, method: &str, params: Value) -> Result
             })
             .await
             .map(serde_json::to_value)
-            .map(|result| result.map(schema::snapshot))
         }
         _ => {
             return Err(Failure::new(
@@ -48,25 +50,6 @@ pub(super) async fn call(app: &AppHandle, method: &str, params: Value) -> Result
     result
         .map_err(map_error)?
         .map_err(|_| Failure::new("internal", "Cannot encode public preferences"))
-}
-
-fn parse_update(params: Value) -> Result<preferences::contracts::Update, Failure> {
-    let request: preferences::contracts::Update = serde_json::from_value(params).map_err(|_| {
-        Failure::new(
-            "invalid_request",
-            "Expected a bounded revision and a changes object",
-        )
-    })?;
-    if request.changes["general"]
-        .get("settingsNavigationDepth")
-        .is_some()
-    {
-        return Err(Failure::new(
-            "invalid_preferences",
-            "Unknown local v1 preference",
-        ));
-    }
-    Ok(request)
 }
 
 fn map_error(error: AppError) -> Failure {
