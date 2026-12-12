@@ -1,3 +1,4 @@
+import { localizeConfiguration } from "@/features/plugins/configuration/data/localization";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/text/format";
@@ -21,7 +22,7 @@ export function SettingsPluginNavigation({
   onAnchor(anchor: string): void;
   onPlugin(selection: Selection, anchor: string): void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const entry = (id: string, label: string) => (
     <button
       key={id}
@@ -53,12 +54,7 @@ export function SettingsPluginNavigation({
       {group(
         "settings-plugin-sources",
         t("market.sources"),
-        <>
-          {entry("settings-plugin-sources", t("market.sources"))}
-          <div className="settings__nav-group">
-            {sources.map((source) => entry("settings-plugin-source-" + source.id, source.name))}
-          </div>
-        </>,
+        sources.map((source) => entry("settings-plugin-source-" + source.id, source.name)),
       )}
       {group(
         "settings-plugin-node",
@@ -100,7 +96,7 @@ export function SettingsPluginNavigation({
             </button>
             {selection?.pluginId === plugin.id && plugin.configuration?.groups.length ? (
               <div className="settings__nav-group">
-                {plugin.configuration.groups.map((group) => (
+                {localizeConfiguration(plugin, i18n.language)?.groups.map((group) => (
                   <button
                     type="button"
                     key={group.id}

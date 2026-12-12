@@ -1,6 +1,6 @@
 # Plugin configuration
 
-The optional manifest `configuration` contribution provides plugin-owned settings. Settings → Plugins lists every installed plugin, including disabled plugins. Select a plugin and then a group in the navigation to edit its declared fields without starting or approving plugin code. Plugins without a declaration show an empty-settings explanation. The overview keeps plugin groups collapsed until opened; matching search results open automatically. Both settings searches support `@plugin:identifier`, `@group:general` and `@id:field`, with filter presets in the funnel menu. Group navigation preserves drafts across groups. Changes require **Save**. Conflicts keep the draft and require review; they are never retried automatically.
+The optional manifest `configuration` contribution provides plugin-owned settings. Settings → Plugins lists every installed plugin, including disabled plugins. Select a plugin and then a group in the navigation to edit its declared fields without starting or approving plugin code. Plugins without a declaration show an empty-settings explanation. The overview keeps plugin groups collapsed until opened; matching search results open automatically. Both settings searches support `@plugin:identifier`, `@group:general` and `@id:field`, with filter presets in the funnel menu. Group navigation expands the selected plugin, waits for asynchronously loaded group fields, scrolls the local Settings body on every click and preserves drafts across groups. Changes require **Save**. Conflicts keep the draft and require review; they are never retried automatically.
 
 Configuration is application-wide per plugin identifier, stored inside the relocatable **Plugin data** category. Uninstalling preserves it. Application preference Profiles and the stable `storage.*` key/value API retain their existing behavior. Credentials belong in `secrets.*`, not configuration defaults or values.
 
@@ -60,6 +60,65 @@ Limits: 16 groups, 64 fields, 64 KiB declaration, 64 KiB values, nesting depth 8
 >
 > - !check [web-tests](../../../../tests/features/SettingsPageView.test.tsx)
 >   - !case `navigates installed plugins and groups, including disabled and unconfigured plugins`
+>
+> - !check [web-tests](../../../../tests/features/SettingsPluginNavigation.test.tsx)
+>   - !case `waits for deferred plugin and group mounts, repeats navigation and retains dirty drafts`
+>   - !case `cancels a deferred destination when another request or category supersedes it`
+
+## Manifest localization
+
+Plugin authors can add an optional top-level `localization` contribution. Each locale pack supplies presentation strings keyed by existing configuration group and field IDs. `enumLabels` keys are exact string enum values, including an empty value when declared.
+
+```json
+{
+  "localization": {
+    "version": 1,
+    "locales": {
+      "zh-CN": {
+        "configuration": {
+          "groups": { "general": { "title": "通用" } },
+          "fields": {
+            "indentation": {
+              "title": "缩进",
+              "description": "选择缩进方式",
+              "enumLabels": { "editor": "遵循编辑器" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+The public type is `PluginLocalization` in `lib/extensions/contracts/localization.ts`. Each pack requires `configuration`. Its `groups` and `fields` maps default to empty. A group entry requires `title`. A field entry can supply `title`, `description` and `enumLabels` independently. The native manifest and installed `PluginInfo.localization` preserve these strings for both integrated and floating settings pages, including disabled plugins.
+
+Localization version must be `1`. Allow at most 32 locale packs and 256 KiB of compact serialized localization metadata, within the existing 1 MiB manifest limit. Locale keys follow RFC 5646 syntax with a 64 ASCII-byte limit, including scripts, regions, variants, extensions, private-use and grandfathered tags. Validation checks syntax independently of subtag registration. Reject case-insensitively duplicate locales, unknown configuration IDs, undeclared enum values and unknown localization properties. Group titles, field titles and enum labels allow 120 Unicode code points each. Descriptions allow 512. Text must contain a non-whitespace character and exclude control characters and bidirectional override/isolate controls. Render strings as literal text.
+
+For each string, resolve the current application locale case-insensitively, then its base language, then the original configuration literal or raw enum value. Changing language refreshes sidebar group titles, form titles, descriptions, enum labels and both settings searches while retaining draft values and the original revision. Searches match displayed translations, original text, IDs and enum values. Enum selections save their original values. Configuration digests exclude top-level localization metadata, so translation edits preserve the data contract.
+
+Older hosts ignore this optional top-level metadata and display the original configuration literals. SDK v1.0.1 already accepts and packages unknown top-level manifest fields. Existing runtime `locale` / `_locale` context remains available to plugin code.
+
+<a id="rule-plugin-configuration-localization"></a>
+
+> !rule-id `plugin-configuration-localization`
+>
+> Validate bounded inert localization metadata, preserve installed projections and data digests, and resolve configuration text consistently without losing drafts on language changes.
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/manifest/localization/tests.rs)
+>   - !case `localization_survives_installed_disabled_metadata_and_keeps_data_digest`
+>   - !case `localization_accepts_partial_fields_and_optional_empty_maps`
+>   - !case `localization_rejects_unknown_references_enum_values_and_executable_metadata`
+>   - !case `localization_bounds_locales_plain_text_and_total_metadata`
+>   - !case `localization_locale_syntax_matches_public_frontend_cases`
+> - !check [web-tests](../../../../tests/lib/pluginConfigurationLocalization.test.ts)
+>   - !case `uses per-string exact locale, base language and literal fallbacks without mutating the schema`
+>   - !case `searches localized titles, descriptions and enum labels together with original strings and IDs`
+>   - !case `validates the same bounded BCP47 locale cases as the native manifest`
+> - !check [web-tests](../../../../tests/features/PluginConfigurationView.test.tsx)
+>   - !case `updates navigation, forms, descriptions, enum labels and search live while retaining the dirty draft and CAS`
+> - !check [web-tests](../../../../tests/features/SettingsWindowContent.test.tsx)
+>   - !case `preserves localized metadata in floating settings and refreshes global search without losing a draft`
 
 ## Owned API and concurrency
 

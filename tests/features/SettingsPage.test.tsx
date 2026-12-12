@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
 
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { installGeometry, positions } from "./settings-navigation/geometry";
 
 import { createDefaultSettings } from "@/lib/prefs/defaults";
 
@@ -255,6 +256,7 @@ describe("settings discovery and scoped resets", () => {
   );
 
   it("places the labelled terminal preview inside display settings and navigates to that parent", async () => {
+    installGeometry(document);
     useNavigation.setState({ settingsSection: "terminal" });
     await act(async () => {
       render(<SettingsPage />);
@@ -280,7 +282,7 @@ describe("settings discovery and scoped resets", () => {
     expect(rendering.querySelector('[data-setting="terminalCursorStyle"]')).toBeNull();
     const scroll = vi.fn();
     rendering.scrollIntoView = scroll;
-    Object.defineProperty(rendering, "offsetTop", { value: 320 });
+    positions[rendering.id] = 320;
     rendering.style.scrollMarginTop = "12px";
     const scroller = document.querySelector(".settings__body")!;
     scroller.scrollTop = 90;
@@ -309,6 +311,7 @@ describe("settings discovery and scoped resets", () => {
   });
 
   it("keeps related settings in inline groups and navigates within the current category", () => {
+    installGeometry(document);
     useNavigation.setState({ settingsSection: "files" });
     render(<SettingsPage />);
     const preloading = screen.getByRole("heading", { name: "Preloading", level: 3 }).parentElement!;
@@ -317,7 +320,7 @@ describe("settings discovery and scoped resets", () => {
     expect(preloading.querySelector('[data-setting="filesSortBy"]')).toBeNull();
     const scroll = vi.fn();
     preloading.scrollIntoView = scroll;
-    Object.defineProperty(preloading, "offsetTop", { value: 450 });
+    positions[preloading.id] = 450;
     fireEvent.click(screen.getByRole("button", { name: "Preloading" }));
     expect(scroll).not.toHaveBeenCalled();
     expect(useNavigation.getState().settingsSection).toBe("files");

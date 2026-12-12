@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { readStylesheet } from "../readStylesheet";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
 import {
@@ -186,4 +187,39 @@ describe("security and Node runtime independent settings renderers", () => {
     view.rerender(<NodeRuntimeSectionView services={owner.services} onReady={ready} />);
     expect(ready).toHaveBeenCalledOnce();
   });
+});
+
+it("keeps security heading separated from restricted mode with production styles", async () => {
+  for (const language of ["en-US", "zh-CN"]) {
+    await i18n.changeLanguage(language);
+    const owner = securityFixture();
+    const style = document.createElement("style");
+    style.textContent = [
+      readStylesheet("src/styles/plugins.css"),
+      readStylesheet("src/styles/settings.css"),
+    ].join("\n");
+    document.head.append(style);
+    try {
+      const { container } = render(
+        <div className="settings">
+          <div className="plugin-settings">
+            <PluginSecuritySectionView services={owner.services} />
+          </div>
+        </div>,
+      );
+      const section = container.querySelector<HTMLElement>(".plugin-security")!;
+      const restricted = container.querySelector<HTMLElement>(
+        "#settings-plugin-security-restricted > .td-switch-row",
+      )!;
+      expect(getComputedStyle(section).display).toBe("grid");
+      expect(getComputedStyle(section).rowGap).toBe("12px");
+      expect(getComputedStyle(restricted).paddingBlock).toBe("8px");
+      expect(getComputedStyle(restricted).alignItems).toBe("flex-start");
+      expect(screen.getByRole("heading", { name: i18n.t("pluginSecurity.title") })).toBeTruthy();
+      expect(screen.getByRole("switch")).toBeTruthy();
+    } finally {
+      cleanup();
+      style.remove();
+    }
+  }
 });

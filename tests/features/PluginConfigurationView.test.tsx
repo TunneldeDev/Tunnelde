@@ -1,3 +1,4 @@
+import { SettingsPluginNavigation } from "@/features/settings/components/SettingsPluginNavigation";
 import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -285,4 +286,99 @@ it("shows plugins without declared settings and automatically opens matching sea
   );
   await screen.findByLabelText("Count");
   expect(screen.queryByRole("textbox", { name: "Display name" })).toBeNull();
+});
+
+it("updates navigation, forms, descriptions, enum labels and search live while retaining the dirty draft and CAS", async () => {
+  const owner = fixture();
+  const localizedSchema: ConfigurationSnapshot["schema"] = {
+    ...schema,
+    fields: [
+      ...schema.fields,
+      {
+        id: "indentation",
+        group: "general",
+        title: "Indentation",
+        description: "Choose indentation",
+        default: "editor",
+        schema: { type: "string", maxLength: 32, enum: ["editor", "tabs"] },
+      },
+    ],
+  };
+  const localizedPlugin: ConfigurationPlugin = {
+    ...plugin,
+    configuration: localizedSchema,
+    localization: {
+      version: 1,
+      locales: {
+        "zh-CN": {
+          configuration: {
+            groups: { general: { title: "通用" } },
+            fields: {
+              name: { title: "显示名称", description: "<b>名称说明</b>" },
+              indentation: {
+                title: "缩进",
+                description: "选择缩进方式",
+                enumLabels: { editor: "遵循编辑器", tabs: "制表符" },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+  vi.mocked(owner.services.client.get).mockResolvedValue({
+    ...snapshot("original-revision"),
+    schema: localizedSchema,
+    values: { ...snapshot().values, indentation: "editor" },
+  });
+  const view = render(
+    <>
+      <SettingsPluginNavigation
+        plugins={[localizedPlugin]}
+        sources={[]}
+        selection={{ pluginId: plugin.id }}
+        anchor={null}
+        onAnchor={vi.fn()}
+        onPlugin={vi.fn()}
+      />
+      <PluginConfigurationSectionView plugins={[localizedPlugin]} services={owner.services} />
+    </>,
+  );
+  fireEvent.click(screen.getByText("Example", { selector: "strong" }));
+  const input = await screen.findByLabelText("Display name");
+  fireEvent.change(input, { target: { value: "retained draft" } });
+  const selected = screen.getByRole("button", { name: "Indentation" });
+  await act(async () => i18n.changeLanguage("zh-CN"));
+  expect(screen.getByRole("button", { name: "通用" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "通用" })).toBeTruthy();
+  expect(screen.getByLabelText("显示名称")).toBe(input);
+  expect(input).toHaveProperty("value", "retained draft");
+  expect(screen.getByText("<b>名称说明</b>").querySelector("b")).toBeNull();
+  expect(screen.getByText("选择缩进方式")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "缩进" })).toBe(selected);
+  expect(selected.textContent).toContain("遵循编辑器");
+  fireEvent.click(selected);
+  fireEvent.click(screen.getByRole("option", { name: "制表符" }));
+  fireEvent.change(screen.getByRole("textbox", { name: i18n.t("configuration.search") }), {
+    target: { value: "制表符" },
+  });
+  expect(screen.getByRole("button", { name: "缩进" })).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "显示名称" })).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: i18n.t("configuration.search") }), {
+    target: { value: "" },
+  });
+  await act(async () => i18n.changeLanguage("en-US"));
+  expect(screen.getByLabelText("Display name")).toBe(input);
+  expect(screen.getByRole("button", { name: "Indentation" }).textContent).toContain("tabs");
+  expect(owner.services.client.get).toHaveBeenCalledTimes(1);
+  expect(owner.services.client.update).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(owner.services.client.update).toHaveBeenCalledWith(plugin.id, plugin.fingerprint, {
+      expectedRevision: "original-revision",
+      schemaDigest: "digest",
+      values: { name: "retained draft", count: 0, indentation: "tabs" },
+    }),
+  );
+  view.unmount();
 });
