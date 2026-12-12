@@ -152,7 +152,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                   }}
                 />
               ) : null}
-              {!filtering && item === section ? (
+              {!filtering && item === section && (SETTINGS_GROUPS[item]?.length ?? 0) > 0 ? (
                 <div className="settings__nav-group settings__nav-group--preferences">
                   {(SETTINGS_GROUPS[item] ?? []).map((group) => (
                     <button
