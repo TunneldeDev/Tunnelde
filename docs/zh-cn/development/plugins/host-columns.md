@@ -22,3 +22,9 @@ await context.api.call("hostList.removeColumn", { id: "budget" });
 每插件最多 8 列，全局最多 128 列；列的序列化 JSON 每插件最多 512 KiB，全局最多 4 MiB。替换时在注册锁内校验总配额，不重复计算被替换的旧列；失败保留旧列。贡献绑定已授权的插件指纹和运行代次，停止、崩溃、替换、撤权、受限模式和卸载均会清理。旧代次延迟退出不会清理新代次贡献。WebView 重建后读取权威快照，安全状态变化前排队的快照不再应用。此表现接口不创建已保存主机、不拥有 SSH 连接，也不代表新增插件订阅契约。
 
 已知校验错误为 `plugin.hostList.invalidColumn`、`plugin.hostList.hostNotFound`、`plugin.hostList.limit`，另有常规权限和运行时错误。API 发现及扩展目录描述此能力，SDK 同步独立 DTO，不暴露内部表格实现。方法仍属实验状态，不修改 `apiVersion` 或已有稳定核心契约。
+
+<a id="rule-host-columns"></a>
+
+> !rule-id `host-columns`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/host-columns.md#rule-host-columns)

@@ -35,6 +35,16 @@ initializes authority, without saving the editor content or starting a daemon.
 Local-volume filesystem restrictions still apply, including the helper's
 rejection of unsupported network mounts.
 
+<a id="rule-native-file-save-recovery"></a>
+
+> !rule-id `native-file-save-recovery`
+>
+> Keep host cleanup retry state authoritative and do not replace it with a stale snapshot.
+>
+> - !check [web-tests](../../../tests/store/editorCleanup.test.ts)
+>   - !case `ignores an older snapshot arriving after a reconnect refresh`
+>   - !case `retains a failed cleanup task after retry and refreshes from the native journal`
+
 ## Ownership and storage
 
 `ssh/files/native_save` separates protocol contracts, transport, the private

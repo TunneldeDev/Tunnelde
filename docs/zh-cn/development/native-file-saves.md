@@ -25,6 +25,12 @@ Windows 目标上的 OpenSSH 可能返回 `/C:/folder/file` 形式的路径。�
 每个作用域有独立程序安装，避免覆盖其他目录正在使用的程序。该步骤只初始化恢复权威，
 不保存当前编辑内容、不启动常驻服务。仍受本地卷文件系统限制，不支持的网络挂载会被拒绝。
 
+<a id="rule-native-file-save-recovery"></a>
+
+> !rule-id `native-file-save-recovery`
+>
+> !evidence [检查与验收依据](../../en-us/development/native-file-saves.md#rule-native-file-save-recovery)
+
 ## 归属与存储
 
 `ssh/files/native_save` 分开维护协议契约、传输、私有恢复日志、凭据存储和桌面恢复投影。

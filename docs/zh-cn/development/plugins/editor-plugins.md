@@ -109,6 +109,12 @@ AI/MCP 工具写入会在事务内部再次检查已批准路径、授权根目�
 对应 Ctrl，在 macOS 对应 Command。Alt/Option 字母快捷键使用物理字母键匹配，以支持 macOS 产生特殊字符的情况。实际 AltGraph 输入和输入法组合输入不会触发命令。
 保留冲突时，匹配的编辑器命令与工作台命令都可能执行。
 
+<a id="rule-alt-letter-shortcuts"></a>
+
+> !rule-id `alt-letter-shortcuts`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/editor-plugins.md#rule-alt-letter-shortcuts)
+
 ## 宿主 API
 
 - `editor.active`（`editor.read`）：返回已就绪的当前文档快照，无可用文档时返回 `null`。

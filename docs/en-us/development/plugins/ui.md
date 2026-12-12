@@ -29,6 +29,18 @@ directions, with explicit checks for additive experimental target-union widening
 Historical fixtures remain unchanged. The UI SDK remains experimental 0.1.0;
 this does not promote it to stable or change RPC method names.
 
+
+<a id="rule-ui-sdk-imports"></a>
+
+> !rule-id `ui-sdk-imports`
+>
+> Preserve historical UI exports with supported type-only domain boundaries.
+>
+> - !check [web-tests](../../../../tests/uiContractCompatibility.test.ts)
+>   - !case `resolves every public domain and legacy import without declaration errors`
+>   - !case `preserves historical exports with only the documented experimental target widening`
+>   - !case `keeps the compatibility entry export-only and domains free of runtime or private imports`
+
 ## Host-rendered view refresh
 
 Declarative JSON views may return `refreshIntervalMs` at the view root to request
@@ -38,6 +50,20 @@ cancels the timer when the view is hidden or unmounted and waits for each refres
 finish before scheduling the next one. A form action may set `refreshOnSuccess: true`
 to reload the view after its command succeeds. Both fields are optional; older hosts
 ignore them and retain the manual refresh control.
+
+<a id="rule-plugin-view-refresh"></a>
+
+> !rule-id `plugin-view-refresh`
+>
+> Bound declarative view polling to visible lifetimes and refresh opted-in actions only after success.
+>
+> - !check [web-tests](../../../../tests/features/DeclarativePluginView.test.tsx)
+>   - !case `refreshes after a successful action that opts in`
+>   - !case `polls only while visible and cancels the timer when hidden`
+>   - !case `does not refresh while a form action is in flight`
+>
+> - !check [web-tests](../../../../tests/lib/pluginView.test.ts)
+>   - !case `normalizes opt-in refresh intervals within the host safety bounds`
 
 ## Manifest and module
 
@@ -170,6 +196,22 @@ instances and reports the failure instead of silently replacing their registry.
 The SDK also supports explicit [interface providers](ui-providers.md)
 for the host list and workbench presentation. The remaining domain services and
 dependency management are still under development.
+
+
+<a id="rule-frontend-plugin-trust"></a>
+
+> !rule-id `frontend-plugin-trust`
+>
+> Activate only an admitted runtime and keep runtime revisions, module paths and URL revocation isolated.
+>
+> - !check [web-tests](../../../../tests/app/pluginActivationBridge.test.ts)
+>   - !case `loads an admitted frontend before the native start response, without starting engines`
+>   - !case `uses current pushed state immediately and deduplicates the exact runtime`
+>   - !case `bounds unfinished work and releases slots after completion`
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/frontend/tests.rs)
+>   - !case `paths_allow_only_bounded_local_modules_and_assets`
+>   - !case `registry_serves_only_approved_snapshots_and_revokes_old_module_urls`
 
 ## Forwarding presentation providers
 

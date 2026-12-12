@@ -52,3 +52,9 @@ retry 保持已持久化方向，包括取消；cancel 不可逆地改为取消�
 本接口不提供跨进程父目录排他权威、物理断电/介质故障保证、降级恢复、自动孤儿清理或
 完整归档历史。请保留外部备份。原有位置 API 及快照不变；
 `storage.locations.cancel` 仍拒绝存在恢复副本的计划，不会删除这些副本。
+
+<a id="rule-host-storage-recovery"></a>
+
+> !rule-id `host-storage-recovery`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/storage-recovery.md#rule-host-storage-recovery)

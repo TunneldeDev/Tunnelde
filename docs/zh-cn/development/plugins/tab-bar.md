@@ -78,3 +78,9 @@ WebView 重载后通过宿主快照恢复，无需重新启动插件；内部变
 Schema 校验结构；选项值唯一性、当前值是否存在、命令归属及运行时配额另行检查。
 
 [English](../../../en-us/development/plugins/tab-bar.md)
+
+<a id="rule-tab-contribution"></a>
+
+> !rule-id `tab-contribution`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/tab-bar.md#rule-tab-contribution)

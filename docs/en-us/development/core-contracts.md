@@ -135,6 +135,19 @@ before spawning, without an intervening await. This is prelaunch admission, not
 an OS transaction with external credential changes or concurrent revocation after
 admission; launched children retain their existing owned cleanup rules.
 
+<a id="rule-credential-owner-cas"></a>
+
+> !rule-id `credential-owner-cas`
+>
+> Separate proxy and host owners and commit secrets with original authority and compare-and-swap; stale or malformed data cannot revive previous authority.
+>
+> - !check [rust-tests](../../../src-tauri/src/services/credentials/bindings/tests.rs)
+>   - !case `host_and_proxy_owners_are_distinct_and_records_never_accept_secret_payloads`
+>   - !case `competing_saves_have_one_cas_winner_and_loser_retires_only_its_own_item`
+>   - !case `slow_platform_write_does_not_hold_database_and_cannot_publish_after_owner_invalidation`
+>   - !case `malformed_metadata_fails_closed_instead_of_reviving_legacy_credential`
+>   - !case `stale_forget_cannot_erase_a_competing_published_password`
+
 ## Compatibility rules
 
 - A stable interface has an owned request/result/error schema, documented effects

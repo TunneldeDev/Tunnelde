@@ -38,3 +38,14 @@ private adapters under `extensions/search/quickAccess/{projection,context,provid
 The feature separates `data/`, `runtime/` and `components/`; the former component
 entry only re-exports compatibility names. This remains experimental. Plugin
 dependency graphs and complete activation orchestration remain separate work.
+
+<a id="rule-quick-access"></a>
+
+> !rule-id `quick-access`
+>
+> Preserve native keyboard entry, focus and options when injecting a result provider.
+>
+> - !check [web-tests](../../../../tests/features/QuickAccessProvider.test.tsx)
+>   - !case `composes the same native option and restores without replacing its DOM`
+>   - !case `keeps input, presets, escape and native keyboard invocation when Entries are omitted`
+>   - !case `returns focus to the query when pagination controls disappear`

@@ -38,6 +38,12 @@ SDK 生成器只镜像公开契约，检查依赖循环并拒绝私有类型引�
 截止时间。取消或超时后的未确认请求仍占名额，直到收到响应或会话释放；迟到通道会关闭，不再
 执行采样。清理仅关闭采样通道，保留父 SSH 连接。通道关闭不证明已派发的远端命令已退出。
 
+<a id="rule-monitor-provider"></a>
+
+> !rule-id `monitor-provider`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/monitor-ui.md#rule-monitor-provider)
+
 ## 详细性能指标
 
 实验 RPC `monitor.stats` 新增可选 `details`，与原采样复用同一 SSH 通道、8 秒总时限和计数器生命周期；旧 UI SDK 的 latest/history 投影保持原契约，自定义插件可通过 RPC 读取详情。数据来源为 `/proc`、`/sys`、可选 `ip` 和限制到 1 秒的 `nvidia-smi`。只读且不提权，缺失字段为 null，首帧速率与计数器回退不可用。每次最多 4096 逻辑 CPU、32 叶子磁盘、64 网卡和 16 GPU，进程／线程数在 Top 5 截取前计算。

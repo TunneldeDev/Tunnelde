@@ -325,3 +325,15 @@ unsupported. Independent canonical hash vectors and malformed/authority-change
 cases complement actual producer/consumer tests. These checks do not substitute
 for authenticated SSH disconnects, desktop process restarts, installation consent,
 physical-platform acceptance, or legacy SFTP unknown settlement.
+
+<a id="rule-native-save-transport"></a>
+
+> !rule-id `native-save-transport`
+>
+> Run the selected native helper against real desktop save and recovery decoders without replaying the original contents.
+>
+> - !check [native-save-roundtrip](../../../src-tauri/src/ssh/files/native_save/compatibility.rs)
+>   - !case `selected_file_save_helper_executes_and_recovers_original_host_operations`
+>
+> - !check [native-save-recovery](../../../src-tauri/src/ssh/files/native_save/compatibility.rs)
+>   - !case `selected_file_save_helper_recovers_the_durable_service_without_replaying_content`

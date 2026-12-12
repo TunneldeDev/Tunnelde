@@ -286,6 +286,19 @@ scripts, URLs, stylesheets or fonts. Data-only icon packs work in restricted mod
 not require Node or file-access permissions. Executable plugins can contribute these same
 metadata entries independently of their runtime.
 
+<a id="rule-theme-contributions"></a>
+
+> !rule-id `theme-contributions`
+>
+> Install themes without starting a runtime, retain unavailable choices, and apply safe normalized preview colors.
+>
+> - !check [web-tests](../../../../tests/features/FileIconThemeSetting.test.tsx)
+>   - !case `offers installed themes and preserves an unavailable selection until the user changes it`
+>   - !case `updates file views after installation, theme changes and removal without starting a runtime`
+>
+> - !check [web-tests](../../../../tests/lib/themes.test.ts)
+>   - !case `uses resolved system defaults and safe normalized preview colors`
+
 ## Protocol
 
 One JSON object per line on stdin and stdout. stderr is logged and never parsed.
@@ -662,6 +675,17 @@ manifest command ID. The host validates and renders controls, passes string fiel
 and results at 1 MiB. Drafts and results survive tab changes and moves; closing a tab discards
 them. Existing read-only views continue to work. See the hub plugin README for the full form schema.
 
+<a id="rule-plugin-view-cancellation"></a>
+
+> !rule-id `plugin-view-cancellation`
+>
+> Drop stale render replies and late permission results on unmount or restart without loading a stopped plugin.
+>
+> - !check [web-tests](../../../../tests/features/PluginViewPage.test.tsx)
+>   - !case `binds rendering to its runtime and drops a late response after a same-package restart`
+>   - !case `cancels a refresh waiting for consent on unmount and ignores late approval`
+>   - !case `clears retired view blocks when stopped and never renders a stopped plugin`
+
 ## Marketplace
 
 The official catalogue is `https://raw.githubusercontent.com/TunneldeDev/tunnelde-hub/main/registry.json`,
@@ -715,6 +739,17 @@ and include the repository LICENSE. In the hub, `npm run verify` checks catalogu
 algorithms and real JSON-RPC processes. `npm run package` produces ZIPs, SHA256SUMS and a
 catalogue under `artifacts/plugins/`. Push/PR CI and weekly published-asset audits run separately
 from desktop releases. Publish and verify versioned archives before merging registry changes.
+
+<a id="rule-plugin-marketplace"></a>
+
+> !rule-id `plugin-marketplace`
+>
+> Keep data-only packs free of execution consent, require consent for code and reject silent same-ID source replacement.
+>
+> - !check [web-tests](../../../../tests/features/PluginsMarketplace.test.tsx)
+>   - !case `installs a pure theme pack with its theme contributions and no executable-code confirmation`
+>   - !case `opens a dedicated detail workspace tab and asks before installing executable code`
+>   - !case `keeps independent same-ID publishers visible without allowing silent source replacement`
 
 ## Installing
 
@@ -802,6 +837,18 @@ The built-in host table accepts runtime-owned [typed plugin columns](host-column
 Start with `{}`. The response is `{ found, revision, entries, total, nextOffset, issues }`. An entry has `alias`, `input`, `jumpAliases`, `issues` and `existingId`. `input` is a proposed host draft or `null`; nonempty `issues` mean the entry cannot be imported. Diagnostics and invalid route previews are bounded. Each page has at most 16 entries and may be shorter to fit the response budget. Pass `nextOffset` as `offset` with the same `revision` until `nextOffset` is `null`. `sshImport.changed` means the source changed; restart the preview. Saved-host matches are reevaluated on each call and at import.
 
 `hosts.sshConfig.import({ aliases, revision })` also requires `hosts.write`. It atomically saves the selected aliases and any supported `ProxyJump` dependencies, reuses matching saved hosts without editing them, and rejects conflicting or invalid selections. It returns `{ importedIds, skipped }`, including dependencies in both the created and reused counts, and publishes the same host invalidation as the welcome page.
+
+<a id="rule-openssh-import"></a>
+
+> !rule-id `openssh-import`
+>
+> Preview and admit only a current OpenSSH source; preserve jump dependencies, and roll back invalid route imports.
+>
+> - !check [rust-tests](../../../../src-tauri/src/services/hosts/ssh_config/service_tests.rs)
+>   - !case `production_discovery_imports_jump_dependencies_and_repeats_without_overwrite`
+>   - !case `source_revision_change_and_cancelled_admission_never_publish`
+>   - !case `route_failure_rolls_back_hosts_and_credential_rows`
+>   - !case `preview_blocks_unknown_jumps_cycles_conflicts_and_invalid_manual_host_fields`
 
 ## Saved host routes (experimental)
 

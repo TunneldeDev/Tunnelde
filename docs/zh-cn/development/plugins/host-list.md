@@ -48,3 +48,9 @@ WebView 重建后读取宿主快照。安全状态变化时先清空显示，再
 忽略排队中的旧快照。
 
 表格列及显示偏好见[主机列扩展](host-columns.md)，工作台提供者见[UI 提供者](ui-providers.md)。主机来源和连接所有权仍是独立能力。
+
+<a id="rule-host-list"></a>
+
+> !rule-id `host-list`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/host-list.md#rule-host-list)

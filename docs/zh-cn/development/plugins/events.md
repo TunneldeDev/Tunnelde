@@ -71,3 +71,9 @@ Bus 的运行实例。受邀者会收到 `bus.invitation` 控制通知，也可�
 先在**私有 Bus 上**订阅 `bus.membersChanged`，再读快照。成员加入、离开或停止时重读快照，无需轮询公共 Bus；频道关闭时，成员直接收到 `bus.closed`。
 
 受邀实例也可用 `bus.decline({invitationId})` 拒绝尚未到期的邀请。队列里的邀请通知不代表邀请仍然有效；以 `bus.invitations` 为准。若 `lost > 0`，重读成员快照、邀请列表及相关领域状态，快照不会补发业务消息。兼容旧宿主时，先从 `api.describe().methods` 确认新方法存在。
+
+<a id="rule-plugin-bus-transport"></a>
+
+> !rule-id `plugin-bus-transport`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/events.md#rule-plugin-bus-transport)

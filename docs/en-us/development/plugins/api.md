@@ -64,6 +64,18 @@ renders. Check it before using a newer field type; unknown types are dropped. A
 `multiselect` field's value is a JSON array string of declared option values, and the host
 submits it in declared option order.
 
+<a id="rule-core-api-compatibility"></a>
+
+> !rule-id `core-api-compatibility`
+>
+> Compare actual discovery and native responses with the public schema, stable catalogue and previous SDK.
+>
+> - !check [plugin-contract](../../../../scripts/ci/check-plugin-contract.mjs)
+>
+> - !check [core-contract](../../../../scripts/ci/check-core-contract.mjs)
+>
+> - !check [legacy-sdk](../../../../scripts/ci/check-legacy-sdk.mjs)
+
 ## Stable core behavior
 
 | Method           | Permission      | Input and result                                                                                                      |

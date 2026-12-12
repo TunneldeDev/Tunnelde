@@ -31,3 +31,11 @@ Cancellation of an unstarted plan uses its exact revision. A recovering plan ret
 The machine schema is in `src-tauri/src/plugins/api/domains/storage/locations/schema.json`; public DTOs are classified under `contracts/storage/locations/` and mirrored to the SDK with drift checks. Snapshots are at most 127 KiB; responses and persisted configuration at most 128 KiB. Schema, native producer and actual SDK consumer are checked together. These guarantees cover plan metadata, not the safety of all migration recovery, file mutation, or cross-volume operations. The API remains experimental.
 
 The publication fence fails with `storage.locations.busy` instead of holding plugin policy while waiting for native inventory work; read the latest state and retry.
+
+<a id="rule-host-storage-location"></a>
+
+> !rule-id `host-storage-location`
+>
+> Validate host storage-location requests and responses against the public schema and SDK.
+>
+> - !check [storage-locations-contract](../../../../scripts/ci/check-storage-locations-contract.mjs)

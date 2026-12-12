@@ -53,6 +53,21 @@ No partial directory is recursively deleted. Safe reconciliation of deployment a
 configuration artifacts remains a separate recovery operation; the journal alone
 does not prove that remote files have been cleaned up.
 
+<a id="rule-runner-identity"></a>
+
+> !rule-id `runner-identity`
+>
+> Reject foreign or malformed admission/artifact receipts and do not claim a runner has exited when launch is uncertain.
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/runners/admission/tests.rs)
+>   - !case `strict_receipts_reject_wrong_identity_schema_state_fields_and_duplicates`
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/runners/artifacts/tests.rs)
+>   - !case `strict_receipts_bind_task_permit_nonce_and_never_grant_cleanup`
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/runners/repository/tests.rs)
+>   - !case `uncertain_launch_not_found_and_unresponsive_never_claim_exit`
+
 ## Initialized configuration
 
 `runners.startInitialized` is a separate experimental method. Discover it through

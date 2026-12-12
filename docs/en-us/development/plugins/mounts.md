@@ -120,3 +120,17 @@ of its original terminal SSH session. AutoMount is disabled. A later rule restar
 uses the dedicated group connection. `legacy.dismiss({id})` hides only the prompt.
 Old `mounts.list/mount/unmount/open` retain their original per-plugin isolation.
 Stopping a contributing plugin does not remove shared configuration or host mounts.
+
+<a id="rule-shared-mount-rules"></a>
+
+> !rule-id `shared-mount-rules`
+>
+> Read public shared snapshots, release hidden view listeners, and mutate the exact current rule revision and mount instance.
+>
+> - !check [web-tests](../../../../tests/features/SharedMounts.test.tsx)
+>   - !case `renders the same snapshot read-only and releases listeners when hidden`
+>   - !case `passes the current rule revision and mount instance and refreshes the operation receipt`
+>
+> - !check [web-tests](../../../../tests/features/PluginMounts.test.tsx)
+>   - !case `mounts read-only through the selected session and requires confirmation to force unmount`
+>   - !case `keeps the selected machine pinned after disconnect instead of switching to another host`

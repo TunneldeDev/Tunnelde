@@ -62,6 +62,65 @@ the file save flow before confirmation.
 
 Marketplace search declares its fields and finite values once. The same declaration drives parsing, the field menu, value completion and value-only highlighting. Dynamic high-cardinality tags remain manually enterable through `@tag:` or selectable from a result card.
 
+<a id="rule-editor-toolbar-choices"></a>
+
+> !rule-id `editor-toolbar-choices`
+>
+> Offer Markdown modes through one icon-triggered radio menu with text choices and exactly one selected mode. Describe editor toolbar icons with delayed hover and focus-accessible help, preserve Escape ordering and retain the editor buffer across mode switches.
+>
+> - !check [web-tests](../../../tests/features/EditorPreview.test.tsx)
+>   - !case `shows exactly one selected text-labelled choice and changes modes`
+>   - !case `supports keyboard selection and Escape without changing the current choice`
+>   - !case `describes the icon and current mode after delayed hover and on focus`
+>
+> - !check [web-tests](../../../tests/features/EditorPage.formatting.test.tsx)
+>   - !case `uses labelled icon actions with delayed hover help, including disabled actions`
+>   - !case `previews the whole draft, updates beside edits, and preserves the editor and undo state`
+
+<a id="rule-marketplace-install-cancellation"></a>
+
+> !rule-id `marketplace-install-cancellation`
+>
+> Active marketplace installations expose cancellation in integrated and floating lists, disable repeated cancellation, and reject stale task identities after retry.
+>
+> - !check [web-tests](../../../tests/features/PluginsSection.test.tsx)
+>   - !case `offers cancellation directly on a marketplace row while installation is active`
+>
+> - !check [web-tests](../../../tests/features/PluginListWindow.test.tsx)
+>   - !case `relays installation cancellation from a floating list and reflects its pending state`
+>   - !case `rejects cancellation from an earlier installation after a retry starts`
+
+<a id="rule-proxy-route-editor-title"></a>
+
+> !rule-id `proxy-route-editor-title`
+>
+> Distinguish the add and edit actions in the proxy route editor heading.
+>
+> - !check [web-tests](../../../tests/features/forwarding-section/proxy.test.tsx)
+>   - !case `saves independent proxy port switches and displays enabled runtime endpoints`
+>   - !case `edits a legacy proxy route into a port list and preserves requested ports`
+
+<a id="rule-host-row-activation"></a>
+
+> !rule-id `host-row-activation`
+>
+> Connect on a host-row double click only when the consecutive clicks land on the same row; clicks across rows remain separate selections in tree and table views.
+>
+> - !check [web-tests](../../../tests/components/HostTree.test.tsx)
+>   - !case `treats rapid clicks on different hosts as separate selections in tree view`
+>   - !case `treats rapid clicks on different hosts as separate selections in table view`
+
+<a id="rule-host-detail-heading-flow"></a>
+
+> !rule-id `host-detail-heading-flow`
+>
+> Keep the host identity and actions as separate wrapping groups, wrap long identity text and keep each heading action available.
+>
+> - !check [web-tests](../../../tests/features/HostDetailPage.test.tsx)
+>   - !case `lets the host identity and actions reflow without hiding buttons`
+>   - !case `renders the complete production metadata and injected sections, routing all effects explicitly`
+>   - !case `preserves discovery-host restrictions and offers an explicit saved copy`
+
 ## Change and acceptance record
 
 2026-12-11: replaced the fixed Ready indicator with a shared request-activity lifecycle for startup,
@@ -81,6 +140,26 @@ and checked native ownership for editor reads racing a transfer commit. Generate
 now use a separate save confirmation; direct and dependent import conflicts are highlighted. Future changes must consider
 main/satellite, wide/narrow, light/dark and empty/populated/failed states. Record checks actually
 performed; do not imply unperformed cross-platform acceptance.
+
+<a id="rule-marketplace-filter-completion"></a>
+
+> !rule-id `marketplace-filter-completion`
+>
+> All built-in SearchField filters keep recognized query qualifiers visible and offer completion for declared fields and bounded values. Never enumerate high-cardinality metadata such as marketplace tags into filter UI.
+>
+> - !check [web-tests](../../../tests/features/PluginListWindow.test.tsx)
+>   - !case `offers fixed search fields and values without loading catalogue tag values`
+>   - !case `filters installed plugins by enablement and relays an enable action`
+>
+> - !check [web-tests](../../../tests/components/SearchField.test.tsx)
+>   - !case `offers shared field and bounded value completions while excluding dynamic tags`
+>
+> - !check [web-tests](../../../tests/components/CommandPalette.test.tsx)
+>   - !case `keeps explicit host mode and requires typing dynamic tag values`
+>
+> !manual-reason JSDOM assertions cannot verify OS font metrics, caret alignment, theme contrast or popover placement at real panel widths.
+>
+> !manual-acceptance Inspect the marketplace search at wide and narrow widths in light and dark themes; confirm qualifier highlighting stays aligned with the caret, completion remains keyboard usable, and no dynamic tag values appear in the filter menu or suggestions.
 
 ## Usage habit management
 
@@ -154,3 +233,15 @@ CSS-sized terminal surface in the same resize notification, before paint, so the
 the previous size under the reflowed header. The surface owns its inline size through CSS
 containment; the previous xterm grid width must not become the page's intrinsic width and delay
 header reflow across frames. Font and renderer preference changes remain frame-coalesced.
+
+<a id="rule-terminal-live-resize"></a>
+
+> !rule-id `terminal-live-resize`
+>
+> Fit the terminal grid before the resized page header paints, keep its stale intrinsic width out of page reflow, and keep preference changes frame-coalesced without reconnecting. Preserve renderer option identities across equal serialized preference snapshots so model refreshes do not clear the glyph renderer.
+>
+> - !check [web-tests](../../../tests/features/terminal-page/settings.test.tsx)
+>   - !case `fits the terminal grid in the resize notification before paint`
+>   - !case `does not let xterm's previous intrinsic width delay the page header reflow`
+>   - !case `coalesces font metrics and renderer layout work into a frame and cancels it on unmount`
+>   - !case `preserves renderer options across equal preference snapshots and unrelated settings changes`

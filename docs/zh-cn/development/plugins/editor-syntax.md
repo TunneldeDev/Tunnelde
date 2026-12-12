@@ -107,3 +107,9 @@ CodeMirror 宿主负责选择、光标、撤销/重做、输入法组合、行�
 Tunnelde-hub 中的 [`syntax-basic` 示例](https://github.com/TunneldeDev/Tunnelde-hub/tree/main/examples/syntax-basic) 是面向常见源码文件的
 轻量分词器，不是完整语言解析器或语言服务器。需要精确语义的生产插件应使用真正的解析器实现
 相同的受限语义 token 协议。
+
+<a id="rule-editor-syntax-lifetime"></a>
+
+> !rule-id `editor-syntax-lifetime`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/editor-syntax.md#rule-editor-syntax-lifetime)

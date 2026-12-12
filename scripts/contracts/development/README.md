@@ -1,18 +1,44 @@
-# Development-rule enforcement inventory
+# Development-rule index
 
-The [development conventions](../../../docs/en-us/development/working-agreements.md) are the source of policy. This inventory maps the policy to implementation; it is not evidence that a test proves every detail of a paragraph.
+Rules and their enforcement are declared beside the relevant prose in the [English](../../../docs/en-us/development/working-agreements.md) and [Chinese](../../../docs/zh-cn/development/working-agreements.md) development documents. Edit those Markdown sources, then run `pnpm generate` and `pnpm check:dev-rules`.
 
-- `sections.source.json` classifies each Markdown section in both development trees and `CONTRIBUTING.md`. Sections can refer to several stable rule IDs; the same rule may appear in several sections. Use `info` only for non-normative material, with a reason. `sections.gen.json` combines those classifications with current source digests and is generated during dependency setup. It is ignored by Git.
-- `rules.json` names the behavior that is actually enforced, with a required CI check or the exact active test case. Use `manual` for the part that cannot be inferred from an automated result; record the reason and what the reviewer must observe. Do not use it to waive missing automation.
-- `runners.json` binds evidence to commands in existing merge-blocking jobs. Register the actual runner rather than a path mentioned in a comment. For a new enforcement mechanism, add passing and failing cases and confirm that CI invokes it.
+`sections.gen.json` is an ignored, generated index of rule definitions, document sections and rule links. `runners.json` registers the actual commands in required CI jobs. The rule gate validates that registered files and active named tests are selected by those commands.
 
-When editing a rule, review both locale sources and the behavioral evidence, then regenerate and review the section inventory:
+## Markdown fields
 
-```sh
-pnpm generate
-node scripts/ci/check-dev-rules.mjs --sections docs/en-us/development/working-agreements.md docs/zh-cn/development/working-agreements.md
-pnpm check:dev-rules
-pnpm test:ci
+Each definition uses a stable anchor immediately followed by a blockquote. Field names have an English `!` prefix in both languages. The surrounding explanation uses the document's language.
+
+```markdown
+<a id="rule-example-rule"></a>
+
+> !rule-id `example-rule`
+>
+> Describe the behavior this rule requires.
+>
+> - !check [ci-tests](../../../scripts/ci/example.test.mjs)
+>   - !case `rejects the documented violation`
 ```
 
-Copy the reviewed digests and update the rule mappings in the same change. The gate validates source changes, paired rule IDs, case declarations and checked-in CI wiring. Test assertions still need review, and a passing check does not certify physical windows, real SSH/FUSE, public packages, or branch protection settings on the remote server.
+- `!rule-id` takes one stable, inline-code ID. Define it once per language, in paired development documents. Titles and section positions are extracted automatically.
+- `!check` takes a link whose label is a registered runner ID and whose target is the enforcing repository file. Use a relative Markdown link.
+- `!case` is a child list item of its `!check` and takes an exact, inline-code active test name. Script checks omit cases.
+- `!manual-reason` and `!manual-acceptance` are paragraphs explaining the genuinely manual part and the observable acceptance criterion. Both are required together; a rule can also have automated checks.
+- `!evidence` is the Chinese definition's link to its English counterpart. Maintain technical check bindings and manual evidence once, in English. Keep the translated requirement in the surrounding Chinese prose.
+
+A Chinese definition looks like this, beside its localized rule text.
+
+```markdown
+<a id="rule-example-rule"></a>
+
+> !rule-id `example-rule`
+>
+> !evidence [检查与验收依据](../../en-us/development/example.md#rule-example-rule)
+```
+
+Other sections can use ordinary links to `#rule-<id>` anchors. The index extracts their locations and validates their targets. Explanatory headings and navigation sections are indexed automatically.
+
+## Editing and review
+
+Run `pnpm generate`, `pnpm check:dev-rules` and the relevant enforcing tests after changing a definition or binding. The checker reads the Markdown sources directly. Its errors identify the source file and line; `--sections` on the checker prints the extracted document index.
+
+Review the changed requirement in both languages and inspect the behavior assertions and representative violation cases. Section digests only check that generated output matches its source. Rule semantics, assertion strength, native-window behavior and external acceptance require the corresponding review or execution evidence.

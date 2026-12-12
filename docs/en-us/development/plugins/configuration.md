@@ -45,6 +45,22 @@ No references, external schemas, executable validators or coercion are supported
 
 Limits: 16 groups, 64 fields, 64 KiB declaration, 64 KiB values, nesting depth 8 and 512 schema nodes. Strings allow at most 16,384 code points, arrays 256 items and enums 128 choices. The database allows 4,096 plugin documents and 64 MiB serialized values including backups. A full backup allocation blocks migrations/restoration until a user or owning plugin explicitly deletes a backup.
 
+<a id="rule-plugin-configuration"></a>
+
+> !rule-id `plugin-configuration`
+>
+> Navigate every installed plugin and its declared groups, preserve dirty drafts and original revisions, subscribe before reads, and save only explicitly.
+>
+> - !check [web-tests](../../../../tests/features/PluginConfigurationView.test.tsx)
+>   - !case `retains a dirty draft and its original revision when a remount observes a newer saved document`
+>   - !case `subscribes before its first read and ignores unrelated configuration notices`
+>   - !case `preserves section query and open-group drafts through capture without automatically saving`
+>   - !case `opens a selected plugin and group without starting code and retains drafts when changing groups`
+>   - !case `shows plugins without declared settings and automatically opens matching search results`
+>
+> - !check [web-tests](../../../../tests/features/SettingsPageView.test.tsx)
+>   - !case `navigates installed plugins and groups, including disabled and unconfigured plugins`
+
 ## Owned API and concurrency
 
 All `configuration.*` methods are **experimental** and discoverable through `api.describe` and the `plugin.configuration` extension point. They require an approved, current executable runtime, but no global settings permission. Identity comes from that runtime; no method accepts a target plugin identifier. Native settings editing uses inert installed metadata and does not grant execution permission.

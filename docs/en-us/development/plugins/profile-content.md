@@ -69,3 +69,11 @@ actual Rust-produced large Unicode/escaped content against the schema and SDK,
 in addition to frozen metadata and stable-core consumers. These methods remain
 experimental. [Staged writes and confirmed activation](profile-mutations.md) require
 separate write permission; existing native controls and `profiles.observe` retain their contracts.
+
+<a id="rule-profile-content"></a>
+
+> !rule-id `profile-content`
+>
+> Emit and consume bounded public profile segments without breaking the SDK contract.
+>
+> - !check [profile-content](../../../../scripts/ci/check-profile-content.mjs)

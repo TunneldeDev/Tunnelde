@@ -60,6 +60,32 @@ Discover the method with `api.describe`; newer extension catalogues also expose 
 `runtime.resources.identify`. Older hosts may omit it. The strict SDK facade provides
 `createRuntimeResourcesClient(host).identify({kind, id})`.
 
+<a id="rule-view-resource-disposal"></a>
+
+> !rule-id `view-resource-disposal`
+>
+> Acquire only after commit, retire scopes and dispose late subscriptions while asynchronous work stays counted.
+>
+> - !check [web-tests](../../../../tests/lib/views/mount.test.ts)
+>   - !case `does not acquire during construction and creates a fresh lifetime after committed-effect replay`
+>   - !case `closes forgotten work immediately while charging late asynchronous cleanup to the module`
+>   - !case `notifies the mounted owner on module retirement and detaches its subscriptions`
+>
+> - !check [web-tests](../../../../tests/lib/eventLifecycle.test.ts)
+>   - !case `disposes a late registration without recovering an abandoned view`
+>   - !case `releases all subscriptions even when a disposer or error reporter throws`
+
+<a id="rule-async-task-ownership"></a>
+
+> !rule-id `async-task-ownership`
+>
+> Keep cancelled or revoked work out of admission and retain terminal diagnostic details.
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/tasks/tests.rs)
+>   - !case `output_keeps_failure_detail_after_the_last_event_is_drained`
+>   - !case `blocked_stdin_and_full_queue_do_not_block_cancellation`
+>   - !case `revoked_before_start_never_polls_operation`
+
 ## Compose with a view lifetime
 
 Register cleanup only for an explicitly selected resource that this view should own.

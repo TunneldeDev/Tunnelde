@@ -220,6 +220,12 @@ Node 引擎要求，不声明命令、视图或权限：
 宿主绘制图形或短标记，清单不能注入 SVG、脚本、URL、样式表或字体。纯数据包可在受限模式工作，
 无需 Node 或文件权限；可执行插件也可独立于运行时提供这些元数据。
 
+<a id="rule-theme-contributions"></a>
+
+> !rule-id `theme-contributions`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/README.md#rule-theme-contributions)
+
 ## 协议
 
 stdin/stdout 每行一个 JSON 对象；stderr 只记录日志，不解析为协议。宿主向插件发送请求，
@@ -482,6 +488,12 @@ Node 以用户操作系统权限运行；清单权限保护宿主 API，**不限
 放入命令 `input`，提供明确的复制结果按钮。输入最多 256 KiB，结果最多 1 MiB。
 切换或移动标签保留草稿和结果，关闭标签丢弃。原只读视图继续可用；完整 schema 见市场说明。
 
+<a id="rule-plugin-view-cancellation"></a>
+
+> !rule-id `plugin-view-cancellation`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/README.md#rule-plugin-view-cancellation)
+
 ## 插件市场
 
 官方索引为 `https://raw.githubusercontent.com/TunneldeDev/tunnelde-hub/main/registry.json`，
@@ -523,6 +535,12 @@ Node 以用户操作系统权限运行；清单权限保护宿主 API，**不限
 `npm run verify` 校验目录、验证器、算法及真实 JSON-RPC 进程，`npm run package` 在
 `artifacts/plugins/` 生成 ZIP、SHA256SUMS 和索引。Push/PR 检查与每周已发布包审计独立于桌面发布。
 先发布并验证版本化归档，再合并索引。
+
+<a id="rule-plugin-marketplace"></a>
+
+> !rule-id `plugin-marketplace`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/README.md#rule-plugin-marketplace)
 
 ## 安装
 
@@ -594,6 +612,12 @@ Node 以用户操作系统权限运行；清单权限保护宿主 API，**不限
 首次传入 `{}`，返回 `{ found, revision, entries, total, nextOffset, issues }`。条目包含 `alias`、`input`、`jumpAliases`、`issues` 和 `existingId`。`input` 是待保存的主机草稿或 `null`，存在条目级 `issues` 表示该条目不可导入。诊断和无效跳转路径的预览有长度限制。每页最多 16 条，响应过大时会返回更少条目。后续用 `nextOffset` 作为 `offset` 并携带原 `revision`，直到 `nextOffset` 为 `null`。收到 `sshImport.changed` 后从头预览。每次预览和导入都会重新检查已保存主机是否匹配。
 
 `hosts.sshConfig.import({ aliases, revision })` 还要求 `hosts.write`。它在一个事务中保存选中的主机和支持的 `ProxyJump` 依赖，复用匹配的主机而不修改原记录，遇到冲突或无效选择则整批拒绝。返回 `{ importedIds, skipped }`，分别记录新增 ID 和复用数量，两者都含依赖项。提交后发出与欢迎页导入相同的主机变更通知。
+
+<a id="rule-openssh-import"></a>
+
+> !rule-id `openssh-import`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/README.md#rule-openssh-import)
 
 ## 主机连接路由（实验性）
 

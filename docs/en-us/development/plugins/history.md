@@ -76,3 +76,14 @@ revocation cannot undo a command already sent.
 
 No system Node is required. This additive UI SDK remains experimental and does not
 make the entire terminal/history domain stable. See [history semantics](../../guide/history.md).
+
+<a id="rule-history-provider"></a>
+
+> !rule-id `history-provider`
+>
+> Keep history operations scoped to the live native context and recheck read, write and execution grants.
+>
+> - !check [web-tests](../../../../tests/features/HistorySurface.test.tsx)
+>   - !case `composes the persistent native rows and fences retained contexts after restore or close`
+>   - !case `separates read, write and execution permissions and rechecks a delayed confirmation`
+>   - !case `blocks stale revisions, immediate source changes, revocation and stopped providers`
