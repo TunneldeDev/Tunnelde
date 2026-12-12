@@ -457,6 +457,7 @@ export function SatelliteApp() {
       ) : (
         <PanelWorkspace
           windowId={client.windowId}
+          nativeWindowDrag={chrome?.style === "compact"}
           entries={[...entries.values()].map((record) => ({
             id: record.panelId,
             icon: panelIcon(record.panelId),
