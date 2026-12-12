@@ -1,5 +1,5 @@
 import { HostPanelScope, useHostPanel } from "@/features/hosts/panel/context";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import {
   ChevronRight,
   FileInput,
@@ -29,7 +29,7 @@ import {
 import { matchesHostQuery, parseHostQuery } from "@/lib/hosts/query";
 import { buildHostTree, type HostGroupNode } from "@/lib/hosts/tree";
 import { cn } from "@/lib/text/format";
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 import { HOST_MIME, HostRow, type HostRowClick } from "./HostRow";
 import { HostListViewMenu, HostTableHeader } from "./HostTable";
 

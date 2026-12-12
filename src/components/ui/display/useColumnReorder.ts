@@ -1,5 +1,5 @@
 import { useRef, type MouseEvent, type PointerEvent } from "react";
-import { usePointerDrag } from "@/lib/session/usePointerDrag";
+import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
 
 /** Reorders headers within one row without relying on native WebView drag-and-drop. */
 export function useColumnReorder() {

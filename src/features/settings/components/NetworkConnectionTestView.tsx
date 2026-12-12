@@ -8,7 +8,7 @@ import { Select } from "@/components/ui/form/Select";
 import { presentError } from "@/lib/api/errors";
 import type { NetworkConnectionQuality, NetworkSettings } from "@/lib/api/network";
 import { useLocalControlState, type SettingsControlState } from "./controlState";
-import "../networkConnectionTest.css";
+import "../network/networkConnectionTest.css";
 
 export interface NetworkConnectionTestServices {
   test(proxy: string, host: string, port: number): Promise<NetworkConnectionQuality>;

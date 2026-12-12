@@ -2,8 +2,8 @@ import { presentError } from "@/lib/api/errors";
 import type { FileEntry } from "@/lib/api/types";
 import { canPaste, parentOf } from "@/lib/files/dnd";
 import { isTextTarget } from "@/lib/keyboard/registry";
-import { useContextMenu } from "@/store/contextMenu";
-import { toast } from "@/store/toasts";
+import { useContextMenu } from "@/store/ui/contextMenu";
+import { toast } from "@/store/ui/toasts";
 import { useEffect } from "react";
 
 import { other, transferKey, type PaneId } from "./model";

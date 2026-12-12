@@ -1,4 +1,4 @@
-import { usePanelViewController } from "@/lib/panels/viewState";
+import { usePanelViewController } from "@/lib/panels/state/viewState";
 import {
   Component,
   useCallback,
@@ -12,9 +12,9 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { usePlugins } from "@/store/plugins";
-import { hasPluginGrant, usePluginSecurity } from "@/store/pluginSecurity";
+import { hasPluginGrant, usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { isTauri } from "@/lib/api/ipc";
 import { frontendRuntime } from "@/lib/extensions/frontendRuntime";
 import { PluginRuntimeView } from "@/lib/extensions/runtime/views/PluginRuntimeView";
@@ -26,7 +26,7 @@ import type { FrontendTerminal } from "@/lib/extensions/contracts/terminal/surfa
 import type { FrontendHistory } from "@/lib/extensions/contracts/history/provider";
 import { reportError } from "@/lib/diagnostics";
 import { presentError } from "@/lib/api/errors";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
 import { useFactorySelection } from "@/lib/extensions/runtime/views/useFactorySelection";
 import type { HistoryContext } from "@/lib/extensions/history/context";
 import type { FilePreviewContext } from "@/lib/extensions/files/preview/context";

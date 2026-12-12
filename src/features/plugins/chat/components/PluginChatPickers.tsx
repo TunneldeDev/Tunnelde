@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Menu } from "@/components/ui/overlay/Menu";
-import { CHAT_MODES, type PluginChatBlock } from "@/lib/plugins/pluginChat";
+import { CHAT_MODES, type PluginChatBlock } from "@/lib/plugins/services/pluginChat";
 
 type Mode = PluginChatBlock["mode"];
 

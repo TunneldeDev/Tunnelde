@@ -12,7 +12,7 @@ import {
   type StorageCategory,
 } from "@/lib/api/storage";
 import { formatBytes } from "@/lib/text/format";
-import "../storageSettings.css";
+import "../storage/storageSettings.css";
 import type { StorageChange, StorageStatus } from "@/lib/api/storage";
 import type { StorageDraftChange } from "../data/storageDraft";
 import type { SettingsControlState } from "./controlState";

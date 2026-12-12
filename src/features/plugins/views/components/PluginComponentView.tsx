@@ -1,5 +1,5 @@
 import { NativePluginPanel } from "@/components/layout/panels/NativePluginPanel";
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { Component, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
@@ -8,7 +8,7 @@ import { PluginRuntimeView } from "@/lib/extensions/runtime/views/PluginRuntimeV
 import { presentError } from "@/lib/api/errors";
 import { reportError } from "@/lib/diagnostics";
 import { usePlugins } from "@/store/plugins";
-import { usePluginSecurity } from "@/store/pluginSecurity";
+import { usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { PluginRestrictedAction } from "../../components/PluginSecuritySection";
 import type { FrontendViewProps } from "@/lib/extensions/contracts/frontend/views";
 

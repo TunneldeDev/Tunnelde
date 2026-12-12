@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import type { EditorEntry, EditorDocument, EditorSelectionSnapshot } from "@/store/editors";
 import type { SshSession, TextEncoding } from "@/lib/api/types";
-import type { ConfirmOptions } from "@/store/dialogs";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
 import type { CodeEditorSyntax } from "../syntax/useCodeEditorSyntax";
 import type { SyntaxDocumentSnapshot } from "../syntax/useEditorSyntax";
 import type { shortcutCommands } from "@/lib/keyboard/registry";

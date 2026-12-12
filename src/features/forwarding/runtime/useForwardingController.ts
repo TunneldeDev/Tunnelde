@@ -1,7 +1,7 @@
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import { forwardingGroupsStore, useForwardingGroupsSnapshot } from "../data/groups";
 import { useForwardingCaptureGuard } from "./useForwardingCaptureGuard";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import { forwardDraft, type ForwardDraft } from "../model/viewState";
 import { useForwardingActions } from "./actionScope";
 import { useForwardingConfirm } from "./confirmationScope";
@@ -11,7 +11,7 @@ import { presentError } from "@/lib/api/errors";
 import { isIpcError, type Host, type SshConnectRequest } from "@/lib/api/types";
 import type { ConnectionReview } from "@/lib/api/connections/review";
 import { useForwardingReadModel, useForwardingSessions } from "../data/readScope";
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs } from "@/store/ui/dialogs";
 import type { ForwardGroup, ForwardInfo, ForwardRule, RevisionedRule } from "../model/contract";
 import { forwardingSavePayload, initialForwardRule } from "../model/payload";
 import { forwardingStore, useForwardingSnapshot } from "../data/store";

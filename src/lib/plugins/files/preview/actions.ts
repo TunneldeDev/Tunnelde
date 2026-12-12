@@ -1,8 +1,8 @@
-import { usePanelWindows } from "@/store/panelWindows";
-import { windowViews, renderablePanel } from "@/lib/panels/windowViews";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { windowViews, renderablePanel } from "@/lib/panels/native/windowViews";
 import type { PreviewCommand } from "@/features/sftp/preview/windowActions";
 import { liveFilePreview } from "@/lib/files/preview/registry";
-import { useFilePreview } from "@/store/filePreview";
+import { useFilePreview } from "@/store/files/filePreview";
 import { integer, invalid, object, path, token } from "./validation";
 
 export function runFilePreviewAction(input: unknown) {

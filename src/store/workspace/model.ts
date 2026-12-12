@@ -3,8 +3,8 @@ import type { Host, SshSession, TabKind, TabRecord, FsSource } from "@/lib/api/t
 import type { FileViewPreferences } from "@/lib/files/view";
 import type { SplitDirection, PanelLayoutNode } from "@/lib/layout/types";
 import type { EditorDraft } from "@/lib/editor/recovery/contracts";
-import type { SidebarView } from "@/store/navigation";
-import type { LayoutSize } from "@/lib/session/sidebarDock";
+import type { SidebarView } from "@/store/workspace/navigation";
+import type { LayoutSize } from "@/lib/session/workspace/sidebarDock";
 
 export interface WorkspaceTab {
   id: string;

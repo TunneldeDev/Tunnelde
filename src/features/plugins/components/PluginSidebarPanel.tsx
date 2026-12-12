@@ -1,12 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { PanelHeader, useWorkbenchPanel } from "@/components/layout/panels/WorkbenchPanel";
-import type { PluginSidebarView } from "@/lib/plugins/sidebars";
-import { parsePluginSidebar } from "@/lib/plugins/sidebars";
+import type { PluginSidebarView } from "@/lib/plugins/workspace/sidebars";
+import { parsePluginSidebar } from "@/lib/plugins/workspace/sidebars";
 import { usePlugins } from "@/store/plugins";
 import { PluginViewPage } from "../views/components/PluginViewPage";
 import { PluginError } from "../views/components/PluginError";
-import { pluginFailure } from "@/lib/plugins/errors";
+import { pluginFailure } from "@/lib/plugins/runtime/errors";
 
 export function PluginSidebarPanel({
   view,

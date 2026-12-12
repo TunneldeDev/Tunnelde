@@ -1,9 +1,9 @@
 import { usePlugins } from "@/store/plugins";
-import { usePluginSecurity } from "@/store/pluginSecurity";
+import { usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { create } from "zustand";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import { usePanelWindows } from "@/store/panelWindows";
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 import { previewOwners, type createPreviewOwners } from "./owner";
 import { previewWindowData, type PreviewWindowData } from "./windowModel";
 

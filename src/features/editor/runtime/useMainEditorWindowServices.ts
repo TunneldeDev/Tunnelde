@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 
-import { type WindowViewRecord } from "@/lib/panels/windowViews";
+import { type WindowViewRecord } from "@/lib/panels/native/windowViews";
 
 import { useEditors } from "@/store/editors";
 

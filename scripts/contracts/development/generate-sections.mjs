@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectDevelopmentInventory } from "../../ci/development-rule-inventory.mjs";
+import { collectDevelopmentInventory } from "../../ci/development/development-rule-inventory.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const outputPath = join(root, "scripts/contracts/development/sections.gen.json");

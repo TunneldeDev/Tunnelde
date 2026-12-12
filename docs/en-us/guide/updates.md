@@ -68,7 +68,7 @@ English. English and Simplified Chinese are included. Installation and updates d
 not pause for a separate language selection dialog. Change the application's
 language in Settings independently of the installer.
 
-See [release operations](../development/releases.md) for publishing and mirror requirements.
+See [release operations](../development/release/releases.md) for publishing and mirror requirements.
 
 ## Connection failures and rate limits
 

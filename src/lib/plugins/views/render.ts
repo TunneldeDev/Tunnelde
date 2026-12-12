@@ -2,7 +2,7 @@ import type { PluginInfo } from "@/lib/api/types";
 import { api, isTauri } from "@/lib/api/ipc";
 import { withPluginInvocation } from "@/lib/plugins/commands/runtime";
 import { usePlugins } from "@/store/plugins";
-import { authorizePluginAction } from "@/store/pluginSecurity";
+import { authorizePluginAction } from "@/store/plugins/pluginSecurity";
 
 /** Rendering never starts an engine. Capture its owner before consent or IPC,
  * including refreshes of legacy JSON views and agent readiness snapshots. */

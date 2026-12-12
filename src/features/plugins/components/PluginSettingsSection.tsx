@@ -1,9 +1,9 @@
 import { api } from "@/lib/api/ipc";
-import { useMarketplace } from "@/store/marketplace";
-import { useDialogs } from "@/store/dialogs";
-import { toast } from "@/store/toasts";
+import { useMarketplace } from "@/store/plugins/marketplace";
+import { useDialogs } from "@/store/ui/dialogs";
+import { toast } from "@/store/ui/toasts";
 import { copyText } from "@/lib/session/clipboard";
-import { useViewState, useBackgroundGuard } from "@/lib/session/viewState";
+import { useViewState, useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { NodeRuntimeSection } from "./NodeRuntimeSection";
 import { PluginSecuritySection } from "./PluginSecuritySection";
 import { RunnerRecoverySection } from "../recovery/components/RunnerRecoverySection";

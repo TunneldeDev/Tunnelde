@@ -2,7 +2,7 @@ import { Pause, Play, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { EmptyState } from "@/components/ui/display/Misc";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import { useProcessManager } from "./processes/runtime/useManager";
 import { ProcessEntries } from "./processes/components/ProcessEntries";
 import { ProcessesSurface } from "./processes/components/ProcessesSurface";

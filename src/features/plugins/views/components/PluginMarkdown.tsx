@@ -1,6 +1,6 @@
 import { api } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { PluginMarkdownView } from "./PluginMarkdownView";
 const openLink = (url: string) => {
   void api.openExternal(url).catch((error) => toast(presentError(error), "error"));

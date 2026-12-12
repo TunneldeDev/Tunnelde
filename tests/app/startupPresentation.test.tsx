@@ -31,7 +31,7 @@ vi.mock("@/features/plugins/components/PluginPermissionGate", () => ({
 vi.mock("@/store/workspace", () => ({
   useWorkspace: { getState: () => ({ ensureWelcome: mocks.ensureWelcome }) },
 }));
-vi.mock("@/store/toasts", () => ({ toast: mocks.toast }));
+vi.mock("@/store/ui/toasts", () => ({ toast: mocks.toast }));
 vi.mock("@/lib/api/errors", () => ({ presentError: String }));
 
 function deferred() {

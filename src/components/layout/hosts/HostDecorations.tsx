@@ -10,7 +10,7 @@ import {
   Shield,
   Terminal,
 } from "lucide-react";
-import type { OwnedHostDecoration } from "@/lib/plugins/hostList";
+import type { OwnedHostDecoration } from "@/lib/plugins/hosts/hostList";
 
 const ICONS = {
   activity: Activity,

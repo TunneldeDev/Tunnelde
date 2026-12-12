@@ -14,7 +14,7 @@ import {
   resolveMotion,
   resolveTheme,
 } from "@/lib/prefs/appearance";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { COLOR_PREVIEW_EVENT } from "@/lib/prefs/colors";
 import { terminalTheme } from "./terminalTheme";
 

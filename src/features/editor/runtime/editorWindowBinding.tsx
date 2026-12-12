@@ -4,9 +4,9 @@ import { createStore, useStore } from "zustand";
 
 import { bindShortcutProvider, scopedShortcutCandidates } from "@/lib/keyboard/routing";
 
-import { useWindowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
+import { useWindowViews, type WindowViewRecord } from "@/lib/panels/native/windowViews";
 
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 
 import type { EditorDocument, EditorSelectionSnapshot } from "@/store/editors";
 
@@ -14,9 +14,9 @@ import { editorHasPendingChanges } from "@/store/editors";
 
 import i18n from "@/i18n/i18n";
 
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs } from "@/store/ui/dialogs";
 
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import { presentError } from "@/lib/api/errors";
 

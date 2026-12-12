@@ -2,7 +2,7 @@ import type { FilePreviewInfo, FilePreviewRenderer, PluginFilePreview } from "@/
 import { createProviderPreviewResource } from "@/lib/files/resources/preview";
 import { createFileReadResource, readFileText } from "@/lib/files/resources/read";
 import { captureFileTarget } from "@/lib/files/resources/target";
-import type { PreviewFile } from "@/store/filePreview";
+import type { PreviewFile } from "@/store/files/filePreview";
 
 export interface PreviewReadValue {
   /** Host-only native ticket; never part of the public plugin preview context. */

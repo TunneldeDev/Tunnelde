@@ -1,9 +1,9 @@
 import { AboutPageView, type AboutLink } from "./AboutPageView";
 import { presentError } from "@/lib/api/errors";
 import { api } from "@/lib/api/ipc";
-import { toast } from "@/store/toasts";
-import { useSettings } from "@/store/settings";
-import { useViewState } from "@/lib/session/viewState";
+import { toast } from "@/store/ui/toasts";
+import { useSettings } from "@/store/preferences/settings";
+import { useViewState } from "@/lib/session/workspace/viewState";
 import { useTranslation } from "react-i18next";
 const REPOSITORY = "https://github.com/TunneldeDev/Tunnelde";
 const links: Record<AboutLink, string> = {

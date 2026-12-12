@@ -1,17 +1,17 @@
 import { useWorkspace } from "@/store/workspace";
-import { useSettings } from "@/store/settings";
-import { useFileClipboard } from "@/store/fileClipboard";
-import { useFileHighlights } from "@/store/fileHighlights";
+import { useSettings } from "@/store/preferences/settings";
+import { useFileClipboard } from "@/store/files/fileClipboard";
+import { useFileHighlights } from "@/store/files/fileHighlights";
 import { usePlugins } from "@/store/plugins";
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { filePagePreferenceProjection } from "./filePageServices";
 import { filePageProps, useFileWindowRegistrations } from "./fileWindowRegistration";
 import { installedIconThemes } from "@/lib/files/icons";
 import { fileViewPreferenceKey, readFileViewPreferences } from "@/lib/files/preferences";
 import { previewProviders } from "@/lib/files/preview";
 import type { FileWindowModel } from "./fileWindowModel";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 export function fileWindowViews(id: string) {
   const tab = useWorkspace.getState().tabs.find((t) => t.id === id);
   const entry = useFileWindowRegistrations.getState().entries.get(id);

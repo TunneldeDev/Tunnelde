@@ -7,7 +7,7 @@ import { Dialog } from "@/components/ui/overlay/Dialog";
 import { sameSettings } from "@/lib/prefs/profiles";
 import { presentError } from "@/lib/api/errors";
 import type { Settings, SettingsPatch } from "@/lib/api/types";
-import type { SettingsPageServices } from "../settingsPageServices";
+import type { SettingsPageServices } from "../runtime/settingsPageServices";
 
 export function SettingsJsonDialog({
   services,

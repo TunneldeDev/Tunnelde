@@ -1,18 +1,18 @@
 import { DiagnosticNotice } from "@/components/ui/overlay/DiagnosticNotice";
 import { createDiagnosticSampler, reportError } from "@/lib/diagnostics";
-import { PanelViewBoundary } from "@/lib/panels/viewBoundary";
-import { PanelInteractionScope } from "@/lib/panels/interaction";
+import { PanelViewBoundary } from "@/lib/panels/state/viewBoundary";
+import { PanelInteractionScope } from "@/lib/panels/state/interaction";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { capturePanelDomState, restorePanelDomState } from "@/lib/panels/domState";
-import { PanelViewStateScope } from "@/lib/panels/viewState";
+import { capturePanelDomState, restorePanelDomState } from "@/lib/panels/state/domState";
+import { PanelViewStateScope } from "@/lib/panels/state/viewState";
 import {
   renderablePanel,
   useWindowViews,
   windowViews,
   type WindowViewRecord,
-} from "@/lib/panels/windowViews";
-import { usePanelWindows } from "@/store/panelWindows";
+} from "@/lib/panels/native/windowViews";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 
 function OwnedNativeView({ record, children }: { record: WindowViewRecord; children: ReactNode }) {
   const { t } = useTranslation();

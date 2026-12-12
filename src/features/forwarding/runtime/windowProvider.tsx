@@ -6,11 +6,11 @@ import { guardForwardingProvider } from "@/lib/extensions/forwarding/provider";
 import { createProviderLease } from "@/lib/extensions/runtime/providers/lease";
 import { openScopedFrontendView } from "@/lib/extensions/runtime/views/frontend";
 import { ResourceScopeClosed, type ResourceScope } from "@/lib/extensions/resourceScope";
-import type { NativeForwardingProviderDescriptor } from "@/lib/panels/windowProtocol";
+import type { NativeForwardingProviderDescriptor } from "@/lib/panels/native/windowProtocol";
 import type {
   createNativePluginViewClient,
   NativePluginViewTarget,
-} from "@/lib/panels/windowPluginClient";
+} from "@/lib/panels/native/windowPluginClient";
 import type { createWindowForwardingActions } from "./windowActions";
 
 type Owner = {

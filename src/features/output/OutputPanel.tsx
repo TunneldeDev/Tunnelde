@@ -1,6 +1,6 @@
 import { OUTPUT_SEARCH_FIELDS } from "@/lib/search/definitions";
-import { usePanelViewState } from "@/lib/panels/viewState";
-import { useRemoteOutputModel } from "@/lib/panels/outputModel";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
+import { useRemoteOutputModel } from "@/lib/panels/models/outputModel";
 import { ArrowDownToLine, ListFilter, Trash2 } from "lucide-react";
 import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
 import { matchesSearch, parseSearchQuery } from "@/lib/search/query";
@@ -13,9 +13,9 @@ import { PanelHeader, useWorkbenchPanel } from "@/components/layout/panels/Workb
 import { api } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import { usePlugins } from "@/store/plugins";
-import { useSettings } from "@/store/settings";
-import { useSsh } from "@/store/ssh";
-import { toast } from "@/store/toasts";
+import { useSettings } from "@/store/preferences/settings";
+import { useSsh } from "@/store/session/ssh";
+import { toast } from "@/store/ui/toasts";
 import { getLocalDiagnostics, subscribeLocalDiagnostics } from "@/lib/diagnostics";
 import {
   formatOutput,

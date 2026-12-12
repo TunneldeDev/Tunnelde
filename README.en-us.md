@@ -33,7 +33,7 @@ Update controls live in **Settings → Updates**: choose **Stable** or **Public 
 The update channel defaults to Stable, including on Beta installations.
 Automatic checks default to once daily; downloading and installing remain manual.
 Windows and AppImage use signed full-package updates. Switching to Stable never
-automatically downgrades a newer beta. See [update channels and mirrors](docs/en-us/development/releases.md#in-app-channels-sources-and-ota).
+automatically downgrades a newer beta. See [update channels and mirrors](docs/en-us/development/release/releases.md#in-app-channels-sources-and-ota).
 
 ## Workbench
 
@@ -111,10 +111,10 @@ Ordinary SSH and the normal remote CLI/assistant connection flow do not need it.
 - AI local/remote setup: [English](docs/en-us/guide/ai-assistants.md) · [简体中文](docs/zh-cn/guide/ai-assistants.md)
 - Plugin overview and compatibility: [English](docs/en-us/guide/plugins.md) · [简体中文](docs/zh-cn/guide/plugins.md)
 - Plugin development and security: [English](docs/en-us/development/plugins/README.md) · [简体中文](docs/zh-cn/development/plugins/README.md)
-- Architecture and data locations: [English](docs/en-us/development/architecture.md) · [简体中文](docs/zh-cn/development/architecture.md)
-- Local API and CLI (seven stable v1 methods): [English](docs/en-us/development/local-api.md) · [简体中文](docs/zh-cn/development/local-api.md)
+- Architecture and data locations: [English](docs/en-us/development/architecture/architecture.md) · [简体中文](docs/zh-cn/development/architecture/architecture.md)
+- Local API and CLI (seven stable v1 methods): [English](docs/en-us/development/automation/local-api.md) · [简体中文](docs/zh-cn/development/automation/local-api.md)
 - Troubleshooting: [English](docs/en-us/guide/troubleshooting.md) · [简体中文](docs/zh-cn/guide/troubleshooting.md)
-- [Optional native helper](docs/en-us/development/native-helper.md)
+- [Optional native helper](docs/en-us/development/tooling/native-helper.md)
 - [Changes by release](CHANGELOG.md)
 
 ## Development
@@ -166,7 +166,7 @@ stages a draft until all installers, signatures and update metadata pass verific
 versions publish as prereleases, preserve historical releases and never replace the latest stable.
 
 See [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md) for PR conventions and Release operations in
-[English](docs/en-us/development/releases.md) or [简体中文](docs/zh-cn/development/releases.md) for branch protection,
+[English](docs/en-us/development/release/releases.md) or [简体中文](docs/zh-cn/development/release/releases.md) for branch protection,
 automation credentials and build recovery.
 `pnpm build:local` creates an unsigned local build without requiring an updater signing key.
 

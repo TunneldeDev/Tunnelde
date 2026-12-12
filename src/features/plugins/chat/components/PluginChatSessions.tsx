@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/form/Field";
 import { SearchField } from "@/components/ui/form/SearchField";
 import { matchesSearch, matchesSearchDate, parseSearchQuery } from "@/lib/search/query";
 import { Dialog } from "@/components/ui/overlay/Dialog";
-import { chatSessionTitle, type ChatSession } from "@/lib/plugins/pluginChat";
+import { chatSessionTitle, type ChatSession } from "@/lib/plugins/services/pluginChat";
 
 export function PluginChatSessions({
   sessions,

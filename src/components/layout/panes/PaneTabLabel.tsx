@@ -23,11 +23,11 @@ import { useTranslation } from "react-i18next";
 
 import { tabBarPanelActionsContainer } from "../panels/panelSlots";
 
-import { type SidebarView } from "@/store/navigation";
+import { type SidebarView } from "@/store/workspace/navigation";
 
 import { editorHasPendingChanges, useEditors } from "@/store/editors";
 
-import { sidebarLabel, sidebarViewOf } from "@/lib/session/sidebarDock";
+import { sidebarLabel, sidebarViewOf } from "@/lib/session/workspace/sidebarDock";
 
 import { type WorkspaceLayout, type WorkspaceTab } from "@/store/workspace";
 export function topCornerPane(layout: WorkspaceLayout, side: "left" | "right"): string {

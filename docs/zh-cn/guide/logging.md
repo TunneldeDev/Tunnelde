@@ -90,4 +90,4 @@ UTF-8 字节配额、嵌套键、深度和节点数由运行时另外校验。
 
 插件还可独立申请实验权限 `logs.read`，读取持久化诊断及操作日志的结构化分页，包括其他插件的
 记录。此敏感授权与写日志分离。SDK 提供绑定 owner、可取消的增量订阅，并明确报告轮转和截断缺口。
-限额与生命周期参见[日志读取 API](../development/plugins/logging.md)。
+限额与生命周期参见[日志读取 API](../development/plugins/services/logging.md)。

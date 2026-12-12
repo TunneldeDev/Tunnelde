@@ -1,5 +1,5 @@
 import type { ReactNode, Dispatch, SetStateAction } from "react";
-import type { ConfirmOptions } from "@/store/dialogs";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
 import type { SettingsControlState } from "@/features/settings/components/controlState";
 import type { SourceChange } from "../data/sourceMutations";
 import { useEffect, useRef, useState } from "react";

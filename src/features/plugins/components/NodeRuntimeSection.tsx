@@ -3,7 +3,7 @@ import {
   type NodeRuntimeServices,
   type NodeRuntimeData,
 } from "./NodeRuntimeSectionView";
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
@@ -11,8 +11,8 @@ import { create } from "zustand";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { api, events, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
-import { useDialogs } from "@/store/dialogs";
-import { usePluginSecurity } from "@/store/pluginSecurity";
+import { useDialogs } from "@/store/ui/dialogs";
+import { usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { ActivationDecision } from "@/lib/plugins/activation/decision";
 
 // The operation outlives settings navigation, keeping cancellation available when

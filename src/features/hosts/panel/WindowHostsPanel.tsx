@@ -1,8 +1,8 @@
 import { useLayoutEffect, useState } from "react";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import { createWindowProviderOwner } from "@/lib/panels/windowProviderOwner";
-import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
-import { usePanelWindows } from "@/store/panelWindows";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import { createWindowProviderOwner } from "@/lib/panels/native/windowProviderOwner";
+import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/native/windowViews";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { HostTree } from "@/components/layout/hosts/HostTree";
 import { HostPanelScope } from "./context";
 import type { HostPanelData } from "./projection";

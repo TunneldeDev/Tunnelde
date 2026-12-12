@@ -6,11 +6,11 @@ import { HostPage, HostPageView, type HostPageServices } from "../HostPage";
 import { useHostDetailRegistrations } from "./registration";
 import type { HostDetailModel } from "./model";
 import type { HostDetailOperation } from "./protocol";
-import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/useNativeReadModel";
-import { useWindowViews } from "@/lib/panels/windowViews";
+import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/native/useNativeReadModel";
+import { useWindowViews } from "@/lib/panels/native/windowViews";
 import { NativePanelView } from "@/components/layout/panels/NativePanelView";
 import { NativeWorkspaceFrame } from "@/components/layout/NativeWorkspaceFrame";
-import { useLocalPanelScope } from "@/lib/panels/localWorkspaceScope";
+import { useLocalPanelScope } from "@/lib/panels/local/localWorkspaceScope";
 import { useWindowForwardingBinding } from "@/features/forwarding/components/WindowForwardingPanel";
 import { WindowForwardingSection } from "@/features/forwarding/components/WindowForwardingSection";
 import { ForwardingSurfaceBody } from "@/features/forwarding/components/ForwardingSurface";
@@ -18,7 +18,7 @@ import { ForwardingReadScope } from "@/features/forwarding/data/readScope";
 import { Button } from "@/components/ui/form/Button";
 import { isTauri } from "@/lib/api/ipc";
 import { notifyError } from "@/lib/api/errors";
-import { movePanelToWindow } from "@/lib/panels/windowMoves";
+import { movePanelToWindow } from "@/lib/panels/native/windowMoves";
 export const useNativeHostTitles = create<{ titles: Record<string, string> }>(() => ({
   titles: {},
 }));

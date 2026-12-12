@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { usePanelViewController } from "@/lib/panels/viewState";
+import { usePanelViewController } from "@/lib/panels/state/viewState";
 
 interface MediaState {
   time: number;

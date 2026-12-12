@@ -7,7 +7,7 @@ import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { Button } from "@/components/ui/form/Button";
 import { createPersistentSurface } from "@/lib/extensions/persistentSurface";
-import type { PreviewPresentation } from "@/store/filePreview";
+import type { PreviewPresentation } from "@/store/files/filePreview";
 import "./previewPanel.css";
 
 /** Presentation moves the same host-owned renderer, including media and its ticket. */

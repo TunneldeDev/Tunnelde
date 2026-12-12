@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { FilePreviewRenderer, PluginFilePreview } from "@/lib/api/types";
-import type { PreviewFile } from "@/store/filePreview";
+import type { PreviewFile } from "@/store/files/filePreview";
 import { createPreviewReadSource, type PreviewReadSource } from "./readSource";
 
 /** Lives above movable renderer bodies. A retry/target/provider is a new owner;

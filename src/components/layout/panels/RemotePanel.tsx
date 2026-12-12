@@ -3,13 +3,13 @@ import { useTranslation } from "react-i18next";
 
 import { IconButton } from "@/components/ui/form/Button";
 import { cn, formatPercent } from "@/lib/text/format";
-import { useMonitor } from "@/store/monitor";
+import { useMonitor } from "@/store/monitor/monitor";
 import { useWorkspace } from "@/store/workspace";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import { useRemoteMonitor } from "@/features/monitor/runtime/sampling";
 import { MonitorSurface } from "@/features/monitor/components/MonitorSurface";
 import { MonitorPanelMetrics } from "@/features/monitor/components/MonitorPanelMetrics";
-import { useMonitorHistory, type MonitorSample } from "@/store/monitorHistory";
+import { useMonitorHistory, type MonitorSample } from "@/store/monitor/monitorHistory";
 
 const EMPTY_SAMPLES: MonitorSample[] = [];
 

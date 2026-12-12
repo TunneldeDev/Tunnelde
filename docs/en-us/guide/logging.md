@@ -108,4 +108,4 @@ Plugins may separately request the experimental `logs.read` permission to read s
 persisted diagnostic and operation pages, including other plugins' records. This sensitive
 grant is independent of writing. The SDK supports owner-bound, cancellable incremental
 subscriptions with explicit gaps on rotation/truncation. See the
-[log reading API](../development/plugins/logging.md) for limits and lifecycle semantics.
+[log reading API](../development/plugins/services/logging.md) for limits and lifecycle semantics.

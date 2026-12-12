@@ -1,7 +1,7 @@
 import { ArrowUpCircle } from "lucide-react";
 
 import { matchingUpdateState, useUpdates } from "@/store/updates";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
 
 /** Shown in the status bar while a newer release is waiting. */

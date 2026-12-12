@@ -1,14 +1,14 @@
 import { UiProviderSettingsView, UI_PROVIDER_SETTINGS_TARGETS } from "./UiProviderSettingsView";
-import { useViewState, useBackgroundGuard } from "@/lib/session/viewState";
+import { useViewState, useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { useRef, useState, type ReactNode } from "react";
 import { usePlugins } from "@/store/plugins";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { api, isTauri } from "@/lib/api/ipc";
 import { workspaceRecords } from "@/store/workspace";
 import { uiProviders } from "@/lib/extensions/providers";
 import { frontendRuntime } from "@/lib/extensions/frontendRuntime";
 import type { FrontendProviderTarget } from "@/lib/extensions/contracts/frontend/providers";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 
 export function useMainUiProviderSettings() {

@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 import { focusMenuItem, handleMenuKeyDown } from "./menuKeyboard";
 import { MenuItems } from "./MenuItems";
-import "@/styles/menus.css";
+import "@/components/ui/menus.css";
 
 export function ContextMenuHost() {
   const menu = useContextMenu((state) => state.menu);

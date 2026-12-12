@@ -5,8 +5,8 @@ import { presentError } from "@/lib/api/errors";
 import type { Host, SshConnectRequest } from "@/lib/api/types";
 import type { RecoveryEntry } from "@/lib/runners/recovery/contracts";
 import { useWorkspace } from "@/store/workspace";
-import { useSsh } from "@/store/ssh";
-import { toast } from "@/store/toasts";
+import { useSsh } from "@/store/session/ssh";
+import { toast } from "@/store/ui/toasts";
 
 /** One acquisition per mounted recovery page; no late navigation to another owner. */
 export function useRecoveryFiles(pluginId: string) {

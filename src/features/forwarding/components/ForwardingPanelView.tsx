@@ -4,7 +4,7 @@ import { ChevronRight, Network, Server } from "lucide-react";
 import type { ConnectionPromptHost } from "@/features/connect/prompt";
 import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
 import { EmptyState } from "@/components/ui/display/Misc";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import { forwardingSelection } from "../model/viewState";
 import type { ForwardInfo } from "../model/contract";
 import type { ForwardingReadData } from "../data/readModel";

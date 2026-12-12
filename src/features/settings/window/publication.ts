@@ -1,9 +1,9 @@
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 import type { SettingsWindowModel } from "./model";
 import { useSettingsOwner } from "./mainBinding";
 import { useSettingsRegistrations } from "./registration";
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 export function startSettingsWindowPublication(
   client: PanelWindowClient,
   appearance: () => WindowModelAppearance,

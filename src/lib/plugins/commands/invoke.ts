@@ -3,11 +3,11 @@ import type { PluginInfo } from "@/lib/api/types";
 import { isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import { usePlugins } from "@/store/plugins";
-import { hasPluginGrant, usePluginSecurity } from "@/store/pluginSecurity";
+import { hasPluginGrant, usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { useWorkspace } from "@/store/workspace";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import i18n from "@/i18n/i18n";
-import { normalizeResult } from "../pluginView";
+import { normalizeResult } from "../workspace/pluginView";
 import { samePluginAction, type PluginActionTarget } from "./identity";
 
 /** execute() owns permission consent; the input factory checks the selected package afterwards. */

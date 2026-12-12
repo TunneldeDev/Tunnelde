@@ -1,20 +1,20 @@
-import { startLocalPanelDrag, endLocalPanelDrag } from "@/lib/panels/localPanelDrag";
-import { useLocalPanelScope } from "@/lib/panels/localWorkspaceScope";
-import { localPanelMoveActions } from "@/lib/panels/localWorkspaceActions";
-import { nativePanelMoveActions } from "@/lib/panels/windowMoves";
-import { usePanelWindows } from "@/store/panelWindows";
+import { startLocalPanelDrag, endLocalPanelDrag } from "@/lib/panels/local/localPanelDrag";
+import { useLocalPanelScope } from "@/lib/panels/local/localWorkspaceScope";
+import { localPanelMoveActions } from "@/lib/panels/local/localWorkspaceActions";
+import { nativePanelMoveActions } from "@/lib/panels/native/windowMoves";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 
-import { canFloatPluginView } from "@/lib/plugins/presentation";
-import { panelLocation, setPanelLocation } from "@/lib/panels/controller";
+import { canFloatPluginView } from "@/lib/plugins/workspace/presentation";
+import { panelLocation, setPanelLocation } from "@/lib/panels/presentation/controller";
 import { GripVertical } from "lucide-react";
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 import { useWorkspace } from "@/store/workspace";
-import type { SidebarView } from "@/store/navigation";
-import { SIDEBAR_MIME, sidebarTabId, TAB_MIME } from "@/lib/session/sidebarDock";
+import type { SidebarView } from "@/store/workspace/navigation";
+import { SIDEBAR_MIME, sidebarTabId, TAB_MIME } from "@/lib/session/workspace/sidebarDock";
 
 export function sidebarMoveActions(view: SidebarView, t: TFunction): MenuAction[] {
   if (usePanelWindows.getState().windowId !== "main") return nativePanelMoveActions(view, t);

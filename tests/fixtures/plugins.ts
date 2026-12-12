@@ -6,7 +6,7 @@ import type {
   PluginInfo,
   PluginTheme,
 } from "@/lib/api/types";
-import { MARKETPLACE_INDEX_URL } from "@/lib/plugins/marketplace";
+import { MARKETPLACE_INDEX_URL } from "@/lib/plugins/runtime/marketplace";
 
 export const official: MarketSource = {
   id: "official",

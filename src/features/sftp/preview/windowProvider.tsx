@@ -1,4 +1,4 @@
-import type { NativePreviewProviderDescriptor } from "@/lib/panels/windowProtocol";
+import type { NativePreviewProviderDescriptor } from "@/lib/panels/native/windowProtocol";
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 import { createResourceScope } from "@/lib/extensions/resourceScope";
 import { openScopedFrontendView } from "@/lib/extensions/runtime/views/frontend";
@@ -7,7 +7,7 @@ import { guardFilePreviewProvider } from "@/lib/extensions/files/preview/provide
 import {
   createWindowProviderSource,
   type WindowProviderOwner,
-} from "@/lib/panels/windowProviderSource";
+} from "@/lib/panels/native/windowProviderSource";
 import type { PreviewWindowData } from "./windowModel";
 import { createWindowPreviewContext } from "./windowContext";
 

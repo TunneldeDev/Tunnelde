@@ -1,6 +1,6 @@
 import type { HabitsData } from "@/lib/habits/types";
-import type { WindowModelAppearance } from "@/app/panelReadModels";
-import type { SettingsPageData } from "../settingsPageServices";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
+import type { SettingsPageData } from "../runtime/settingsPageServices";
 import type { SettingsProfilesData } from "../components/SettingsProfilesView";
 import type { StorageSettingsData } from "../components/StorageSettingsView";
 import type { KeyboardShortcutsData } from "../components/KeyboardShortcutsView";

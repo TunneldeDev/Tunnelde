@@ -1,7 +1,7 @@
 import { previewKeyDown } from "./previewKeyboard";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { useWindowViews, windowViews, renderablePanel } from "@/lib/panels/windowViews";
-import { usePanelWindows } from "@/store/panelWindows";
+import { useWindowViews, windowViews, renderablePanel } from "@/lib/panels/native/windowViews";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { usePreviewReadSource } from "./usePreviewReadSource";
 import { previewWindowData } from "./windowModel";
 import { NativePreviewContent } from "./NativePreviewContent";
@@ -16,8 +16,8 @@ import { useFileIconResolver } from "@/lib/files/icons";
 import { Select } from "@/components/ui/form/Select";
 import { matchesPreview, previewProviders } from "@/lib/files/preview";
 import { usePlugins } from "@/store/plugins";
-import { useMarketplace } from "@/store/marketplace";
-import { useNavigation } from "@/store/navigation";
+import { useMarketplace } from "@/store/plugins/marketplace";
+import { useNavigation } from "@/store/workspace/navigation";
 import { TextPreview } from "./TextPreview";
 import { ProviderPreview } from "./ProviderPreview";
 import {
@@ -25,9 +25,9 @@ import {
   useFilePreview,
   type PreviewFile,
   type PreviewPresentation,
-} from "@/store/filePreview";
+} from "@/store/files/filePreview";
 import { fileName } from "@/store/editors";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import { useWorkspace } from "@/store/workspace";
 import { usePreviewSession } from "./usePreviewSession";
 import { PreviewSurface } from "./PreviewSurface";

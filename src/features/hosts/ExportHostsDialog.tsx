@@ -20,11 +20,11 @@ import { hostTransferApi, useHostTransfer } from "@/lib/hosts/transfer";
 
 import { presentError } from "@/lib/api/errors";
 
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 
-import { useHosts } from "@/store/hosts";
+import { useHosts } from "@/store/hosts/hosts";
 
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import "@/features/welcome/sshConfigImport.css";
 

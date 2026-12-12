@@ -3,7 +3,7 @@ import type { HostPanelData } from "./projection";
 import type { HostPanelCommand, HostPanelTarget } from "./protocol";
 import { hostPanelSource } from "./source";
 import { executeHostPanelCommand } from "./execute";
-import { usePanelLeaseAction } from "@/lib/panels/interaction";
+import { usePanelLeaseAction } from "@/lib/panels/state/interaction";
 import { notifyError } from "@/lib/api/errors";
 
 const Context = createContext<{ data: HostPanelData; requireRemote: boolean } | null>(null);

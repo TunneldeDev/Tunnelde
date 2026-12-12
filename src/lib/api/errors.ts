@@ -126,7 +126,7 @@ export async function notifyError(
   options: { action?: { label: string; onClick: () => void | Promise<void> } } = {},
 ): Promise<AppFailure> {
   const failure = captureError(error, context);
-  const { toast } = await import("@/store/toasts");
+  const { toast } = await import("@/store/ui/toasts");
   toast(failure.userMessage, "error", options.action, failure.diagnostic);
   return failure;
 }

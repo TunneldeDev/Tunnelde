@@ -32,6 +32,6 @@ after the same mutation.
 Panels load all retained entries (up to 500), collapse concurrent invalidations into
 one trailing read and ignore late results from previous hosts or lifetimes. Events are
 invalidation hints, not durable delivery acknowledgements. A new panel always loads
-fresh data. The [experimental history provider](../development/plugins/history.md) exposes
+fresh data. The [experimental history provider](../development/plugins/services/history.md) exposes
 revision-bound bounded pages and a reusable native list. The legacy RPC list remains
 an unpaged array; the remaining domain contracts are still under development.

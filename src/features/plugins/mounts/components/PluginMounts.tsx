@@ -4,10 +4,10 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Field, Input } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import { presentError } from "@/lib/api/errors";
-import { authorizePluginAction } from "@/store/pluginSecurity";
-import { useDialogs } from "@/store/dialogs";
+import { authorizePluginAction } from "@/store/plugins/pluginSecurity";
+import { useDialogs } from "@/store/ui/dialogs";
 import type { SshSession } from "@/lib/api/types";
 
 interface Mount {

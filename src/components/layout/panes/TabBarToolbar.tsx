@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
-import { fitTabBarItems, tabBarBudget } from "@/lib/plugins/tabBarLayout";
+import { fitTabBarItems, tabBarBudget } from "@/lib/plugins/workspace/tabBarLayout";
 
 export interface TabBarEntry {
   id: string;

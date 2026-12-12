@@ -1,6 +1,6 @@
 import { usePlugins } from "@/store/plugins";
-import { useSettings } from "@/store/settings";
-import { hasPluginGrant, usePluginSecurity } from "@/store/pluginSecurity";
+import { useSettings } from "@/store/preferences/settings";
+import { hasPluginGrant, usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { isTauri } from "@/lib/api/ipc";
 import { selectedHostDetails } from "@/lib/extensions/hostDetails";
 import { PluginComponentView } from "@/features/plugins/views/components/PluginComponentView";

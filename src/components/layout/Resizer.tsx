@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 
-import { usePointerDrag } from "@/lib/session/usePointerDrag";
+import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
 import { cn } from "@/lib/text/format";
 
 interface ResizerProps {

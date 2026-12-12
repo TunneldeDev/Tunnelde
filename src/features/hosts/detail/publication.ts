@@ -1,14 +1,14 @@
 import { useWorkspace } from "@/store/workspace";
-import { useHosts } from "@/store/hosts";
-import { useSettings } from "@/store/settings";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSettings } from "@/store/preferences/settings";
 import { usePlugins } from "@/store/plugins";
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { hostPanelSource } from "../panel/source";
 import { createForwardingReadSource } from "@/features/forwarding/data/readSource";
 import { hostDetailTabId, hostDetailAllowsMove, useHostDetailRegistrations } from "./registration";
 import type { HostDetailModel } from "./model";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 export function startHostDetailPublication(
   client: PanelWindowClient,
   appearance: () => WindowModelAppearance,

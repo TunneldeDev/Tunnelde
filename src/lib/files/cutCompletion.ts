@@ -1,5 +1,5 @@
-import { useFileClipboard } from "@/store/fileClipboard";
-import { useTransfers } from "@/store/transfers";
+import { useFileClipboard } from "@/store/files/fileClipboard";
+import { useTransfers } from "@/store/files/transfers";
 
 interface CutCompletion {
   id: string;
