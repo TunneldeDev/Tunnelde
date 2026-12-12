@@ -212,6 +212,7 @@ describe("public UI contract boundaries", () => {
       "ProfileReadRequest",
       "ProfileRename",
       "ProfileSave",
+      "ProfileValues",
       "ProfilesCatalogue",
       "ProfilesObservation",
       "ProfilesObservationRequest",

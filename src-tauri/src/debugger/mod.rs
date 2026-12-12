@@ -36,7 +36,7 @@ impl Parameters {
         ]
         .contains(&self.preset.as_str())
             || !["dark", "light"].contains(&self.theme.as_str())
-            || !["zh-CN", "en-US"].contains(&self.locale.as_str())
+            || !crate::platform::locale::supported(&self.locale)
             || !(280..=3840).contains(&self.width)
             || !(200..=2160).contains(&self.height)
             || self.count > 10000

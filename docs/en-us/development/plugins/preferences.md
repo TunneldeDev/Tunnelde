@@ -8,6 +8,8 @@ experimental API v1 methods. Reads require `settings.read`; writes require
 They do not require trusted frontend code. `settings.get/update` retain their
 existing compatibility behavior and internal field names.
 
+`general.language` accepts `system` and every application ID in `src/i18n/locales.json`. The host expands this registry into the published enum and generated public types. Native validation and debugger inputs use the same IDs. The stable local v1 adapter retains its original three language choices and rejects snapshots it cannot represent.
+
 ## Structure and ownership
 
 The new contract has eleven groups: `general`, `appearance`, `workspace`,

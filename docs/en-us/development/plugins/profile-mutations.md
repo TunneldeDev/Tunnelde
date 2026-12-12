@@ -19,7 +19,7 @@ without changing the body; there is no implicit retry.
 `profiles.save({revision,draftId,name,id?})` creates a profile when `id` is omitted,
 or replaces that existing ID. Null IDs are invalid. Names are trimmed, unique
 case-insensitively, 1–64 Unicode characters and contain no control characters.
-The upload must contain all eleven public `PreferenceValues` groups and every
+The upload must contain all eleven public `ProfileValues` groups and every
 required field. Unknown fields, invalid values, forbidden CSS URLs/imports and
 silent normalization are rejected. The normal 32-profile and historical total
 collection limits still apply. The partial preference-update RPC keeps its

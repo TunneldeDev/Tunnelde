@@ -16,11 +16,19 @@ content revision.
 `{version:1,id,revision,offset,totalBytes,text,nextOffset}`. Offsets/limits count
 UTF-8 bytes; `limit` is 4–65536 and the starting offset must be a character
 boundary. Follow `nextOffset` until null, then parse the concatenated text as JSON.
-The result has the 11 public `PreferenceValues` groups and their schemas. It omits
+The result has the 11 public `ProfileValues` groups defined by
+`src-tauri/src/settings_profiles/content/values.schema.json`. It omits
 private provider selections, runtime metadata, separate secret stores and native
 storage keys. Proxy usernames and configured update URLs are public preferences;
 `settings.read` therefore permits reading those saved values.
-Do not interpret it as a native Settings document.
+The public profile v1 value schema is independent of experimental preferences.
+Its `general.language` vocabulary is `system`, `zh-CN` and `en-US`. Reading a
+native profile with another application locale returns
+`profiles.content.invalidContent`. Saving such a public body fails validation.
+Native profile controls support every registered application locale. Public
+profile validation preserves the stored locale through an explicit rejection.
+The generated `contracts/profiles/data/content/values.gen.ts` declaration owns
+`ProfileValues` and is exported through the UI SDK contract.
 
 Escaping may shorten a segment so its encoded response stays within 128 KiB.
 Each body is limited to 16515072 bytes. Existing native collection and import-file
@@ -56,7 +64,7 @@ if (item) {
 
 Use a transport that honors cancellation/deadlines. Current trusted-UI `api.call`
 supports them when its third options argument is forwarded; custom or historical
-transports need equivalent semantics. Distribute the referenced generated preferences schema module,
+transports need equivalent semantics. Distribute the referenced profile value schema,
 profiles modules, runtime observation modules and declarations with the facade.
 No Node globals or user Node runtime are required. Results are detached and deeply
 frozen. Reads require an owner AbortSignal and a single total deadline (default
@@ -77,3 +85,6 @@ separate write permission; existing native controls and `profiles.observe` retai
 > Emit and consume bounded public profile segments without breaking the SDK contract.
 >
 > - !check [profile-content](../../../../scripts/ci/check-profile-content.mjs)
+>
+> - !check [rust-tests](../../../../src-tauri/src/services/settings/preferences/tests.rs)
+>   - !case `public_profile_v1_language_vocabulary_is_independent_of_experimental_preferences`

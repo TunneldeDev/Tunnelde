@@ -14,6 +14,8 @@ TunneldeDebugger 是独立的源码运行工作台。适配器复用生产 AppSh
 
 使用调试器仓库 setup 命令在独立 worktree 应用固定基线的集成补丁，不覆盖开发者已有的未提交工作区。源码身份包含版本、工作区变更指纹及协议版本。截图属于目标窗口证据，自动检查不授予人工视觉通过结论。
 
+场景语言接受 `src/i18n/locales.json` 中的全部应用语言标识，拒绝 `system` 及未注册标识，覆盖繁体中文及此次新增的八种界面语言。
+
 <a id="rule-debugger-admission"></a>
 
 > !rule-id `debugger-admission`

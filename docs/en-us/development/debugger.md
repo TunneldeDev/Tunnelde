@@ -14,6 +14,8 @@ Adding a surface requires matching registrations in the debugger's `shared/scena
 
 Use the debugger repository's setup command to apply its pinned integration patch in a separate worktree; do not overwrite a developer's dirty checkout. Source identity includes revision, working-change fingerprint and protocol version. Screenshots are target-window evidence; automatic checks do not grant manual visual approval.
 
+Scene locales accept every application ID from `src/i18n/locales.json`. Admission rejects `system` and unregistered IDs.
+
 <a id="rule-debugger-admission"></a>
 
 > !rule-id `debugger-admission`

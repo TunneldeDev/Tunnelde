@@ -16,7 +16,7 @@
 
 `profiles.save({revision,draftId,name,id?})` 省略 `id` 时创建，提供现存 ID 时
 替换；不接受 null。名称去掉首尾空白后必须为 1–64 个 Unicode 字符、不含控制
-字符，且大小写不敏感唯一。正文必须包含完整的 11 个公共 `PreferenceValues`
+字符，且大小写不敏感唯一。正文必须包含完整的 11 个公共 `ProfileValues`
 分组及全部必需字段。拒绝未知字段、非法值、被禁止的 CSS URL/import 和静默
 规范化。沿用最多 32 份配置与历史集合大小限制；局部偏好更新仍有单独的 256 KiB
 请求限制，不将它强加给分段配置正文。

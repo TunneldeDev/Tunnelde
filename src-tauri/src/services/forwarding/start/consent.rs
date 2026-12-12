@@ -19,26 +19,20 @@ pub(super) async fn run(
     captured: Captured,
     permit: OwnedSemaphorePermit,
 ) {
-    let chinese = app.state::<AppState>().locale().starts_with("zh");
+    let locale = app.state::<AppState>().locale();
+    let t = |message| crate::platform::locale::text(&locale, message);
     let rule = &captured.entry.rule;
-    let direction = match (chinese, rule.mode.as_str()) {
-        (true, "local") => "本机监听 → 远端目标",
-        (true, _) => "远端监听 → 本机目标",
-        (false, "local") => "Local listener → remote target",
-        _ => "Remote listener → local target",
-    };
-    let heading = if chinese {
-        "本机程序请求启动以下转发。请核对目标，确认后在 Tunnelde 输入凭据。"
+    let direction = if rule.mode == "local" {
+        t("Local listener → remote target")
     } else {
-        "A local program requests this forwarding rule. Review the destination; enter credentials only in Tunnelde after confirming."
+        t("Remote listener → local target")
     };
+    let heading = t("A local program requests this forwarding rule. Review the destination; enter credentials only in Tunnelde after confirming.");
     let exposure =
         if ["localhost", "127.0.0.1", "::1"].contains(&rule.bind_host.to_lowercase().as_str()) {
             ""
-        } else if chinese {
-            "\n注意：该监听地址可能允许其他设备访问。"
         } else {
-            "\nWarning: this listener may be accessible from other devices."
+            t("\nWarning: this listener may be accessible from other devices.")
         };
     let hops = captured
         .jumps
@@ -63,14 +57,10 @@ pub(super) async fn run(
     crate::platform::window::show_main(&app);
     app.dialog()
         .message(message)
-        .title(if chinese {
-            "外部程序请求启动转发"
-        } else {
-            "Local forwarding start request"
-        })
+        .title(t("Local forwarding start request"))
         .buttons(MessageDialogButtons::OkCancelCustom(
-            if chinese { "继续" } else { "Continue" }.into(),
-            if chinese { "取消" } else { "Cancel" }.into(),
+            t("Continue").into(),
+            t("Cancel").into(),
         ))
         .show(move |answer| {
             let _ = sender.send(answer);

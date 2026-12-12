@@ -9,10 +9,15 @@ pub(super) fn groups() -> &'static Value {
         let groups: Map<_, _> = super::mapping::GROUPS
             .iter()
             .map(|group| {
-                (
-                    group.id.to_owned(),
-                    serde_json::from_str(group.schema).expect("checked preference schema"),
-                )
+                (group.id.to_owned(), {
+                    let mut schema: Value =
+                        serde_json::from_str(group.schema).expect("checked preference schema");
+                    if schema["properties"]["language"]["$ref"] == "tunnelde:application-language" {
+                        schema["properties"]["language"] =
+                            crate::platform::locale::language_schema();
+                    }
+                    schema
+                })
             })
             .collect();
         Value::Object(groups)

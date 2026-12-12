@@ -1,3 +1,4 @@
+import { languageChoices } from "@/i18n/locales";
 import "@xterm/xterm/css/xterm.css";
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
@@ -103,7 +104,7 @@ export async function prepareScene(scene: DebugScene, parameters: DebugParameter
       logDir: "/debug/logs",
       defaultSettings: data.settings,
       schema: {
-        languages: ["system", "zh-CN", "en-US"],
+        languages: [...languageChoices],
         themes: ["dark", "light", "system"],
         accents: ["blue", "cyan", "green", "orange", "violet"],
         densities: ["comfortable", "compact"],
