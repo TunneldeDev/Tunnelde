@@ -65,7 +65,7 @@ function fixture(section: SettingsSection = "general") {
       return useState(initial);
     },
     update,
-    updateJson: update,
+    openJson: vi.fn(async () => {}),
     reset,
     confirm,
     selectSection,
@@ -182,24 +182,8 @@ describe("document-local production settings renderer boundary", () => {
     fireEvent.keyDown(separator, { key: "ArrowRight" });
     expect(separator.getAttribute("aria-valuenow")).toBe("202");
     fireEvent.click(screen.getByRole("button", { name: "Open JSON settings" }));
-    const editor = screen.getByRole("textbox", { name: "JSON settings" });
-    fireEvent.change(editor, {
-      target: { value: JSON.stringify({ language: "zh-CN" }, null, 2) },
-    });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Apply" })));
-    expect(owner.update).toHaveBeenCalledWith({ language: "zh-CN" });
+    expect(owner.services.openJson).toHaveBeenCalledOnce();
     expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("rejects unknown JSON settings without sending a patch", () => {
-    const owner = fixture();
-    render(<SettingsPageView services={owner.services} />);
-    fireEvent.click(screen.getByRole("button", { name: "Open JSON settings" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "JSON settings" }), {
-      target: { value: JSON.stringify({ unknownPreference: true }) },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(screen.getByRole("alert").textContent).toBe(i18n.t("settings.jsonUnknownKey"));
     expect(owner.update).not.toHaveBeenCalled();
   });
 });

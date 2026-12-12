@@ -171,8 +171,15 @@ pub fn settings_get(state: State<'_, AppState>) -> Settings {
 }
 
 #[tauri::command]
-pub async fn settings_update(app: AppHandle, patch: Value) -> AppResult<Settings> {
-    crate::services::settings::update(&app, patch).await
+pub async fn settings_update(
+    app: AppHandle,
+    patch: Value,
+    expected: Option<Value>,
+) -> AppResult<Settings> {
+    match expected {
+        Some(expected) => crate::services::settings::update_json(&app, patch, expected).await,
+        None => crate::services::settings::update(&app, patch).await,
+    }
 }
 
 #[tauri::command]

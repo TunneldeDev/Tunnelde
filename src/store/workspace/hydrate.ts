@@ -1,3 +1,5 @@
+import { createSettingsEditorEntry, SETTINGS_EDITOR_ID } from "@/store/editors/settingsDocument";
+import { useEditors } from "@/store/editors";
 import type { TabRecord } from "@/lib/api/types";
 import { useNavigation } from "@/store/navigation";
 import { sidebarViewOf } from "@/lib/session/sidebarDock";
@@ -90,7 +92,13 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
       filePath.length <= 32768 &&
       !filePath.includes("\0") &&
       (/^[a-zA-Z]:[\\/]/.test(filePath) || filePath.startsWith("/") || filePath.startsWith("\\\\"));
-    if (!SUPPORTED_KINDS.includes(record.kind) && !localFilePane && !remoteFilePane) {
+    const settingsEditor = record.kind === "editor" && record.id === SETTINGS_EDITOR_ID;
+    if (
+      !SUPPORTED_KINDS.includes(record.kind) &&
+      !localFilePane &&
+      !remoteFilePane &&
+      !settingsEditor
+    ) {
       continue;
     }
     if (record.kind === "host" && !record.hostId) {
@@ -98,6 +106,10 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
     }
     if (record.kind === "sidebar" && !sidebarViewOf(record.id)) continue;
     if (tabs.some((tab) => tab.id === record.id)) continue;
+    if (settingsEditor && !useEditors.getState().entries[SETTINGS_EDITOR_ID])
+      useEditors.setState((state) => ({
+        entries: { ...state.entries, [SETTINGS_EDITOR_ID]: createSettingsEditorEntry() },
+      }));
     tabs.push({
       id: record.id,
       kind: record.kind,

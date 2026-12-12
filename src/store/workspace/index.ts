@@ -1,3 +1,4 @@
+import { createSettingsEditorEntry, SETTINGS_EDITOR_ID } from "@/store/editors/settingsDocument";
 import { panelSessionIds, releaseClosedPanelSessions } from "@/lib/session/panelLifecycle";
 import { create } from "zustand";
 import { nextPanelOrder, panelPresentation } from "../panelPresentation";
@@ -240,6 +241,24 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
       }
     },
 
+    openSettingsEditor: () => {
+      if (!useEditors.getState().entries[SETTINGS_EDITOR_ID]) {
+        useEditors.setState((state) => ({
+          entries: { ...state.entries, [SETTINGS_EDITOR_ID]: createSettingsEditorEntry() },
+        }));
+      }
+      set((state) =>
+        insert(state, {
+          id: SETTINGS_EDITOR_ID,
+          kind: "editor",
+          title: "settings.json",
+          hostId: null,
+          pinned: false,
+          hidden: false,
+        }),
+      );
+    },
+
     openLocalEditor: (path) => {
       const id = `editor-local:${path}`;
       set((state) =>
@@ -251,8 +270,13 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
     },
 
     restoreEditorDraft: (draft) => {
-      const id = `editor:recovered:${draft.id}`;
-      if (useWorkspace.getState().tabs.some((tab) => tab.id === id)) return;
+      const id =
+        draft.source.kind === "settings" ? SETTINGS_EDITOR_ID : `editor:recovered:${draft.id}`;
+      const existing = useEditors.getState().entries[id];
+      if (draft.source.kind === "settings" && existing?.documentId !== draft.id) {
+        if (useEditors.getState().isDirty(id)) throw new Error("editor.recoveryIncomplete");
+        useEditors.getState().discard(id);
+      } else if (useWorkspace.getState().tabs.some((tab) => tab.id === id)) return;
       restoreEditorDraft(id, draft);
       set((state) =>
         insert(state, {

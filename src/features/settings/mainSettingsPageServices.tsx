@@ -1,3 +1,4 @@
+import { openSettingsJsonEditor } from "./data/openSettingsJson";
 import { HabitsSettings } from "./HabitsSettings";
 import { useShortcutConflicts } from "@/store/shortcutConflicts";
 import { AboutPage } from "@/features/about/AboutPage";
@@ -54,7 +55,7 @@ export const mainSettingsPageServices: SettingsPageServices = {
   },
   useViewState,
   update: (patch) => useSettings.getState().update(patch),
-  updateJson: (patch) => useSettings.getState().updateJson(patch),
+  openJson: openSettingsJsonEditor,
   reset: () => useSettings.getState().reset(),
   confirm: (options) => useDialogs.getState().confirm(options),
   selectSection: (section) => useNavigation.getState().selectSettings(section),

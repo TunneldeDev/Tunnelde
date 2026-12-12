@@ -17,6 +17,54 @@ const REPLACED_KEYS: &[&str] = &[
     "mountHostDetailsSelection",
 ];
 
+/// Expected values and their replacements form one closed changed-key set.
+pub(super) fn apply_json(
+    previous: &Settings,
+    patch: Value,
+    expected: Value,
+) -> AppResult<Settings> {
+    let current = serde_json::to_value(previous)?;
+    let (Some(fields), Some(baseline)) = (patch.as_object(), expected.as_object()) else {
+        return Err(AppError::validation("settings.jsonObjectRequired"));
+    };
+    if fields.len() != baseline.len()
+        || fields.keys().any(|key| {
+            matches!(key.as_str(), "skippedVersion" | "lastUpdateCheck")
+                || current.get(key).is_none()
+                || !baseline.contains_key(key)
+        })
+    {
+        return Err(AppError::validation("settings.jsonUnknownKey"));
+    }
+    if baseline
+        .iter()
+        .any(|(key, value)| !same_json_value(&current[key], value))
+    {
+        return Err(AppError::validation("settings.jsonChanged"));
+    }
+    apply(previous, patch)
+}
+
+// WebView JSON roundtrips turn a whole-valued float into an integer token.
+fn same_json_value(left: &Value, right: &Value) -> bool {
+    match (left, right) {
+        (Value::Number(a), Value::Number(b)) => {
+            a == b || ((a.is_f64() || b.is_f64()) && a.as_f64() == b.as_f64())
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_json_value(a, b))
+        }
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len()
+                && a.iter().all(|(key, value)| {
+                    b.get(key)
+                        .is_some_and(|other| same_json_value(value, other))
+                })
+        }
+        _ => left == right,
+    }
+}
+
 pub(super) fn apply(previous: &Settings, patch: Value) -> AppResult<Settings> {
     if !patch.is_object() {
         return Err(AppError::validation("settings.invalid"));

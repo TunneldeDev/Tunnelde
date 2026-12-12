@@ -392,3 +392,57 @@ it("rejects a stale native close before showing a dialog or closing the current 
   expect(show).not.toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();
 });
+
+it("saves a migrated settings-origin document through its owner and retains origin on restoration", async () => {
+  const { createSettingsEditorEntry } = await import("@/store/editors/settingsDocument");
+  const { useSettings } = await import("@/store/settings");
+  const settings = createSettingsEditorEntry();
+  useEditors.setState({ entries: { [tabId]: { ...settings, tabId } } });
+  const write = vi
+    .spyOn(useSettings.getState(), "updateJson")
+    .mockImplementation(async (patch, _expected, committed) => {
+      committed?.({ ...useSettings.getState().settings, ...patch });
+      return true;
+    });
+  vi.spyOn(api, "localWriteText");
+  const { binding, controller } = fixture();
+  const draft = JSON.stringify({ ...JSON.parse(settings.content), monoFontSize: 21 }, null, 2);
+  act(() => binding.services.change(tabId, draft, sel(0)));
+  await act(() => binding.services.save(tabId));
+  expect(write).toHaveBeenCalledWith(
+    { monoFontSize: 21 },
+    { monoFontSize: JSON.parse(settings.content).monoFontSize },
+    expect.any(Function),
+  );
+  expect(api.localWriteText).not.toHaveBeenCalled();
+  expect(useEditors.getState().entries[tabId]).toMatchObject({
+    origin: { kind: "settings" },
+    baseline: draft,
+  });
+  const capsule = await controller.captureAsync();
+  const restored = fixture(true, capsule);
+  expect(restored.rendered.result.current.entry?.origin).toEqual({ kind: "settings" });
+  expect(restored.rendered.result.current.entry?.content).toBe(draft);
+});
+
+it("retains a rejected settings satellite draft and movement fence without creating a local-file recovery", async () => {
+  const { createSettingsEditorEntry } = await import("@/store/editors/settingsDocument");
+  const settings = createSettingsEditorEntry();
+  useEditors.setState({ entries: { [tabId]: { ...settings, tabId } } });
+  const { binding, controller, rendered } = fixture();
+  const draft = '{"monoFontSize":21}';
+  act(() => binding.services.change(tabId, draft, sel(0)));
+  useEditors.setState((state) => ({
+    entries: {
+      ...state.entries,
+      [tabId]: { ...state.entries[tabId]!, version: 50 },
+    },
+  }));
+  const restore = vi.spyOn(useWorkspace.getState(), "restoreEditorDraft");
+  await act(async () => {
+    await expect(binding.flush()).rejects.toThrow();
+  });
+  expect(rendered.result.current.entry?.content).toBe(draft);
+  await expect(controller.captureAsync()).rejects.toThrow();
+  expect(restore).not.toHaveBeenCalled();
+});
