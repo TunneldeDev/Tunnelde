@@ -1,3 +1,4 @@
+import { SecuritySettings } from "@/features/security/SecuritySettings";
 import { HabitsSettings } from "./HabitsSettings";
 import { useShortcutConflicts } from "@/store/shortcutConflicts";
 import { AboutPage } from "@/features/about/AboutPage";
@@ -61,6 +62,8 @@ export const mainSettingsPageServices: SettingsPageServices = {
   renderProfiles: (props) => <SettingsProfiles {...props} />,
   renderSpecial(section, options) {
     switch (section) {
+      case "security":
+        return <SecuritySettings />;
       case "habits":
         return <HabitsSettings />;
       case "plugins":

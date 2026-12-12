@@ -51,6 +51,7 @@ export interface SettingDefinition {
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   "general",
   "network",
+  "security",
   "appearance",
   "workspace",
   "terminal",
@@ -66,6 +67,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
 ];
 export const SECTION_LABELS: Record<SettingsSection, MessageKey> = {
   network: "network.title",
+  security: "appSecurity.title",
   general: "settings.general",
   appearance: "settings.appearance",
   workspace: "settings.workspace",

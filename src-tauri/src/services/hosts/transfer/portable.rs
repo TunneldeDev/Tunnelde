@@ -158,17 +158,10 @@ pub(super) fn collect(
             if let Some(id) = key_paths.get(&path) {
                 Some(id.clone())
             } else {
-                let mut file = crate::platform::editor_file::open_regular(&path, false)
-                    .map_err(|_| AppError::validation("hostTransfer.keyUnavailable"))?;
-                let before = file.metadata()?;
                 let content =
-                    crate::platform::editor_file::read_bounded(&mut file, KEY_LIMIT as u64)?;
-                if content.is_empty()
-                    || content.len() > KEY_LIMIT
-                    || !crate::platform::editor_file::same_metadata(&before, &file.metadata()?)
-                {
-                    return Err(AppError::validation("hostTransfer.keyUnavailable"));
-                }
+                    crate::vault::secure::private_keys::bytes(state.vault.security(), &path)
+                        .map_err(|_| AppError::validation("hostTransfer.keyUnavailable"))?
+                        .to_vec();
                 encoded_key_bytes += content.len().div_ceil(3) * 4;
                 // Reserve space for configuration, passwords, IDs and JSON overhead,
                 // and the outer envelope's base64 expansion. Reject before collecting
@@ -212,25 +205,35 @@ pub(super) fn collect(
 
 /// Private directory ownership covers inherited Windows ACLs and Unix 0700.
 /// Drop removes only our own uncommitted files, never existing user keys.
-pub(super) struct StagedKeys {
+pub(super) struct StagedKeys<'a> {
+    references: Vec<crate::vault::secure::private_keys::StagedReference<'a>>,
     directory: Option<PathBuf>,
     pub paths: HashMap<String, String>,
 }
-impl Drop for StagedKeys {
+impl Drop for StagedKeys<'_> {
     fn drop(&mut self) {
         if let Some(path) = &self.directory {
             let _ = std::fs::remove_dir_all(path);
         }
     }
 }
-impl StagedKeys {
+impl<'a> StagedKeys<'a> {
     pub fn keep(&mut self) {
         self.directory = None;
+        for reference in &mut self.references {
+            reference.keep();
+        }
     }
-    pub fn create(root: &Path, payload: &Portable, selected: &HashSet<String>) -> AppResult<Self> {
+    pub fn create(
+        root: &Path,
+        payload: &Portable,
+        selected: &HashSet<String>,
+        engine: Option<&'a crate::vault::secure::Engine>,
+    ) -> AppResult<Self> {
         use std::io::Write;
         let mut staged = Self {
             directory: None,
+            references: Vec::new(),
             paths: HashMap::new(),
         };
         let needed: HashSet<_> = payload
@@ -261,8 +264,20 @@ impl StagedKeys {
                 options.mode(0o600);
             }
             let mut file = options.open(&path)?;
-            file.write_all(&key.content)?;
+            let reference = engine
+                .map(|engine| crate::vault::secure::private_keys::reference(engine, &key.content))
+                .transpose()?;
+            file.write_all(
+                reference
+                    .as_ref()
+                    .map_or(key.content.as_slice(), |reference| {
+                        reference.content().as_bytes()
+                    }),
+            )?;
             file.sync_all()?;
+            if let Some(reference) = reference {
+                staged.references.push(reference);
+            }
             paths.insert(key.id.clone(), path.to_string_lossy().into_owned());
         }
         for host in payload

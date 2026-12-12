@@ -4,10 +4,20 @@ use super::Authority;
 use crate::error::AppResult;
 use std::{future::Future, sync::Arc};
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(crate) struct WorkLifetime {
     _guard: Option<Arc<dyn Send + Sync>>,
     authority: Option<Arc<dyn Authority>>,
+    security: Option<crate::vault::secure::lease::Lease>,
+}
+impl Default for WorkLifetime {
+    fn default() -> Self {
+        Self {
+            _guard: None,
+            authority: None,
+            security: crate::vault::secure::lease::Lease::capture(),
+        }
+    }
 }
 tokio::task_local! {
     static CURRENT: WorkLifetime;
@@ -17,12 +27,14 @@ impl WorkLifetime {
         Self {
             _guard: Some(Arc::new(guard)),
             authority: None,
+            security: Self::current().security,
         }
     }
     pub(crate) fn authorized(authority: Arc<dyn Authority>) -> Self {
         Self {
             _guard: None,
             authority: Some(authority),
+            security: Self::current().security,
         }
     }
     pub(crate) fn check() -> AppResult<()> {
@@ -34,6 +46,9 @@ impl WorkLifetime {
     /// Use the original request's authority, not whatever task happens to
     /// consume it later. Only short transactions, never OS IO, belong here.
     pub(crate) fn with<T>(&self, effect: impl FnOnce() -> AppResult<T>) -> AppResult<T> {
+        if let Some(security) = &self.security {
+            security.check()?;
+        }
         let Some(authority) = &self.authority else {
             return effect();
         };
@@ -54,6 +69,7 @@ impl WorkLifetime {
         Self {
             _guard: Some(Arc::new(self)),
             authority: None,
+            security: None,
         }
     }
     pub(crate) fn current() -> Self {

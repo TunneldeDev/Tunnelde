@@ -57,7 +57,17 @@ async fn serve(app: AppHandle) -> std::io::Result<()> {
         async move {
             connection(stream, &token, |request| {
                 let app = app.clone();
-                async move { domains::call(&app, &request.method, request.params).await }
+                async move {
+                    let security = crate::vault::secure::lease::Lease::capture();
+                    let result = domains::call(&app, &request.method, request.params).await;
+                    if security
+                        .as_ref()
+                        .is_some_and(|lease| lease.check().is_err())
+                    {
+                        return Err(Failure::new("unavailable", "Workspace security changed"));
+                    }
+                    result
+                }
             })
             .await
         }

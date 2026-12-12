@@ -38,8 +38,17 @@ fn regular(path: &Path) -> AppResult<bool> {
     }
 }
 
+#[cfg(test)]
 pub(super) fn ensure_with(
     directory: &Path,
+    before_publication: impl FnOnce(&Path) -> AppResult<()>,
+) -> AppResult<(PathBuf, String)> {
+    ensure(directory, None, before_publication)
+}
+
+pub(super) fn ensure(
+    directory: &Path,
+    engine: Option<&crate::vault::secure::Engine>,
     before_publication: impl FnOnce(&Path) -> AppResult<()>,
 ) -> AppResult<(PathBuf, String)> {
     fs::create_dir_all(directory)?;
@@ -61,12 +70,25 @@ pub(super) fn ensure_with(
             path: staging,
             published: false,
         };
-        file.write_all(pem.as_bytes())?;
+        let mut reference = engine
+            .map(|engine| crate::vault::secure::private_keys::reference(engine, pem.as_bytes()))
+            .transpose()?;
+        file.write_all(
+            reference
+                .as_ref()
+                .map_or(pem.as_str(), |key| key.content())
+                .as_bytes(),
+        )?;
         file.sync_all()?;
         drop(file);
         before_publication(&private)?;
         match crate::platform::file_ops::rename_noreplace(&staging.path, &private) {
-            Ok(()) => staging.published = true,
+            Ok(()) => {
+                staging.published = true;
+                if let Some(reference) = &mut reference {
+                    reference.keep();
+                }
+            }
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
                 // Another process published first. Read its complete file;
                 // never fall back to an overwriting rename or direct write.
@@ -79,7 +101,11 @@ pub(super) fn ensure_with(
             "ssh.keyError: managed key disappeared",
         ));
     }
-    let key = russh::keys::load_secret_key(&private, None).map_err(key_error)?;
+    let key = if let Some(engine) = engine {
+        crate::vault::secure::private_keys::load(engine, &private, None)?
+    } else {
+        russh::keys::load_secret_key(&private, None).map_err(key_error)?
+    };
     let public = key.public_key().to_openssh().map_err(key_error)?;
     Ok((private, public.trim().to_string()))
 }
