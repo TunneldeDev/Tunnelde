@@ -75,6 +75,7 @@ impl Instance {
             host_fields: self.manifest.host_fields.clone(),
             host_details: self.manifest.host_details.clone(),
             configuration: self.manifest.configuration.clone(),
+            localization: self.manifest.localization.clone(),
             description: self.manifest.description.clone(),
             commands: self.manifest.commands.clone(),
             views: self.manifest.views.clone(),

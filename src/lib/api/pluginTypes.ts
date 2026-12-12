@@ -1,3 +1,4 @@
+import type { PluginLocalization } from "@/lib/extensions/contracts/localization";
 import type { ConfigurationSchema } from "@/lib/extensions/contracts/configuration/schema";
 import type { HostFieldsSchema } from "@/lib/hosts/fields";
 import type { ColorOverrides } from "./baseTypes";
@@ -118,6 +119,7 @@ export interface PluginInfo {
   hostDetails?: HostDetailsContribution[];
   hostFields?: HostFieldsSchema | null;
   configuration?: ConfigurationSchema | null;
+  localization?: PluginLocalization | null;
   tags?: string[];
   id: string;
   name: string;

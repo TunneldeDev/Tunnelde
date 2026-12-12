@@ -51,6 +51,46 @@ Manifest 的可选 `configuration` 扩展点用于声明插件自有设置。**�
 >
 > !evidence [检查与验收依据](../../../en-us/development/plugins/configuration.md#rule-plugin-configuration)
 
+## Manifest 本地化
+
+插件作者可声明顶层可选 `localization` 扩展点。各语言包以现有配置分组和字段 ID 为键提供界面文案。`enumLabels` 的键是原始字符串枚举值，支持已声明的空字符串值。
+
+```json
+{
+  "localization": {
+    "version": 1,
+    "locales": {
+      "zh-CN": {
+        "configuration": {
+          "groups": { "general": { "title": "通用" } },
+          "fields": {
+            "indentation": {
+              "title": "缩进",
+              "description": "选择缩进方式",
+              "enumLabels": { "editor": "遵循编辑器" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+公开类型为 `lib/extensions/contracts/localization.ts` 中的 `PluginLocalization`。各语言包必须包含 `configuration`，其中 `groups` 和 `fields` 映射可省略，默认空映射。分组条目必须包含 `title`，字段条目可独立提供 `title`、`description` 和 `enumLabels`。原生 manifest 与已安装 `PluginInfo.localization` 保留这些文案，供内嵌及浮动设置页使用，也适用于已停用插件。
+
+本地化版本必须为 `1`。最多 32 个语言包，紧凑序列化后的本地化元数据最多 256 KiB，完整 manifest 仍受现有 1 MiB 上限约束。locale 键遵循 RFC 5646 语法，最多 64 个 ASCII 字节，支持脚本、地区、变体、扩展、私有标签和历史标签，语法校验独立于子标签注册情况。拒绝大小写不敏感的重复 locale、未知配置 ID、未声明枚举值及未知本地化属性。分组标题、字段标题和枚举标签各最多 120 个 Unicode 码点，描述最多 512 个码点。文本须包含非空白字符，拒绝控制字符及双向覆盖、隔离控制符，按原样纯文本渲染。
+
+每条文案依次按当前应用 locale（忽略大小写）、基础语言、原始配置文案或枚举原值回退。切换语言会更新侧栏分组标题、表单标题、描述、枚举标签及两处设置搜索，同时保留草稿值和原始修订。搜索匹配展示的译文、原文、ID 和枚举值。枚举选择保存原始值。配置摘要不包含顶层本地化元数据，修改译文会保留原有数据契约。
+
+旧宿主会忽略这个可选顶层元数据并显示原始配置文案。SDK v1.0.1 已支持接受并打包未知顶层 manifest 字段。插件代码仍可使用已有运行时 `locale` / `_locale` 上下文。
+
+<a id="rule-plugin-configuration-localization"></a>
+
+> !rule-id `plugin-configuration-localization`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/configuration.md#rule-plugin-configuration-localization)
+
 ## 自有 API 与并发
 
 所有 `configuration.*` 方法均为**实验接口**，可通过 `api.describe` 与 `plugin.configuration` 扩展点发现。调用需要当前代次的已批准插件运行环境，不要求全局设置权限。身份由运行环境提供，方法不接受目标插件标识。原生设置表单读取已安装的惯性元数据，编辑不授予执行权限。
