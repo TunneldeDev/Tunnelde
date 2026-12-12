@@ -1,4 +1,4 @@
-import type { TransferItem } from "@/store/transfers";
+import type { TransferItem } from "@/store/files/transfers";
 import type { SshSession } from "@/lib/api/types";
 
 export type TransferLocationKind = "from" | "to" | "backup" | "backupDestination" | "artifact";

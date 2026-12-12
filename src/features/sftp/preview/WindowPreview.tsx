@@ -1,5 +1,5 @@
 import { previewKeyDown } from "./previewKeyboard";
-import { SYNTAX_TOKEN_TYPES } from "@/lib/plugins/syntax";
+import { SYNTAX_TOKEN_TYPES } from "@/lib/plugins/editor/syntax";
 import {
   createContext,
   useCallback,
@@ -18,7 +18,7 @@ import { Select } from "@/components/ui/form/Select";
 import { presentError } from "@/lib/api/errors";
 import { reportError } from "@/lib/diagnostics";
 import { fileName } from "@/store/editors";
-import type { WindowProviderOwner } from "@/lib/panels/windowProviderSource";
+import type { WindowProviderOwner } from "@/lib/panels/native/windowProviderSource";
 import type { PreviewWindowData } from "./windowModel";
 import { PreviewBody } from "./PreviewBody";
 import { PreviewRenderer, type PreviewRenderRead } from "./PreviewRenderer";

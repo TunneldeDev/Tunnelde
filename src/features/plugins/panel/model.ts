@@ -1,5 +1,5 @@
 import type { MarketEntry, MarketSource, PluginInfo } from "@/lib/api/types";
-import type { PluginStatusFilter } from "@/store/marketplace";
+import type { PluginStatusFilter } from "@/store/plugins/marketplace";
 export type DisplayPlugin = Pick<
   PluginInfo,
   | "id"

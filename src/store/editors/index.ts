@@ -3,7 +3,7 @@ import { create } from "zustand";
 import i18n from "@/i18n/i18n";
 import { presentError } from "@/lib/api/errors";
 import { type TextEncoding } from "@/lib/api/types";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import { readFileText } from "@/lib/files/resources/read";
 import {

@@ -1,4 +1,4 @@
-import { useMarketplace } from "@/store/marketplace";
+import { useMarketplace } from "@/store/plugins/marketplace";
 import { usePlugins } from "@/store/plugins";
 import { useWorkspace } from "@/store/workspace";
 import type { MarketEntry, MarketSource, PluginInfo } from "@/lib/api/types";

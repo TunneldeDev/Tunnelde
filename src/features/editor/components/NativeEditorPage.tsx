@@ -7,12 +7,12 @@ import {
 } from "../runtime/editorWindowBinding";
 import { useEditorWindowRegistrations } from "../runtime/editorWindowRegistration";
 import type { EditorWindowModel } from "../runtime/editorWindowModel";
-import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/useNativeReadModel";
-import { useWindowViews } from "@/lib/panels/windowViews";
-import type { WindowViewRecord } from "@/lib/panels/windowViews";
+import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/native/useNativeReadModel";
+import { useWindowViews } from "@/lib/panels/native/windowViews";
+import type { WindowViewRecord } from "@/lib/panels/native/windowViews";
 import { NativePanelView } from "@/components/layout/panels/NativePanelView";
 import { NativeWorkspaceFrame } from "@/components/layout/NativeWorkspaceFrame";
-import { useLocalPanelScope } from "@/lib/panels/localWorkspaceScope";
+import { useLocalPanelScope } from "@/lib/panels/local/localWorkspaceScope";
 import { isTauri } from "@/lib/api/ipc";
 export const useNativeEditorTitles = create<{ titles: Record<string, string> }>(() => ({
   titles: {},

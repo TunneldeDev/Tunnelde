@@ -3,11 +3,11 @@ import { Plus } from "lucide-react";
 import { ForwardingSection } from "./ForwardingSection";
 import { ForwardingPanelView } from "./components/ForwardingPanelView";
 import { useForwardingSnapshot } from "./data/store";
-import { useHosts } from "@/store/hosts";
+import { useHosts } from "@/store/hosts/hosts";
 import { useForwardingSessions } from "./data/readScope";
 import { presentError } from "@/lib/api/errors";
-import { useNavigation } from "@/store/navigation";
-import { useDialogs } from "@/store/dialogs";
+import { useNavigation } from "@/store/workspace/navigation";
+import { useDialogs } from "@/store/ui/dialogs";
 import { Button } from "@/components/ui/form/Button";
 
 /** Main-document owner. Native renderers use ForwardingPanelView directly and

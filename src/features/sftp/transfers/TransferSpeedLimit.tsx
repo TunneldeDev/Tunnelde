@@ -2,7 +2,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Input } from "@/components/ui/form/Field";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import { presentError } from "@/lib/api/errors";
 import { useTransferCommands } from "./transferTaskController";
 

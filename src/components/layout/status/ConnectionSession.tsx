@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { ConnectionDisclosure } from "./ConnectionDisclosure";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import type { SshSession } from "@/lib/api/types";
-import { useConnectionPanelModel } from "@/lib/panels/connectionModel";
-import type { SessionHistory } from "@/store/sshHistory";
+import { useConnectionPanelModel } from "@/lib/panels/models/connectionModel";
+import type { SessionHistory } from "@/store/session/sshHistory";
 
 export function ConnectionSession({
   session,

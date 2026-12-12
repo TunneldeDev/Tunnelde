@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { PluginInfo } from "@/lib/api/types";
-import { parsePanelViewCapsule } from "@/lib/panels/viewState";
+import { parsePanelViewCapsule } from "@/lib/panels/state/viewState";
 import {
   uiSdk,
   type FrontendContext,

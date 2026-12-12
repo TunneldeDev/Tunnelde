@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { Host, SshSession } from "@/lib/api/types";
-import { chatConnectableHosts, chatTargets } from "@/lib/plugins/chatTargets";
-import { chatExecutionKey, type PluginChatBlock } from "@/lib/plugins/pluginChat";
+import { chatConnectableHosts, chatTargets } from "@/lib/plugins/services/chatTargets";
+import { chatExecutionKey, type PluginChatBlock } from "@/lib/plugins/services/pluginChat";
 import { Asterisk, Code2, Sparkles, Terminal } from "lucide-react";
 import { unsupportedReadOnly } from "../components/PluginChatComposer";
 export function chatPresentation({

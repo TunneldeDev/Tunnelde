@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useEditorSyntax, type SyntaxDocumentSnapshot } from "./useEditorSyntax";
 import { absoluteSyntaxDecorations } from "./syntaxDecorations";
 import { bufferedViewport } from "./syntaxViewport";
-import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/syntaxProtocol";
+import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/editor/syntaxProtocol";
 import "./editorSyntax.css";
 
 export interface EditorToken {

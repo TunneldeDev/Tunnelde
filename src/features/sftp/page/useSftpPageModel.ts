@@ -14,11 +14,11 @@ import { LOCAL_SOURCE, sourceKey } from "@/lib/files/fs";
 import { fileViewPreferenceKey } from "@/lib/files/preferences";
 import { createGroupedFileViewSelector, type FileViewPreferences } from "@/lib/files/view";
 
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 
-import { beginFilePaneDrag } from "@/lib/session/filePaneDrag";
-import { usePointerDrag } from "@/lib/session/usePointerDrag";
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { beginFilePaneDrag } from "@/lib/session/drag/filePaneDrag";
+import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import {
   EMPTY,
   NO_ENTRIES,

@@ -22,15 +22,15 @@ import { useRef, useState } from "react";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Select } from "@/components/ui/form/Select";
-import { useTabBarContent, usePluginTabBar } from "@/store/tabBar";
-import { tabBarMatches, type PluginTabBarItem, type TabBarContext } from "@/lib/plugins/tabBar";
-import { orderStatusItems } from "@/lib/plugins/statusBar";
-import { groupTabBarItems } from "@/lib/plugins/tabBarLayout";
+import { useTabBarContent, usePluginTabBar } from "@/store/workspace/tabBar";
+import { tabBarMatches, type PluginTabBarItem, type TabBarContext } from "@/lib/plugins/workspace/tabBar";
+import { orderStatusItems } from "@/lib/plugins/workspace/statusBar";
+import { groupTabBarItems } from "@/lib/plugins/workspace/tabBarLayout";
 import type { MenuAction } from "@/components/ui/overlay/menuTypes";
 import { TabBarToolbar } from "./TabBarToolbar";
 import { presentError } from "@/lib/api/errors";
 import i18n from "@/i18n/i18n";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import "./tabBar.css";
 
 const icons = {

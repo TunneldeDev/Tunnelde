@@ -10,9 +10,9 @@ import { Dialog } from "@/components/ui/overlay/Dialog";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
 import type { Host, SshSession } from "@/lib/api/types";
 import { hostSubtitle } from "@/lib/text/format";
-import { useDialogs } from "@/store/dialogs";
-import { useHosts } from "@/store/hosts";
-import { useSsh } from "@/store/ssh";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSsh } from "@/store/session/ssh";
 
 function currentSession(host: Host, sessions: SshSession[]): SshSession | undefined {
   const address = `${host.username}@${host.host}:${host.port}`;

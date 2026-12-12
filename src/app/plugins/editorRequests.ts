@@ -1,6 +1,6 @@
 import { editorDocument, replaceEditorDocument, EDITOR_DOCUMENT_MAX_BYTES } from "@/store/editors";
 import { useWorkspace } from "@/store/workspace";
-import { pluginEditorDocument, pluginEditorWriteResult } from "@/lib/plugins/editor";
+import { pluginEditorDocument, pluginEditorWriteResult } from "@/lib/plugins/editor/editor";
 import { bytes, identifier, integer } from "@/lib/plugins/editor/validation";
 import { observeBuffer } from "@/lib/plugins/editor/observation";
 import { readBufferRange } from "@/lib/plugins/editor/range";

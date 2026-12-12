@@ -16,13 +16,13 @@
     "step": "Test CI checks",
     "kind": "node-test",
     "command": "pnpm test:ci",
-    "expandsTo": "node --test scripts/ci/*.test.mjs"
+    "expandsTo": "node scripts/ci/development/run-node-tests.mjs scripts/ci scripts/qa"
   },
   "core-contract": {
     "job": "rust",
     "step": "Check stable plugin discovery contract",
     "kind": "script",
-    "command": "node scripts/ci/check-core-contract.mjs \"$RUNNER_TEMP/plugin-api-describe.json\" \"$RUNNER_TEMP/plugin-core.json\""
+    "command": "node scripts/ci/contracts/check-core-contract.mjs \"$RUNNER_TEMP/plugin-api-describe.json\" \"$RUNNER_TEMP/plugin-core.json\""
   },
   "debugger-tests": {
     "job": "rust",
@@ -35,39 +35,39 @@
     "step": "Check documentation",
     "kind": "script",
     "command": "pnpm docs:check",
-    "expandsTo": "node scripts/ci/check-docs.mjs"
+    "expandsTo": "node scripts/ci/docs/check-docs.mjs"
   },
   "file-browser-contract": {
     "job": "rust",
     "step": "Check actual browser bridge against schema and SDK",
     "kind": "script",
-    "command": "node scripts/ci/check-file-browser-contract.mjs \"$RUNNER_TEMP/file-browser.json\" .tmp/ci/file-browser-consumer/sdk"
+    "command": "node scripts/ci/contracts/check-file-browser-contract.mjs \"$RUNNER_TEMP/file-browser.json\" .tmp/ci/file-browser-consumer/sdk"
   },
   "file-content-contract": {
     "job": "rust",
     "step": "Check actual native file content against schema and SDK",
     "kind": "script",
-    "command": "node scripts/ci/check-file-content-contract.mjs \"$RUNNER_TEMP/plugin-file-content.json\" .tmp/ci/file-content-consumer/sdk"
+    "command": "node scripts/ci/contracts/check-file-content-contract.mjs \"$RUNNER_TEMP/plugin-file-content.json\" .tmp/ci/file-content-consumer/sdk"
   },
   "file-preview-contract": {
     "job": "rust",
     "step": "Check actual preview bridge against schema and SDK",
     "kind": "script",
-    "command": "node scripts/ci/check-file-preview-contract.mjs \"$RUNNER_TEMP/file-preview.json\" .tmp/ci/file-preview-consumer/sdk"
+    "command": "node scripts/ci/contracts/check-file-preview-contract.mjs \"$RUNNER_TEMP/file-preview.json\" .tmp/ci/file-preview-consumer/sdk"
   },
   "file-size-gate": {
     "job": "web",
     "step": "Check source file size",
     "kind": "script",
     "command": "pnpm check:file-size",
-    "expandsTo": "node scripts/ci/check-file-size.mjs"
+    "expandsTo": "node scripts/ci/development/check-file-size.mjs"
   },
   "generated-file-gate": {
     "job": "web",
     "step": "Check generated files",
     "kind": "script",
     "command": "pnpm check:generated-files",
-    "expandsTo": "node scripts/ci/check-generated-files.mjs"
+    "expandsTo": "node scripts/ci/development/check-generated-files.mjs"
   },
   "helper-admission": {
     "job": "rust",
@@ -86,25 +86,32 @@
     "step": "Check translation catalogues",
     "kind": "script",
     "command": "pnpm i18n:check",
-    "expandsTo": "node scripts/ci/check-i18n.mjs"
+    "expandsTo": "node scripts/ci/docs/check-i18n.mjs"
+  },
+  "layout-gate": {
+    "job": "web",
+    "step": "Check repository layout",
+    "kind": "script",
+    "command": "pnpm check:layout",
+    "expandsTo": "node scripts/ci/repository/check-layout.mjs"
   },
   "legacy-sdk": {
     "job": "rust",
     "step": "Check stable plugin discovery contract",
     "kind": "script",
-    "command": "node scripts/ci/check-legacy-sdk.mjs \"$RUNNER_TEMP/plugin-core.json\""
+    "command": "node scripts/ci/contracts/check-legacy-sdk.mjs \"$RUNNER_TEMP/plugin-core.json\""
   },
   "local-api-contract": {
     "job": "rust",
     "step": "Check actual local automation API contracts",
     "kind": "script",
-    "command": "node scripts/ci/check-local-api-contract.mjs \"$RUNNER_TEMP/local-api.json\""
+    "command": "node scripts/ci/contracts/check-local-api-contract.mjs \"$RUNNER_TEMP/local-api.json\""
   },
   "logging-contract": {
     "job": "rust",
     "step": "Check actual persisted logs against schema and SDK",
     "kind": "script",
-    "command": "node scripts/ci/check-logging-contract.mjs \"$RUNNER_TEMP/plugin-logs.json\" .tmp/ci/logging-consumer/sdk"
+    "command": "node scripts/ci/contracts/check-logging-contract.mjs \"$RUNNER_TEMP/plugin-logs.json\" .tmp/ci/logging-consumer/sdk"
   },
   "native-save-recovery": {
     "job": "rust",
@@ -122,7 +129,7 @@
     "job": "rust",
     "step": "Check stable plugin discovery contract",
     "kind": "script",
-    "command": "node scripts/ci/check-plugin-contract.mjs \"$RUNNER_TEMP/plugin-api-describe.json\""
+    "command": "node scripts/ci/contracts/check-plugin-contract.mjs \"$RUNNER_TEMP/plugin-api-describe.json\""
   },
   "preferences-check": {
     "job": "web",
@@ -134,19 +141,19 @@
     "job": "rust",
     "step": "Check actual large profile contents against schema and SDK",
     "kind": "script",
-    "command": "node scripts/ci/check-profile-content.mjs \"$RUNNER_TEMP/plugin-profile-content.json\" .tmp/ci/profile-content-consumer/sdk"
+    "command": "node scripts/ci/contracts/check-profile-content.mjs \"$RUNNER_TEMP/plugin-profile-content.json\" .tmp/ci/profile-content-consumer/sdk"
   },
   "profile-contract": {
     "job": "rust",
     "step": "Check actual profile metadata against schema and SDK",
     "kind": "script",
-    "command": "node scripts/ci/check-profile-contract.mjs \"$RUNNER_TEMP/plugin-profiles.json\" .tmp/ci/profile-consumer/sdk"
+    "command": "node scripts/ci/contracts/check-profile-contract.mjs \"$RUNNER_TEMP/plugin-profiles.json\" .tmp/ci/profile-consumer/sdk"
   },
   "profile-mutations": {
     "job": "rust",
     "step": "Check actual profile mutations against schema and SDK",
     "kind": "script",
-    "command": "node scripts/ci/check-profile-mutations.mjs \"$RUNNER_TEMP/plugin-profile-mutations.json\" .tmp/ci/profile-mutation-consumer/sdk"
+    "command": "node scripts/ci/contracts/check-profile-mutations.mjs \"$RUNNER_TEMP/plugin-profile-mutations.json\" .tmp/ci/profile-mutation-consumer/sdk"
   },
   "release-tests": {
     "job": "web",
@@ -154,19 +161,19 @@
     "kind": "node-test",
     "command": "node --test scripts/release/tests/*.test.mjs"
   },
-  "rule-gate": {
-    "job": "web",
-    "step": "Check development rules",
-    "kind": "script",
-    "command": "pnpm check:dev-rules",
-    "expandsTo": "node scripts/contracts/development/generate-sections.mjs --check && node scripts/ci/check-dev-rules.mjs"
-  },
   "repository-locales": {
     "job": "web",
     "step": "Check repository locales",
     "kind": "script",
     "command": "pnpm check:repository-locales",
-    "expandsTo": "node scripts/ci/check-repository-locales.mjs"
+    "expandsTo": "node scripts/ci/repository/check-repository-locales.mjs"
+  },
+  "rule-gate": {
+    "job": "web",
+    "step": "Check development rules",
+    "kind": "script",
+    "command": "pnpm check:dev-rules",
+    "expandsTo": "node scripts/contracts/development/generate-sections.mjs --check && node scripts/ci/development/check-dev-rules.mjs"
   },
   "rust-tests": {
     "job": "rust",
@@ -178,25 +185,25 @@
     "job": "rust",
     "step": "Check actual plugin storage against schema and SDK",
     "kind": "script",
-    "command": "node scripts/ci/check-storage-contract.mjs \"$RUNNER_TEMP/plugin-storage.json\" .tmp/ci/storage-consumer/sdk"
+    "command": "node scripts/ci/contracts/check-storage-contract.mjs \"$RUNNER_TEMP/plugin-storage.json\" .tmp/ci/storage-consumer/sdk"
   },
   "storage-locations-contract": {
     "job": "rust",
     "step": "Check actual storage locations against schema and SDK",
     "kind": "script",
-    "command": "node scripts/ci/check-storage-locations-contract.mjs \"$RUNNER_TEMP/host-storage-locations.json\" .tmp/ci/storage-locations-consumer/sdk"
+    "command": "node scripts/ci/contracts/check-storage-locations-contract.mjs \"$RUNNER_TEMP/host-storage-locations.json\" .tmp/ci/storage-locations-consumer/sdk"
   },
   "storage-recovery-contract": {
     "job": "rust",
     "step": "Check actual storage recovery against schema and SDK",
     "kind": "script",
-    "command": "node scripts/ci/check-storage-recovery-contract.mjs \"$RUNNER_TEMP/host-storage-recovery.json\" .tmp/ci/storage-recovery-consumer/sdk"
+    "command": "node scripts/ci/contracts/check-storage-recovery-contract.mjs \"$RUNNER_TEMP/host-storage-recovery.json\" .tmp/ci/storage-recovery-consumer/sdk"
   },
   "tracked-tree": {
     "job": "hygiene",
     "step": "Check tracked files",
     "kind": "script",
-    "command": "bash scripts/ci/check-tree.sh"
+    "command": "bash scripts/ci/repository/check-tree.sh"
   },
   "version-check": {
     "job": "web",

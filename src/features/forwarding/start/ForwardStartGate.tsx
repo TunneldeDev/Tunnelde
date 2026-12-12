@@ -4,9 +4,9 @@ import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
 import { isTauri } from "@/lib/api/ipc";
-import { beforeWindowReload } from "@/lib/session/reload";
+import { beforeWindowReload } from "@/lib/session/lifecycle/reload";
 import { presentError } from "@/lib/api/errors";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import {
   forwardStartPending,
   forwardStartRelease,

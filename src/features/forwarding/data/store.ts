@@ -5,7 +5,7 @@ import { isTauri } from "@/lib/api/ipc";
 import { mockEnabled } from "@/debugger/contracts";
 import { createRetainedListStore } from "@/lib/data/retainedListStore";
 import { domainEvents } from "@/lib/events/domain";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 
 import type { ForwardInfo, RevisionedRule } from "../model/contract";
 export type { ForwardInfo, ForwardRule } from "../model/contract";

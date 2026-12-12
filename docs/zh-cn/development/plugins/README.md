@@ -1,30 +1,30 @@
 # 插件
 
-主机迁移、转发分组及专用连接：[API](forwarding-groups.md)。
+主机迁移、转发分组及专用连接：[API](services/forwarding-groups.md)。
 
-SOCKS5 域名转发与可选 TUN 插件：[技术契约](../socks-tun.md)。
+SOCKS5 域名转发与可选 TUN 插件：[技术契约](../architecture/socks-tun.md)。
 
-可交互主机详情板块与挂载贡献者选择，详见[主机详情扩展](host-details.md)。
+可交互主机详情板块与挂载贡献者选择，详见[主机详情扩展](hosts/host-details.md)。
 
-现有文件浏览器的发现、分页和宿主操作：[实时浏览器数据](file-browser-data.md)。
+现有文件浏览器的发现、分页和宿主操作：[实时浏览器数据](files/file-browser-data.md)。
 
-必需依赖、授权与运行就绪：[插件依赖与激活](activation.md)。
+必需依赖、授权与运行就绪：[插件依赖与激活](runtime/activation.md)。
 
 [English](../../../en-us/development/plugins/README.md)
 
 概览与兼容性：[中文](../../guide/plugins.md) · [English](../../../en-us/guide/plugins.md)。
-API 兼容性与安全：[中文](api.md) · [English](../../../en-us/development/plugins/api.md)。
-编辑器命令与格式化贡献：[中文](editor-plugins.md) · [English](../../../en-us/development/plugins/editor-plugins.md)。
+API 兼容性与安全：[中文](runtime/api.md) · [English](../../../en-us/development/plugins/runtime/api.md)。
+编辑器命令与格式化贡献：[中文](editor/editor-plugins.md) · [English](../../../en-us/development/plugins/editor/editor-plugins.md)。
 
-编辑器语法高亮（实验性、只读）：[中文](editor-syntax.md)。
+编辑器语法高亮（实验性、只读）：[中文](editor/editor-syntax.md)。
 
-主机元数据扩展采用独立的 Manifest 字段结构和修订检查存储，详见[插件主机字段](host-fields.md)。
+主机元数据扩展采用独立的 Manifest 字段结构和修订检查存储，详见[插件主机字段](hosts/host-fields.md)。
 
-插件自有设置、明确 Schema 迁移与恢复，详见[插件配置](configuration.md)。
+插件自有设置、明确 Schema 迁移与恢复，详见[插件配置](storage/configuration.md)。
 
-独立日志读取授权与可取消订阅，详见[持久化日志](logging.md)。
+独立日志读取授权与可取消订阅，详见[持久化日志](services/logging.md)。
 
-经确认后安排迁移重试/取消及观察记录副本，详见[宿主存储恢复](storage-recovery.md)。
+经确认后安排迁移重试/取消及观察记录副本，详见[宿主存储恢复](storage/storage-recovery.md)。
 
 ## 快速访问与命令结果
 
@@ -60,7 +60,7 @@ AI 视图按用户轮次折叠中间消息、原生思考摘要和工具活动�
 
 ## SSHFS 与声明式插件（0.27.0 起）
 
-共享持久规则、挂载组和专用连接见 [共享挂载 API](mounts.md)。下文旧接口保留原插件隔离行为。
+共享持久规则、挂载组和专用连接见 [共享挂载 API](services/mounts.md)。下文旧接口保留原插件隔离行为。
 
 挂载提供者可使用原生挂载面板，声明式插件无需 Node。先连接已保存 SSH 主机，再选择连接、
 浏览远端目录，并选择空的本地目录或未使用的 Windows 盘符。默认只读；挂载需手动操作，
@@ -123,9 +123,9 @@ hello/
 
 运行环境与版本要求属于清单元数据，市场会直接显示。`engines` 使用 Rust semver 范围语法。
 `theme` 运行时可只提供配色、文件图标或预览。运行时插件可通过
-`fileList.setHighlights` 注册临时的[文件列表高亮](file-highlights.md)，无需清单字段。
+`fileList.setHighlights` 注册临时的[文件列表高亮](files/file-highlights.md)，无需清单字段。
 Node 命令可声明 `keybindings`、
-`macKeybindings`、`editor` 和 `fileMenu`；验证规则见[编辑器贡献](editor-plugins.md)和 SDK。
+`macKeybindings`、`editor` 和 `fileMenu`；验证规则见[编辑器贡献](editor/editor-plugins.md)和 SDK。
 只有已安装插件的绑定才会显示。冲突可保留、选择一个，或跳到快捷键设置以
 `@is:conflict` 和 `@plugins:plugin-id,another-id` 筛选解决。
 
@@ -283,7 +283,7 @@ schema 允许新增字段和未知稳定性值，不代表其余方法均已有�
 
 稳定核心还包括 `sessions.list` 和插件自身的 `storage.get`、`storage.set`、`storage.delete`。
 稳定条目通过可选的版本化 `contract` 提供输入、返回值和错误的 JSON Schema。字段契约、
-配额、错误和冻结的旧 SDK 回归探针请参阅 [API 兼容性](api.md)。
+配额、错误和冻结的旧 SDK 回归探针请参阅 [API 兼容性](runtime/api.md)。
 
 `sessions.connect` 属于实验接口，创建的临时连接归调用方的运行代次所有。停止、崩溃、
 撤权或替换运行代次时，会关闭该连接及其专用跳板连接；打开终端或文件标签页不会转移所有权。
@@ -373,7 +373,7 @@ JSON 做格式化展示，不改变审批请求或用户决定。
 
 远端持久 runner 需要明确确认、单独选择的原生 helper、新建私有远端目录及明确的远端运行时；
 不安装服务或 Node。关闭应用保留远端任务；停止插件或进入受限模式会记录停止意图，通过可用连接退避重试，重连后也会继续。
-runner 记录绑定已保存主机，新连接 ID 可用于恢复同一任务，见[原生 helper](../native-helper.md)及[持久运行器生命周期](runners.md)。
+runner 记录绑定已保存主机，新连接 ID 可用于恢复同一任务，见[原生 helper](../tooling/native-helper.md)及[持久运行器生命周期](services/runners.md)。
 
 可选 `tunnelde-agent` 支持 MCP stdio 和远端 runner，普通 SSH、SFTP、终端、本地 API 聊天不需要。
 二进制与校验和由独立的 Tunnelde-agent 仓库维护并发布；不放在桌面安装器或主 GitHub Release 下载中。
@@ -593,17 +593,17 @@ Node 以用户操作系统权限运行；清单权限保护宿主 API，**不限
 按需读区间，每次在有大小限制的 canvas 渲染一页，不执行文档脚本或交互表单。
 有密码的 PDF 需用外部查看器。
 
-[稳定的插件底栏 API](status-bar.md)
+[稳定的插件底栏 API](workspace/status-bar.md)
 
-[标签栏扩展](tab-bar.md)
+[标签栏扩展](workspace/tab-bar.md)
 
 [本地日志与插件诊断](../../guide/logging.md)
 
-[可信前端 UI SDK](ui.md)。
+[可信前端 UI SDK](workspace/ui.md)。
 
-受信任组件可通过实验性[文件浏览器提供者](file-browser.md)组合原生文件列表，或分页读取数据自行渲染，同时保留原生导航、授权和恢复入口。
+受信任组件可通过实验性[文件浏览器提供者](files/file-browser.md)组合原生文件列表，或分页读取数据自行渲染，同时保留原生导航、授权和恢复入口。
 
-内置主机表格支持运行时归属的[插件数据列](host-columns.md)，用户可控制显隐、宽度、顺序和排序。
+内置主机表格支持运行时归属的[插件数据列](hosts/host-columns.md)，用户可控制显隐、宽度、顺序和排序。
 
 ## OpenSSH 导入（实验性）
 
@@ -637,19 +637,19 @@ Node 以用户操作系统权限运行；清单权限保护宿主 API，**不限
 
 可将返回的 `hostId` 用于 `sessions.connect` 或 `workspace.openHost`。ID 绑定插件身份、来源 ID 和完整条目（包括连接目标）。条目任意信息变化都会改变 ID，因此旧弹窗会失败，不会连接被替换的目标；建立过程中来源消失也会拒绝本次连接。用户已建立的连接继续保留。插件创建的连接仍遵守运行实例／客户端所有权与显式交接规则。插件停止、崩溃、重启、撤权及进入受限模式会移除其来源，不会隐式持久化发现记录，也不会删除用户保存的副本或已信任的服务器密钥。
 
-[实验性终端组件与订阅](terminal.md)。
+[实验性终端组件与订阅](services/terminal.md)。
 
-[实验性命令历史组件与有界分页](history.md)。
+[实验性命令历史组件与有界分页](services/history.md)。
 
-已加载缓冲区的观察、分段读取和原子编辑：[编辑器缓冲区数据](editor-buffers.md)。
+已加载缓冲区的观察、分段读取和原子编辑：[编辑器缓冲区数据](editor/editor-buffers.md)。
 
-[插件自有存储观察](storage-observation.md)。
+[插件自有存储观察](storage/storage-observation.md)。
 
-[宿主存储位置元数据与迁移计划](storage-locations.md).
+[宿主存储位置元数据与迁移计划](storage/storage-locations.md).
 
-- [公共 Profile 写入与启用](profile-mutations.md)
+- [公共 Profile 写入与启用](storage/profile-mutations.md)
 
-[宿主快速预览 API](file-preview.md).
+[宿主快速预览 API](files/file-preview.md).
 
 插件视图条目可设置 `allowFloating: false`，禁用宿主的同文档小窗展示。省略则
 允许；所有内置页面和面板都支持小窗。此字段不授予原生窗口所有权或资源权限。

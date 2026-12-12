@@ -1,17 +1,17 @@
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Package, Palette, Play, Power, Square, Trash2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/form/Button";
 import { EmptyState, StatusDot } from "@/components/ui/display/Misc";
-import { useMarketplace, boundTo, newerVersion } from "@/store/marketplace";
+import { useMarketplace, boundTo, newerVersion } from "@/store/plugins/marketplace";
 import { usePlugins } from "@/store/plugins";
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs } from "@/store/ui/dialogs";
 import { useWorkspace } from "@/store/workspace";
 import type { MarketEntry, MarketSource, PluginView } from "@/lib/api/types";
-import { useNavigation } from "@/store/navigation";
-import { pluginSidebarId } from "@/lib/plugins/sidebars";
+import { useNavigation } from "@/store/workspace/navigation";
+import { pluginSidebarId } from "@/lib/plugins/workspace/sidebars";
 import i18n from "@/i18n/i18n";
 import { PluginPermissionList } from "./PluginPermissionList";
 import { PluginError } from "../views/components/PluginError";
@@ -20,8 +20,8 @@ import { PluginFileIconThemes } from "./PluginFileIconThemes";
 import { PluginMarkdown } from "../views/components/PluginMarkdown";
 import { PluginRestrictedAction } from "./PluginSecuritySection";
 import { PluginCommandResult } from "../commands/components/PluginCommandResult";
-import { pluginTags, togglePluginTag } from "@/lib/plugins/discovery";
-import { openPluginAction } from "@/lib/plugins/actions";
+import { pluginTags, togglePluginTag } from "@/lib/plugins/runtime/discovery";
+import { openPluginAction } from "@/lib/plugins/runtime/actions";
 import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility";
 
 export function requestMarketInstall(

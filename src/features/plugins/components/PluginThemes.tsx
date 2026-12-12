@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import type { PluginTheme } from "@/lib/api/types";
 import { isThemeActive, themePatch, themeSwatches } from "@/lib/prefs/themes";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 
 export function PluginThemes({
   themes,

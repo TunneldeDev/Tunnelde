@@ -9,7 +9,7 @@ import { SearchField } from "@/components/ui/form/SearchField";
 import { QUICK_ACCESS_PAGE_SIZE, useQuickAccessController } from "../runtime/useController";
 import { QuickAccessEntries } from "./QuickAccessEntries";
 import { QuickAccessSurface } from "./QuickAccessSurface";
-import "@/styles/shortcuts.css";
+import "@/features/settings/keyboard/shortcuts.css";
 export function CommandPalette() {
   const query = useQuickAccess((state) => state.query);
   const generation = useQuickAccess((state) => state.generation);

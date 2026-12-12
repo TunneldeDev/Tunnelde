@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import type { WindowProviderOwner } from "@/lib/panels/windowProviderSource";
+import type { WindowProviderOwner } from "@/lib/panels/native/windowProviderSource";
 
 type Attachment =
   { id: string; status: "ready"; url: string } | { id: string; status: "error"; cause: unknown };

@@ -5,7 +5,7 @@ import { Field, Input } from "@/components/ui/form/Field";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { api } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
-import type { ChatExecution } from "@/lib/plugins/pluginChat";
+import type { ChatExecution } from "@/lib/plugins/services/pluginChat";
 
 export function PluginExecutionDialog({
   targetId,

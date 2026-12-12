@@ -9,22 +9,22 @@ import {
   peekEditorSelectionRestore,
   undoEditorEdit,
 } from "@/store/editors";
-import { closeTab } from "@/lib/session/tabActions";
+import { closeTab } from "@/lib/session/workspace/tabActions";
 import { useWorkspace } from "@/store/workspace";
-import { useSettings } from "@/store/settings";
-import { useSsh } from "@/store/ssh";
+import { useSettings } from "@/store/preferences/settings";
+import { useSsh } from "@/store/session/ssh";
 import { usePlugins } from "@/store/plugins";
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs } from "@/store/ui/dialogs";
 import { useEditorLocation } from "@/store/editors/editorLocation";
 import {
   useFormatting,
   documentFormatters,
   formatEditorDocument,
   editorCommandMatches,
-} from "@/lib/plugins/formatting";
+} from "@/lib/plugins/editor/formatting";
 import { shortcutCommands } from "@/lib/keyboard/registry";
 import { bindShortcutProvider, scopedShortcutCandidates } from "@/lib/keyboard/routing";
-import { openPluginAction } from "@/lib/plugins/actions";
+import { openPluginAction } from "@/lib/plugins/runtime/actions";
 import { api } from "@/lib/api/ipc";
 import { useCodeEditorSyntax } from "../syntax/useCodeEditorSyntax";
 import { restoreLargeEditorSelection, suspendLargeEditorSelection } from "./largeEditorState";

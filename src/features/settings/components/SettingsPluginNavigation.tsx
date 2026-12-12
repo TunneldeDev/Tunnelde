@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/text/format";
 import { UI_PROVIDER_SETTINGS_TARGETS } from "@/features/plugins/components/UiProviderSettingsView";
-import type { SettingsPageData } from "../settingsPageServices";
+import type { SettingsPageData } from "../runtime/settingsPageServices";
 
 type Selection = { pluginId: string; groupId?: string };
 

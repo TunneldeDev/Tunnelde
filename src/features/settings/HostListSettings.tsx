@@ -1,4 +1,4 @@
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { defaultHostListPreferences } from "@/lib/hosts/columns";
 import { HostListSettingsView } from "./components/HostListSettingsView";
 export function HostListSettings() {

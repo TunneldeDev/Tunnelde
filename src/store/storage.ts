@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { api, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import type { StorageChange, StorageStatus } from "@/lib/api/storage";
-import { useRestartPrompt } from "./restartPrompt";
+import { useRestartPrompt } from "./ui/restartPrompt";
 
 interface StorageStore {
   status: StorageStatus | null;

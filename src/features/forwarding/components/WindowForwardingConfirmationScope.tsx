@@ -4,10 +4,10 @@ import { ConfirmDialog } from "@/components/ui/overlay/ConfirmDialog";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { Button } from "@/components/ui/form/Button";
 import { presentError } from "@/lib/api/errors";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
-import { createPanelWindowInteraction } from "@/lib/panels/windowInteraction";
-import { toast } from "@/store/toasts";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
+import { createPanelWindowInteraction } from "@/lib/panels/native/windowInteraction";
+import { toast } from "@/store/ui/toasts";
 import {
   ForwardingConfirmationScope,
   type ForwardingConfirmation,

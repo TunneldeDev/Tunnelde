@@ -1,16 +1,16 @@
 import { useEditors, editorDocument } from "@/store/editors";
 import { useWorkspace } from "@/store/workspace";
-import { useSettings } from "@/store/settings";
-import { useSsh } from "@/store/ssh";
+import { useSettings } from "@/store/preferences/settings";
+import { useSsh } from "@/store/session/ssh";
 import { usePlugins } from "@/store/plugins";
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { useEditorLocation } from "@/store/editors/editorLocation";
-import { documentFormatters, useFormatting } from "@/lib/plugins/formatting";
+import { documentFormatters, useFormatting } from "@/lib/plugins/editor/formatting";
 import { editorShortcutCommands } from "./mainEditorPageServices";
 import { useEditorWindowRegistrations } from "./editorWindowRegistration";
 import type { EditorWindowModel } from "./editorWindowModel";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 export function startEditorWindowPublication(
   client: PanelWindowClient,
   appearance: () => WindowModelAppearance,

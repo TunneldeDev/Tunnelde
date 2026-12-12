@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { api, isTauri } from "@/lib/api/ipc";
 import type { SystemStats } from "@/lib/api/types";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 
 // Reuse a slow IPC request across visibility changes and component remounts.
 let pending: Promise<SystemStats> | null = null;

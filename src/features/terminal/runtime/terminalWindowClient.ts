@@ -1,6 +1,6 @@
 import { Channel } from "@tauri-apps/api/core";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
-import type { NativePanelIdentity, PanelLease } from "@/lib/panels/windowProtocol";
+import type { NativePanelIdentity, PanelLease } from "@/lib/panels/native/windowProtocol";
 
 export interface TerminalWindowOutput {
   sequence: number;

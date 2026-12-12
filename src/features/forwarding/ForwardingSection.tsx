@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { connectionPromptHost, type ConnectionPromptHost } from "@/features/connect/prompt";
-import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/viewState";
+import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/state/viewState";
 import { groupEditor as validGroupEditor, type ForwardGroupEditor } from "./model/viewState";
 import { ForwardGroupDialog } from "./components/ForwardGroupDialog";
 import { HelpHint } from "@/components/ui/form/HelpHint";
@@ -8,7 +8,7 @@ import { Plus, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs } from "@/store/ui/dialogs";
 import type { Host } from "@/lib/api/types";
 import { ForwardRuleEditor } from "./components/ForwardRuleEditor";
 import { ForwardingSurface } from "./components/ForwardingSurface";

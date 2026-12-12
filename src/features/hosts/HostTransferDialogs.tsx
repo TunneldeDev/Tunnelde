@@ -16,13 +16,13 @@ import { hostTransferApi, indexHostPreview, useHostTransfer } from "@/lib/hosts/
 
 import { presentError } from "@/lib/api/errors";
 
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 
-import { useHosts } from "@/store/hosts";
+import { useHosts } from "@/store/hosts/hosts";
 
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import "@/features/welcome/sshConfigImport.css";
 

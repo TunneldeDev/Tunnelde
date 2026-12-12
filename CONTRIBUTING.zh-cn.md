@@ -42,7 +42,7 @@ Rust 改动还需要格式化、Clippy 和相关的 Cargo 测试。CI 会在 Lin
 
 准备就绪后，使用 **Create a merge commit** 审查并合并该发布 PR。确切合并后的源码会被打标签、构建、验证并自动发布为最新稳定版，覆盖全部四个桌面目标。Beta 包从 `vX.Y.Z-beta.N` 标签发布；Actions 中的 **Prepare Beta** 会从当前 dev 快照创建下一个标签。Nightly 发布已禁用；开发测试请使用 `pnpm build:local`。Beta 永远不会替换稳定版更新渠道。不要编辑或贡献到自动生成的发布分支；它会根据最新的 `dev` 和 `main` 引用重新构建。
 
-配置和构建失败恢复见[发布运维](docs/zh-cn/development/releases.md)。
+配置和构建失败恢复见[发布运维](docs/zh-cn/development/release/releases.md)。
 
 ## 文档结构
 

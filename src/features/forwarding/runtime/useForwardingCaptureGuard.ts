@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { usePanelViewController } from "@/lib/panels/viewState";
+import { usePanelViewController } from "@/lib/panels/state/viewState";
 
 /** Capture-time safety, not an OS-effect fence. Native admission must still
  * independently pin actual work; never serialize provider authority or replay UI

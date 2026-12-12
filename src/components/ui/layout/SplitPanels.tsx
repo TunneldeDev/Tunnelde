@@ -1,7 +1,7 @@
 import { SplitGeometryScope, useSplitGeometry, type SplitResizeBatch } from "./SplitGeometry";
 import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { SplitDirection } from "@/lib/layout/types";
-import { usePointerDrag } from "@/lib/session/usePointerDrag";
+import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
 import { cn } from "@/lib/text/format";
 import "./splitPanels.css";
 

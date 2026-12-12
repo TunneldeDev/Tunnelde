@@ -1,5 +1,5 @@
 import type { FileSystem } from "@/lib/files/fs";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import type { createFileWindowClient, FileWindowTarget } from "./fileWindowClient";
 
 type Client = ReturnType<typeof createFileWindowClient>;

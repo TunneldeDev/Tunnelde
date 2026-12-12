@@ -1,8 +1,8 @@
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import { callScopedRequest } from "@/lib/extensions/runtime/requests/frontend";
 import type { SshSession } from "@/lib/api/types";
-import type { PluginChatDialog } from "@/lib/plugins/chatDialog";
+import type { PluginChatDialog } from "@/lib/plugins/services/chatDialog";
 
 export interface NativeDeclarativeDescriptor {
   panelId: string;

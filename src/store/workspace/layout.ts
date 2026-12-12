@@ -1,4 +1,4 @@
-import { type LayoutSize } from "@/lib/session/sidebarDock";
+import { type LayoutSize } from "@/lib/session/workspace/sidebarDock";
 import type { SplitDirection } from "@/lib/layout/types";
 import {
   FIRST_PANE,

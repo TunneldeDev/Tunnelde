@@ -5,8 +5,8 @@ import {
 } from "@/features/settings/window/registration";
 import { create } from "zustand";
 import { useWorkspace } from "@/store/workspace";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 /** Main-only path -> opaque identity map. Native still independently admits IDs. */
 export const useEditorWindowRegistrations = create<{ entries: ReadonlyMap<string, string> }>(
   () => ({ entries: new Map() }),

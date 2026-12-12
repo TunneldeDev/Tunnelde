@@ -5,7 +5,7 @@ import { Menu } from "@/components/ui/overlay/Menu";
 import { Tooltip } from "@/components/ui/overlay/Tooltip";
 import { Resizer } from "@/components/layout/Resizer";
 import { PluginMarkdown } from "@/features/plugins/views/components/PluginMarkdown";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import "./EditorPreview.css";
 
 export type EditorPreviewMode = "edit" | "preview" | "split";

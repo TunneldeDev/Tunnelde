@@ -1,11 +1,11 @@
 import type { Host } from "@/lib/api/types";
-import { useHosts } from "@/store/hosts";
-import { useDialogs } from "@/store/dialogs";
+import { useHosts } from "@/store/hosts/hosts";
+import { useDialogs } from "@/store/ui/dialogs";
 import { useWorkspace, type WorkspaceTab } from "@/store/workspace";
 import { usePlugins } from "@/store/plugins";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import { useEditorLocation } from "@/store/editors/editorLocation";
-import { useFilePreview } from "@/store/filePreview";
+import { useFilePreview } from "@/store/files/filePreview";
 import { matchesPreview, previewKind, previewProviders } from "@/lib/files/preview";
 import type { Match } from "../data/model";
 export function openQuickAccessHost(host: Host, connect: boolean) {

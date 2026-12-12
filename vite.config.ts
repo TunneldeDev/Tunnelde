@@ -41,7 +41,7 @@ export default defineConfig({
     environment: "jsdom",
     environmentOptions: { jsdom: { url: "http://localhost/" } },
     globals: true,
-    setupFiles: ["./tests/setup.ts"],
+    setupFiles: ["./tests/support/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
     css: false,
     restoreMocks: true,

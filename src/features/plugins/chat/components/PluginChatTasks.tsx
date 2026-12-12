@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, CircleAlert, CircleDashed, History, LoaderCircle, Square } from "lucide-react";
 import { Button } from "@/components/ui/form/Button";
-import type { ChatTask } from "@/lib/plugins/pluginChat";
+import type { ChatTask } from "@/lib/plugins/services/pluginChat";
 
 type Recover = (task: ChatTask, action: "inspect" | "resume") => void;
 

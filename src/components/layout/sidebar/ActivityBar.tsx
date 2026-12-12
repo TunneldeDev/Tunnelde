@@ -19,12 +19,12 @@ import {
   Terminal,
   Wrench,
 } from "lucide-react";
-import { togglePanelAt } from "@/lib/panels/controller";
+import { togglePanelAt } from "@/lib/panels/presentation/controller";
 import { useTranslation } from "react-i18next";
 import { IconButton } from "@/components/ui/form/Button";
-import { useNavigation } from "@/store/navigation";
+import { useNavigation } from "@/store/workspace/navigation";
 import { useWorkspace } from "@/store/workspace";
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 import { sidebarMoveActions } from "./SidebarDockControls";
 import {
   sidebarLabel,
@@ -32,15 +32,15 @@ import {
   sidebarTabId,
   sidebarViewOf,
   TAB_MIME,
-} from "@/lib/session/sidebarDock";
+} from "@/lib/session/workspace/sidebarDock";
 import { usePlugins } from "@/store/plugins";
-import { pluginSidebars } from "@/lib/plugins/sidebars";
-import type { SidebarView } from "@/store/navigation";
+import { pluginSidebars } from "@/lib/plugins/workspace/sidebars";
+import type { SidebarView } from "@/store/workspace/navigation";
 import { useQuickAccess } from "@/store/quickAccess";
-import { usePanelPresentations, panelPresentation } from "@/store/panelPresentation";
+import { usePanelPresentations, panelPresentation } from "@/store/workspace/panelPresentation";
 import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
 import { bindingsFor, displayShortcut } from "@/lib/keyboard/registry";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { useUpdates } from "@/store/updates";
 
 const PLUGIN_ICONS = {

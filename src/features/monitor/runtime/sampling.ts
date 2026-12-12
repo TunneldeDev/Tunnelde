@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
-import { useMonitor } from "@/store/monitor";
-import { useSettings } from "@/store/settings";
+import { useMonitor } from "@/store/monitor/monitor";
+import { useSettings } from "@/store/preferences/settings";
 
 interface Poller {
   consumers: number;

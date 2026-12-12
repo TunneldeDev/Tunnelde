@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { presentError } from "@/lib/api/errors";
 import type { NodeRuntimeInfo } from "@/lib/api/types";
-import type { ConfirmOptions } from "@/store/dialogs";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
 export interface NodeRuntimeProgress {
   taskId: string;
   phase: string;

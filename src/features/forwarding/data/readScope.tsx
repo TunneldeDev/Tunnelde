@@ -1,5 +1,5 @@
-import { usePanelWindows } from "@/store/panelWindows";
-import { useSsh } from "@/store/ssh";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useSsh } from "@/store/session/ssh";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import type { ForwardingReadData } from "./readModel";
 

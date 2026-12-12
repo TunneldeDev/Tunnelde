@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import { Button } from "@/components/ui/form/Button";
 import { PluginMarkdown } from "@/features/plugins/views/components/PluginMarkdown";
 import { CodePreview } from "./CodePreview";
 import type { PreviewSyntaxSource } from "./usePreviewSyntax";
-import type { PreviewFile } from "@/store/filePreview";
+import type { PreviewFile } from "@/store/files/filePreview";
 
 export function TextContent({
   file,

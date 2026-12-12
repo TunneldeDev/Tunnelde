@@ -6,19 +6,19 @@ import { useTranslation } from "react-i18next";
 import { StatusDot } from "@/components/ui/display/Misc";
 import { UpdatePill } from "@/components/layout/status/UpdatePill";
 import { PluginSecurityBadge } from "@/features/plugins/components/PluginSecuritySection";
-import { useHosts } from "@/store/hosts";
-import { useSettings } from "@/store/settings";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
-import { requestApplicationAction } from "@/lib/session/restart";
+import { requestApplicationAction } from "@/lib/session/lifecycle/restart";
 import { useStorage } from "@/store/storage";
 import { PluginStatusItem } from "./PluginStatusItem";
-import { useStatusBarContributions, wireStatusBarContributions } from "@/store/statusBar";
-import { orderStatusItems } from "@/lib/plugins/statusBar";
+import { useStatusBarContributions, wireStatusBarContributions } from "@/store/workspace/statusBar";
+import { orderStatusItems } from "@/lib/plugins/workspace/statusBar";
 import { isTauri } from "@/lib/api/ipc";
 import { BackgroundTaskStatusButton } from "@/features/tasks/BackgroundTasks";
 import { OutputStatusButton } from "@/features/output/OutputStatusButton";
 import { ConnectionStatus } from "./ConnectionStatus";
-import { useStatusActivity, type StatusActivityKind } from "@/store/statusActivity";
+import { useStatusActivity, type StatusActivityKind } from "@/store/workspace/statusActivity";
 
 const ACTIVITY_PRIORITY: StatusActivityKind[] = [
   "connection",

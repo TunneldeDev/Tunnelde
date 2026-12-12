@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";
 import { createPersistentSurface } from "@/lib/extensions/persistentSurface";
 import { createProcessesContext } from "@/lib/extensions/monitor/processes/context";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import type { ProcessManager } from "../runtime/useManager";
 
 export function ProcessesSurface({

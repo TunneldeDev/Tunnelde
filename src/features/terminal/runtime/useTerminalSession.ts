@@ -11,7 +11,7 @@ import type { TerminalBridge } from "@/lib/extensions/terminal/bridge";
 import { createTerminalBridge } from "@/lib/extensions/terminal/bridge";
 import { consumeInput, type CommandCapture } from "@/lib/session/terminalInput";
 import { decodeBase64 } from "@/lib/text/base64";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import type { TFunction } from "i18next";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { bindTerminalClipboard } from "./terminalClipboard";

@@ -1,4 +1,4 @@
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import { useWorkspace } from "@/store/workspace";
 import { hostDetailTabId } from "./registration";
 import type { HostDetailCommand } from "./protocol";

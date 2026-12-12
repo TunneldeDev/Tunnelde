@@ -1,4 +1,4 @@
-import type { SyntaxToken } from "@/lib/plugins/syntax";
+import type { SyntaxToken } from "@/lib/plugins/editor/syntax";
 
 export interface SyntaxDecoration {
   start: number;

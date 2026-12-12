@@ -1,5 +1,5 @@
 import type { SshSession } from "@/lib/api/types";
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 import type { TerminalViewPreferences } from "./terminalViewServices";
 export interface TerminalWindowModel extends WindowModelAppearance {
   terminal: {

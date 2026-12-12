@@ -1,23 +1,23 @@
 import { presentError } from "@/lib/api/errors";
 import { api, events, isTauri } from "@/lib/api/ipc";
 import type { Host, SshSession } from "@/lib/api/types";
-import type { PluginChatDialog } from "@/lib/plugins/chatDialog";
+import type { PluginChatDialog } from "@/lib/plugins/services/chatDialog";
 import { isPluginInvocationCancelled, withPluginInvocation } from "@/lib/plugins/commands/runtime";
 import {
   applyChatEvent,
   chatRecord,
   normalizeChatBlock,
   type PluginChatBlock,
-} from "@/lib/plugins/pluginChat";
-import { PLUGIN_INPUT_MAX_BYTES } from "@/lib/plugins/pluginView";
+} from "@/lib/plugins/services/pluginChat";
+import { PLUGIN_INPUT_MAX_BYTES } from "@/lib/plugins/workspace/pluginView";
 import { renderPluginView } from "@/lib/plugins/views/render";
-import { useBackgroundGuard, useViewState } from "@/lib/session/viewState";
-import { useDialogs } from "@/store/dialogs";
-import { useHosts } from "@/store/hosts";
+import { useBackgroundGuard, useViewState } from "@/lib/session/workspace/viewState";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useHosts } from "@/store/hosts/hosts";
 import { usePlugins } from "@/store/plugins";
-import { authorizePluginAction, reportPluginExecutionFailure } from "@/store/pluginSecurity";
-import { useSsh } from "@/store/ssh";
-import "@/styles/pluginChat.css";
+import { authorizePluginAction, reportPluginExecutionFailure } from "@/store/plugins/pluginSecurity";
+import { useSsh } from "@/store/session/ssh";
+import "@/features/plugins/chat/pluginChat.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChatConfirmOptions, ChatServices } from "../components/PluginChat";

@@ -1,26 +1,26 @@
 import { NativePanelView } from "../panels/NativePanelView";
-import { useWindowViews } from "@/lib/panels/windowViews";
+import { useWindowViews } from "@/lib/panels/native/windowViews";
 
-import { canFloatPluginView } from "@/lib/plugins/presentation";
-import { panelLocation, setPanelLocation } from "@/lib/panels/controller";
+import { canFloatPluginView } from "@/lib/plugins/workspace/presentation";
+import { panelLocation, setPanelLocation } from "@/lib/panels/presentation/controller";
 import { ForwardingPanel } from "@/features/forwarding/ForwardingPanel";
 import { OutputPanel } from "@/features/output/OutputPanel";
 import { WorkbenchPanel } from "../panels/WorkbenchPanel";
 import { ConnectionDetails } from "../status/ConnectionStatus";
-import { usePanelPresentations, panelPresentation } from "@/store/panelPresentation";
+import { usePanelPresentations, panelPresentation } from "@/store/workspace/panelPresentation";
 import { DockedBackgroundTasks } from "@/features/tasks/BackgroundTasks";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { HostTree } from "@/components/layout/hosts/HostTree";
 import { ProviderSurface } from "../panels/ProviderSurface";
 import { PluginsSidebar } from "@/features/plugins/components/PluginsSidebar";
-import { TrustedHostsSidebar } from "@/features/settings/TrustedHostsSidebar";
-import { SIDEBAR_MIME, sidebarTabId, sidebarViewOf, TAB_MIME } from "@/lib/session/sidebarDock";
-import { useNavigation, type SidebarView } from "@/store/navigation";
+import { TrustedHostsSidebar } from "@/features/settings/knownHosts/TrustedHostsSidebar";
+import { SIDEBAR_MIME, sidebarTabId, sidebarViewOf, TAB_MIME } from "@/lib/session/workspace/sidebarDock";
+import { useNavigation, type SidebarView } from "@/store/workspace/navigation";
 import { useWorkspace } from "@/store/workspace";
 import { PluginSidebarPanel } from "@/features/plugins/components/PluginSidebarPanel";
 import { usePlugins } from "@/store/plugins";
-import { pluginSidebars, parsePluginSidebar, type PluginSidebarView } from "@/lib/plugins/sidebars";
+import { pluginSidebars, parsePluginSidebar, type PluginSidebarView } from "@/lib/plugins/workspace/sidebars";
 
 const containers = new Map<SidebarView, HTMLDivElement>();
 function containerFor(view: SidebarView): HTMLDivElement {
