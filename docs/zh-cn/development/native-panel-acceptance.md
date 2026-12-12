@@ -10,6 +10,12 @@ pnpm qa:panel-diagnostics /path/to/panel-diagnostics.json
 待处理 move 和 drag trace ID，并拒绝 document ID、drag token、权限、凭据等敏感字段。
 合法快照只是诊断证据，不代表物理输入或安装版验收已经完成。
 
+<a id="rule-panel-diagnostics"></a>
+
+> !rule-id `panel-diagnostics`
+>
+> !evidence [检查与验收依据](../../en-us/development/native-panel-acceptance.md#rule-panel-diagnostics)
+
 ## 物理输入矩阵
 
 在真实 Windows 和 Linux 机器上执行以下场景，并记录快照及每次 move/drag trace ID：
@@ -21,6 +27,12 @@ pnpm qa:panel-diagnostics /path/to/panel-diagnostics.json
 5. 记录 build SHA、monitor scale 列表、命中目标和迁移后的面板归属。
 
 移动被拒绝时必须保留来源面板和资源；不得为了通过合成输入而削弱原生所有权检查。
+
+<a id="rule-native-panel-acceptance"></a>
+
+> !rule-id `native-panel-acceptance`
+>
+> !evidence [检查与验收依据](../../en-us/development/native-panel-acceptance.md#rule-native-panel-acceptance)
 
 ## SSH/FUSE 与 detached panel
 

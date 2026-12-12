@@ -1,3 +1,4 @@
+import { FILE_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { FileEntry } from "@/lib/api/types";
 import {
   matchesSearch,
@@ -66,15 +67,7 @@ export function visibleFiles(
     (left.name < right.name ? -1 : left.name > right.name ? 1 : 0) ||
     (left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
   const locale = collator.resolvedOptions().locale;
-  const query = parseSearchQuery(filter.query, [
-    "name",
-    "ext",
-    "type",
-    "is",
-    "path",
-    "size",
-    "modified",
-  ]);
+  const query = parseSearchQuery(filter.query, FILE_SEARCH_FIELDS);
   const hiddenRequested = query.filters.some(
     (term) => !term.exclude && term.key === "is" && term.values.includes("hidden"),
   );

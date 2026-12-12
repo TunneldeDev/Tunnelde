@@ -1,7 +1,7 @@
 import "@/i18n/i18n";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-import { WindowPluginsSection, PluginsSection } from "@/features/plugins/PluginsSection";
+import { WindowPluginsSection, PluginsSection } from "@/features/plugins/components/PluginsSection";
 import { PluginPanelDialogs } from "@/features/plugins/panel/PluginPanelDialogs";
 import { createPluginListSource, pluginListSource } from "@/features/plugins/panel/source";
 import { executePluginListCommand } from "@/features/plugins/panel/actions";
@@ -238,11 +238,45 @@ it("filters installed plugins by enablement and relays an enable action", async 
 
   expect(screen.getByText("Active plugin", { selector: "strong" })).toBeTruthy();
   expect(screen.getByText("Paused plugin", { selector: "strong" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("radio", { name: "Disabled" }));
+  fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Disabled" }));
+  expect(
+    (screen.getByRole("textbox", { name: "Search plugins" }) as HTMLInputElement).value,
+  ).toContain("@status:disabled");
   expect(screen.queryByText("Active plugin", { selector: "strong" })).toBeNull();
   expect(screen.getByText("Paused plugin", { selector: "strong" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Enable" }));
   await waitFor(() => expect(setEnabled).toHaveBeenCalledWith("paused", true));
+});
+
+it("offers fixed search fields and values without loading catalogue tag values", () => {
+  useMarketplace.setState({
+    scope: "market",
+    catalogues: {
+      qa: {
+        source,
+        entries: [{ ...entry, tags: ["dynamic-secret-tag"] }],
+        checkedAt: 1,
+        stale: false,
+        error: null,
+      },
+    },
+  });
+  render(<PluginsSection sidebar />);
+  const input = screen.getByRole("textbox", { name: "Search plugins" }) as HTMLInputElement;
+  fireEvent.focus(input);
+  expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
+  expect(screen.queryByRole("option", { name: /dynamic-secret-tag/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));
+  expect(screen.queryByRole("menuitem", { name: /dynamic-secret-tag/ })).toBeNull();
+  fireEvent.keyDown(input, { key: "Escape" });
+  fireEvent.change(input, { target: { value: "@st" } });
+  fireEvent.focus(input);
+  fireEvent.click(screen.getByRole("option", { name: /@status:/ }));
+  expect(input.value).toBe("@status:");
+  expect(screen.getByRole("option", { name: /@status:enabled/ })).toBeTruthy();
+  expect(screen.getByRole("option", { name: /@status:disabled/ })).toBeTruthy();
+  expect(screen.queryByRole("option", { name: /dynamic-secret-tag/ })).toBeNull();
 });
 
 it("keeps main-owned local-install dialogs alive when the browser is removed", async () => {
@@ -259,4 +293,53 @@ it("keeps main-owned local-install dialogs alive when the browser is removed", a
   expect(screen.getByRole("dialog")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("relays installation cancellation from a floating list and reflects its pending state", async () => {
+  const cancel = vi.fn(async () => {});
+  useMarketplace.setState({
+    tasks: { [entry.id]: { taskId: "download-a", phase: "connecting", received: 0, total: null } },
+    cancel,
+  });
+  const data = pluginListSource.snapshot();
+  const action = vi.fn(async (_lease, request) => executePluginListCommand(request.command));
+  const client = { action } as unknown as PanelWindowClient;
+  const lease = { panelId: "plugins", windowId: "satellite", generation: 4 };
+  const controller = createPanelViewState();
+  const frame = () => (
+    <PanelInteractionScope value={{ client, lease, staged: false }}>
+      <PanelViewStateScope controller={controller}>
+        <WindowPluginsSection data={pluginListSource.snapshot()} />
+      </PanelViewStateScope>
+    </PanelInteractionScope>
+  );
+  const view = render(frame());
+  fireEvent.click(screen.getByRole("button", { name: "Cancel download" }));
+  await waitFor(() => expect(cancel).toHaveBeenCalledWith(entry.id));
+  expect(action).toHaveBeenCalledWith(lease, {
+    kind: "plugins",
+    command: {
+      operation: "cancelInstall",
+      target: data.targets[pluginListKey("qa", entry.id)],
+      taskId: "download-a",
+    },
+  });
+  act(() => useMarketplace.setState({ cancelling: [entry.id] }));
+  view.rerender(frame());
+  expect((screen.getByRole("button", { name: "Cancelling…" }) as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+});
+
+it("rejects cancellation from an earlier installation after a retry starts", async () => {
+  const cancel = vi.fn(async () => {});
+  useMarketplace.setState({
+    tasks: { [entry.id]: { taskId: "download-b", phase: "connecting", received: 0, total: null } },
+    cancel,
+  });
+  const target = pluginListSource.snapshot().targets[pluginListKey("qa", entry.id)]!;
+  await expect(
+    executePluginListCommand({ operation: "cancelInstall", target, taskId: "download-a" }),
+  ).rejects.toThrow("pluginSecurity.changed");
+  expect(cancel).not.toHaveBeenCalled();
 });

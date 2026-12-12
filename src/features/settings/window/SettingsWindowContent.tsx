@@ -35,12 +35,12 @@ import { PluginSettingsSectionView } from "@/features/plugins/components/PluginS
 import { PluginSecuritySectionView } from "@/features/plugins/components/PluginSecuritySectionView";
 import { NodeRuntimeSectionView } from "@/features/plugins/components/NodeRuntimeSectionView";
 import { UiProviderSettingsView } from "@/features/plugins/components/UiProviderSettingsView";
-import { MountHostDetailsSettingsView } from "@/features/plugins/components/MountHostDetailsSettingsView";
+import { MountHostDetailsSettingsView } from "@/features/plugins/mounts/components/MountHostDetailsSettingsView";
 import { PluginConfigurationSectionView } from "@/features/plugins/configuration/components/PluginConfigurationSectionView";
 import { RunnerRecoverySectionView } from "@/features/plugins/recovery/components/RunnerRecoverySectionView";
-import { PluginMarkdownView } from "@/features/plugins/components/PluginMarkdownView";
-import { TerminalPreview } from "@/features/terminal/TerminalPreview";
-import { terminalPreferenceProjection } from "@/features/terminal/terminalViewServices";
+import { PluginMarkdownView } from "@/features/plugins/views/components/PluginMarkdownView";
+import { TerminalPreview } from "@/features/terminal/components/TerminalPreview";
+import { terminalPreferenceProjection } from "@/features/terminal/runtime/terminalViewServices";
 import type { SettingsProjection } from "./model";
 import type { SettingsCalls, SettingsOperation } from "./protocol";
 import type { NativeViewProps } from "@/lib/panels/useNativeReadModel";
@@ -436,7 +436,15 @@ function composition(
       />
     );
   }
-  function Special({ section, expanded }: { section: SettingsSpecialSection; expanded?: boolean }) {
+  function Special({
+    section,
+    expanded,
+    children,
+  }: {
+    section: SettingsSpecialSection;
+    expanded?: boolean;
+    children?: React.ReactNode;
+  }) {
     const data = useData();
     switch (section) {
       case "habits":
@@ -476,7 +484,9 @@ function composition(
             expanded={expanded}
             {...capture}
             choose={method("provider")}
-          />
+          >
+            {children}
+          </UiProviderSettingsView>
         );
       case "mountHostDetails":
         return (
@@ -496,11 +506,11 @@ function composition(
         return <LogSettingsView onShowOutput={() => effect("showOutput")} />;
     }
   }
-  function Configuration(props: { query: string; hidden: boolean; visible: boolean }) {
+  function Configuration(props: Parameters<SettingsPageServices["renderConfiguration"]>[0]) {
     return (
       <PluginConfigurationSectionView
         {...props}
-        plugins={useData().plugins.filter((p) => p.enabled !== false && p.configuration)}
+        plugins={useData().plugins}
         services={configuration}
       />
     );
@@ -517,11 +527,16 @@ function composition(
     useData: () => useData().page,
     useViewState: useSettingsControlState,
     update: method("preference"),
+    updateJson: method("jsonPreference"),
     reset: method("reset"),
     confirm,
     selectSection: (section) => effect("section", section),
     renderProfiles: (props) => <Profiles {...props} />,
-    renderSpecial: (section, options) => <Special section={section} expanded={options?.expanded} />,
+    renderSpecial: (section, options) => (
+      <Special section={section} expanded={options?.expanded}>
+        {options?.children}
+      </Special>
+    ),
     renderConfiguration: (props) => <Configuration {...props} />,
     renderPreferenceSurface: (props) => <PreferenceSurfaceView {...props} services={surface} />,
     renderProtectedRow: (props) => <Row {...props} />,

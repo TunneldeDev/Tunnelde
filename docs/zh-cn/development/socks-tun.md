@@ -20,6 +20,12 @@ HTTPS 和其他 TCP 流量的 `CONNECT` 隧道。普通 HTTP 每条客户端连�
 握手、请求头大小、连接建立、空闲时间、并发连接和规则数量均有上限。核心监听运行在应用
 的 Rust/Tokio 进程内。
 
+<a id="rule-proxy-listeners"></a>
+
+> !rule-id `proxy-listeners`
+>
+> !evidence [检查与验收依据](../../en-us/development/socks-tun.md#rule-proxy-listeners)
+
 ## 规则匹配
 
 所有监听共用规则和未命中策略。经 SSH 转发的域名由 `direct-tcpip` 原样交给远端解析，
@@ -49,6 +55,13 @@ API 接受旧的 `matchPort` 或 `matchPorts`（由数字和 `{start, end}` 对�
 `dedicated` 规则使用独立本地 SOCKS5 监听端口。
 独立监听字段只接受可绑定 IP；输入域名时，客户端可将其解析为本地地址并显示最终可
 连接地址。
+
+
+<a id="rule-socks-route-matching"></a>
+
+> !rule-id `socks-route-matching`
+>
+> !evidence [检查与验收依据](../../en-us/development/socks-tun.md#rule-socks-route-matching)
 
 ## 运行时与观测
 

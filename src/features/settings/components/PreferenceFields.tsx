@@ -7,7 +7,7 @@ import { PreferenceRow } from "./PreferenceRow";
 import { CssEditor } from "./CssEditor";
 import { PreferenceFieldsView, type PreferenceFieldsServices } from "./PreferenceFieldsView";
 const TerminalPreview = lazy(() =>
-  import("@/features/terminal/TerminalPreview").then((module) => ({
+  import("@/features/terminal/components/TerminalPreview").then((module) => ({
     default: module.TerminalPreview,
   })),
 );

@@ -7,7 +7,7 @@ import type { BackgroundTaskEntry } from "@/lib/tasks/model";
 import { useBackgroundTasks, runBackgroundTaskAction } from "@/lib/tasks/registry";
 import { clearFinishedBackgroundTasks } from "@/lib/tasks/actions";
 import type { TaskViewEntry } from "./taskProjection";
-import type { TransferWindowAction } from "@/features/sftp/transferWindowProtocol";
+import type { TransferWindowAction } from "@/features/sftp/transfers/transferWindowProtocol";
 import { useTaskProjection } from "./taskProjection";
 export interface ClearTasksResult {
   count: number;

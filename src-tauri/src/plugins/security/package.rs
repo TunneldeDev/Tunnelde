@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 
 use crate::error::{AppError, AppResult};
 
-const MAX_FRONTEND_BYTES: usize = 8 * 1024 * 1024;
+const MAX_FRONTEND_BYTES: usize = 32 * 1024 * 1024;
 
 pub(crate) struct PackageSnapshot {
     pub digest: String,
@@ -137,6 +137,45 @@ pub(crate) fn frontend_snapshot(root: &Path, prefix: &str) -> AppResult<Frontend
 
 pub(crate) fn deployment_snapshot(root: &Path) -> AppResult<PackageSnapshot> {
     snapshot(root, "", 32 * 1024 * 1024, "plugin.runners.packageTooLarge")
+}
+
+/// Measures frontend bytes for an install preview without imposing the execution quota.
+pub(crate) fn frontend_size(root: &Path) -> AppResult<u64> {
+    fn visit(path: &Path, depth: usize, entries: &mut usize, bytes: &mut u64) -> AppResult<()> {
+        if depth > 32 {
+            return Err(AppError::validation("pluginSecurity.packageInvalid"));
+        }
+        for entry in std::fs::read_dir(path)? {
+            *entries += 1;
+            if *entries > 2000 {
+                return Err(AppError::validation("pluginSecurity.packageInvalid"));
+            }
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            if kind.is_symlink() {
+                return Err(AppError::validation("pluginSecurity.packageInvalid"));
+            }
+            if kind.is_dir() {
+                visit(&entry.path(), depth + 1, entries, bytes)?;
+            } else if kind.is_file() {
+                *bytes = (*bytes).saturating_add(entry.metadata()?.len());
+                if *bytes > 64 * 1024 * 1024 {
+                    return Err(AppError::validation("pluginSecurity.packageInvalid"));
+                }
+            } else {
+                return Err(AppError::validation("pluginSecurity.packageInvalid"));
+            }
+        }
+        Ok(())
+    }
+    let ui = root.join("ui");
+    if !ui.exists() {
+        return Ok(0);
+    }
+    let mut entries = 0;
+    let mut bytes = 0;
+    visit(&ui, 0, &mut entries, &mut bytes)?;
+    Ok(bytes)
 }
 
 fn snapshot(

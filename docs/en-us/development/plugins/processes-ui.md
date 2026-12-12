@@ -61,3 +61,14 @@ New experimental RPC `monitor.killTree({sessionId,pid,expectedStartTicks})` requ
 Run new task shares the native toolbar and provides a shell command and optional absolute working directory, visible errors and launch PID, keyboard access and focus restoration. Tasks run remotely as the SSH user using detached `nohup sh -c`, with no terminal, discarded streams and no privilege escalation. An empty directory uses the login directory. Command and directory are quoted separately. A PID acknowledges submission, not successful completion. Experimental RPC `monitor.launch({sessionId,command,cwd})` requires `monitor.write` and `ssh.exec`, returns the PID and validates lengths, empty commands, NULs and directory paths.
 
 Tree snapshots include only discovered subtree members with positive depth. Zero-depth placeholders introduced by AWK parent lookups are never targets. Linux regression tests use real parent/child processes to verify mismatched start-time rejection, actual descendant termination, and no false action-channel protection.
+
+<a id="rule-process-provider"></a>
+
+> !rule-id `process-provider`
+>
+> Keep process sampling scoped, preserve native rows, and revalidate write permission at confirmation.
+>
+> - !check [web-tests](../../../../tests/features/ProcessesProvider.test.tsx)
+>   - !case `keeps native nodes and sampling through restoration and rejects retained operations`
+>   - !case `supports omitted entries, shared query state and read-only access`
+>   - !case `checks current write permission at confirmation and displays the failure in host chrome`

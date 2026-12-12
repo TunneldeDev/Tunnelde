@@ -23,6 +23,27 @@
 新增实验性目标带来的联合类型扩展；历史样例保持原样。UI SDK 仍为实验性 0.1.0，
 不将其提升为稳定，也不改变 RPC 方法名。
 
+
+<a id="rule-ui-sdk-imports"></a>
+
+> !rule-id `ui-sdk-imports`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/ui.md#rule-ui-sdk-imports)
+
+## 宿主渲染视图刷新
+
+声明式 JSON 视图可在根对象返回 `refreshIntervalMs`，请求仅在视图可见时定期刷新。
+宿主接受 5,000 至 120,000 毫秒的整数间隔；缺失或无效值会关闭轮询。视图隐藏或卸载时
+宿主会取消计时器，并等待每次刷新结束后再安排下一次。表单操作可设置
+`refreshOnSuccess: true`，在命令成功后重新加载视图。这两个字段均为可选；旧版宿主会忽略它们，
+并保留手动刷新控件。
+
+<a id="rule-plugin-view-refresh"></a>
+
+> !rule-id `plugin-view-refresh`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/ui.md#rule-plugin-view-refresh)
+
 ## 清单和模块
 
 纯前端插件不需要 Node。既有 Node、WASM 和声明式插件也可以增加相同的 `frontend`
@@ -70,9 +91,13 @@ export function activate(context) {
 和 `/`，以 `ui/` 开头、`.mjs` 结尾，禁止空路径段、`.` 和 `..`。
 
 公开宿主组件包括 Button、IconButton、Field、Input、Textarea、Switch、SearchField 和
-EmptyState，继承宿主主题。SearchField 预设与应用统一使用强制 `@field:value` 筛选语法。
-公开 SDK 类型描述组件参数、资源作用域及前端上下文。自定义 CSS 应限定选择器范围；
-此版本不隔离 DOM 或 CSS。
+EmptyState。独立组件视图默认在 Shadow DOM 中渲染，通过 Shadow Host 继承宿主 CSS 变量。
+提供者贡献默认保留宿主 DOM，以集成宿主所有的界面插槽；可通过 `isolation: "shadow"`
+为提供者视图显式启用隔离；
+清单视图可声明 `styles: ["index.css"]`，路径相对于插件 `ui/` 目录，并仅注入该视图的 Shadow Root。提供者视图声明样式时必须显式使用 `isolation: "shadow"`；light DOM 视图（`isolation: "none"`）不能声明隔离样式。
+`isolation: "none"` 可用于依赖宿主全局 DOM/CSS 的旧视图。CSS-in-JS 应将样式插入视图的
+Shadow Root；弹层和 portal 也必须使用该根。Shadow DOM 只隔离样式，不是安全沙箱，可信
+JavaScript 仍可访问宿主 DOM。
 
 ## 信任与生命周期
 
@@ -83,7 +108,7 @@ EmptyState，继承宿主主题。SearchField 预设与应用统一使用强制 
 
 宿主在同一次读取中计算包摘要并捕获资源字节，批准与摘要、运行代次绑定；修改已安装文件
 需要重新批准。停止、权限变化和 WebView 销毁都会撤销本地协议地址。每个插件资源限制
-8 MiB，最多 16 个所有者合计 32 MiB；快照和协议请求另有并发限制。
+32 MiB，最多 16 个所有者合计 128 MiB；快照和协议请求另有并发限制。
 资源使用明确的 MIME 白名单，不提供 HTML 文档。生产 CSP 允许插件本地模块协议，
 不开放任意网络脚本或 blob 脚本。
 
@@ -124,6 +149,13 @@ Node 运行时，再进入激活。预检失败不会新建运行或使原授权
 此 SDK 提供组件视图、命令，以及显式选择的主机列表和工作台提供者。全领域服务迁移尚未完成。
 
 界面替换及恢复流程见[界面提供者](ui-providers.md)。其余领域服务和依赖管理仍在实施。
+
+
+<a id="rule-frontend-plugin-trust"></a>
+
+> !rule-id `frontend-plugin-trust`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/ui.md#rule-frontend-plugin-trust)
 
 ## 端口转发表现提供者
 

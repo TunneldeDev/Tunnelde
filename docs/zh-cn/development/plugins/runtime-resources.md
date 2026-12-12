@@ -49,6 +49,18 @@ SFTP 权限。策略表与实际检查由 Rust 测试覆盖；新增方法必须
 `runtime.resources.identify`，旧宿主可能不提供。严格 SDK 客户端提供
 `createRuntimeResourcesClient(host).identify({kind, id})`。
 
+<a id="rule-view-resource-disposal"></a>
+
+> !rule-id `view-resource-disposal`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/runtime-resources.md#rule-view-resource-disposal)
+
+<a id="rule-async-task-ownership"></a>
+
+> !rule-id `async-task-ownership`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/runtime-resources.md#rule-async-task-ownership)
+
 ## 与视图生命周期组合
 
 只为明确选择、应当随该视图关闭的独占资源登记清理。例如，已保存的 `sessionId`

@@ -75,3 +75,14 @@ mode remains the recovery route if trusted code prevents the UI from responding.
 This does not complete all domain services, dependency management or platform
 acceptance; those contracts remain under development. Existing stable RPC methods
 are unchanged.
+
+<a id="rule-plugin-view-provider"></a>
+
+> !rule-id `plugin-view-provider`
+>
+> Keep native workspace content and ownership when selecting or revoking a provider; reject missing or duplicate surfaces.
+>
+> - !check [web-tests](../../../../tests/components/ProviderSurface.test.tsx)
+>   - !case `selects no provider implicitly and keeps the same editor DOM and owner across selection and restore`
+>   - !case `falls back when native grants are revoked and rejects an old renderer after a fingerprint change`
+>   - !case `rejects missing and duplicate workspace surfaces`

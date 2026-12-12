@@ -21,11 +21,13 @@ export type { MenuAction } from "./menuTypes";
 
 interface MenuProps {
   label: string;
+  descriptionId?: string;
   items: MenuAction[];
   trigger?: ReactNode;
   className?: string;
   menuClassName?: string;
   disabled?: boolean;
+  active?: boolean;
   onOpen?: () => void;
 }
 
@@ -33,11 +35,13 @@ const MENU_WIDTH = 184;
 
 export function Menu({
   label,
+  descriptionId,
   items,
   trigger,
   className,
   menuClassName,
   disabled,
+  active = false,
   onOpen,
 }: MenuProps) {
   const [open, setOpen] = useState(false);
@@ -108,7 +112,10 @@ export function Menu({
     <>
       <IconButton
         label={label}
+        title={descriptionId ? undefined : label}
+        aria-describedby={descriptionId}
         size="sm"
+        active={active || open}
         ref={buttonRef}
         className={cn("td-menu__trigger", trigger && "td-menu__trigger--custom", className)}
         disabled={disabled}

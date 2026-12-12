@@ -18,7 +18,7 @@ vi.mock("@/store/ssh", () => ({ useSsh: denied.store }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: denied.read }));
 // Layout chrome has its own native adapter tests. Here every feature route
 // must come exclusively from the explicit display model and owner renderers.
-vi.mock("@/components/layout/WorkbenchPanel", () => ({
+vi.mock("@/components/layout/panels/WorkbenchPanel", () => ({
   PanelHeader: () => <header>Forwarding</header>,
 }));
 afterEach(() => {

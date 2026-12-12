@@ -112,11 +112,13 @@ function DialogContent({
         if (event.defaultPrevented || event.isComposing || !panel.current) return;
         const controlledPopup = Array.from(
           panel.current.querySelectorAll<HTMLElement>('[aria-expanded="true"][aria-controls]'),
-        ).some((element) =>
-          element
-            .getAttribute("aria-controls")
-            ?.split(/\s+/)
-            .some((id) => !!document.getElementById(id)),
+        ).some(
+          (element) =>
+            element.contains(document.activeElement) &&
+            element
+              .getAttribute("aria-controls")
+              ?.split(/\s+/)
+              .some((id) => !!document.getElementById(id)),
         );
         if (
           controlledPopup ||

@@ -1,7 +1,7 @@
 import type { Terminal } from "@xterm/xterm";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bindTerminalClipboard } from "@/features/terminal/terminalClipboard";
+import { bindTerminalClipboard } from "@/features/terminal/runtime/terminalClipboard";
 import { encodeBase64 } from "@/lib/text/base64";
 
 afterEach(() => vi.restoreAllMocks());

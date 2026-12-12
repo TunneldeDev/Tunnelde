@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   encodeTerminalCheckpoint,
   decodeTerminalCheckpoint,
-} from "@/features/terminal/terminalCheckpointCodec";
+} from "@/features/terminal/runtime/terminalCheckpointCodec";
 import { parsePanelViewCapsule } from "@/lib/panels/viewState";
 import { terminalCheckpointFixture } from "../fixtures/terminalCheckpoint";
 

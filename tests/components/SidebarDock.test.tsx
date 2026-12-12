@@ -4,11 +4,11 @@ import { act, createEvent, fireEvent, render, screen, within } from "@testing-li
 import { useEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
-import { SidebarArea, SidebarContents } from "@/components/layout/SidebarDock";
-import { PanelHeader } from "@/components/layout/WorkbenchPanel";
-import { ActivityBar } from "@/components/layout/ActivityBar";
-import { PaneLayout } from "@/components/layout/PaneLayout";
-import { WorkspaceContents } from "@/components/layout/TabContent";
+import { SidebarArea, SidebarContents } from "@/components/layout/sidebar/SidebarDock";
+import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
+import { ActivityBar } from "@/components/layout/sidebar/ActivityBar";
+import { PaneLayout } from "@/components/layout/panes/PaneLayout";
+import { WorkspaceContents } from "@/components/layout/panes/TabContent";
 import { useNavigation, type SidebarView } from "@/store/navigation";
 import { usePlugins } from "@/store/plugins";
 import { plugin } from "../fixtures/plugins";
@@ -19,14 +19,14 @@ import { SIDEBAR_MIME, TAB_MIME } from "@/lib/session/sidebarDock";
 import { BackgroundTasks, BackgroundTaskStatusButton } from "@/features/tasks/BackgroundTasks";
 import { useBackgroundTaskPanel } from "@/store/backgroundTaskPanel";
 import { OutputStatusButton } from "@/features/output/OutputStatusButton";
-vi.mock("@/features/terminal/TerminalPage", () => ({ TerminalPage: () => null }));
+vi.mock("@/features/terminal/components/TerminalPage", () => ({ TerminalPage: () => null }));
 
 const { mounted, unmounted } = vi.hoisted(() => ({ mounted: vi.fn(), unmounted: vi.fn() }));
-vi.mock("@/components/layout/HostTree", () => ({ HostTree: () => <List view="hosts" /> }));
-vi.mock("@/features/plugins/PluginsSidebar", () => ({
+vi.mock("@/components/layout/hosts/HostTree", () => ({ HostTree: () => <List view="hosts" /> }));
+vi.mock("@/features/plugins/components/PluginsSidebar", () => ({
   PluginsSidebar: () => <List view="plugins" />,
 }));
-vi.mock("@/features/plugins/PluginSidebarPanel", () => ({
+vi.mock("@/features/plugins/components/PluginSidebarPanel", () => ({
   PluginSidebarPanel: ({ view }: { view: SidebarView }) => <List view={view} />,
 }));
 vi.mock("@/features/settings/TrustedHostsSidebar", () => ({
@@ -506,7 +506,7 @@ describe("sidebar panel docking", () => {
 
 it("retains input, disclosure, focus and scroll when moving the same panel among three presentations", async () => {
   const { setPanelLocation } = await import("@/lib/panels/controller");
-  const { FloatingPanelLayer } = await import("@/components/layout/SidebarDock");
+  const { FloatingPanelLayer } = await import("@/components/layout/sidebar/SidebarDock");
   render(
     <>
       <Shell />
@@ -547,7 +547,7 @@ it("removes an uninstalled contribution without resurrecting a ghost slot or clo
     ],
   });
   const { setPanelLocation } = await import("@/lib/panels/controller");
-  const { FloatingPanelLayer } = await import("@/components/layout/SidebarDock");
+  const { FloatingPanelLayer } = await import("@/components/layout/sidebar/SidebarDock");
   render(
     <>
       <Shell />

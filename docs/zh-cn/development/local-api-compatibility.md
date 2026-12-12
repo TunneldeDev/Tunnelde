@@ -55,6 +55,12 @@ Schema、读写类型、错误及 CLI 退出元数据。调用方校验必要字
 Schema 值为 JSON Schema 对象或布尔值，不递归嵌入完整发现结果。发现结构基线单独版本化，
 已有历史方法夹具保持不变。
 
+<a id="rule-local-api-stability"></a>
+
+> !rule-id `local-api-stability`
+>
+> !evidence [检查与验收依据](../../en-us/development/local-api-compatibility.md#rule-local-api-stability)
+
 ## 稳定声明规则
 
 稳定声明明确协议与有限方法及 Schema 基线。兼容版本保留方法名、必填请求字段、

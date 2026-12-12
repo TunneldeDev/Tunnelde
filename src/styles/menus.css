@@ -1,11 +1,28 @@
-.td-menu,
-.context-menu {
+.td-menu {
+  position: fixed;
+  z-index: 60;
+  width: 184px;
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--td-border);
+  border-radius: var(--td-radius);
+  background: var(--td-elevated);
+  box-shadow: var(--td-shadow);
+  animation: td-fade-in 100ms ease;
 }
+
+/* Custom triggers can contain labels and multiple icons. Size the button to
+   that content so hover, open and click targets share the same bounds. */
+.td-menu__trigger--custom {
+  width: auto;
+  min-width: 22px;
+  padding-inline: 3px;
+}
+
 .td-menu__separator {
   flex: 0 0 auto;
   height: 1px;
@@ -13,42 +30,66 @@
   background: var(--td-border);
   pointer-events: none;
 }
-.td-menu__item,
-.context-menu__item {
-  flex: 0 0 auto;
+
+.td-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--td-radius-xs);
+  background: transparent;
+  color: var(--td-text);
+  font-size: 12.5px;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.td-menu__item:focus-visible,
-.context-menu__item:focus-visible {
+
+.td-menu__item:hover {
+  background: var(--td-hover);
+}
+
+.td-menu__item:focus-visible {
   outline: 1px solid var(--td-accent);
   outline-offset: -1px;
   background: var(--td-active);
 }
+
 .td-menu__item:disabled {
   color: var(--td-faint);
 }
+
 .td-menu__item:hover:disabled {
   background: transparent;
 }
+
+.td-menu__item.is-danger {
+  color: var(--td-red);
+}
+
 .td-menu__item-label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .td-menu__icon {
+  display: inline-flex;
   flex: 0 0 14px;
   width: 14px;
   justify-content: center;
+  color: var(--td-muted);
 }
-.td-menu__trigger--custom {
-  width: auto;
-  min-width: 0;
-  gap: 5px;
-  padding-inline: 6px;
+
+.td-menu__item.is-danger .td-menu__icon {
+  color: inherit;
 }
+
 .td-menu__item-text {
   display: flex;
   flex: 1;
@@ -59,25 +100,450 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
 .td-menu__item.td-menu__item--description {
   height: auto;
   min-height: 44px;
   padding-block: 7px;
   align-items: flex-start;
 }
+
 .td-menu__item--description > .td-menu__icon,
 .td-menu__item--description > .td-menu__check {
   margin-top: 2px;
 }
+
 .td-menu__item-text > span {
   line-height: 1.4;
 }
+
 .td-menu__item-text > small {
   color: var(--td-muted);
   font-size: 11px;
   line-height: 1.45;
 }
+
 .td-menu__check {
   flex: 0 0 auto;
   margin-left: auto;
+}
+
+.td-menu__shortcut {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--td-muted);
+  font: inherit;
+  font-size: 11px;
+}
+
+.activitybar-settings-menu {
+  width: 232px;
+}
+
+.td-toasts {
+  position: fixed;
+  right: 14px;
+  bottom: calc(var(--td-statusbar-h) + 12px);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: calc(100vw - 28px);
+}
+
+.td-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 220px;
+  max-width: 380px;
+  padding: 7px 6px 7px 10px;
+  --td-surface-stroke: var(--td-border);
+  border: 1px solid var(--td-surface-border, var(--td-surface-stroke));
+  border-radius: var(--td-radius);
+  --td-surface-fill: var(--td-elevated);
+  background: var(--td-surface-background, var(--td-surface-fill));
+  box-shadow: var(--td-shadow);
+  font-size: 12.5px;
+  animation: td-rise 140ms ease;
+}
+
+.td-toast__icon {
+  flex: 0 0 auto;
+}
+
+.td-toast--info .td-toast__icon {
+  color: var(--td-cyan);
+}
+
+.td-toast--success .td-toast__icon {
+  color: var(--td-green);
+}
+
+.td-toast--error .td-toast__icon {
+  color: var(--td-red);
+}
+
+.td-toast__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.td-toast__details {
+  margin-top: 4px;
+  color: var(--td-muted);
+}
+
+.td-toast__details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.td-toast__details[open] summary > svg {
+  transform: rotate(180deg);
+}
+
+.diagnostic-notice {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.diagnostic-notice p {
+  margin: 0 0 8px;
+}
+
+.td-toast__details pre,
+.diagnostic-notice pre {
+  max-height: 180px;
+  margin: 5px 0 0;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--td-border);
+  border-radius: var(--td-radius-xs);
+  background: var(--td-panel);
+  color: var(--td-text);
+  font: 11px/1.45 var(--td-font-mono);
+  white-space: pre-wrap;
+}
+
+.td-toast__details pre {
+  max-width: 360px;
+}
+
+.td-toast.has-action {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.td-toast.has-action > .td-icon-btn {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.td-toast__action {
+  grid-column: 2;
+  justify-self: start;
+  flex: none;
+  padding: 2px 4px;
+  border: 0;
+  color: var(--td-accent);
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.td-toast__action:focus-visible {
+  outline: 1px solid var(--td-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- meters ---------- */
+
+.td-meter,
+.td-progress {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--td-raised);
+}
+
+.td-meter {
+  margin-top: 6px;
+}
+
+.td-progress {
+  margin-top: 10px;
+}
+
+.td-meter__fill,
+.td-progress__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--td-accent);
+  transition: width 240ms ease;
+}
+
+.td-meter__fill[data-tone="orange"] {
+  background: var(--td-orange);
+}
+
+.td-meter__fill[data-tone="red"] {
+  background: var(--td-red);
+}
+
+/* ---------- small bits ---------- */
+
+.td-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--td-faint);
+}
+
+.td-dot--ok {
+  background: var(--td-green);
+  box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.12);
+}
+
+.td-dot--warn {
+  background: var(--td-orange);
+}
+
+.td-dot--error {
+  background: var(--td-red);
+}
+
+.td-dot--accent {
+  background: var(--td-accent);
+}
+
+.td-kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--td-border);
+  border-radius: var(--td-radius-xs);
+  background: var(--td-elevated);
+  font-family: var(--td-mono);
+  font-size: 10.5px;
+  color: var(--td-muted);
+}
+
+.td-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.td-empty__icon {
+  color: var(--td-faint);
+}
+
+.td-empty__title {
+  font-size: 13px;
+  color: var(--td-text);
+}
+
+.td-empty__body {
+  max-width: 320px;
+  font-size: 12px;
+  color: var(--td-faint);
+}
+
+.td-empty__action {
+  margin-top: 4px;
+}
+
+.form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-row {
+  display: flex;
+  gap: 10px;
+}
+
+.form-row .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.form-row .port {
+  flex: 0 0 86px;
+  width: 86px;
+}
+
+.switch-field {
+  flex: 0 0 auto;
+}
+
+/* The switch is shorter than an input, so centre it on the control line. */
+.switch-field .td-switch {
+  margin-top: 5px;
+}
+
+@media (max-width: 1100px) {
+  .settings__nav {
+    width: var(--settings-nav-width, 192px);
+    flex-basis: var(--settings-nav-width, 192px);
+  }
+}
+
+.statusbar__link {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--td-radius-xs);
+  background: transparent;
+  color: var(--td-faint);
+  font-family: var(--td-mono);
+  font-size: 10.5px;
+  transition:
+    background var(--td-ease),
+    color var(--td-ease);
+}
+
+.statusbar__link:hover {
+  background: var(--td-hover);
+  color: var(--td-text);
+}
+
+/* Shared metrics and interaction states for adjacent status panel entries. */
+.statusbar__panel-button {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 5px;
+  height: 24px;
+  padding: 0 6px;
+  color: var(--td-muted);
+}
+.statusbar__panel-button[aria-expanded="true"] {
+  color: var(--td-text);
+  background: var(--td-active);
+}
+.statusbar__panel-button:hover {
+  color: var(--td-text);
+  background: var(--td-hover);
+}
+.statusbar__panel-button:focus-visible {
+  outline: 1px solid var(--td-accent);
+  outline-offset: -1px;
+}
+
+/* ---------- terminal ---------- */
+
+.tab-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-panel[hidden] {
+  display: none;
+}
+
+.terminal-page {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--td-bg);
+}
+
+.terminal-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  height: auto;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  padding: 4px 6px 4px 12px;
+  border-bottom: 1px solid var(--td-border);
+  background: var(--td-panel);
+}
+
+.terminal-head__text {
+  flex: 1 1 100px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.terminal-head__title {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-head__meta {
+  font-family: var(--td-mono);
+  font-size: 10.5px;
+  color: var(--td-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-host {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 6px 4px 2px 10px;
+}
+
+.terminal-surface {
+  /* xterm reports the previous character grid as intrinsic width while fit()
+     catches up. The surface already owns 100% of its CSS-sized parent, so do
+     not let that stale width delay the page header's responsive reflow. */
+  contain: inline-size;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.terminal-surface .xterm {
+  height: 100%;
+}
+
+/* xterm 6.1 uses its scrollable element; the retained legacy viewport is empty.
+   Hide it so its old native scrollbar/background cannot cover the bottom row. */
+.terminal-surface .xterm > .xterm-viewport {
+  display: none;
+}
+
+/* ---------- connect dialog ---------- */
+
+.connect {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.connect__target code {
+  display: block;
+  padding: 7px 9px;
+  border: 1px solid var(--td-border);
+  border-radius: var(--td-radius-sm);
+  background: var(--td-elevated);
+  font-family: var(--td-mono);
+  font-size: 12px;
+  color: var(--td-muted);
 }

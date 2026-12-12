@@ -1,19 +1,26 @@
 use std::collections::HashSet;
 use std::fs;
 use std::io::Read;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
 use super::contract::{Entry, EntryInput, Issue, IssueCode, Preview};
 use crate::error::{AppError, AppResult};
 
+mod options;
+mod paths;
+mod patterns;
+use options::{apply_option, proxy_jump_aliases, unsupported_tokens, validate_hostname};
+use paths::{current_username, expand_glob, expand_path, expand_tokens};
+use patterns::{host_matches, is_wildcard, logical_lines, tokenize};
+
 const MAX_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_FILES: usize = 64;
 const MAX_DEPTH: usize = 8;
 const MAX_ENTRIES: usize = 1_024;
-const MAX_GLOB_RESULTS: usize = 1_024;
-const MAX_VALUE: usize = 4_096;
+pub(super) const MAX_GLOB_RESULTS: usize = 1_024;
+pub(super) const MAX_VALUE: usize = 4_096;
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct Discovered {
@@ -27,14 +34,14 @@ struct Source {
 }
 
 #[derive(Debug, Clone, Default)]
-struct Values {
-    hostname: Option<String>,
-    user: Option<String>,
-    port: Option<String>,
-    identity_file: Option<String>,
-    proxy_jump: Option<String>,
-    proxy_command: Option<String>,
-    issues: Vec<Issue>,
+pub(super) struct Values {
+    pub(super) hostname: Option<String>,
+    pub(super) user: Option<String>,
+    pub(super) port: Option<String>,
+    pub(super) identity_file: Option<String>,
+    pub(super) proxy_jump: Option<String>,
+    pub(super) proxy_command: Option<String>,
+    pub(super) issues: Vec<Issue>,
 }
 
 #[derive(Debug, Clone)]
@@ -266,460 +273,6 @@ impl Reader {
     }
 }
 
-fn logical_lines(text: &str) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut current = String::new();
-    for line in text.lines() {
-        current.push_str(line);
-        if current.trim_end().ends_with('\\') {
-            current.pop();
-            current.push(' ');
-        } else {
-            lines.push(std::mem::take(&mut current));
-        }
-    }
-    if !current.is_empty() {
-        lines.push(current);
-    }
-    lines
-}
-
-fn tokenize(line: &str) -> Result<Vec<String>, ()> {
-    let mut tokens = Vec::new();
-    let mut current = String::new();
-    let mut quote = None;
-    let mut chars = line.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if let Some(q) = quote {
-            if ch == q {
-                quote = None;
-            } else if ch == '\\' && q == '"' {
-                match chars.peek().copied() {
-                    Some('"' | '\\' | '#') => {
-                        current.push(chars.next().expect("peeked character"));
-                    }
-                    _ => current.push('\\'),
-                }
-            } else {
-                current.push(ch);
-            }
-            continue;
-        }
-        match ch {
-            '\'' | '"' => quote = Some(ch),
-            '#' => break,
-            '=' if tokens.is_empty() || tokens.len() == 1 && current.is_empty() => {
-                if !current.is_empty() {
-                    tokens.push(std::mem::take(&mut current));
-                }
-            }
-            '\\' => match chars.peek().copied() {
-                Some(next) if next.is_whitespace() || matches!(next, '#' | '=' | '"' | '\'') => {
-                    current.push(chars.next().expect("peeked character"));
-                }
-                _ => current.push('\\'),
-            },
-            c if c.is_whitespace() => {
-                if !current.is_empty() {
-                    tokens.push(std::mem::take(&mut current));
-                }
-            }
-            c => current.push(c),
-        }
-    }
-    if quote.is_some() {
-        return Err(());
-    }
-    if !current.is_empty() {
-        tokens.push(current);
-    }
-    if tokens.iter().any(|token| token.len() > MAX_VALUE) {
-        return Err(());
-    }
-    Ok(tokens)
-}
-
-fn wildcard_match(pattern: &str, value: &str) -> bool {
-    let pattern = pattern.as_bytes();
-    let value = value.as_bytes();
-    let mut p = 0;
-    let mut v = 0;
-    let mut star = None;
-    let mut mark = 0;
-    while v < value.len() {
-        if p < pattern.len() && (pattern[p] == b'?' || pattern[p] == value[v]) {
-            p += 1;
-            v += 1;
-        } else if p < pattern.len() && pattern[p] == b'*' {
-            star = Some(p);
-            mark = v;
-            p += 1;
-        } else if let Some(star_pos) = star {
-            p = star_pos + 1;
-            mark += 1;
-            v = mark;
-        } else {
-            return false;
-        }
-    }
-    while p < pattern.len() && pattern[p] == b'*' {
-        p += 1;
-    }
-    p == pattern.len()
-}
-
-fn host_matches(patterns: &[String], alias: &str) -> bool {
-    if patterns.is_empty() {
-        return false;
-    }
-    let mut positive = false;
-    let mut matched = false;
-    for pattern in patterns {
-        if let Some(negated) = pattern.strip_prefix('!') {
-            if wildcard_match(&negated.to_ascii_lowercase(), &alias.to_ascii_lowercase()) {
-                return false;
-            }
-        } else {
-            positive = true;
-            if wildcard_match(&pattern.to_ascii_lowercase(), &alias.to_ascii_lowercase()) {
-                matched = true;
-            }
-        }
-    }
-    positive && matched
-}
-
-fn is_wildcard(alias: &str) -> bool {
-    alias.contains('*') || alias.contains('?') || alias.starts_with('!')
-}
-
-fn expand_path(value: &str, home: &Path) -> PathBuf {
-    let home_text = home.to_string_lossy();
-    let text = if value == "~" || value.starts_with("~/") {
-        value.replacen("~", &home_text, 1)
-    } else {
-        value.to_owned()
-    };
-    PathBuf::from(expand_tokens(&text, "", "", 22, "", &home_text))
-}
-
-fn expand_glob(pattern: &Path) -> AppResult<Vec<PathBuf>> {
-    let raw = pattern.to_string_lossy();
-    if raw.contains(['[', ']']) {
-        return Err(AppError::validation("sshImport.invalidSelection"));
-    }
-    if !raw.contains(['*', '?', '[']) {
-        return Ok(vec![PathBuf::from(raw.as_ref())]);
-    }
-    let mut base = PathBuf::new();
-    let mut parts = Vec::new();
-    for component in Path::new(raw.as_ref()).components() {
-        match component {
-            Component::RootDir => base.push("/"),
-            Component::Prefix(prefix) => base.push(prefix.as_os_str()),
-            Component::CurDir => {}
-            Component::ParentDir => {
-                if parts.is_empty() {
-                    base.push("..");
-                } else {
-                    parts.push("..".into());
-                }
-            }
-            Component::Normal(value) => parts.push(value.to_string_lossy().into_owned()),
-        }
-    }
-    if base.as_os_str().is_empty() {
-        base.push(".");
-    }
-    let mut results = vec![base];
-    for part in parts {
-        let mut next = Vec::new();
-        for path in results {
-            if part.contains(['*', '?', '[']) {
-                let entries = match fs::read_dir(&path) {
-                    Ok(entries) => entries,
-                    Err(_) => continue,
-                };
-                // Bound directory traversal as well as matches, before collecting.
-                let mut names = Vec::new();
-                for (scanned, entry) in entries.enumerate() {
-                    if scanned >= 16_384 {
-                        return Err(AppError::validation("sshImport.tooLarge"));
-                    }
-                    if let Ok(entry) = entry {
-                        if wildcard_match(&part, &entry.file_name().to_string_lossy()) {
-                            if names.len() >= MAX_GLOB_RESULTS {
-                                return Err(AppError::validation("sshImport.tooLarge"));
-                            }
-                            names.push(entry.path());
-                        }
-                    }
-                }
-                names.sort();
-                next.extend(names);
-                if next.len() > MAX_GLOB_RESULTS {
-                    return Err(AppError::validation("sshImport.tooLarge"));
-                }
-            } else {
-                next.push(path.join(&part));
-            }
-        }
-        results = next;
-    }
-    results.sort();
-    Ok(results)
-}
-
-fn expand_tokens(
-    value: &str,
-    hostname: &str,
-    user: &str,
-    port: u16,
-    original_alias: &str,
-    home: &str,
-) -> String {
-    let mut result = String::new();
-    let mut chars = value.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch != '%' {
-            result.push(ch);
-            continue;
-        }
-        match chars.next() {
-            Some('%') => result.push('%'),
-            Some('d') => result.push_str(home),
-            Some('h') => result.push_str(hostname),
-            Some('n') => result.push_str(original_alias),
-            Some('r') => result.push_str(user),
-            Some('p') => result.push_str(&port.to_string()),
-            Some('i') => result.push_str("%i"),
-            Some(other) => {
-                result.push('%');
-                result.push(other);
-            }
-            None => result.push('%'),
-        }
-    }
-    result
-}
-
-fn current_username() -> Option<String> {
-    std::env::var("USER")
-        .or_else(|_| std::env::var("USERNAME"))
-        .ok()
-        .map(|value| value.trim().to_owned())
-        .filter(|value| !value.is_empty())
-}
-
-fn apply_option(values: &mut Values, keyword: &str, value: &str) {
-    if value.is_empty() && !matches!(keyword, "proxyjump" | "proxycommand") {
-        values
-            .issues
-            .push(Issue::new(IssueCode::InvalidValue, keyword));
-        return;
-    }
-    match keyword {
-        "hostname" => {
-            values.hostname.get_or_insert_with(|| value.to_owned());
-        }
-        "user" => {
-            values.user.get_or_insert_with(|| value.to_owned());
-        }
-        "port" => {
-            values.port.get_or_insert_with(|| value.to_owned());
-        }
-        "identityfile" if values.identity_file.is_none() => {
-            values.identity_file = Some(value.to_owned())
-        }
-        "identityfile" => values.issues.push(Issue::new(
-            IssueCode::UnsupportedOption,
-            "IdentityFile (multiple)",
-        )),
-        "proxyjump" => {
-            values.proxy_jump.get_or_insert_with(|| value.to_owned());
-        }
-        "proxycommand" => {
-            values.proxy_command.get_or_insert_with(|| value.to_owned());
-        }
-        "canonicalizehostname" if !value.eq_ignore_ascii_case("no") => values
-            .issues
-            .push(Issue::new(IssueCode::UnsupportedOption, keyword)),
-        "requesttty"
-        | "remotecommand"
-        | "localcommand"
-        | "permitlocalcommand"
-        | "dynamicforward"
-        | "remoteforward"
-        | "localforward"
-        | "gatewayports"
-        | "exitonforwardfailure"
-        | "clearallforwardings"
-        | "forwardagent"
-        | "forwardx11"
-        | "forwardx11trusted"
-        | "pubkeyacceptedalgorithms"
-        | "hostkeyalgorithms"
-        | "preferredauthentications"
-        | "passwordauthentication"
-        | "kbdinteractiveauthentication"
-        | "challengeresponseauthentication"
-        | "gssapiauthentication"
-        | "hostbasedauthentication"
-        | "pubkeyauthentication"
-        | "identitiesonly"
-        | "addkeystoagent"
-        | "securitykeyprovider"
-        | "certificatefile"
-        | "controlmaster"
-        | "controlpath"
-        | "controlpersist"
-        | "bindaddress"
-        | "bindinterface"
-        | "addressfamily"
-        | "tunnel"
-        | "tunneldevice"
-        | "setenv"
-        | "sendenv"
-        | "permitremoteopen"
-        | "enableescapecommandline"
-        | "verifyhostkeydns"
-        | "updatehostkeys"
-        | "userknownhostsfile"
-        | "globalknownhostsfile"
-        | "hostbasedacceptedalgorithms"
-        | "hostbasedkeytypes"
-        | "casignaturealgorithms"
-            if changes_meaning(keyword, value) =>
-        {
-            values
-                .issues
-                .push(Issue::new(IssueCode::UnsupportedOption, keyword))
-        }
-        "canonicalizehostname"
-        | "serveraliveinterval"
-        | "serveralivecountmax"
-        | "tcpkeepalive"
-        | "connecttimeout"
-        | "connectionattempts"
-        | "loglevel"
-        | "logverbose"
-        | "compression"
-        | "ipqos"
-        | "visualhostkey"
-        | "rekeylimit"
-        | "escapechar" => {}
-        _ if !changes_meaning(keyword, value)
-            && matches!(
-                keyword,
-                "forwardagent"
-                    | "forwardx11"
-                    | "forwardx11trusted"
-                    | "tunnel"
-                    | "requesttty"
-                    | "remotecommand"
-                    | "localcommand"
-                    | "permitlocalcommand"
-                    | "dynamicforward"
-                    | "remoteforward"
-                    | "localforward"
-                    | "gatewayports"
-                    | "exitonforwardfailure"
-                    | "clearallforwardings"
-                    | "controlmaster"
-                    | "bindaddress"
-                    | "bindinterface"
-                    | "tunneldevice"
-                    | "setenv"
-                    | "sendenv"
-                    | "enableescapecommandline"
-                    | "addressfamily"
-            ) => {}
-        _ => values
-            .issues
-            .push(Issue::new(IssueCode::UnsupportedOption, keyword)),
-    }
-}
-
-fn changes_meaning(keyword: &str, value: &str) -> bool {
-    let no = matches!(
-        value.to_ascii_lowercase().as_str(),
-        "no" | "none" | "false" | "default"
-    );
-    match keyword {
-        "passwordauthentication"
-        | "kbdinteractiveauthentication"
-        | "challengeresponseauthentication"
-        | "gssapiauthentication"
-        | "hostbasedauthentication"
-        | "pubkeyauthentication"
-        | "preferredauthentications"
-        | "pubkeyacceptedalgorithms"
-        | "hostkeyalgorithms"
-        | "hostbasedacceptedalgorithms"
-        | "hostbasedkeytypes"
-        | "casignaturealgorithms"
-        | "identitiesonly"
-        | "addkeystoagent"
-        | "certificatefile"
-        | "securitykeyprovider"
-        | "verifyhostkeydns"
-        | "updatehostkeys"
-        | "userknownhostsfile"
-        | "globalknownhostsfile"
-        | "permitremoteopen" => true,
-        "forwardagent" | "forwardx11" | "forwardx11trusted" | "tunnel" => !no,
-        "requesttty"
-        | "remotecommand"
-        | "localcommand"
-        | "permitlocalcommand"
-        | "dynamicforward"
-        | "remoteforward"
-        | "localforward"
-        | "gatewayports"
-        | "exitonforwardfailure"
-        | "clearallforwardings" => !value.eq_ignore_ascii_case("none") && !no,
-        "controlmaster" => !no,
-        "bindaddress"
-        | "bindinterface"
-        | "tunneldevice"
-        | "setenv"
-        | "sendenv"
-        | "enableescapecommandline" => !no,
-        "addressfamily" => !matches!(value.to_ascii_lowercase().as_str(), "any" | "default"),
-        _ => false,
-    }
-}
-
-fn proxy_jump_aliases(value: &str) -> Result<Vec<String>, Issue> {
-    if value.is_empty() || value.eq_ignore_ascii_case("none") {
-        return Ok(Vec::new());
-    }
-    let mut aliases = Vec::new();
-    for part in value.split(',') {
-        if part.is_empty()
-            || part.contains('@')
-            || part.contains(':')
-            || part.contains('[')
-            || part.contains(']')
-            || part.starts_with('-')
-        {
-            return Err(Issue::new(IssueCode::InvalidValue, "ProxyJump"));
-        }
-        aliases.push(part.to_ascii_lowercase());
-    }
-    Ok(aliases)
-}
-
-fn validate_hostname(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 255
-        && !value.chars().any(|c| {
-            c.is_whitespace()
-                || c.is_control()
-                || matches!(c, '/' | '\\' | '"' | '\'' | '@' | '#' | '?' | '[' | ']')
-        })
-}
-
 fn build_template(blocks: &[Block], alias: &str) -> Template {
     let mut template = Template::default();
     for block in blocks {
@@ -745,16 +298,6 @@ fn build_template(blocks: &[Block], alias: &str) -> Template {
         .source_issues
         .extend(template.values.issues.clone());
     template
-}
-
-fn unsupported_tokens(value: &str, supported: &str) -> bool {
-    let mut chars = value.chars();
-    while let Some(ch) = chars.next() {
-        if ch == '%' && chars.next().is_none_or(|token| !supported.contains(token)) {
-            return true;
-        }
-    }
-    false
 }
 
 fn identity_path(

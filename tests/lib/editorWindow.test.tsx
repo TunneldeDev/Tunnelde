@@ -1,21 +1,22 @@
-import { useEditorLocation } from "@/store/editorLocation";
+import { useEditorLocation } from "@/store/editors/editorLocation";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { renderHook, act, cleanup } from "@testing-library/react";
-import { createEditorWindowBinding } from "@/features/editor/editorWindowBinding";
-import { executeEditorWindowAction } from "@/features/editor/editorWindowActions";
+import { renderHook, act, cleanup, waitFor } from "@testing-library/react";
+import { createEditorWindowBinding } from "@/features/editor/runtime/editorWindowBinding";
+import { executeEditorWindowAction } from "@/features/editor/runtime/editorWindowActions";
 import {
   editorPatch,
   type EditorWindowModel,
   type EditorWindowCommand,
-} from "@/features/editor/editorWindowModel";
+} from "@/features/editor/runtime/editorWindowModel";
 import {
   useEditorWindowRegistrations,
   editorWindowIds,
-} from "@/features/editor/editorWindowRegistration";
+} from "@/features/editor/runtime/editorWindowRegistration";
 import { createPanelViewState } from "@/lib/panels/viewState";
 import { useWindowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
 import type { PanelWindowClient } from "@/lib/panels/windowClient";
 import { useEditors, undoEditorEdit, type EditorEntry } from "@/store/editors";
+import { useDialogs } from "@/store/dialogs";
 import { useWorkspace } from "@/store/workspace";
 import { usePlugins } from "@/store/plugins";
 import { api } from "@/lib/api/ipc";
@@ -349,4 +350,45 @@ it("clears only the exact editor navigation target and preserves a newer request
     async () => {},
   );
   expect(useEditorLocation.getState().target).toBeNull();
+});
+
+it("flushes native editor input before asking to close and avoids a post-close model read", async () => {
+  useWorkspace.setState({
+    tabs: [{ id: tabId, kind: "editor", title: entry.name, hostId: null, pinned: false }],
+  });
+  const confirm = vi.spyOn(useDialogs.getState(), "confirm").mockImplementation(() => {});
+  const { binding, client } = fixture();
+  act(() => {
+    binding.services.beforeInput(tabId, "insertText", sel(3));
+    binding.services.change(tabId, "one!\r\n", sel(4));
+    binding.services.close(tabId);
+  });
+  await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+  expect(useEditors.getState().entries[tabId]?.content).toBe("one!\r\n");
+  expect(
+    vi
+      .mocked(client.action)
+      .mock.calls.map((call) => (call[1] as { command: EditorWindowCommand }).command.operation),
+  ).toEqual(["edit", "close"]);
+  expect(client.control).not.toHaveBeenCalled();
+});
+
+it("rejects a stale native close before showing a dialog or closing the current tab", async () => {
+  useWorkspace.setState({
+    tabs: [{ id: tabId, kind: "editor", title: entry.name, hostId: null, pinned: false }],
+  });
+  const close = vi.spyOn(useWorkspace.getState(), "close");
+  const show = vi.fn(async () => {});
+  await expect(
+    executeEditorWindowAction(
+      lease,
+      {
+        operation: "close",
+        data: { documentId: "doc-1", version: 9, encoding: "utf-8" },
+      },
+      show,
+    ),
+  ).rejects.toThrow("editor.documentChanged");
+  expect(show).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
 });

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/viewState";
 import i18n from "@/i18n/i18n";
-import PdfPreview from "@/features/sftp/PdfPreview";
+import PdfPreview from "@/features/sftp/preview/PdfPreview";
 
 const { getDocument, document, loading, page } = vi.hoisted(() => {
   const page = {

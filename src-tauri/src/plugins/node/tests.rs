@@ -1,3 +1,4 @@
+use super::installation::{activate, checksum, extract, safe_archive_path, select_release};
 use super::*;
 fn temp() -> PathBuf {
     let dir = std::env::temp_dir().join(format!("tunnelde-node-{}", uuid::Uuid::new_v4()));

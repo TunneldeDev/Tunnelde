@@ -34,3 +34,9 @@ owner.abort();
 调用取消不能证明修改是否提交；丢失响应后不要自动重试修改操作。
 应读取该操作的修订号或持久状态，遵循所属领域的恢复契约。
 修改接口仍需单独实现提交围栏、资源限额、幂等和补偿，传输层不能替代这些机制。
+
+<a id="rule-rpc-cancellation"></a>
+
+> !rule-id `rpc-cancellation`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/request-cancellation.md#rule-rpc-cancellation)

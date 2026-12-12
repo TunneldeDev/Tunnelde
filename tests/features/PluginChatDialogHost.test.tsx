@@ -15,7 +15,7 @@ vi.mock("@/lib/api/diagnosticInvoke", () => ({ diagnosticInvoke: invokeMock }));
 vi.mock("@/lib/api/ipc", () => ({
   api: { pluginPickFolder: pickFolder, pluginPickExecutable: pickExecutable },
 }));
-vi.mock("@/features/plugins/PluginChatConfig", () => ({
+vi.mock("@/features/plugins/chat/components/PluginChatConfig", () => ({
   PluginChatConfigDialog: ({
     onSave,
     onClose,
@@ -38,7 +38,7 @@ vi.mock("@/features/plugins/PluginChatConfig", () => ({
     </div>
   ),
 }));
-vi.mock("@/features/plugins/PluginExecutionDialog", () => ({
+vi.mock("@/features/plugins/commands/components/PluginExecutionDialog", () => ({
   PluginExecutionDialog: ({
     onSave,
     onClose,

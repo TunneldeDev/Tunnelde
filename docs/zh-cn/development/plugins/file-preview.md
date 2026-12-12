@@ -88,3 +88,15 @@ SDK 返回独立、冻结的数据。订阅必须有所属方 signal，串行交
 版本推断旧宿主具备停靠能力。
 
 宿主文件浏览器打开的预览支持方向键在可见排序文件中切换（不含目录），再次按空格关闭。停靠预览跟随原文件面板的单项选择；每次只获取当前目标，旧读取／媒体票据在目标切换后释放。输入、按钮、媒体控件保留原有键盘语义。这些交互由宿主实现，声明式 Common File Previews 提供者无需脚本或额外权限。
+
+<a id="rule-file-preview-lifetime"></a>
+
+> !rule-id `file-preview-lifetime`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/file-preview.md#rule-file-preview-lifetime)
+
+<a id="rule-live-preview-reader"></a>
+
+> !rule-id `live-preview-reader`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/file-preview.md#rule-live-preview-reader)

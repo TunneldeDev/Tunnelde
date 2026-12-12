@@ -39,6 +39,13 @@ const sharedMounts =
 它不执行任意 RPC；目前要使用共享规则界面，需要可信组件视图。旧 SDK 未声明的方法应以
 实时 `api.describe` 为准，不应回退到旧 `mounts.mount` 后仍标记为「共享」或「自动恢复」。
 
+
+<a id="rule-shared-mount-rules"></a>
+
+> !rule-id `shared-mount-rules`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/mounts.md#rule-shared-mount-rules)
+
 ## 配置
 
 组为 `{id, hostId, name, autoReconnect}`；规则为

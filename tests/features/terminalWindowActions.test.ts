@@ -16,10 +16,10 @@ vi.mock("@/store/ssh", () => ({ useSsh: { getState: () => mock.ssh } }));
 vi.mock("@/store/settings", () => ({ useSettings: { getState: () => mock.settings } }));
 vi.mock("@/lib/api/ipc", () => ({ api: mock }));
 vi.mock("@/lib/session/history", () => ({ recordTerminalCommand: mock.record }));
-vi.mock("@/features/terminal/terminalWindowPublication", () => ({
+vi.mock("@/features/terminal/runtime/terminalWindowPublication", () => ({
   terminalDisplaySession: () => ({ id: "s1", hostId: "host1" }),
 }));
-import { executeTerminalWindowAction } from "@/features/terminal/terminalWindowActions";
+import { executeTerminalWindowAction } from "@/features/terminal/runtime/terminalWindowActions";
 const lease = { panelId: "terminal:s1", windowId: "satellite", generation: 2 };
 afterEach(() => {
   vi.clearAllMocks();

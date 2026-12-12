@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { TabBarToolbar } from "@/components/layout/TabBarToolbar";
+import { TabBarToolbar } from "@/components/layout/panes/TabBarToolbar";
 
-const toolbarStyles = readFileSync("src/components/layout/tabBar.css", "utf8");
+const toolbarStyles = readFileSync("src/components/layout/panes/tabBar.css", "utf8");
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 

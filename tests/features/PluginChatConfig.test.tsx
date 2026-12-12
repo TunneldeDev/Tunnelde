@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
-import { PluginChatConfigDialog, type ChatConfigDraft } from "@/features/plugins/PluginChatConfig";
+import {
+  PluginChatConfigDialog,
+  type ChatConfigDraft,
+} from "@/features/plugins/chat/components/PluginChatConfig";
 import type { ChatProfilePolicy } from "@/lib/plugins/pluginChat";
 import { chat } from "../fixtures/pluginChat";
 

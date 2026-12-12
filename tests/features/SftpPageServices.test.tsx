@@ -2,11 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { SftpPageView } from "@/features/sftp/SftpPageView";
+import { SftpPageView } from "@/features/sftp/components/SftpPageView";
 import {
   filePagePreferenceProjection,
   type FilePageServices,
-} from "@/features/sftp/filePageServices";
+} from "@/features/sftp/runtime/filePageServices";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 import { api } from "@/lib/api/ipc";
 import { useSsh } from "@/store/ssh";

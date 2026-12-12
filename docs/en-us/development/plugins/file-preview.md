@@ -104,3 +104,26 @@ reports `filePreview.presentations`; applications without dock/undock support mu
 not be inferred to support it from the schema version alone.
 
 Previews opened from the host file browser support arrow-key navigation through visible sorted files, excluding folders, and Space to close. Docked previews follow single-file selection in their originating pane. Only the current target is read; changing targets releases old reads and media tickets. Inputs, buttons and media controls retain their keyboard behavior. The host implements these interactions, so declarative Common File Previews providers need no scripts or extra permissions.
+
+<a id="rule-file-preview-lifetime"></a>
+
+> !rule-id `file-preview-lifetime`
+>
+> Retain a renderer and ticket across presentation moves; close and target changes retire the original resource.
+>
+> - !check [web-tests](../../../../tests/features/FilePreviewDomain.test.tsx)
+>   - !case `docks, repositions and undocks the same decoded renderer and native ticket`
+>   - !case `closing the preview group releases resources and reopening retains the panel geometry`
+>   - !case `a late media open cannot resurrect a closed docked preview`
+>   - !case `switching remote targets and revoking a renderer retires only its original resource`
+
+<a id="rule-live-preview-reader"></a>
+
+> !rule-id `live-preview-reader`
+>
+> Compare native preview metadata with the schema and SDK, and keep private preview resources separate.
+>
+> - !check [file-preview-contract](../../../../scripts/ci/check-file-preview-contract.mjs)
+>
+> - !check [web-tests](../../../../tests/features/FilePreviewDomain.test.tsx)
+>   - !case `the command opens an empty preview panel without silently reopening a saved remote file`

@@ -1,7 +1,7 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { expect, it, vi } from "vitest";
-import { editorCjkScaling, observeEditorFont } from "@/features/editor/editorFont";
+import { editorCjkScaling, observeEditorFont } from "@/features/editor/runtime/editorFont";
 
 it("measures non-em CJK advances, changes sources, and falls back after a failed native load", async () => {
   const faces: AdjustableFace[] = [];

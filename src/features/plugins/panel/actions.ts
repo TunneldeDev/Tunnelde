@@ -8,7 +8,7 @@ import { api } from "@/lib/api/ipc";
 import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility";
 import { pluginListSource } from "./source";
 import type { PluginListCommand } from "./model";
-import { requestMarketInstall } from "../PluginDetailPage";
+import { requestMarketInstall } from "../components/PluginDetailPage";
 export const usePluginListDialogs = create<{ request: number }>(() => ({ request: 0 }));
 export async function executePluginListCommand(
   command: PluginListCommand,
@@ -16,6 +16,9 @@ export async function executePluginListCommand(
 ) {
   if (command.operation === "refresh") {
     await Promise.all([useMarketplace.getState().load(true), usePlugins.getState().load()]);
+    const marketplace = useMarketplace.getState();
+    if (marketplace.configError || Object.keys(marketplace.errors).length > 0)
+      throw new Error("market.refreshFailed");
     return true;
   }
   if (command.operation === "openDirectory") {
@@ -45,6 +48,12 @@ export async function executePluginListCommand(
       if (!current) throw new Error("pluginSecurity.changed");
       useWorkspace.getState().keepTab(`extension:${current.origin}:${current.id}`);
       return true;
+    case "cancelInstall": {
+      if (!current || useMarketplace.getState().tasks[current.id]?.taskId !== command.taskId)
+        throw new Error("pluginSecurity.changed");
+      await useMarketplace.getState().cancel(current.id);
+      return true;
+    }
     case "install": {
       const validate = () => {
         const value = resolve();

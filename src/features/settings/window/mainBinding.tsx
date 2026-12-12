@@ -15,11 +15,11 @@ import { mainSettingsPageServices } from "../mainSettingsPageServices";
 import { mainSettingsProfilesServices } from "../SettingsProfiles";
 import { mainStorageSettingsServices } from "../StorageSettings";
 import { mainKeyboardShortcutsServices } from "../KeyboardShortcuts";
-import { mainPluginSourceServices } from "@/features/plugins/PluginSettingsSection";
-import { mainPluginSecurityServices } from "@/features/plugins/PluginSecuritySection";
-import { mainNodeRuntimeServices } from "@/features/plugins/NodeRuntimeSection";
-import { useMainUiProviderSettings } from "@/features/plugins/UiProviderSettings";
-import { useMainMountHostDetailsSettings } from "@/features/plugins/MountHostDetailsSettings";
+import { mainPluginSourceServices } from "@/features/plugins/components/PluginSettingsSection";
+import { mainPluginSecurityServices } from "@/features/plugins/components/PluginSecuritySection";
+import { mainNodeRuntimeServices } from "@/features/plugins/components/NodeRuntimeSection";
+import { useMainUiProviderSettings } from "@/features/plugins/components/UiProviderSettings";
+import { useMainMountHostDetailsSettings } from "@/features/plugins/mounts/components/MountHostDetailsSettings";
 import { mainConfigurationServices } from "@/features/plugins/configuration/runtime/mainServices";
 import { runnerRecoveryApi } from "@/lib/api/runners/recovery";
 import { useRecoveryFiles } from "@/features/plugins/recovery/runtime/useRecoveryFiles";
@@ -170,6 +170,7 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
     () => ({
       habitsReset: resetHabits,
       habitsDetails: loadHabitDetails,
+      jsonPreference: (patch) => useSettings.getState().updateJson(patch),
       preference: (patch) => useSettings.getState().update(patch),
       reset: () => useSettings.getState().reset(),
       section: (section) => useNavigation.getState().selectSettings(section),

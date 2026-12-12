@@ -51,3 +51,9 @@ Rust 与 ECMAScript 对同一小数的编码可能不同，例如 `1e-6` 与 `0.
 宿主256/257KiB限制不变。CI 将真实原生产出的最大尺寸、小数及 Unicode 样例交给
 结构 Schema 和实际 SDK 消费者验证。DTO 与 Schema 由独立宿主契约生成，历史 SDK
 样例保持冻结。宿主存储位置、迁移及应用日志订阅需要独立契约，不由本接口提供。
+
+<a id="rule-plugin-storage-observation"></a>
+
+> !rule-id `plugin-storage-observation`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/storage-observation.md#rule-plugin-storage-observation)

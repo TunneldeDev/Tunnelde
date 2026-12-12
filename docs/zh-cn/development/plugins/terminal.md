@@ -46,3 +46,15 @@
 这些检查不能沙箱化可信代码，也不能撤销已发送的命令。本能力不需要系统 Node。
 
 这是实验性 UI SDK 的新增能力，不代表终端／历史整个领域已经稳定，也不提供原始输出录制接口。
+
+<a id="rule-terminal-provider"></a>
+
+> !rule-id `terminal-provider`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/terminal.md#rule-terminal-provider)
+
+<a id="rule-terminal-window-stream"></a>
+
+> !rule-id `terminal-window-stream`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/terminal.md#rule-terminal-window-stream)

@@ -66,9 +66,11 @@ export function WindowTitleBar({
     if (!enabled) return;
     const isDragTarget = (target: EventTarget | null) =>
       target instanceof Element &&
+      !target.closest(".pane__header--movable") &&
       target.matches(".pane__header, .pane__tabs, .panel__head, .panel__title");
     const drag = (event: MouseEvent) => {
       if (event.button === 0 && event.detail < 2 && isDragTarget(event.target)) {
+        event.preventDefault();
         void getCurrentWindow()
           .startDragging()
           .catch((error) => toast(presentError(error), "error"));

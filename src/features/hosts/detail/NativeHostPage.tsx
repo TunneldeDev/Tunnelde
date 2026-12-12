@@ -8,7 +8,7 @@ import type { HostDetailModel } from "./model";
 import type { HostDetailOperation } from "./protocol";
 import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/useNativeReadModel";
 import { useWindowViews } from "@/lib/panels/windowViews";
-import { NativePanelView } from "@/components/layout/NativePanelView";
+import { NativePanelView } from "@/components/layout/panels/NativePanelView";
 import { NativeWorkspaceFrame } from "@/components/layout/NativeWorkspaceFrame";
 import { useLocalPanelScope } from "@/lib/panels/localWorkspaceScope";
 import { useWindowForwardingBinding } from "@/features/forwarding/components/WindowForwardingPanel";

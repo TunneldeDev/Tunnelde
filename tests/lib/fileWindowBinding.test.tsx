@@ -9,14 +9,14 @@ vi.mock("@/lib/events/native", () => ({ nativeEvents: { on: onNative } }));
 vi.mock("@tauri-apps/api/webview", () => ({
   getCurrentWebview: () => ({ onDragDropEvent: vi.fn().mockResolvedValue(vi.fn()) }),
 }));
-import { createFileWindowBinding } from "@/features/sftp/fileWindowBinding";
-import { SftpPageView } from "@/features/sftp/SftpPageView";
+import { createFileWindowBinding } from "@/features/sftp/runtime/fileWindowBinding";
+import { SftpPageView } from "@/features/sftp/components/SftpPageView";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/viewState";
 import { useWindowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
-import { filePagePreferenceProjection } from "@/features/sftp/filePageServices";
+import { filePagePreferenceProjection } from "@/features/sftp/runtime/filePageServices";
 import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { FileWindowModel } from "@/features/sftp/fileWindowModel";
+import type { FileWindowModel } from "@/features/sftp/runtime/fileWindowModel";
 import { useDialogs } from "@/store/dialogs";
 const cleanups: Array<() => void> = [];
 afterEach(() => {

@@ -130,3 +130,16 @@ is a deliberately lightweight tokenizer for common source files, not a complete
 language parser or language server. Production providers should implement the
 same bounded semantic-token contract with a real parser if they need exact
 language semantics.
+
+<a id="rule-editor-syntax-lifetime"></a>
+
+> !rule-id `editor-syntax-lifetime`
+>
+> Fence syntax scheduling to live requests, preserve active-slot capacity and fall back when a provider is revoked.
+>
+> - !check [web-tests](../../../../tests/lib/editorSyntaxSchedulerIntegration.test.ts)
+>   - !case `bounds real calls across repeated edits and highlights the latest state`
+>   - !case `does not free the active slot on unmount and can resume after remount`
+>
+> - !check [web-tests](../../../../tests/lib/editorSyntaxProviderFallback.test.ts)
+>   - !case `skips a revoked first provider and invokes an authorized second`

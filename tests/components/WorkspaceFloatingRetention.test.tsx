@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { useEffect, useState } from "react";
 import "@/i18n/i18n";
 const counters = vi.hoisted(() => ({ mounts: 0, disposals: 0 }));
-vi.mock("@/features/terminal/TerminalPage", () => ({
+vi.mock("@/features/terminal/components/TerminalPage", () => ({
   TerminalPage: function RetainedTerminal() {
     const [value, setValue] = useState("");
     useEffect(() => {
@@ -17,8 +17,8 @@ vi.mock("@/features/terminal/TerminalPage", () => ({
     );
   },
 }));
-import { PaneLayout, FloatingWorkspaceLayer } from "@/components/layout/PaneLayout";
-import { WorkspaceContents } from "@/components/layout/TabContent";
+import { PaneLayout, FloatingWorkspaceLayer } from "@/components/layout/panes/PaneLayout";
+import { WorkspaceContents } from "@/components/layout/panes/TabContent";
 import { useWorkspace } from "@/store/workspace";
 import { useSettings } from "@/store/settings";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";

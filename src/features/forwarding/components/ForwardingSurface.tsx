@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ProviderSurface } from "@/components/layout/ProviderSurface";
+import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";
 import { createPersistentSurface } from "@/lib/extensions/persistentSurface";
 import { createForwardingContext } from "@/lib/extensions/forwarding/context";
 import type { ForwardingContext } from "@/lib/extensions/forwarding/context";

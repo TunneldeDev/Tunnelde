@@ -33,6 +33,12 @@ changed: false}`。token 为 1–128 UTF-8 字节，不含控制字符。revisio
 会改变 `documentId`。正在加载、出错和断开的缓冲区不可用。选中文件不代表
 文件已加载，接口不会替插件加载文件。
 
+<a id="rule-editor-buffer-fence"></a>
+
+> !rule-id `editor-buffer-fence`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/editor-buffers.md#rule-editor-buffer-fence)
+
 ## 分段读取和原子编辑
 
 偏移量和半开范围以 UTF-16 代码单元计数。读取上限范围 2–16384，默认 16384。

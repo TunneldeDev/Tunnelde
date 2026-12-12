@@ -37,3 +37,9 @@
 成功写入后，宿主发出仅含 `{pluginId, hostId, revision}` 的原生 `hosts://fields-changed` 提示事件，并记录不包含字段值的操作审计。事件可能丢失，修订号才是权威依据。宿主表单在无编辑时刷新，正在编辑时保留草稿。此原生通知不等同于新增插件订阅接口。表格列见[主机列扩展](host-columns.md)，主机来源和连接所有权属于其他扩展能力。
 
 参见[界面提供者](ui-providers.md)和[插件开发](README.md)。
+
+<a id="rule-host-fields"></a>
+
+> !rule-id `host-fields`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/host-fields.md#rule-host-fields)

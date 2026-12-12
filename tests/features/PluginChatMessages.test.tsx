@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import "@/i18n/i18n";
-import { PluginChatMessages } from "@/features/plugins/PluginChatMessages";
+import { PluginChatMessages } from "@/features/plugins/chat/components/PluginChatMessages";
 
 describe("shared assistant activity view", () => {
   it.each(["Tunnelde AI", "Codex", "Claude Code", "Pi"])(

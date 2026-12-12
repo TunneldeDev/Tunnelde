@@ -3,8 +3,8 @@ import { useSettings } from "@/store/settings";
 import { hasPluginGrant, usePluginSecurity } from "@/store/pluginSecurity";
 import { isTauri } from "@/lib/api/ipc";
 import { selectedHostDetails } from "@/lib/extensions/hostDetails";
-import { PluginComponentView } from "@/features/plugins/PluginComponentView";
-import { SharedMounts } from "@/features/plugins/SharedMounts";
+import { PluginComponentView } from "@/features/plugins/views/components/PluginComponentView";
+import { SharedMounts } from "@/features/plugins/mounts/components/SharedMounts";
 
 /** Only the selected mount contributor renders; other detail sections compose. */
 export function HostDetailsSections({ hostId }: { hostId: string }) {

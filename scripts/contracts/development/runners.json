@@ -62,6 +62,13 @@
     "command": "pnpm check:file-size",
     "expandsTo": "node scripts/ci/check-file-size.mjs"
   },
+  "generated-file-gate": {
+    "job": "web",
+    "step": "Check generated files",
+    "kind": "script",
+    "command": "pnpm check:generated-files",
+    "expandsTo": "node scripts/ci/check-generated-files.mjs"
+  },
   "helper-admission": {
     "job": "rust",
     "step": "Check actual helper admission receipts against host recovery",
@@ -152,7 +159,7 @@
     "step": "Check development rules",
     "kind": "script",
     "command": "pnpm check:dev-rules",
-    "expandsTo": "node scripts/ci/check-dev-rules.mjs"
+    "expandsTo": "node scripts/contracts/development/generate-sections.mjs --check && node scripts/ci/check-dev-rules.mjs"
   },
   "repository-locales": {
     "job": "web",

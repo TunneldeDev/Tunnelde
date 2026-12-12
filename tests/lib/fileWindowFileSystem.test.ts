@@ -1,8 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
-import { createFileWindowClient, type FileWindowTarget } from "@/features/sftp/fileWindowClient";
-import { createFileWindowFileSystem } from "@/features/sftp/fileWindowFileSystem";
+import {
+  createFileWindowClient,
+  type FileWindowTarget,
+} from "@/features/sftp/runtime/fileWindowClient";
+import { createFileWindowFileSystem } from "@/features/sftp/runtime/fileWindowFileSystem";
 const remote = { kind: "remote" as const, sessionId: "remote-one" };
 const local = { kind: "local" as const };
 const lease = { panelId: "files:one", windowId: "satellite", generation: 2 };

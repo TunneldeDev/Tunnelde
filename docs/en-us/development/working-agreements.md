@@ -4,14 +4,95 @@
 
 **When adding or changing a development rule, or fixing a violation, implement every automatable constraint in the same change and run its enforcement in required CI. Do not rely on documentation, prompts, or review checklists alone.** Prefer types, shared entry points, and validation over allowing an invalid state. Use static checks, contract tests, or behavior tests to catch violations. Reuse effective checks and demonstrate both passing behavior and a representative failure.
 
-When a rule changes, update both language sources and the [rule inventory](../../../scripts/contracts/development/), then run `pnpm check:dev-rules` and the enforcing tests. For the genuinely manual portion, document why and specify observable acceptance criteria; do not classify missing automation as manual. The inventory gate validates coverage records, sources, and CI wiring, not the meaning of prose or the strength of test assertions.
+When a rule changes, update both language sources and the `!rule-id` definitions beside the relevant prose. Use the [Markdown fields](../../../scripts/contracts/development/README.md) to maintain `!check` and `!case` bindings once in English; the Chinese definition links to that evidence with `!evidence`. Run `pnpm generate`, `pnpm check:dev-rules` and the enforcing tests. For the genuinely manual portion, document why and specify observable acceptance criteria; do not classify missing automation as manual. The gate validates explicit rule definitions, bilingual sources, rule links and CI wiring. Ordinary sections are indexed automatically. Review prose semantics and test assertions in the PR; generated section digests establish source consistency.
 
-`pnpm check:file-size` enforces the 1,000-line source and test file limit. Split oversized files rather than raising the limit or exempting individual files.
+`pnpm check:file-size` enforces a 600-line limit for source, test and stylesheet files. Split oversized files into cohesive modules rather than raising the limit or exempting individual files.
+
+<a id="rule-source-line-limit"></a>
+
+> !rule-id `source-line-limit`
+>
+> Reject in-scope source, test and stylesheet files exceeding 600 lines with or without a final newline.
+>
+> - !check [file-size-gate](../../../scripts/ci/check-file-size.mjs)
+>
+> - !check [ci-tests](../../../scripts/ci/check-file-size.test.mjs)
+>   - !case `source limit accepts 600 lines and rejects 601 even without a final newline`
+
+<a id="rule-development-rule-enforcement"></a>
+
+> !rule-id `development-rule-enforcement`
+>
+> Register bilingual rule sources and guard changes with real required CI evidence; allow a manual portion only with explicit acceptance.
+>
+> - !check [rule-gate](../../../scripts/ci/check-dev-rules.mjs)
+>
+> - !check [ci-tests](../../../scripts/ci/check-dev-rules.test.mjs)
+>   - !case `accepts ordinary sections and rejects malformed rule definitions`
+>   - !case `rejects cases outside the CI test target and steps that cannot block both branches`
+>   - !case `manual coverage must state why and specify observable acceptance`
+>   - !case `requires corresponding sources in both languages`
+>   - !case `puts the primary policy link in the opening paragraphs and rule in the first section`
+>   - !case `the real repository gate runs, including required CI wiring`
+>
+> - !check [ci-tests](../../../scripts/ci/development-rule-markdown.test.mjs)
+>   - !case `extracts marked Markdown rules, checks and manual evidence without a section ledger`
+>   - !case `keeps stable rule links valid through heading changes and section moves`
+>   - !case `ignores fenced rule examples and indexes ordinary explanation sections automatically`
+>   - !case `rejects duplicate definitions, missing anchors and malformed machine fields`
+>   - !case `requires paired definitions, one English evidence binding and valid rule links`
+>   - !case `builds a deterministic inventory independent of input enumeration order`
+>
+> !manual-reason CI cannot determine whether a prose assertion and its test have the same meaning.
+>
+> !manual-acceptance Review the violation case or type boundary and verify it rejects the actual documented violation, not just a related input.
+
+<a id="rule-bilingual-docs"></a>
+
+> !rule-id `bilingual-docs`
+>
+> Keep both development locale paths and bilingual repository submission entry points; keep temporary delivery records out; application translation keys and interpolation must agree.
+>
+> - !check [docs-check](../../../scripts/ci/check-docs.mjs)
+>
+> - !check [i18n-check](../../../scripts/ci/check-i18n.mjs)
+>
+> - !check [repository-locales](../../../scripts/ci/check-repository-locales.mjs)
+>
+> - !check [ci-tests](../../../scripts/ci/check-repository-locales.test.mjs)
+>   - !case `accepts structurally equivalent English and Simplified Chinese entry points`
+>   - !case `rejects missing and orphaned Chinese issue forms`
+>   - !case `rejects structural drift, required-field changes and dropdown choice drift`
+>   - !case `rejects English-only text in localized issue forms`
+>   - !case `requires bilingual contact links, PR guidance, stale messages and root policies`
+>   - !case `the real repository gate passes`
+>
+> !manual-reason Matching paths, structures and language presence do not establish semantic equivalence across languages.
+>
+> !manual-acceptance Compare the changed repository entry points or UI messages in both languages, including limits and conditions.
+
+### Generated files
+
+Generated files use the `<filename>.gen.<suffix>` convention and stay out of Git. Keep their source inputs and generators tracked, and regenerate outputs through `pnpm generate`.
 
 These conventions apply to built-in features and plugin contributions. Keep this
 page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 
+<a id="rule-generated-file-policy"></a>
+
+> !rule-id `generated-file-policy`
+>
+> Generated outputs use the `.gen.<suffix>` naming convention and remain ignored by Git while their source inputs and generators stay tracked.
+>
+> - !check [generated-file-gate](../../../scripts/ci/check-generated-files.mjs)
+>
+> - !check [ci-tests](../../../scripts/ci/check-generated-files.test.mjs)
+>   - !case `accepts ignored, untracked generated files with the standard suffix`
+>   - !case `rejects generated files with inconsistent names or Git tracking`
+
 ## Product and presentation
+
+- Every built-in filter uses the shared `SearchField`, with one field definition supplying parsing, the field menu, value completion and value-only highlighting. Selecting a menu field inserts its `@field:` prefix. Bounded values belong to that field definition and appear after the prefix during completion. High-cardinality metadata such as marketplace tags stays manually enterable or selectable from a result card and is excluded from menus and empty-input completion.
 
 - Refine the existing design incrementally. Avoid broad visual redesigns when a
   small hierarchy, spacing or alignment fix resolves the problem.
@@ -96,6 +177,33 @@ passwords require a separate save confirmation with selectable password, explici
 and cancel; confirmation precedes file export. Import previews identify direct/dependent conflicts
 and explain both blocking reasons and their resolution.
 
+<a id="rule-host-transfer-consent"></a>
+
+> !rule-id `host-transfer-consent`
+>
+> Require encrypted exports for secrets, explicitly confirm generated passwords, and surface import conflicts before applying.
+>
+> - !check [web-tests](../../../tests/features/HostTransferDialogs.test.tsx)
+>   - !case `requires encryption for credentials but allows plain configuration export`
+>   - !case `generates a password without exporting until explicitly saved`
+>   - !case `cancelling password confirmation preserves the same password and requires explicit confirmation again`
+>   - !case `highlights conflicting import rows and updates their explanation for copy mode`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/hosts/transfer/files/tests.rs)
+>   - !case `strict_plain_schema_rejects_credentials_and_payload_rejects_dangling_secrets`
+>   - !case `secret_exports_cannot_bypass_encryption`
+>   - !case `stale_cancelled_and_conflicting_imports_leave_no_keys_or_rows`
+
+<a id="rule-collaborator-model-policy"></a>
+
+> !rule-id `collaborator-model-policy`
+>
+> Follow the maintainer-defined coding-subagent allowlist without bypassing a missing model.
+>
+> !manual-reason The local contributor tooling, selected models and whether subagents ran are not observable from GitHub CI or a diff.
+>
+> !manual-acceptance Check actual agent execution metadata when delegated; if the allowed model is unavailable, verify implementation proceeded without a substitute.
+
 ## Fix commits and verification
 
 Use one commit per independent feature or fix, including related regression tests. Maintain both
@@ -111,3 +219,26 @@ current observation baseline, with separate remaining-time estimates. Resume res
 window but retains the observed average baseline; do not invent historical samples after restart.
 
 Use shared button styling for peer status entries. Explicit entry-point presentation takes precedence over history; only visible floating frames may persist floating geometry. Hidden or docked layouts must not pollute coordinates. Retiring a panel includes its navigation, settings and command entries while preserving frozen external contracts.
+
+<a id="rule-review-and-isolation"></a>
+
+> !rule-id `review-and-isolation`
+>
+> Keep separate logical commits and isolate unrelated edits; only clean a branch/worktree when a human knows it is no longer needed.
+>
+> !manual-reason The semantic grouping of commits, severity judgments, whether work is ready for a beta and whether local or other in-progress work is still needed are human context.
+>
+> !manual-acceptance Review the exact PR head and commit scopes; confirm no unrelated edits, all known blocking defects resolved, reviewed exceptions tracked, and obsolete work preserved or explicitly safe to remove.
+
+<a id="rule-transfer-throughput"></a>
+
+> !rule-id `transfer-throughput`
+>
+> Exclude resumed bytes from throughput and expire stalled samples.
+>
+> - !check [web-tests](../../../tests/lib/fileNavigation.test.ts)
+>   - !case `does not count resumed bytes and expires stalled throughput`
+>   - !case `retains the overall baseline after the rolling window advances`
+>
+> - !check [web-tests](../../../tests/store/transfers.test.ts)
+>   - !case `keeps the original average across pause/resume while resetting the rolling window`

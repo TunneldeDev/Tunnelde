@@ -5,8 +5,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/viewState";
 import { PreviewBody } from "@/features/sftp/preview/PreviewBody";
-import { TextContent } from "@/features/sftp/TextPreview";
-import { MediaPreview } from "@/features/sftp/MediaPreview";
+import { TextContent } from "@/features/sftp/preview/TextPreview";
+import { MediaPreview } from "@/features/sftp/preview/MediaPreview";
 import type { PreviewFile } from "@/store/filePreview";
 const file: PreviewFile = { path: "/readme.md", source: { kind: "local" }, line: 0, column: 0 };
 afterEach(() => {

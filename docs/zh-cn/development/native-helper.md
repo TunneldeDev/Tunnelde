@@ -20,3 +20,15 @@ MCP 环境变量、监督进程部署、构建步骤及协议策略见辅助程�
 
 桌面安装器与桌面 Release 资产不包含辅助程序。旧版桌面标签仍包含当时的辅助程序源码，
 历史快照保持不变。后续辅助程序修改与问题反馈应提交到独立仓库。
+
+<a id="rule-helper-negotiation"></a>
+
+> !rule-id `helper-negotiation`
+>
+> !evidence [检查与验收依据](../../en-us/development/native-helper.md#rule-helper-negotiation)
+
+<a id="rule-real-platform-cache-and-helper"></a>
+
+> !rule-id `real-platform-cache-and-helper`
+>
+> !evidence [检查与验收依据](../../en-us/development/native-helper.md#rule-real-platform-cache-and-helper)

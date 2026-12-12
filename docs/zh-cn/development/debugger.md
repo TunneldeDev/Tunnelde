@@ -13,3 +13,9 @@ TunneldeDebugger 是独立的源码运行工作台。适配器复用生产 AppSh
 新增界面需同步调试器 `shared/scenarios.ts`、此适配器和 Rust 界面登记表。只有实际适配生产组件状态后才能声明支持对应预设。浏览器、原生界面模拟和真实服务结果必须可区分。修改边界后应验证类型、相关回归、启用/禁用 feature 的 Rust 构建及生产包排除。
 
 使用调试器仓库 setup 命令在独立 worktree 应用固定基线的集成补丁，不覆盖开发者已有的未提交工作区。源码身份包含版本、工作区变更指纹及协议版本。截图属于目标窗口证据，自动检查不授予人工视觉通过结论。
+
+<a id="rule-debugger-admission"></a>
+
+> !rule-id `debugger-admission`
+>
+> !evidence [检查与验收依据](../../en-us/development/debugger.md#rule-debugger-admission)

@@ -69,3 +69,15 @@ Inline create/rename temporarily uses the native listing. Stop, removal, restric
 mode or render failure restores the built-in listing while retaining its owner,
 navigation, selection and column preferences. Existing file RPCs, formatters, icons
 and previews remain compatible.
+
+<a id="rule-file-browser-provider-fence"></a>
+
+> !rule-id `file-browser-provider-fence`
+>
+> Preserve native rows during provider fallback and reject stale navigation or duplicate mounts.
+>
+> - !check [web-tests](../../../../tests/features/FileBrowserSurface.test.tsx)
+>   - !case `composes live host rows, preserves their DOM on restore and fences the old context`
+>   - !case `rejects stale navigation after a pane revision, close, provider stop and restricted mode`
+>   - !case `keeps native rows available for inline edits and recovers after provider render failure`
+>   - !case `rejects duplicate host-list mounts and restores the same native row owner`

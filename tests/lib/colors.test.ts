@@ -8,7 +8,7 @@ import {
   effectiveColors,
   previewColors,
 } from "@/lib/prefs/colors";
-import { terminalTheme } from "@/features/terminal/terminalTheme";
+import { terminalTheme } from "@/features/terminal/runtime/terminalTheme";
 
 beforeEach(() => {
   previewColors(null);

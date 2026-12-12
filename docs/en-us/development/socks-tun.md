@@ -27,6 +27,30 @@ Basic `Proxy-Authorization` (missing or invalid credentials receive `407`).
 Handshakes, header size, connection setup, idle time, concurrency and route
 counts are bounded. The core listeners run in the app's Rust/Tokio process.
 
+<a id="rule-proxy-listeners"></a>
+
+> !rule-id `proxy-listeners`
+>
+> Bind only enabled proxy ports with all-or-nothing startup, preserve listener settings through storage and host transfer, and enforce HTTP authentication and shared routing for HTTP and SOCKS5.
+>
+> - !check [rust-tests](../../../src-tauri/src/services/proxy/contract/tests.rs)
+>   - !case `listeners_validate_enabled_ports_only_for_conflicts`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/proxy/runtime/tests.rs)
+>   - !case `listener_binding_skips_disabled_ports_and_rolls_back_on_conflict`
+>   - !case `mixed_routes_preserve_distinct_http_and_socks_request_ports`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/proxy/http/tests.rs)
+>   - !case `absolute_form_streams_body_and_keeps_proxy_credentials_local`
+>   - !case `connect_preserves_buffered_bytes_and_relays_both_ways`
+>   - !case `rejects_missing_auth_and_invalid_target_before_dialing`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/proxy/repository/tests.rs)
+>   - !case `legacy_storage_retains_socks_port_and_defaults_new_listeners_off`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/hosts/transfer/tests.rs)
+>   - !case `one_host_round_trip_includes_dependencies_and_remaps_all_relationships_without_secrets`
+
 ## Route matching
 
 All listeners use the same route selection and miss policy. SSH destinations
@@ -60,6 +84,27 @@ connection-refused SOCKS reply or HTTP `403`. A `dedicated` route owns a separat
 local SOCKS5 listener. Dedicated listen
 fields accept bindable IP addresses only. If a user enters a hostname, the
 client may resolve it to a local address and show the final connectable address.
+
+
+<a id="rule-socks-route-matching"></a>
+
+> !rule-id `socks-route-matching`
+>
+> Choose routes in the documented host and port order, validate bounded port lists and ranges, and retain requested ports unless a target override is set.
+>
+> - !check [rust-tests](../../../src-tauri/src/services/proxy/socks/tests.rs)
+>   - !case `priority_is_fixed_and_longest_wildcard_wins`
+>   - !case `lists_and_ranges_match_with_single_port_overrides_and_any_port_fallback`
+>   - !case `most_specific_host_prefix_wins_within_the_port_class`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/proxy/contract/tests.rs)
+>   - !case `route_ports_preserve_legacy_json_and_validate_new_selectors`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/proxy/runtime/tests.rs)
+>   - !case `mixed_routes_preserve_distinct_http_and_socks_request_ports`
+>
+> - !check [web-tests](../../../tests/features/forwarding-section/proxy.test.tsx)
+>   - !case `edits a legacy proxy route into a port list and preserves requested ports`
 
 ## Runtime and observation
 

@@ -31,6 +31,12 @@
 
 断线或重启不会将未完成记录变为就绪。重连后路径存在，既不代表归属已确认，也不能说明丢失响应的修改已经结束。请使用全新目录重新部署，并保留恢复记录供检查。软件不会递归删除部分部署目录。部署与配置文件的安全核对和清理仍是独立恢复操作；存在日志不等于远端残留已清理。
 
+<a id="rule-runner-identity"></a>
+
+> !rule-id `runner-identity`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/runners.md#rule-runner-identity)
+
 ## 初始化配置
 
 `runners.startInitialized` 是独立的实验性方法。部署前通过 `api.describe` 查询，

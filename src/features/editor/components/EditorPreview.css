@@ -1,0 +1,67 @@
+.editor-preview__menu-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.editor-preview {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-preview__source {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-preview__source[hidden] {
+  display: none;
+}
+
+.editor-preview--split > .editor-preview__source {
+  flex: 0 0 var(--editor-source-width, 50%);
+}
+
+.editor-preview__rendered {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px clamp(12px, 4%, 40px);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.editor-preview--split > .editor-preview__rendered {
+  border-left: 1px solid var(--td-border);
+}
+
+.editor-preview__rendered .plugin-markdown {
+  font-size: var(--td-font-size);
+  line-height: 1.7;
+}
+
+.editor-preview__rendered :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.25em 0 0.5em;
+  line-height: 1.3;
+  color: var(--td-text);
+}
+
+.editor-preview__rendered h1 {
+  font-size: 2em;
+}
+
+.editor-preview__rendered h2 {
+  font-size: 1.5em;
+}
+
+.editor-preview__rendered h3 {
+  font-size: 1.25em;
+}

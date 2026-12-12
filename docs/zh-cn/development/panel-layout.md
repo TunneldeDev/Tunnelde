@@ -25,6 +25,12 @@
 `tests/components/PaneLayout.test.tsx`、`tests/features/FileSplitView.test.tsx`
 及工作区／侧栏停靠测试。新增消费者应复用公共控件，避免重新实现指针监听或持久化。
 
+<a id="rule-shared-layout"></a>
+
+> !rule-id `shared-layout`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-shared-layout)
+
 ## 综合工作台面板
 
 `WorkbenchPanel` 是内置面板和插件侧栏的默认综合容器，内部组合公共标题栏、位置菜单、
@@ -58,6 +64,12 @@
 UI 失效通知；RPC 插件应使用 `observe` 并重新读取，不可从事件交付推断当前状态。
 冻结的 `workspace.snapshot` v1 不变。
 
+<a id="rule-public-window-boundary"></a>
+
+> !rule-id `public-window-boundary`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-public-window-boundary)
+
 ## 分隔线交点
 
 `SplitGeometryScope` 不增加布局包裹节点，可连接由 React portal 保留的不同正文。
@@ -77,6 +89,12 @@ UI 失效通知；RPC 插件应使用 `observe` 并重新读取，不可从事�
 插件可通过实验性的 `workspace.resizeSplits({ratios:{splitId:ratio,...}})` 操作，
 需要 `workspace.write`；一至三十二个已知 ID 和有限的 0.1–0.9 比例全部通过校验后
 才执行一次变更，既有工作区尺寸限制仍会钳制比例。冻结的 workspace v1 不变。
+
+<a id="rule-async-split-resize"></a>
+
+> !rule-id `async-split-resize`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-async-split-resize)
 
 ## 原生视图交接
 
@@ -163,6 +181,12 @@ UI 失效通知；RPC 插件应使用 `observe` 并重新读取，不可从事�
 不透明令牌。手势期间将被拖浮窗排除出命中测试，在松手、Escape、取消、失焦或卸载时
 恢复其原有样式。
 
+<a id="rule-panel-lease-fence"></a>
+
+> !rule-id `panel-lease-fence`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-panel-lease-fence)
+
 ### 原生拖拽桥接
 
 通用指针驱动须区分正常松手与 Escape、丢失捕获、失焦、卸载；文档内已接收的拖放应
@@ -182,6 +206,12 @@ UI 失效通知；RPC 插件应使用 `observe` 并重新读取，不可从事�
 各平台输入路径、混合 DPI 多屏硬件、SSH 传输连续性或所有内置／插件面板均已通过验收。
 公开完整能力或发布前仍须完成这些要求。
 
+<a id="rule-native-drag-grant"></a>
+
+> !rule-id `native-drag-grant`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-native-drag-grant)
+
 ### 输出适配与单例读取
 
 输出使用主协调器的唯一 `OutputSource`，不能每个 WebView 各维护日志游标。
@@ -197,6 +227,12 @@ AppInfo、插件运行令牌、安装／数据路径或全部设置。刷新、�
 输出按完整行的 UTF-8 JSON 字节限制，而不是 UTF-16 消息长度。输出私有投影单独允许
 2 MiB 包络，以容纳有界行及显示元数据；其他投影与草稿胶囊仍保留 1 MiB 限制。
 输出内容及复制文本均不得进入公开元数据或失效通知。
+
+<a id="rule-output-and-keys-scope"></a>
+
+> !rule-id `output-and-keys-scope`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-output-and-keys-scope)
 
 ### 可信密钥面板与文档级确认保护
 
@@ -261,6 +297,12 @@ AppInfo、插件运行令牌、安装／数据路径或全部设置。刷新、�
 开发端口；打包应用的 origin 保持不变。隔离原生 QA 的标识和数据，不接触已安装应用；
 需测试真实模块导入，而不只是 mock 加载器。
 
+<a id="rule-natively-staged-plugin-view"></a>
+
+> !rule-id `natively-staged-plugin-view`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-natively-staged-plugin-view)
+
 ### 公开原生窗口元数据与生命周期 API
 
 `extensions.describe().nativeWindows` 声明实验性、权限受控的 RPC：
@@ -312,6 +354,12 @@ policy 再访问原生窗口。invocation 围栏在条目锁内同步重查传�
 请求而弹出无关错误 toast。可移动能力仍按适配器显式启用，不能假称未支持的 provider
 已经具备原生多窗口能力。
 
+<a id="rule-public-source-move"></a>
+
+> !rule-id `public-source-move`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-public-source-move)
+
 ### 源文档展示适配器
 
 每个文档只安装一个私有展示适配器。协调窗口适配器必须拒绝修改其他窗口所有的面板；
@@ -327,6 +375,12 @@ policy 再访问原生窗口。invocation 围栏在条目锁内同步重查传�
 原生聚焦必须显示请求的面板，而不是只抬起一个仍选中其他标签的窗口。聚焦后仅通知
 原生采样的所有者 lease，重查文档与 generation；源文档只显示精确匹配、非 staged 的
 当前视图。聚焦不能启动资源、恢复插件激活或扩大卫星的应用 IPC 权限。
+
+<a id="rule-panel-presentation-effects"></a>
+
+> !rule-id `panel-presentation-effects`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-panel-presentation-effects)
 
 ### 公开面板元数据与已接受展示操作
 
@@ -358,6 +412,13 @@ Begin 返回后，执行器重查生命周期和适配器，并在没有中间 a
 待处理操作限制全局 32 个、单插件 8 个，排队 TTL 十五秒，RPC 最多等待二十秒。
 这些操作只改变展示：隐藏保留渲染器、slot 和草稿，不停止 SSH 或其他业务资源。
 源不支持的展示形式明确失败，不能转而修改主窗口。
+
+
+<a id="rule-panel-model-projection"></a>
+
+> !rule-id `panel-model-projection`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-panel-model-projection)
 
 ### 异步临时视图状态捕获
 
@@ -434,6 +495,12 @@ Begin 返回后，执行器重查生命周期和适配器，并在没有中间 a
 面板 ID 接受完整插件/视图组合身份（7 + 128 + 1 + 128 个 ASCII 字节），不能
 为了旧的 256 字节限制截断不同的 ID。
 
+<a id="rule-scope-consent"></a>
+
+> !rule-id `scope-consent`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-scope-consent)
+
 ## 普通页面与空分组
 
 所有内置工作区页面均可通过标签或分组菜单打开为同文档小窗。`PanelFrame`
@@ -477,6 +544,12 @@ FUSE 路径或运行 SSHFS。持久规则与旧入口都捕获原始窗口/请�
 卸载前的存在性与挂载身份探测也必须在内部超时后保留原注册表/组预留，直到实际文件系统
 工作者返回。探测超时不等于工作结束；不得让重试、规则接管或替换提前穿插。
 
+<a id="rule-presentation-ownership"></a>
+
+> !rule-id `presentation-ownership`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-presentation-ownership)
+
 ### 转发面板视图状态适配
 
 转发面板的主机选择、规则编辑身份、不完整输入字符串及组编辑/名称草稿使用通用临时面板胶囊。
@@ -489,6 +562,12 @@ FUSE 路径或运行 SSHFS。持久规则与旧入口都捕获原始窗口/请�
 该捕获检查不是原生效果栅栏，也不表示转发原生窗体适配完成：原生资源准入、原窗口交互、
 共享数据/操作传输以及提供者句柄仍须独立验证。
 
+<a id="rule-forwarding-scope-state"></a>
+
+> !rule-id `forwarding-scope-state`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-forwarding-scope-state)
+
 ### 转发共享读取源
 
 主机详情和全局转发面板保留同一份单例规则源及显式分组源。私有命令
@@ -497,6 +576,12 @@ FUSE 路径或运行 SSHFS。持久规则与旧入口都捕获原始窗口/请�
 最后一个订阅者退出时停止观察、清空快照并隔离已放弃读取的迟到响应。
 连续失效合并为一次后续读取。组修改即使部分失败也刷新两个源，手动刷新同样重试两者。
 此文档内共享源只是跨窗口数据/操作传输的前置工作，不代表后者已实现。
+
+<a id="rule-forwarding-reader-owner"></a>
+
+> !rule-id `forwarding-reader-owner`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-forwarding-reader-owner)
 
 ### 宿主持有挂载维护与旧安装说明入口
 
@@ -583,6 +668,12 @@ FUSE 路径或运行 SSHFS。持久规则与旧入口都捕获原始窗口/请�
 保留栅栏，但释放原资源不要求重新获得已撤回的确认。远程转发取消保留到 SSH 对端确认，
 而非仅发送入队。已准入监听器释放临时启动效果，继续持有分组传输，避免运行规则永久
 阻止面板移动。
+
+<a id="rule-host-forwarding-start"></a>
+
+> !rule-id `host-forwarding-start`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-host-forwarding-start)
 
 ### 内置转发的已审查凭据（私有入口）
 
@@ -706,6 +797,12 @@ React 会同时启动探测与凭据查询；适配器串行实际原生请求�
 主文档的原始 `forwarding_provider_open` 桥接。提供者操作和连接提示仍需各自的
 准确 origin 原生服务，完成后才可准入转发适配；附着本身不会注册普通侧栏适配，
 也不会开放原生窗口发现。
+
+<a id="rule-forwarding-provider-fence"></a>
+
+> !rule-id `forwarding-provider-fence`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-forwarding-provider-fence)
 
 ### 原生转发提供者变更入口
 
@@ -910,6 +1007,12 @@ macOS 验收覆盖内置列表及工厂提供者的实际窗口往返、搜索�
 排序动作、显现主窗导出对话框、单例激活次数及隔离插件／主机／会话清理。
 这不等于真实 SSH、物理指针拖拽或跨平台验收。
 
+<a id="rule-host-navigator-natively-retained"></a>
+
+> !rule-id `host-navigator-natively-retained`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-host-navigator-natively-retained)
+
 ### 原生插件列表展示
 
 插件列表复用同一渲染器和显式元数据投影，不发布运行时 ID、指纹、授权、前端模块
@@ -921,6 +1024,12 @@ macOS 验收覆盖内置列表及工厂提供者的实际窗口往返、搜索�
 确认时重新解析目标，拒绝已变化／移除的条目与跨源覆盖。实际归档 URL、哈希及安装
 授权由主窗持有。本地安装对话框位于可移动列表外，移动不会丢弃归档检查或安装草稿。
 详情及设置动作显现主窗，不代表详情页／设置页已支持独立窗体。
+
+<a id="rule-native-plugin-list-actions"></a>
+
+> !rule-id `native-plugin-list-actions`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-native-plugin-list-actions)
 
 ### 原生主机元数据读取
 
@@ -934,6 +1043,12 @@ macOS 验收覆盖内置列表及工厂提供者的实际窗口往返、搜索�
 不根据名称／前缀推断安全性。本次不开放主机修改、导入导出、SSH config、列／装饰
 发布、凭据或连接 API。通用 `viewFactories.nativeWindows` 仍为 false。既有读取取消／
 撤权测试及原生策略／生命周期测试不等于真实 SSH/FUSE 或跨平台界面验收。
+
+<a id="rule-host-window-actions"></a>
+
+> !rule-id `host-window-actions`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-host-window-actions)
 
 ### 终端会话交接基础
 
@@ -953,6 +1068,12 @@ macOS 验收覆盖内置列表及工厂提供者的实际窗口往返、搜索�
 此批次接入了后台恢复，并使用实际发布的 xterm 解析器测试 JSON 往返、Unicode 分包、
 备用屏幕、字符集和键盘模式；它没有开放终端独立窗口。后续仍需精确文档/面板租约的
 原生 PTY 流端点、主协调器动作与共享资源句柄、页面适配及真实 SSH 窗口验收。
+
+<a id="rule-native-terminal-admission"></a>
+
+> !rule-id `native-terminal-admission`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-native-terminal-admission)
 
 ### 原生终端流端点
 
@@ -1078,6 +1199,12 @@ factory，也不代表已完成跨平台物理拖拽或 FUSE 验收。
 会话和 known-host 记录均清理。此验收不覆盖物理拖拽、混合 DPI、Windows/Linux
 或真实插件格式化/冲突弹窗流程；相应契约及组件测试单独记录。
 
+<a id="rule-native-editor-admission"></a>
+
+> !rule-id `native-editor-admission`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-native-editor-admission)
+
 ### 原生窗口主机详情
 
 内置详情复用 `HostPageView` 和显式操作服务。主窗口注册 `host-view:<UUID>` 短标识，
@@ -1092,6 +1219,12 @@ factory，也不代表已完成跨平台物理拖拽或 FUSE 验收。
 窗口期间启用，则冻结内置操作、保留草稿并提供返回主窗入口，不静默遗漏贡献者，
 也不重放单例激活。设置、无 factory 插件页仍单独推进；物理指针、混合 DPI、
 Windows/Linux、真实 SSH/FUSE 连续性须单独验收，不由此适配宣称完成或开放通用 API。
+
+<a id="rule-native-host-actions"></a>
+
+> !rule-id `native-host-actions`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-native-host-actions)
 
 ### 设置渲染器边界
 
@@ -1161,6 +1294,12 @@ revision／schema 基线一起捕获，重新挂载时读到新文档不能悄�
 恢复语义。原生适配也必须实现该展示契约，不能因为提供者暂不支持移动而
 直接替换为内置表单。旧帧、隐藏与卸载时仍保留读取／写入边界。
 
+<a id="rule-native-settings-draft"></a>
+
+> !rule-id `native-settings-draft`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-native-settings-draft)
+
 ### 设置原生文档契约
 
 设置适配器在主窗与独立窗复用完整生产渲染器，包括配置方案、代理编辑与诊断、
@@ -1188,6 +1327,13 @@ preferences 工厂提供者往返、提供者草稿保留、主窗重置确认�
 分区均可在独立窗口渲染。此证据不代表真实 SSH 恢复认证、Windows／Linux 或
 物理指针／混合 DPI 验收。设置工厂提供者按精确渲染器身份准入，不使用仅适合
 侧栏贡献的 `factoryOwner` 契约。
+
+
+<a id="rule-native-settings-actions"></a>
+
+> !rule-id `native-settings-actions`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-native-settings-actions)
 
 ### 原生插件主机元数据写入
 
@@ -1261,6 +1407,12 @@ gateway。连接提示保留在主文档中，凭据与 host-key 审核不会进
 dialog、render 和 run 回复；已准入的清理仍保留 effect fence。这不声称完成 legacy
 renderer 或跨平台输入验收。
 
+<a id="rule-native-resource-rpc"></a>
+
+> !rule-id `native-resource-rpc`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-native-resource-rpc)
+
 ### 原生 chat 生命周期所有权
 
 Native declarative chat 的 render/run 与目标发现使用精确 view token 和闭合 native
@@ -1269,6 +1421,18 @@ call gateway。chat 配置、执行目标编辑和连接提示均保留在主文
 文件选择结果和会话选择不会回传。Rust 在把主窗编辑合并进精确插件命令前复核原始
 native origin，并在确认成功前再次复核。关闭或退役 view 会拒绝迟到的 dialog、render
 和 run 回复。这不使 factoryless／legacy renderer 可移动，也不关闭其余平台验收项。
+
+<a id="rule-native-chat-owner"></a>
+
+> !rule-id `native-chat-owner`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-native-chat-owner)
+
+<a id="rule-native-chat-mode"></a>
+
+> !rule-id `native-chat-mode`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-native-chat-mode)
 
 ### 安装版生命周期诊断
 
@@ -1300,3 +1464,15 @@ native origin，并在确认成功前再次复核。关闭或退役 view 会拒�
 浮动页签组的页签栏空白处可以拖动小窗，复用现有几何控制。页签、按钮和输入不触发
 背景拖动；原有键盘拖动手柄仍可使用。松手提交位置，Escape 或指针取消回滚；
 不得通过重新挂载正文来移动窗口。
+
+<a id="rule-retained-panel-drag"></a>
+
+> !rule-id `retained-panel-drag`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-retained-panel-drag)
+
+<a id="rule-titlebar-controls"></a>
+
+> !rule-id `titlebar-controls`
+>
+> !evidence [检查与验收依据](../../en-us/development/panel-layout.md#rule-titlebar-controls)

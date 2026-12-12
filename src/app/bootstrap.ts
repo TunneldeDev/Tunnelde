@@ -11,7 +11,7 @@ import { useMonitor } from "@/store/monitor";
 import { usePlugins } from "@/store/plugins";
 import { reportPluginExecutionFailure, usePluginSecurity } from "@/store/pluginSecurity";
 import { useTransfers } from "@/store/transfers";
-import { useEditorCleanup } from "@/store/editorCleanup";
+import { useEditorCleanup } from "@/store/editors/editorCleanup";
 import { useSettings } from "@/store/settings";
 import { useSettingsProfiles } from "@/store/settingsProfiles";
 import { useUpdates } from "@/store/updates";
@@ -26,6 +26,7 @@ import { createPluginActivationBridge } from "./plugins/activationBridge";
 import { reportError } from "@/lib/diagnostics";
 import { startPanelWindows } from "./panelWindows";
 import { startDraftRecovery } from "@/lib/editor/recovery/persistence";
+import { trackStatusActivity, useStatusActivity } from "@/store/statusActivity";
 
 let startup: Promise<void> | undefined;
 let persistTimer: number | undefined;
@@ -38,16 +39,27 @@ export function bootstrap(): Promise<void> {
   if (startup) return startup;
   const controller = new AbortController();
   lifetime = controller;
-  const task = start(controller.signal).catch((error) => {
-    if (lifetime === controller) disposeBootstrap();
-    throw error;
-  });
+  const task = trackStatusActivity("startup", () => start(controller.signal))
+    .then(
+      () => {
+        if (lifetime === controller) useStatusActivity.getState().setReady(true);
+      },
+      (error: unknown) => {
+        if (lifetime === controller) useStatusActivity.getState().setReady(false);
+        throw error;
+      },
+    )
+    .catch((error) => {
+      if (lifetime === controller) disposeBootstrap();
+      throw error;
+    });
   startup = task;
   return task;
 }
 
 /** Release view-owned resources; native SSH sessions and transfers keep running. */
 export function disposeBootstrap(): void {
+  usePlugins.getState().resetAutomaticRecovery();
   lifetime?.abort();
   lifetime = undefined;
   startup = undefined;
@@ -67,6 +79,7 @@ export function disposeBootstrap(): void {
 if (import.meta.hot) import.meta.hot.dispose(disposeBootstrap);
 
 async function start(signal: AbortSignal): Promise<void> {
+  usePlugins.getState().resetAutomaticRecovery();
   cleanups.push(registerBackgroundTaskSources());
   const initialTabs = useWorkspace.getState().tabs;
   window.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
@@ -99,6 +112,7 @@ async function start(signal: AbortSignal): Promise<void> {
   // Discover view contributions before restoring their tabs; discovery does not execute plugins.
   await Promise.all([usePluginSecurity.getState().load(), usePlugins.getState().load()]);
   if (signal.aborted) return;
+  void usePlugins.getState().startEnabled();
   let restored = false;
   let resumed = false;
   try {
@@ -246,6 +260,8 @@ async function wireEvents(): Promise<void> {
         events.onPluginState((payload) => {
           if (payload.status !== "running") frontendRuntime.stop(payload.id);
           usePlugins.getState().apply(payload);
+          if (payload.status === "stopped" || payload.status === "failed")
+            usePlugins.getState().reconcileRuntime(payload.id);
           if (payload.status === "failed" && payload.error)
             reportPluginExecutionFailure({ code: "validation", message: payload.error });
         }, signal),

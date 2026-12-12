@@ -43,7 +43,7 @@ vi.mock("@/lib/api/ipc", () => ({
   isTauri: () => true,
   events: {},
 }));
-vi.mock("@/features/terminal/terminalCheckpoint", () => ({
+vi.mock("@/features/terminal/runtime/terminalCheckpoint", () => ({
   prepareTerminalCheckpoints: mocks.prepare,
   resumeTerminalCheckpoints: mocks.resume,
   restoreTerminalCheckpoints: mocks.restore,

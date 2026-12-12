@@ -22,3 +22,14 @@ await context.api.call("hostList.removeColumn", { id: "budget" });
 A plugin can register at most 8 columns, with 128 globally. Serialized column JSON is bounded to 512 KiB per plugin and 4 MiB globally. Replacement validates aggregate quotas under the registration lock, excluding the replaced entry; failure retains the previous column. Contributions are bound to the authenticated plugin fingerprint and runtime generation. Stop, crash, replacement, revocation, restricted mode and uninstall remove them. A late exit from an older runtime cannot remove a replacement runtime's column. Recreated WebViews reload an authoritative snapshot; queued snapshots from before a security change are ignored. This presentation API does not create saved hosts, own SSH connections or provide a plugin subscription contract.
 
 Known validation errors are `plugin.hostList.invalidColumn`, `plugin.hostList.hostNotFound` and `plugin.hostList.limit`, alongside ordinary permission and runtime errors. API discovery and the extension directory describe this capability; the SDK synchronizes the DTO independently of the internal table implementation. The methods remain experimental and do not change `apiVersion` or existing stable core contracts.
+
+<a id="rule-host-columns"></a>
+
+> !rule-id `host-columns`
+>
+> Isolate providers, preserve scalar values, sort missing values last and retain preferences when a provider is absent.
+>
+> - !check [web-tests](../../../../tests/lib/hostColumns.test.ts)
+>   - !case `keeps plugin IDs isolated, indexes once and preserves zero, false and empty text`
+>   - !case `sorts typed values naturally with absent values last in both directions`
+>   - !case `reconciles absent providers without erasing preferences and pins host identity`

@@ -73,3 +73,9 @@ if (pane && !pane.busy && !pane.suspended) {
 `src-tauri/src/plugins/api/domains/files/browser/schema.json`，SDK 同步检查两者。
 CI 执行真实前端桥接，再用其序列化结果验证 Schema 和固定版本 SDK。
 文件正文、预览资源、安全复制移动/删除及持久文件系统回执属于其他接口范围。
+
+<a id="rule-live-file-browser"></a>
+
+> !rule-id `live-file-browser`
+>
+> !evidence [检查与验收依据](../../../en-us/development/plugins/file-browser-data.md#rule-live-file-browser)

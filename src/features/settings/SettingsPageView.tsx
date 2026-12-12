@@ -1,138 +1,74 @@
-import { PanelViewBoundary } from "@/lib/panels/viewBoundary";
-import { DiagnosticNotice } from "@/components/ui/overlay/DiagnosticNotice";
-import { usePanelStaged } from "@/lib/panels/interaction";
-import { ChevronRight, RotateCcw, Search } from "lucide-react";
-import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
-import { matchesSearch, parseSearchQuery, toggleSearchFilter } from "@/lib/search/query";
-import { Fragment, useId, useLayoutEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
+import { Resizer } from "@/components/layout/Resizer";
 import { Button } from "@/components/ui/form/Button";
-import type { SettingsPatch } from "@/lib/api/types";
+import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
+import { DiagnosticNotice } from "@/components/ui/overlay/DiagnosticNotice";
+import { matchingConfigurationFields } from "@/features/plugins/configuration/data/search";
+import { PanelViewBoundary } from "@/lib/panels/viewBoundary";
+import { COLOR_REGIONS } from "@/lib/prefs/colors";
+import { matchesSearch, toggleSearchFilter } from "@/lib/search/query";
 import { cn } from "@/lib/text/format";
-import type { SettingsSection } from "@/store/navigation";
+import { ChevronRight, RotateCcw, Search } from "lucide-react";
+import { Fragment, type CSSProperties } from "react";
 import {
   SECTION_LABELS,
-  SETTINGS_CATALOG,
-  SETTINGS_SECTIONS,
   SETTINGS_GROUPS,
-  type SettingDefinition,
+  SETTINGS_SEARCH_FIELDS,
+  SETTINGS_SECTIONS,
 } from "./catalog";
-import { COLOR_REGIONS } from "@/lib/prefs/colors";
-import { useResolvedTheme } from "@/lib/prefs/useResolvedTheme";
-import { matchingConfigurationFields } from "@/features/plugins/configuration/data/search";
-import { sameSettings as samePreference } from "@/lib/prefs/profiles";
 import { PreferenceFieldsView } from "./components/PreferenceFieldsView";
+import { SettingsJsonDialog } from "./components/SettingsJsonDialog";
+import { SettingsPluginNavigation } from "./components/SettingsPluginNavigation";
 import { preferenceMetadata, protectedPreference } from "./data/preferenceMetadata";
 import type { SettingsPageServices } from "./settingsPageServices";
 
 /** Full production settings UI; document-owned effects and custom sections are injected. */
-export function SettingsPageView({
-  visible: visiblePage = true,
-  services,
-}: {
-  visible?: boolean;
-  services: SettingsPageServices;
-}) {
-  const { t, i18n } = useTranslation();
-  const staged = usePanelStaged();
-  const data = services.useData();
+export function SettingsPageView(props: { visible?: boolean; services: SettingsPageServices }) {
   const {
+    visiblePage,
+    services,
+    t,
+    i18n,
+    staged,
     plugins,
+    pluginSources,
     settings,
     defaults,
-    platform,
     error,
     saving,
     updatesBusy,
     section,
-    settingsRequest,
-    shortcutRequest,
-  } = data;
-  const theme = useResolvedTheme(settings.theme);
-  const { update, reset, confirm, selectSection } = services;
-  const [query, setQuery] = services.useViewState("settings:query", "");
-  const [modifiedOnly, setModifiedOnly] = services.useViewState("settings:modified", false);
-  const [seenSettingsRequest, setSeenSettingsRequest] = services.useViewState(
-    "settings:seenRequest",
-    settingsRequest,
-  );
-  const [seenShortcutRequest, setSeenShortcutRequest] = services.useViewState(
-    "settings:seenShortcutRequest",
-    shortcutRequest,
-  );
-  useLayoutEffect(() => {
-    // Explicit navigation must reveal its destination, including repeat requests
-    // for the current category. Merely switching tabs preserves the search.
-    if (settingsRequest !== seenSettingsRequest) {
-      setSeenSettingsRequest(settingsRequest);
-      setQuery("");
-      setModifiedOnly(false);
-    }
-  }, [settingsRequest, seenSettingsRequest, setSeenSettingsRequest, setQuery, setModifiedOnly]);
-  useLayoutEffect(() => {
-    if (shortcutRequest !== seenShortcutRequest) {
-      setSeenShortcutRequest(shortcutRequest);
-      setQuery("");
-      setModifiedOnly(false);
-    }
-  }, [shortcutRequest, seenShortcutRequest, setSeenShortcutRequest, setQuery, setModifiedOnly]);
-  const [cssDraft, setCssDraft] = services.useViewState<string | null>("settings:css", null);
-  const [resetVersions, setResetVersions] = services.useViewState<Record<string, number>>(
-    "settings:resetVersions",
-    {},
-  );
-  const body = useRef<HTMLDivElement>(null);
-  const settingsId = useId();
-  useLayoutEffect(() => {
-    if (body.current) body.current.scrollTop = 0;
-  }, [section, query, modifiedOnly, settingsRequest]);
-  const clearNumberDrafts = (keys: readonly string[]) =>
-    setResetVersions((previous) => {
-      const next = { ...previous };
-      for (const key of keys) next[key] = (next[key] ?? 0) + 1;
-      return next;
-    });
-  const filtering = Boolean(query.trim()) || modifiedOnly;
-  const definitions = SETTINGS_CATALOG.filter(
-    (item) => !(item.hideOnMac && platform === "macos") && (!item.macOnly || platform === "macos"),
-  );
-  const isModified = (item: SettingDefinition) =>
-    !samePreference(settings[item.key], defaults[item.key]) ||
-    (item.key === "userCss" && cssDraft !== null && cssDraft !== settings.userCss);
-  const search = parseSearchQuery(query, ["is", "section", "id", "plugin", "group"]);
-  const modifiedRequested =
-    modifiedOnly ||
-    search.filters.some(
-      (term) => !term.exclude && term.key === "is" && term.values.includes("modified"),
-    );
-  const resetOne = (definition: SettingDefinition) => {
-    clearNumberDrafts([definition.key]);
-    if (definition.key === "userCss") setCssDraft(null);
-    void update({ [definition.key]: defaults[definition.key] } as SettingsPatch);
-  };
-  const resetSection = (target: SettingsSection) => {
-    const items = definitions.filter((item) => item.section === target);
-    confirm({
-      title: t("settings.restoreSection", { name: t(SECTION_LABELS[target]) }),
-      body: t("settings.restoreSectionConfirm", { name: t(SECTION_LABELS[target]) }),
-      confirmLabel: t("common.reset"),
-      onConfirm: () => {
-        clearNumberDrafts(items.map((definition) => definition.key));
-        if (target === "advanced") setCssDraft(null);
-        void update(
-          Object.fromEntries(items.map((item) => [item.key, defaults[item.key]])) as SettingsPatch,
-        );
-      },
-    });
-  };
-  const clearFilters = () => {
-    setQuery("");
-    setModifiedOnly(false);
-  };
-  const showSection = (target: SettingsSection) => {
-    selectSection(target);
-    clearFilters();
-  };
+    theme,
+    reset,
+    confirm,
+    query,
+    setQuery,
+    setPluginSelection,
+    pluginAnchor,
+    setPluginAnchor,
+    navWidth,
+    setNavWidth,
+    selectedPlugin,
+    modifiedOnly,
+    setModifiedOnly,
+    cssDraft,
+    setCssDraft,
+    resetVersions,
+    body,
+    content,
+    settingsId,
+    clearNumberDrafts,
+    filtering,
+    definitions,
+    isModified,
+    search,
+    modifiedRequested,
+    resetOne,
+    resetSection,
+    clearFilters,
+    showSection,
+    showPluginAnchor,
+  } = useSettingsPage(props);
+
   return (
     <div className="page settings">
       {services.renderProfiles({
@@ -148,50 +84,50 @@ export function SettingsPageView({
         placeholder={t("settings.search")}
         value={query}
         onChange={setQuery}
-        presets={[
-          { key: "@is", value: "modified", label: t("searchUi.modified") },
-          ...SETTINGS_SECTIONS.map((section) => ({
-            key: "section",
-            value: section,
-            label: t(SECTION_LABELS[section]),
-            exclusive: true,
-          })),
-          { key: "id", value: "", label: t("searchUi.id") },
-          ...plugins
-            .filter((plugin) => plugin.enabled !== false && plugin.configuration)
-            .map((plugin) => ({ key: "plugin", value: plugin.id, label: plugin.name })),
-          { key: "group", value: "", label: t("configuration.groupFilter") },
-        ]}
+        fields={SETTINGS_SEARCH_FIELDS}
         actions={
-          <label className="settings-modified-filter">
-            <input
-              type="checkbox"
-              checked={modifiedRequested}
-              onChange={(event) => {
-                setModifiedOnly(event.target.checked);
-                if (
-                  !event.target.checked &&
-                  search.filters.some(
-                    (term) =>
-                      !term.exclude && term.key === "is" && term.values.includes("modified"),
+          <>
+            <label className="settings-modified-filter">
+              <input
+                type="checkbox"
+                checked={modifiedRequested}
+                onChange={(event) => {
+                  setModifiedOnly(event.target.checked);
+                  if (
+                    !event.target.checked &&
+                    search.filters.some(
+                      (term) =>
+                        !term.exclude && term.key === "is" && term.values.includes("modified"),
+                    )
                   )
-                )
-                  setQuery(toggleSearchFilter(query, "@is", "modified", true));
-              }}
-            />
-            {t("settings.modifiedOnly")}
-            <span>{definitions.filter(isModified).length}</span>
-          </label>
+                    setQuery(toggleSearchFilter(query, "@is", "modified", true));
+                }}
+              />
+              {t("settings.modifiedOnly")}
+              <span>{definitions.filter(isModified).length}</span>
+            </label>
+            <SettingsJsonDialog services={services} settings={settings} />
+          </>
         }
       />
       <div className="settings-save-state" role="status">
         {error ? (
           <span className="settings-message is-error">{error}</span>
         ) : (
-          t(saving ? "settings.saving" : "settings.autoSavedHint")
+          t(
+            selectedPlugin && section === "plugins" && !filtering
+              ? "configuration.saveHint"
+              : saving
+                ? "settings.saving"
+                : "settings.autoSavedHint",
+          )
         )}
       </div>
-      <div className="settings__content">
+      <div
+        className="settings__content"
+        ref={content}
+        style={{ "--settings-nav-width": `${navWidth}px` } as CSSProperties}
+      >
         <nav className="settings__nav" aria-label={t("settings.title")}>
           {SETTINGS_SECTIONS.map((item) => (
             <Fragment key={item}>
@@ -203,8 +139,22 @@ export function SettingsPageView({
               >
                 {t(SECTION_LABELS[item])}
               </button>
-              {!filtering && item === section
-                ? (SETTINGS_GROUPS[item] ?? []).map((group) => (
+              {!filtering && item === "plugins" && section === "plugins" ? (
+                <SettingsPluginNavigation
+                  plugins={plugins}
+                  sources={pluginSources}
+                  selection={selectedPlugin}
+                  anchor={pluginAnchor}
+                  onAnchor={showPluginAnchor}
+                  onPlugin={(selection, anchor) => {
+                    setPluginAnchor(anchor);
+                    setPluginSelection(selection);
+                  }}
+                />
+              ) : null}
+              {!filtering && item === section && (SETTINGS_GROUPS[item]?.length ?? 0) > 0 ? (
+                <div className="settings__nav-group settings__nav-group--preferences">
+                  {(SETTINGS_GROUPS[item] ?? []).map((group) => (
                     <button
                       type="button"
                       key={group.id}
@@ -224,11 +174,23 @@ export function SettingsPageView({
                     >
                       {t(group.label)}
                     </button>
-                  ))
-                : null}
+                  ))}
+                </div>
+              ) : null}
             </Fragment>
           ))}
         </nav>
+        <Resizer
+          value={navWidth}
+          min={150}
+          max={360}
+          edge="right"
+          label={t("settings.resizeNavigation")}
+          onChange={(width) =>
+            content.current?.style.setProperty("--settings-nav-width", `${width}px`)
+          }
+          onCommit={setNavWidth}
+        />
         <div className="settings__body" ref={body}>
           <PanelViewBoundary
             propagate={staged}
@@ -296,7 +258,11 @@ export function SettingsPageView({
                         { section: "habits", id: "habits", is: [] },
                       ));
                 const visible = definitions.filter((item) => {
-                  if (!filtering && item.section !== section) return false;
+                  if (
+                    !filtering &&
+                    (item.section !== section || (section === "plugins" && selectedPlugin))
+                  )
+                    return false;
                   if (modifiedOnly && !isModified(item)) return false;
                   const text = [
                     item.key,
@@ -386,7 +352,7 @@ export function SettingsPageView({
                             </p>
                           ) : null}
                           {item === "habits" ? services.renderSpecial("habits") : null}
-                          {item === "plugins" && !filtering
+                          {item === "plugins" && !filtering && !selectedPlugin
                             ? services.renderSpecial("plugins")
                             : null}
                           {item === "about" && !filtering ? services.renderSpecial("about") : null}
@@ -401,9 +367,21 @@ export function SettingsPageView({
                             .map((definition) =>
                               definition.kind === "uiProviders" ? (
                                 <Fragment key={definition.key}>
-                                  {services.renderSpecial("uiProviders", { expanded: filtering })}
+                                  {services.renderSpecial("uiProviders", {
+                                    expanded:
+                                      filtering ||
+                                      pluginAnchor === "settings-plugin-mounts" ||
+                                      (!!pluginAnchor &&
+                                        pluginAnchor.startsWith("settings-plugin-provider")),
+                                    children: visible.some(
+                                      (candidate) => candidate.kind === "mountHostDetails",
+                                    )
+                                      ? services.renderSpecial("mountHostDetails")
+                                      : null,
+                                  })}
                                 </Fragment>
-                              ) : definition.kind === "mountHostDetails" ? (
+                              ) : definition.kind === "mountHostDetails" &&
+                                !visible.some((candidate) => candidate.kind === "uiProviders") ? (
                                 <Fragment key={definition.key}>
                                   {services.renderSpecial("mountHostDetails")}
                                 </Fragment>
@@ -527,6 +505,7 @@ export function SettingsPageView({
                     ))}
                     {services.renderConfiguration({
                       query,
+                      selection: filtering ? null : selectedPlugin,
                       hidden: !(
                         (!filtering && section === "plugins") ||
                         (filtering && configurationCount > 0)
@@ -559,3 +538,5 @@ export function SettingsPageView({
 function SettingsResults({ render }: { render: () => React.ReactNode }) {
   return render();
 }
+
+import { useSettingsPage } from "./useSettingsPage";

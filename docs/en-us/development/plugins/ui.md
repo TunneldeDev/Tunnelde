@@ -29,6 +29,42 @@ directions, with explicit checks for additive experimental target-union widening
 Historical fixtures remain unchanged. The UI SDK remains experimental 0.1.0;
 this does not promote it to stable or change RPC method names.
 
+
+<a id="rule-ui-sdk-imports"></a>
+
+> !rule-id `ui-sdk-imports`
+>
+> Preserve historical UI exports with supported type-only domain boundaries.
+>
+> - !check [web-tests](../../../../tests/uiContractCompatibility.test.ts)
+>   - !case `resolves every public domain and legacy import without declaration errors`
+>   - !case `preserves historical exports with only the documented experimental target widening`
+>   - !case `keeps the compatibility entry export-only and domains free of runtime or private imports`
+
+## Host-rendered view refresh
+
+Declarative JSON views may return `refreshIntervalMs` at the view root to request
+periodic refresh while the view is visible. The host accepts integer intervals from
+5,000 through 120,000 milliseconds; invalid or absent values disable polling. The host
+cancels the timer when the view is hidden or unmounted and waits for each refresh to
+finish before scheduling the next one. A form action may set `refreshOnSuccess: true`
+to reload the view after its command succeeds. Both fields are optional; older hosts
+ignore them and retain the manual refresh control.
+
+<a id="rule-plugin-view-refresh"></a>
+
+> !rule-id `plugin-view-refresh`
+>
+> Bound declarative view polling to visible lifetimes and refresh opted-in actions only after success.
+>
+> - !check [web-tests](../../../../tests/features/DeclarativePluginView.test.tsx)
+>   - !case `refreshes after a successful action that opts in`
+>   - !case `polls only while visible and cancels the timer when hidden`
+>   - !case `does not refresh while a form action is in flight`
+>
+> - !check [web-tests](../../../../tests/lib/pluginView.test.ts)
+>   - !case `normalizes opt-in refresh intervals within the host safety bounds`
+
 ## Manifest and module
 
 A pure frontend plugin needs no Node runtime. Existing Node, WASM and declarative
@@ -79,10 +115,14 @@ approved `ui/` assets. Entry paths use ASCII letters, numbers, `.`, `_`, `-` and
 `/`, start with `ui/`, end with `.mjs`, and cannot contain empty or dot segments.
 
 Host components include Button, IconButton, Field, Input, Textarea, Switch,
-SearchField and EmptyState. They inherit the host theme. SearchField presets use
-the same mandatory `@field:value` syntax as the application. Component props,
-resource scopes and frontend context are described by the public SDK types.
-Custom CSS must scope its selectors; this version does not isolate DOM or CSS.
+SearchField and EmptyState. Standalone component views render in Shadow DOM by default and
+inherit host CSS variables through the shadow host. Provider contributions remain in
+the host DOM by default because their slots integrate host-owned surfaces; set
+`isolation: "shadow"` to opt a provider view into isolation. A view may declare
+`styles: ["index.css"]`; paths are relative to the plugin `ui/` directory and are
+injected only into that view’s Shadow Root. Provider views declaring styles must explicitly use `isolation: "shadow"`; a light-DOM view (`isolation: "none"`) cannot declare scoped styles. CSS-in-JS
+must target the view Shadow Root, as must popovers and portals. Shadow DOM isolates
+styles, not trusted JavaScript: plugin code can still access the host DOM.
 
 ## Trust and lifetime
 
@@ -96,7 +136,7 @@ or remove already evaluated JavaScript. Restart in `--safe-mode` or
 The host hashes and captures the same package bytes. Approval is bound to that
 digest and runtime generation; changing installed files requires new approval.
 Local protocol URLs are revoked on stop, permission change and WebView teardown.
-Module assets are bounded to 8 MiB per package and 32 MiB across at most 16 owners;
+Module assets are bounded to 32 MiB per package and 128 MiB across at most 16 owners;
 snapshot work and protocol requests have separate concurrency limits. Assets use
 an explicit MIME allowlist and no HTML document transport. Production CSP permits
 the local module protocol, not arbitrary network scripts or blob scripts.
@@ -156,6 +196,22 @@ instances and reports the failure instead of silently replacing their registry.
 The SDK also supports explicit [interface providers](ui-providers.md)
 for the host list and workbench presentation. The remaining domain services and
 dependency management are still under development.
+
+
+<a id="rule-frontend-plugin-trust"></a>
+
+> !rule-id `frontend-plugin-trust`
+>
+> Activate only an admitted runtime and keep runtime revisions, module paths and URL revocation isolated.
+>
+> - !check [web-tests](../../../../tests/app/pluginActivationBridge.test.ts)
+>   - !case `loads an admitted frontend before the native start response, without starting engines`
+>   - !case `uses current pushed state immediately and deduplicates the exact runtime`
+>   - !case `bounds unfinished work and releases slots after completion`
+>
+> - !check [rust-tests](../../../../src-tauri/src/plugins/frontend/tests.rs)
+>   - !case `paths_allow_only_bounded_local_modules_and_assets`
+>   - !case `registry_serves_only_approved_snapshots_and_revokes_old_module_urls`
 
 ## Forwarding presentation providers
 

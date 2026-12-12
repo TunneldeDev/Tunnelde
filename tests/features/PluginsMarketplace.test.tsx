@@ -10,7 +10,7 @@ vi.mock("@/lib/plugins/marketplace", () => ({
   fetchMarketplace: mock.fetch,
 }));
 import i18n from "@/i18n/i18n";
-import { PluginsSidebar } from "@/features/plugins/PluginsSidebar";
+import { PluginsSidebar } from "@/features/plugins/components/PluginsSidebar";
 import { usePlugins } from "@/store/plugins";
 import { useMarketplace } from "@/store/marketplace";
 import { useDialogs } from "@/store/dialogs";
@@ -175,9 +175,11 @@ describe("conventional marketplace sidebar", () => {
     });
     expect(useMarketplace.getState().install(entry, official, false)).toBe(first);
     await waitFor(() => expect(mock.api.marketplaceDownload).toHaveBeenCalledTimes(2));
+    expect(within(getRow()).queryByRole("button", { name: "Install" })).toBeNull();
     expect(
-      (within(getRow()).getByRole("button", { name: "Installing…" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      (within(getRow()).getByRole("button", { name: "Cancel download" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
     await act(async () => {
       a.resolve({ ...plugin, version: "2.0.0" });
       await first;

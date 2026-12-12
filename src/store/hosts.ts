@@ -6,6 +6,7 @@ import type { Group, Host, HostInput } from "@/lib/api/types";
 import i18n from "@/i18n/i18n";
 import { toast } from "@/store/toasts";
 import { useSsh } from "@/store/ssh";
+import { trackStatusActivity } from "@/store/statusActivity";
 import type { HostEdit, HostSaved } from "@/lib/api/credentials";
 
 interface HostsStore {
@@ -136,7 +137,7 @@ export const useHosts = create<HostsStore>((set, get) => ({
     const revision = editVersion;
     set({ loading: true });
     try {
-      const snapshot = await api.hostsSnapshot();
+      const snapshot = await trackStatusActivity("hosts", () => api.hostsSnapshot());
       if (request !== snapshotVersion || revision !== editVersion) return false;
       set((state) => ({
         groups: snapshot.groups,

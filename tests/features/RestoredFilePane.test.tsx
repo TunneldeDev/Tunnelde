@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
-import { RestoredFilePane } from "@/features/sftp/RestoredFilePane";
+import { RestoredFilePane } from "@/features/sftp/components/RestoredFilePane";
 import { useWorkspace, type WorkspaceTab } from "@/store/workspace";
 
 const mock = vi.hoisted(() => ({
   session: { id: "new", hostId: "host", address: "user@example:22", title: "Server" },
 }));
-vi.mock("@/features/sftp/FileRemoteDialog", () => ({
+vi.mock("@/features/sftp/components/FileRemoteDialog", () => ({
   FileRemoteDialog: ({ onConnected }: { onConnected: (session: typeof mock.session) => void }) => (
     <button onClick={() => onConnected(mock.session)}>Choose connection</button>
   ),

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { usePanelViewState } from "@/lib/panels/viewState";
 import { Button } from "@/components/ui/form/Button";
-import { PluginMarkdown } from "@/features/plugins/PluginMarkdown";
+import { PluginMarkdown } from "@/features/plugins/views/components/PluginMarkdown";
 import { CodePreview } from "./CodePreview";
 import type { PreviewSyntaxSource } from "./usePreviewSyntax";
 import type { PreviewFile } from "@/store/filePreview";

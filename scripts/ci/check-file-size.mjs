@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 
-const MAX_LINES = 1000;
+const MAX_LINES = 600;
 const root = process.cwd();
-const extensions = new Set([".rs", ".ts", ".tsx", ".js", ".mjs", ".py"]);
+const extensions = new Set([".rs", ".ts", ".tsx", ".js", ".mjs", ".py", ".css"]);
 const ignored = new Set([".git", ".tmp", "coverage", "dist", "node_modules", "target", "vendor"]);
 
 const offenders = [];

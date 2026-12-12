@@ -6,7 +6,7 @@ import { SwitchRow } from "@/components/ui/form/Switch";
 import type { PluginSecurityState } from "@/lib/api/types";
 import type { SettingsControlState } from "@/features/settings/components/controlState";
 import { PluginPermissionList } from "./PluginPermissionList";
-import { PluginErrorView } from "./PluginErrorView";
+import { PluginErrorView } from "../views/components/PluginErrorView";
 export interface PluginSecurityData {
   state: PluginSecurityState;
   ready: boolean;
@@ -122,73 +122,84 @@ export function PluginSecuritySectionView({ services }: { services: PluginSecuri
     void load();
   }, [load]);
   return (
-    <section className="settings-subsection plugin-security" aria-label={t("pluginSecurity.title")}>
+    <section
+      id="settings-plugin-security"
+      className="settings-subsection plugin-security settings-anchor"
+      aria-label={t("pluginSecurity.title")}
+    >
       <h3 className="settings-subtitle">{t("pluginSecurity.title")}</h3>
-      <SwitchRow
-        label={t("pluginSecurity.restricted")}
-        hint={t("pluginSecurity.description")}
-        checked={state.restricted}
-        disabled={!ready || loading || busy || state.cliLocked}
-        onChange={(enabled) => void setRestricted(enabled)}
-      />
-      {state.cliLocked ? <p className="settings-message">{t("pluginSecurity.cliLocked")}</p> : null}
-      {loading ? <p role="status">{t("common.loading")}</p> : null}
-      {error ? (
-        <>
-          <PluginErrorView message={error} onCopy={services.copyError} />
-          <Button size="sm" disabled={loading || busy} onClick={() => void load(true)}>
-            {t("common.retry")}
-          </Button>
-        </>
-      ) : null}
-      {(state.recoverySuggested || failure) && !recoveryDismissed ? (
-        <div className="plugin-security__notice" role="status">
-          <p>{t(failure ? "pluginSecurity.failureHint" : "pluginSecurity.recoveryHint")}</p>
-          {failure ? <p className="settings-hint">{failure}</p> : null}
-          <div className="settings-actions">
-            {!state.restricted ? (
-              <Button size="sm" disabled={busy} onClick={() => void setRestricted(true)}>
-                {t("pluginSecurity.enterRestricted")}
-              </Button>
-            ) : null}
-            <Button size="sm" variant="ghost" onClick={dismissRecovery}>
-              {t("pluginSecurity.dismiss")}
+      <div className="settings-preference-group__body">
+        <div id="settings-plugin-security-restricted" className="settings-anchor">
+          <SwitchRow
+            label={t("pluginSecurity.restricted")}
+            hint={t("pluginSecurity.description")}
+            checked={state.restricted}
+            disabled={!ready || loading || busy || state.cliLocked}
+            onChange={(enabled) => void setRestricted(enabled)}
+          />
+        </div>
+        {state.cliLocked ? (
+          <p className="settings-message">{t("pluginSecurity.cliLocked")}</p>
+        ) : null}
+        {loading ? <p role="status">{t("common.loading")}</p> : null}
+        {error ? (
+          <>
+            <PluginErrorView message={error} onCopy={services.copyError} />
+            <Button size="sm" disabled={loading || busy} onClick={() => void load(true)}>
+              {t("common.retry")}
             </Button>
+          </>
+        ) : null}
+        {(state.recoverySuggested || failure) && !recoveryDismissed ? (
+          <div className="plugin-security__notice" role="status">
+            <p>{t(failure ? "pluginSecurity.failureHint" : "pluginSecurity.recoveryHint")}</p>
+            {failure ? <p className="settings-hint">{failure}</p> : null}
+            <div className="settings-actions">
+              {!state.restricted ? (
+                <Button size="sm" disabled={busy} onClick={() => void setRestricted(true)}>
+                  {t("pluginSecurity.enterRestricted")}
+                </Button>
+              ) : null}
+              <Button size="sm" variant="ghost" onClick={dismissRecovery}>
+                {t("pluginSecurity.dismiss")}
+              </Button>
+            </div>
           </div>
-        </div>
-      ) : null}
-      <details
-        className="plugin-security__approvals"
-        open={approvalsOpen}
-        onToggle={(event) => setApprovalsOpen(event.currentTarget.open)}
-      >
-        <summary>
-          <ChevronRight size={14} aria-hidden="true" />
-          <strong>{t("pluginSecurity.grants")}</strong>
-          <span className="plugin-security__count">{Object.keys(state.grants).length}</span>
-        </summary>
-        <p className="settings-hint">{t("pluginSecurity.nodeWarning")}</p>
-        <div className="plugin-security__grant-list">
-          {Object.keys(state.grants).length ? (
-            Object.entries(state.grants).map(([id, permissions]) => (
-              <ApprovedPlugin
-                key={id}
-                id={id}
-                name={plugins.find((plugin) => plugin.id === id)?.name ?? id}
-                permissions={permissions}
-                disabled={busy || loading}
-                revoke={revoke}
-                open={expandedGrants[id] === true}
-                onOpen={(opened) =>
-                  setExpandedGrants((previous) => ({ ...previous, [id]: opened }))
-                }
-              />
-            ))
-          ) : (
-            <p className="settings-hint">{t("pluginSecurity.noGrants")}</p>
-          )}
-        </div>
-      </details>
+        ) : null}
+        <details
+          id="settings-plugin-security-approved"
+          className="plugin-security__approvals settings-anchor"
+          open={approvalsOpen}
+          onToggle={(event) => setApprovalsOpen(event.currentTarget.open)}
+        >
+          <summary>
+            <ChevronRight size={14} aria-hidden="true" />
+            <strong>{t("pluginSecurity.grants")}</strong>
+            <span className="plugin-security__count">{Object.keys(state.grants).length}</span>
+          </summary>
+          <p className="settings-hint">{t("pluginSecurity.nodeWarning")}</p>
+          <div className="plugin-security__grant-list">
+            {Object.keys(state.grants).length ? (
+              Object.entries(state.grants).map(([id, permissions]) => (
+                <ApprovedPlugin
+                  key={id}
+                  id={id}
+                  name={plugins.find((plugin) => plugin.id === id)?.name ?? id}
+                  permissions={permissions}
+                  disabled={busy || loading}
+                  revoke={revoke}
+                  open={expandedGrants[id] === true}
+                  onOpen={(opened) =>
+                    setExpandedGrants((previous) => ({ ...previous, [id]: opened }))
+                  }
+                />
+              ))
+            ) : (
+              <p className="settings-hint">{t("pluginSecurity.noGrants")}</p>
+            )}
+          </div>
+        </details>
+      </div>
     </section>
   );
 }

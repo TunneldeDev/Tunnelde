@@ -2,7 +2,7 @@ import { useStore } from "zustand";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { GripVertical, RotateCcw, X } from "lucide-react";
-import { PanelFrame } from "./PanelFrame";
+import { PanelFrame } from "./panels/PanelFrame";
 import type { LocalPanelScope } from "@/lib/panels/localWorkspaceScope";
 import { localPanelMoveActions } from "@/lib/panels/localWorkspaceActions";
 import { nativePanelMoveActions, movePanelToWindow } from "@/lib/panels/windowMoves";

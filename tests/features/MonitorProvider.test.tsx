@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const { remoteStats } = vi.hoisted(() => ({ remoteStats: vi.fn() }));
 vi.mock("@/lib/api/ipc", () => ({ isTauri: () => true, api: { remoteStats } }));
 import "@/i18n/i18n";
-import { RemotePanel } from "@/components/layout/RemotePanel";
+import { RemotePanel } from "@/components/layout/panels/RemotePanel";
 import { MonitorPage } from "@/features/monitor/MonitorPage";
 import { useMonitor } from "@/store/monitor";
 import { useMonitorHistory } from "@/store/monitorHistory";

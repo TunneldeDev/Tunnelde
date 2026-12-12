@@ -1,11 +1,11 @@
 import { registerBackgroundTaskSource, type BackgroundTask } from "@/lib/tasks/background";
 import { registerTaskPresentation } from "@/features/tasks/presentation";
-import { TransferBackgroundTask } from "@/features/sftp/TransferBackgroundTask";
+import { TransferBackgroundTask } from "@/features/sftp/transfers/TransferBackgroundTask";
 import { useTransfers } from "@/store/transfers";
 import { useMarketplace } from "@/store/marketplace";
 import { usePlugins } from "@/store/plugins";
 import i18n from "@/i18n/i18n";
-import { useEditorCleanup } from "@/store/editorCleanup";
+import { useEditorCleanup } from "@/store/editors/editorCleanup";
 import { presentError } from "@/lib/api/errors";
 import { api } from "@/lib/api/ipc";
 

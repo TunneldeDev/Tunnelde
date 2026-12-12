@@ -2,7 +2,7 @@ import "@/i18n/i18n";
 import type { PanelWindowClient } from "@/lib/panels/windowClient";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { NativePanelView } from "@/components/layout/NativePanelView";
+import { NativePanelView } from "@/components/layout/panels/NativePanelView";
 import { usePanelWindows } from "@/store/panelWindows";
 import { useWindowViews } from "@/lib/panels/windowViews";
 import { createPanelViewState } from "@/lib/panels/viewState";

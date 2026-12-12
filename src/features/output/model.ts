@@ -1,3 +1,4 @@
+import { OUTPUT_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { DiagnosticEvent } from "@/lib/diagnostics";
 import type { OutputSnapshot } from "@/lib/api/ipc";
 import { matchesSearch, parseSearchQuery, type SearchQuery } from "@/lib/search/query";
@@ -140,9 +141,7 @@ export function matchesOutput(
   if (channel.startsWith("domain:") && entry.domain !== channel.slice(7)) return false;
   if (channel.startsWith("plugin:") && entry.plugin !== channel.slice(7)) return false;
   return matchesSearch(
-    typeof query === "string"
-      ? parseSearchQuery(query, ["level", "domain", "plugin", "source"])
-      : query,
+    typeof query === "string" ? parseSearchQuery(query, OUTPUT_SEARCH_FIELDS) : query,
     `${entry.message} ${entry.domain} ${entry.plugin ?? ""} ${entry.level}`,
     {
       level: entry.level,

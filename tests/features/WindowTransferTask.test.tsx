@@ -1,14 +1,14 @@
 import "@/i18n/i18n";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { WindowTransferTask } from "@/features/sftp/WindowTransferTask";
+import { WindowTransferTask } from "@/features/sftp/transfers/WindowTransferTask";
 import { PanelInteractionScope } from "@/lib/panels/interaction";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/viewState";
 import type { TransferPanelModel } from "@/lib/panels/taskModel";
 import type { TaskViewEntry } from "@/lib/panels/taskProjection";
 import type { PanelWindowClient } from "@/lib/panels/windowClient";
 import type { PanelWindowCommand } from "@/lib/panels/windowProtocol";
-import type { TransferWindowAction } from "@/features/sftp/transferWindowProtocol";
+import type { TransferWindowAction } from "@/features/sftp/transfers/transferWindowProtocol";
 import { usePanelWindows } from "@/store/panelWindows";
 import { useTransfers } from "@/store/transfers";
 import { useSsh } from "@/store/ssh";

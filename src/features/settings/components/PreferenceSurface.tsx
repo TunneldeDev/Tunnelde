@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { ProviderSurface } from "@/components/layout/ProviderSurface";
+import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";
 import { useSettings } from "@/store/settings";
 import { PreferenceSurfaceView, type PreferenceSurfaceServices } from "./PreferenceSurfaceView";
 const services: PreferenceSurfaceServices = {

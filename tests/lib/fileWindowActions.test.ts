@@ -21,12 +21,12 @@ vi.mock("@/lib/plugins/mountFileMenu", () => ({
   discoverMountedFileActions: mounts,
   revealMountedFile: mountReveal,
 }));
-vi.mock("@/features/sftp/fileWindowPicker", () => ({ pickFileWindowRemote: pick }));
-vi.mock("@/features/sftp/fileWindowPublication", () => ({
+vi.mock("@/features/sftp/runtime/fileWindowPicker", () => ({ pickFileWindowRemote: pick }));
+vi.mock("@/features/sftp/runtime/fileWindowPublication", () => ({
   fileWindowViews: () => ({ "valid-key": {} }),
 }));
-import { executeFileWindowAction } from "@/features/sftp/fileWindowActions";
-import { useFileWindowRegistrations } from "@/features/sftp/fileWindowRegistration";
+import { executeFileWindowAction } from "@/features/sftp/runtime/fileWindowActions";
+import { useFileWindowRegistrations } from "@/features/sftp/runtime/fileWindowRegistration";
 import { useWorkspace } from "@/store/workspace";
 import { useSsh } from "@/store/ssh";
 import { useFileClipboard } from "@/store/fileClipboard";

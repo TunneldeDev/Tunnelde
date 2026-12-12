@@ -9,14 +9,14 @@ import { api, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import { toast } from "@/store/toasts";
 import { useWorkspace } from "@/store/workspace";
-import { NodeRuntimeGate } from "@/features/plugins/NodeRuntimeSection";
+import { NodeRuntimeGate } from "@/features/plugins/components/NodeRuntimeSection";
 import { PluginChatConnectHost } from "@/app/PluginChatConnectHost";
 import { PluginChatDialogHost } from "@/app/PluginChatDialogHost";
 import { ForwardStartGate } from "@/features/forwarding/start/ForwardStartGate";
 import {
   PluginPermissionGate,
   PluginRecoveryPrompt,
-} from "@/features/plugins/PluginPermissionGate";
+} from "@/features/plugins/components/PluginPermissionGate";
 
 export function App() {
   const [started, setStarted] = useState(false);

@@ -59,6 +59,11 @@ export function MenuItems({
           )}
         </span>
         {item.checked ? <Check size={13} aria-hidden="true" className="td-menu__check" /> : null}
+        {item.shortcut ? (
+          <kbd className="td-menu__shortcut" aria-hidden="true">
+            {item.shortcut}
+          </kbd>
+        ) : null}
       </button>
     </Fragment>
   ));
