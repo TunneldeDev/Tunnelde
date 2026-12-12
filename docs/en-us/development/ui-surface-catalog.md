@@ -245,3 +245,16 @@ header reflow across frames. Font and renderer preference changes remain frame-c
 >   - !case `does not let xterm's previous intrinsic width delay the page header reflow`
 >   - !case `coalesces font metrics and renderer layout work into a frame and cancels it on unmount`
 >   - !case `preserves renderer options across equal preference snapshots and unrelated settings changes`
+
+### Plugin security spacing
+
+Settings → Plugins keeps a 12px layout gap between the security heading and its restricted-mode body. The switch row keeps its own vertical padding within the anchored wrapper, including narrow windows and localized labels.
+
+<a id="rule-plugin-security-spacing"></a>
+
+> !rule-id `plugin-security-spacing`
+>
+> Keep the security heading and restricted-mode body visibly separated with the complete production styles applied.
+>
+> - !check [web-tests](../../../tests/features/SettingsSecurityViews.test.tsx)
+>   - !case `keeps security heading separated from restricted mode with production styles`
