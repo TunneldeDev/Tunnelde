@@ -1917,6 +1917,72 @@ The closed Settings operation grammar has a regression parity check against the
 main handlers. Source/test completion does not substitute for isolated production
 native-window and credential/authentication roundtrip acceptance.
 
+The toolbar's Open JSON action opens one virtual `settings.json` editor document,
+identified by a settings origin and `tunnelde://settings/settings.json`. Repeated
+opens focus its current native owner. The standard code editor retains history,
+save shortcuts, dirty-close confirmation and native migration. Encoding/file-read
+and file-write routes cannot reinterpret this owner document as a filesystem path.
+Workspace restoration and opt-in draft recovery preserve its explicit origin and
+unique identity, including older file checkpoints that omit an origin.
+
+JSON saves send only keys changed from the editor baseline through `updateJson`.
+The ordered native settings writer checks those original values before applying
+existing settings validation. Unrelated current values survive. Rejected saves
+retain text and errors, typing during a save remains dirty, and normalization uses
+the committed response before any later optimistic overlay. Conflict review reads
+the current settings owner. Reload requires a current comparison, and explicit
+replacement carries only the original edited keys onto the reviewed baseline.
+A rejected native text patch retains its local draft and movement fence when a
+settings document cannot be recovered without replacing the canonical draft.
+
+<a id="rule-settings-json-editor"></a>
+
+> !rule-id `settings-json-editor`
+>
+> Open one virtual settings editor and preserve origin, drafts and owner validation across saves, conflicts and presentation changes.
+>
+> - !check [web-tests](../../../tests/store/settingsJsonEditor.test.ts)
+>   - !case `opens one virtual settings document and focuses duplicates while retaining edits and history`
+>   - !case `saves a baseline diff through the settings owner and preserves unrelated current preferences`
+>   - !case `keeps rejected owner validation drafts and permits correction and retry`
+>   - !case `coalesces saves and keeps typing during a pending save dirty against its submitted baseline`
+>   - !case `uses the committed normalization before a later optimistic edit overlays the settings store`
+>   - !case `rejects stale settings edits and explicitly replaces only edited keys after a fresh review`
+>   - !case `fences a replaced generation from pending save completion and stale comparison actions`
+>   - !case `confirms dirty close and restores the unique settings origin from workspace and persisted draft`
+>   - !case `persists and reloads draft recovery with the settings source and virtual identity`
+>
+> - !check [web-tests](../../../tests/features/SettingsJsonOpen.test.ts)
+>   - !case `focuses the existing native editor owner while preserving its hidden main tab and draft`
+>
+> - !check [web-tests](../../../tests/features/SettingsWindowContent.test.tsx)
+>   - !case `opens JSON through the native Settings owner action without a renderer-local dialog`
+>
+> - !check [web-tests](../../../tests/features/EditorPage.test.tsx)
+>   - !case `uses the production code editor and save shortcut for the virtual settings document`
+>
+> - !check [web-tests](../../../tests/features/EditorConflictDialog.test.tsx)
+>   - !case `reviews settings through the current owner snapshot and rejects a stale reload without file IO`
+>
+> - !check [web-tests](../../../tests/lib/editorWindow.test.tsx)
+>   - !case `saves a migrated settings-origin document through its owner and retains origin on restoration`
+>   - !case `retains a rejected settings satellite draft and movement fence without creating a local-file recovery`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/settings/patch_tests.rs)
+>   - !case `json_editor_checks_original_changed_keys_and_preserves_other_preferences`
+>   - !case `json_editor_accepts_json_number_roundtrips_in_original_values`
+>   - !case `json_editor_rejects_unknown_private_missing_baseline_and_invalid_values`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/editor/recovery/tests.rs)
+>   - !case `settings_drafts_retain_virtual_origin_and_reject_file_targets`
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/panel_windows/actions/settings/tests.rs)
+>   - !case `open_json_is_a_closed_argument_free_owner_action`
+>
+> !manual-reason Component and adapter tests cannot establish real operating-system window focus and native shortcut delivery.
+>
+> !manual-acceptance Open JSON from main and native Settings, type a draft, move the editor to a native window and back, reopen to focus it, save through the keyboard shortcut, and verify rejected settings retain the draft and dirty-close confirmation.
+
 Isolated macOS acceptance uses the production SatelliteApp and complete Settings
 body: builtin and genuine preferences factory roundtrips, retained provider draft,
 main-owned reset confirmation cancellation, native import chooser cancellation,

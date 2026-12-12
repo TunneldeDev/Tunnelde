@@ -45,7 +45,11 @@ interface SettingsStore {
   error: string | null;
   load: () => Promise<void>;
   update: (patch: SettingsPatch) => Promise<boolean>;
-  updateJson: (patch: SettingsPatch) => Promise<boolean>;
+  updateJson: (
+    patch: SettingsPatch,
+    expected?: Record<string, unknown>,
+    committed?: (settings: Settings) => void,
+  ) => Promise<boolean>;
   applyProfile: (request: ApplySettingsProfile) => Promise<boolean>;
   reset: () => Promise<void>;
   applyRemote: (settings: Settings) => void;
@@ -99,6 +103,8 @@ export const useSettings = create<SettingsStore>((set, get) => {
     reset = false,
     profile?: ApplySettingsProfile,
     optimistic = true,
+    expected?: Record<string, unknown>,
+    committed?: (settings: Settings) => void,
   ): Promise<boolean> => {
     if (pending.length === 0) confirmed = get().settings;
     pending.push(optimistic ? patch : {});
@@ -113,7 +119,9 @@ export const useSettings = create<SettingsStore>((set, get) => {
               ? api.applySettingsProfile(profile)
               : reset
                 ? api.resetSettings()
-                : api.updateSettings(patch))
+                : expected === undefined
+                  ? api.updateSettings(patch)
+                  : api.updateSettings(patch, expected))
           : applyPatch(confirmed, patch);
         // Native events can overtake their invocation response. A confirmed
         // later event must not be replaced by an older write's return value.
@@ -121,10 +129,12 @@ export const useSettings = create<SettingsStore>((set, get) => {
           confirmed = saved;
           appliedOrder = order;
         }
+        committed?.(saved);
         set({ error: null });
       } catch (error) {
         ok = false;
         set({ error: presentError(error) });
+        if (expected !== undefined) throw error;
         toast(presentError(error), "error");
       } finally {
         pending.shift();
@@ -176,8 +186,17 @@ export const useSettings = create<SettingsStore>((set, get) => {
 
     update: (patch) => commit(patch),
     // Raw JSON must pass native deserialization before reaching appearance or views.
-    updateJson: (patch) =>
-      isTauri() ? commit(structuredClone(patch), false, undefined, false) : Promise.resolve(false),
+    updateJson: (patch, expected, committed) =>
+      isTauri()
+        ? commit(
+            structuredClone(patch),
+            false,
+            undefined,
+            false,
+            structuredClone(expected),
+            committed,
+          )
+        : Promise.resolve(false),
     saveProxyProfile: (edit) => {
       const captured = structuredClone(edit);
       if (pending.length === 0) confirmed = get().settings;

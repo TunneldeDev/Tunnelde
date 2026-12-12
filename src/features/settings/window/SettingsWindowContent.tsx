@@ -527,7 +527,7 @@ function composition(
     useData: () => useData().page,
     useViewState: useSettingsControlState,
     update: method("preference"),
-    updateJson: method("jsonPreference"),
+    openJson: method("openJson"),
     reset: method("reset"),
     confirm,
     selectSection: (section) => effect("section", section),

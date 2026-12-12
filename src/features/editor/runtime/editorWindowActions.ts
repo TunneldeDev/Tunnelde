@@ -87,6 +87,9 @@ export async function executeEditorWindowAction(
       !encodings.includes(d.encoding)
     )
       invalid();
+    // Keep a rejected satellite draft in its existing buffer and move barrier.
+    // A settings owner cannot be backed up as an arbitrary local file document.
+    if (entry.origin?.kind === "settings") invalid();
     if (entry.sessionId !== null && !entry.recoveryTarget) invalid();
     const id = crypto.randomUUID();
     // A new recovery document, never an overwrite of the externally changed buffer.

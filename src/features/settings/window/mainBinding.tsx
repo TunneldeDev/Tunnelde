@@ -170,7 +170,7 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
     () => ({
       habitsReset: resetHabits,
       habitsDetails: loadHabitDetails,
-      jsonPreference: (patch) => useSettings.getState().updateJson(patch),
+      openJson: () => mainSettingsPageServices.openJson(),
       preference: (patch) => useSettings.getState().update(patch),
       reset: () => useSettings.getState().reset(),
       section: (section) => useNavigation.getState().selectSettings(section),

@@ -94,6 +94,7 @@ export interface WorkspaceStore {
   retainFilePane: (tabId: string, options: FilePaneOptions, title: string) => void;
   setFileSession: (tabId: string, sessionId: string | null, sessionIds?: string[]) => void;
   openEditor: (session: SshSession, path: string) => void;
+  openSettingsEditor: () => void;
   openLocalEditor: (path: string) => void;
   restoreEditorDraft: (draft: EditorDraft) => void;
   openHistory: (session: SshSession) => void;

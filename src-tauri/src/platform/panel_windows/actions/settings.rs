@@ -16,8 +16,8 @@ pub(crate) enum SettingsOperation {
     HabitsReset,
     #[serde(rename = "preference")]
     Preference,
-    #[serde(rename = "jsonPreference")]
-    JsonPreference,
+    #[serde(rename = "openJson")]
+    OpenJson,
     #[serde(rename = "reset")]
     Reset,
     #[serde(rename = "section")]
@@ -161,6 +161,9 @@ pub(crate) enum SettingsOperation {
 }
 impl SettingsCommand {
     pub fn valid(&self) -> bool {
+        if matches!(self.operation, SettingsOperation::OpenJson) && !self.args.is_empty() {
+            return false;
+        }
         if matches!(self.operation, SettingsOperation::NetworkSaveProfile) {
             let Some(credential) = self
                 .args

@@ -26,7 +26,7 @@ export type SettingsCalls = {
   habitsDetails: { args: [HabitCategory]; result: HabitDetail[] };
   habitsReset: { args: [HabitCategory[]]; result: void };
   preference: { args: [SettingsPatch]; result: boolean };
-  jsonPreference: { args: [SettingsPatch]; result: boolean };
+  openJson: { args: []; result: void };
   reset: { args: []; result: void };
   section: { args: [SettingsSection]; result: void };
   confirm: { args: [Omit<ConfirmOptions, "onConfirm">]; result: boolean };
