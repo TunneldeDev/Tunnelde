@@ -152,26 +152,8 @@ docs/               User and developer documentation
 ```
 
 The marketplace lives in the independent `TunneldeDev/tunnelde-hub` repository.
-CI validates web, native application and repository checks. `dev` is the protected default branch
-and contribution target; `main` contains stable releases. Use a Conventional Commit PR title.
-
-Each `dev` update runs CI and updates one release PR targeting `main`. That PR contains the next
-version, synchronized manifests and a summarized changelog. Ordinary PRs need no version edits.
-Beta and stable packages publish from immutable `v*` tags, with full version titles. Run
-**Prepare Beta** in Actions to select the current dev snapshot and allocate the next `beta.N`.
-Public Beta versions are limited to `beta.1`–`beta.9`; review and promote the stable
-release before that sequence is exhausted. Published tags are immutable.
-Nightly publication is disabled. Use `pnpm build:local` for development testing;
-local builds do not create public releases or consume Beta sequence numbers.
-
-Use **Create a merge commit** for the generated release PR. Merging tags the exact reviewed main
-source and dispatches publication for Windows, Linux, Apple Silicon and Intel macOS. Every channel
-stages a draft until all installers, signatures and update metadata pass verification. Beta
-versions publish as prereleases, preserve historical releases and never replace the latest stable.
-
-See [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md) for PR conventions and Release operations in
-[English](docs/en-us/development/release/releases.md) or [简体中文](docs/zh-cn/development/release/releases.md) for branch protection,
-automation credentials and build recovery.
+Use [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md) for contribution
+requirements and [release operations](docs/en-us/development/release/releases.md) for publishing.
 `pnpm build:local` creates an unsigned local build without requiring an updater signing key.
 
 ## License
