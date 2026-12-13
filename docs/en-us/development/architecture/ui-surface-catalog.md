@@ -53,7 +53,7 @@ the file save flow before confirmation.
 | History: `features/history/HistoryPage.tsx`                                                                                                                                                       | Search, entries and secondary metadata                                                                                                                     | Local entry actions; distinct empty/loading/failed; shared filters/menus                                                                                                                                                                                                                                                                                                                    |
 | Monitor/processes: `features/monitor/MonitorPage.tsx`, `ProcessesPage.tsx`, `processes.css`                                                                                                       | Peer session panels for monitoring/processes, each reusing its existing content and aligned values                                                         | Refresh in heading; explicit confirmation for destructive process actions; disconnected is not zero data                                                                                                                                                                                                                                                                                    |
 | Settings: `features/settings/SettingsPage.tsx`, `components/KeyboardShortcutsView.tsx`, `components/ShortcutSearchToolbar.tsx`, `fontSettings.css`, `settingsProfiles.css`, `storageSettings.css` | Section → subgroup → setting; Plugins → management partitions and plugin names (level 2) → groups (level 3); sidebar clicks expand and reveal deferred destinations in the local body, including repeat clicks; General selects navigation depth 1/2/3/full, default 2; navigation width is keyboard/pointer adjustable; the search toolbar opens a unique settings JSON editor tab; narrow navigation retains section entries | Shared Field/SwitchRow/Select, associated validation; keyboard-shortcut search keeps IME preedit local, records exact chords without executing or changing bindings, preserves menu filters, and cancels recording on Escape/Tab/blur; sections, search and forms fill the available body width without page-level fixed caps; JSON opens focus the existing editor across native windows, with shared undo/save shortcuts and dirty-close confirmation; JSON groups all built-in preferences in an explicit tree, preserves atomic object-valued leaves and literal map IDs, accepts non-overlapping legacy drafts and rewrites successful saves to the tree, rejects unknown paths and duplicate aliases, and compares edited baseline values inside the settings owner while retaining rejected drafts; ten application languages use native names in the language selector, including both Chinese writing systems; consistent action hierarchy for fonts/profiles/storage       |
-| Application security: `features/security/SecuritySettings.tsx`, `SecurityBoundary.tsx`, `security.css` | Credential-mode radio choices → verified migration; optional application protection → unlock policy, TOTP and recovery; preset/custom parameters share NumericChoice | Protection and TOTP default off; custom values reveal bounded inputs and units; staged recovery/backup material requires save confirmation; lock covers every window while retaining mounted workspaces; satellites direct verification to the main window; narrow forms stack and actions wrap; errors and retired-key cleanup remain visible |
+| Application security: `features/security/SecuritySettings.tsx`, `SecurityBoundary.tsx`, `security.css` | Credential-mode radio choices → verified migration; optional application protection → unlock policy, TOTP and recovery; preset/custom parameters share NumericChoice | Protection and TOTP default off; custom values reveal bounded inputs and units; staged recovery/backup material requires save confirmation; lock covers every window while retaining mounted workspaces; Settings renders the same security controls in main and satellite windows; locked satellites open the main unlock screen; narrow forms stack and actions wrap; errors and retired-key cleanup remain visible |
 | Known hosts: `features/settings/KnownHostsPage.tsx`, `KnownHostsList.tsx`                                                                                                                         | Readable host identity/fingerprint grouping, selectable text                                                                                               | Refresh near heading; search and list fill the body width; forget/delete clearly destructive; loading differs from empty                                                                                                                                                                                                                                                                    |
 | Plugins/list/detail/config/tools/views: `features/plugins/PluginsSection.tsx`, `PluginDetailPage.tsx`, `configuration/components/configuration.css`                                               | List → detail → configuration groups; explicit runtime/permission/enablement state                                                                         | Manifest localization updates configuration navigation, labels and search on locale changes while preserving drafts. Install/enable/start-stop/grants separate from config save; catalogue refresh shows a spinner and live status, then reports success or failure; failed catalogues keep inline diagnostics and retry; active market installs expose cancellation in integrated and floating lists, with a disabled cancelling state until completion; installed/market/update lists filter installed items by enablement; search qualifiers remain visible and offer fixed field/value completion; disabled plugins expose enable and uninstall but no runtime or contribution actions; shared controls; lists, details, tools and configuration fill the body without page-level fixed widths; long-form/chat reading measures may remain; diagnostics on failure; visible consent risks |
 | Trusted plugin component view: `features/plugins/PluginComponentView.tsx`, `lib/extensions/runtime/views/ShadowPluginView.tsx` | Per-view Shadow Root by default; declared CSS stays in that root; `isolation: "none"` is compatibility-only | Preserve theme variables, focus, keyboard interaction, lifecycle and provider contexts; prevent style leakage; Shadow DOM is not a security boundary |
@@ -311,3 +311,48 @@ Settings → Plugins keeps a 12px layout gap between the security heading and it
 >
 > - !check [web-tests](../../../../tests/features/plugins/components/SettingsSecurityViews.test.tsx)
 >   - !case `keeps security heading separated from restricted mode with production styles`
+
+
+### Application security in Settings windows
+
+Settings → Security displays credential storage, migration, application protection,
+TOTP and recovery controls in its current window. Native security requests use the
+exact live, registered Settings lease, current document and captured unlock generation. Passwords, proofs and
+setup replies travel directly to native IPC and stay outside action jobs, read
+models and transfer capsules. Active operations and private drafts hold presentation
+readiness until completion or clearing. The locked satellite's Open main window
+action shows the main unlock screen, and failures appear beside the action.
+
+<a id="rule-settings-security-window"></a>
+
+> !rule-id `settings-security-window`
+>
+> Render operational application security inside the current Settings window with exact native ownership and document-local secrets.
+>
+> - !check [web-tests](../../../../tests/features/settings/window/SettingsWindowContent.test.tsx)
+>   - !case `renders and operates application security directly in the floating Settings section`
+> - !check [web-tests](../../../../tests/features/settings/window/SettingsWindowAdapter.test.ts)
+>   - !case `sends security proofs directly to native only for the exact live Settings lease`
+> - !check [web-tests](../../../../tests/features/security/SecuritySettings.test.tsx)
+>   - !case `keeps password drafts and recovery setup local while blocking presentation capture`
+>   - !case `runs credential-mode preview and migration from the displayed security page`
+>   - !case `surfaces native failures beside the security controls`
+> - !check [web-tests](../../../../tests/features/security/SecurityBoundary.test.tsx)
+>   - !case `opens main from a locked satellite and displays native failures`
+> - !check [web-tests](../../../../tests/features/security/windowClient.test.ts)
+>   - !case `keeps proofs and setup replies on direct native IPC and rejects disposed delivery`
+> - !check [rust-tests](../../../../src-tauri/src/platform/panel_windows/settings_security/tests.rs)
+>   - !case `security_effect_requires_live_registered_settings_and_exact_document`
+>   - !case `admitted_security_effect_fences_moves_close_and_concurrent_operations_until_settled`
+>   - !case `retired_settings_registration_cannot_admit_security_work`
+>
+> - !check [rust-tests](../../../../src-tauri/src/vault/secure/commands/worker_tests.rs)
+>   - !case `cancelled_queued_security_worker_rejects_admission_and_action`
+>   - !case `reloaded_document_rejects_security_action_at_actual_worker_admission`
+>   - !case `cancelled_admitted_security_worker_retains_guard_until_blocking_action_settles`
+> - !check [rust-tests](../../../../src-tauri/src/vault/secure/tests.rs)
+>   - !case `captured_security_generation_expires_across_a_complete_lock_unlock_cycle`
+>
+> !manual-reason Component and ownership tests cannot establish native window focus or OS authentication prompt behavior.
+>
+> !manual-acceptance In an isolated native profile, operate security controls in docked and detached Settings, enable protection with save confirmation, lock every window and use Open main window to reach the visible main unlock screen. Verify native authentication ownership, narrow layouts and light/dark themes.

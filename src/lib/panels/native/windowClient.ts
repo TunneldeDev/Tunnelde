@@ -1,3 +1,4 @@
+import { createSecurityWindowClient } from "@/features/security/windowClient";
 import { createFileWindowClient } from "@/features/sftp/runtime/fileWindowClient";
 import { createTerminalWindowClient } from "@/features/terminal/runtime/terminalWindowClient";
 import type { ForwardingWindowMutation } from "@/features/forwarding/runtime/windowProtocol";
@@ -24,6 +25,7 @@ import type {
  * plugin messages; every mutation still checks the host's lease generation. */
 export function createPanelWindowClient(identity: NativePanelIdentity) {
   let disposed = false;
+  const security = createSecurityWindowClient(identity);
   const terminals = createTerminalWindowClient(identity);
   const files = createFileWindowClient(identity);
   let pluginViews: ReturnType<typeof createNativePluginViewClient> | undefined;
@@ -65,6 +67,7 @@ export function createPanelWindowClient(identity: NativePanelIdentity) {
   };
   return {
     windowId: identity.windowId,
+    security,
     terminals,
     files,
     /** One attachment client per document; never expose its document identity. */
@@ -355,6 +358,7 @@ export function createPanelWindowClient(identity: NativePanelIdentity) {
       return target;
     },
     dispose() {
+      security.dispose();
       terminals.dispose();
       files.dispose();
       disposed = true;

@@ -449,7 +449,7 @@ function composition(
     const data = useData();
     switch (section) {
       case "security":
-        return <SecuritySettings satellite />;
+        return <SecuritySettings services={adapter.security} useBusyGuard={useSettingsBusyGuard} />;
       case "habits":
         return (
           <HabitsSettingsView

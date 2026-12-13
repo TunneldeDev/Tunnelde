@@ -239,3 +239,25 @@ fn managed_key_reference_reads_encrypted_content_and_cleans_failed_publication()
     assert_eq!(&*private_keys::bytes(&vault, &path).unwrap(), content);
     assert_eq!(store.values.lock().unwrap().len(), 1);
 }
+
+#[test]
+fn captured_security_generation_expires_across_a_complete_lock_unlock_cycle() {
+    let db = Database::in_memory().unwrap();
+    let store = Arc::new(MemoryStore::default());
+    let vault = engine(&db, &store, true);
+    let setup = vault
+        .prepare_protection(auth::Proof::default(), String::from("password").into(), Policy::default())
+        .unwrap();
+    vault.confirm(&setup.id, "").unwrap();
+    let queued_generation = vault.admit().unwrap();
+    assert!(vault.lock());
+    assert!(vault.verify(queued_generation).is_err());
+    let proof = auth::Proof {
+        password: String::from("password").into(),
+        ..Default::default()
+    };
+    vault.unlock(proof).unwrap();
+    assert!(!vault.is_locked());
+    assert!(vault.verify(queued_generation).is_err());
+    assert!(vault.verify(vault.admit().unwrap()).is_ok());
+}

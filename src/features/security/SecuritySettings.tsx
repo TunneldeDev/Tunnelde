@@ -17,7 +17,14 @@ import { SetupConfirmation } from "./SetupConfirmation";
 import { securityError } from "./errors";
 import "./security.css";
 
-export function SecuritySettings({ satellite = false }: { satellite?: boolean }) {
+const useLocalBusyGuard = () => {};
+export function SecuritySettings({
+  services = securityApi,
+  useBusyGuard = useLocalBusyGuard,
+}: {
+  services?: Pick<typeof securityApi, "request" | "lock">;
+  useBusyGuard?: (busy: boolean) => void;
+}) {
   const { t } = useTranslation();
   const status = useSecurity((state) => state.status);
   const [policy, setPolicy] = useState(status?.policy);
@@ -32,6 +39,15 @@ export function SecuritySettings({ satellite = false }: { satellite?: boolean })
   const [error, setError] = useState("");
   const running = useRef(false);
   const [migrating, setMigrating] = useState(false);
+  useBusyGuard(
+    busy ||
+      !!setup ||
+      !!password ||
+      !!confirmation ||
+      !!proof.password ||
+      !!proof.code ||
+      !!proof.recovery,
+  );
   const [generation, setGeneration] = useState(status?.generation);
   if (status?.generation !== generation) {
     setGeneration(status?.generation);
@@ -62,11 +78,11 @@ export function SecuritySettings({ satellite = false }: { satellite?: boolean })
     }
   };
   const request = async (request: SecurityRequest) => {
-    await securityApi.request(request);
+    await services.request(request);
     await useSecurity.getState().refresh();
   };
   const prepare = async (request: SecurityRequest) => {
-    const next = await run(() => securityApi.request<SecuritySetup>(request));
+    const next = await run(() => services.request<SecuritySetup>(request));
     if (next && generation === useSecurity.getState().status?.generation) {
       setSetup(next);
       setPassword("");
@@ -80,7 +96,7 @@ export function SecuritySettings({ satellite = false }: { satellite?: boolean })
       try {
         if (start && target) await request({ action: "migrate", target });
         while (running.current) {
-          const result = await securityApi.request<{ done: boolean }>({ action: "migrationStep" });
+          const result = await services.request<{ done: boolean }>({ action: "migrationStep" });
           await useSecurity.getState().refresh();
           if (result.done) break;
         }
@@ -93,14 +109,6 @@ export function SecuritySettings({ satellite = false }: { satellite?: boolean })
     setMigrating(false);
   };
   if (!status || !policy) return <div role="status">{t("appSecurity.loading")}</div>;
-  if (satellite)
-    return (
-      <div className="security-fields">
-        <p>{t("appSecurity.mainWindowHint")}</p>
-        <p>{t(status.mode === "unified" ? "appSecurity.unified" : "appSecurity.original")}</p>
-        <Button onClick={() => void securityApi.openSettings()}>{t("appSecurity.openMain")}</Button>
-      </div>
-    );
   return (
     <div className="security-settings">
       {error ? (
@@ -168,7 +176,7 @@ export function SecuritySettings({ satellite = false }: { satellite?: boolean })
                 <Button
                   onClick={() =>
                     void run(async () => {
-                      const result = await securityApi.request<{ count: number }>({
+                      const result = await services.request<{ count: number }>({
                         action: "preview",
                         target,
                       });
@@ -302,7 +310,7 @@ export function SecuritySettings({ satellite = false }: { satellite?: boolean })
                   >
                     {t("appSecurity.disableProtection")}
                   </Button>
-                  <Button variant="ghost" onClick={() => void securityApi.lock()}>
+                  <Button variant="ghost" onClick={() => void run(() => services.lock())}>
                     {t("appSecurity.lockNow")}
                   </Button>
                 </>

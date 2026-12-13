@@ -189,6 +189,7 @@ pub fn run() {
             vault::secure::commands::security_open_settings,
             vault::secure::commands::security_lock,
             vault::secure::commands::security_command,
+            platform::panel_windows::settings_security::panel_window_security,
             #[cfg(all(feature = "debugger", debug_assertions))]
             debugger::debugger_context,
             #[cfg(all(feature = "debugger", debug_assertions))]

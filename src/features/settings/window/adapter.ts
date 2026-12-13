@@ -1,3 +1,4 @@
+import type { SecurityRequest } from "@/features/security/api";
 import type { SettingsWindowCommand } from "./protocol";
 import type { SettingsCall, SettingsOperation, SettingsCalls } from "./protocol";
 import type { SettingsProjection } from "./model";
@@ -82,7 +83,29 @@ export function createSettingsWindowAdapter(
       command: { operation, args } as SettingsWindowCommand,
     });
   };
+  const securityLease = () => {
+    const current = useWindowViews.getState().entries.get(record.panelId);
+    if (
+      !current?.lease ||
+      current.key !== record.key ||
+      current.controller !== record.controller ||
+      current.failed ||
+      current.staged ||
+      current.moving
+    )
+      throw new Error("panel.window.staleOwner");
+    return current.lease;
+  };
   return {
+    security: {
+      request: async <T = void>(request: SecurityRequest) => {
+        const lease = securityLease();
+        const result = await client.security.request<T>(lease, request);
+        if (securityLease() !== lease) throw new Error("panel.window.staleOwner");
+        return result;
+      },
+      lock: async () => client.security.request<void>(securityLease(), { action: "lock" }),
+    },
     call,
     current: () => projection,
     subscribe(changed: () => void) {
