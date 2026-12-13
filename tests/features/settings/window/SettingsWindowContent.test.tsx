@@ -356,6 +356,11 @@ it("renders and operates application security directly in the floating Settings 
   expect(screen.getByRole("group", { name: i18n.t("appSecurity.protection") })).toBeTruthy();
   expect(screen.getByRole("group", { name: i18n.t("appSecurity.totp") })).toBeTruthy();
   expect(screen.queryByRole("button", { name: i18n.t("appSecurity.openMain") })).toBeNull();
+  await waitFor(() =>
+    expect(f.action.mock.calls.map(([, request]) => request.command.operation)).toContain(
+      "profile_load",
+    ),
+  );
   f.action.mockClear();
   fireEvent.click(protect);
   await waitFor(() =>
