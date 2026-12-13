@@ -36,11 +36,30 @@ function fixture() {
     branches: [main, dev]
     types: [opened, synchronize, reopened, ready_for_review]
 jobs:
+  changes:
+    outputs:
+      web: \${{ steps.filter.outputs.web }}
+    steps:
+      - id: filter
+        run: echo
   web:
-    name: Web
+    name: Web checks
+    needs: changes
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.web == 'true')
     steps:
       - name: Test CI
         run: ${command}
+  required-web:
+    name: Web
+    needs: [changes, web]
+    if: always()
+    steps:
+      - name: Require web checks when selected
+        env:
+          SELECTED: \${{ needs.changes.outputs.web }}
+          RESULT: \${{ needs.web.result }}
+        run: |
+          if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi
 `;
   const files = new Map([
     ["package.json", "{}"],
@@ -131,6 +150,22 @@ test("rejects cases outside the CI test target and steps that cannot block both 
   setup.files.set(ciPath, original);
   setup.files.set(stableRulesets[0], '{"enforcement":"disabled"}');
   rejects(setup, /not an unconditional command in a job required by both branches/);
+});
+
+test("selected test jobs are protected by an always-running failure-propagating summary", () => {
+  const setup = fixture();
+  const original = setup.files.get(ciPath);
+  assert.deepEqual(checkDevelopmentRules(setup), []);
+  for (const change of [
+    (ci) => ci.replace("needs.changes.outputs.web == 'true'", "needs.changes.outputs.web == 'false'"),
+    (ci) => ci.replace("needs: [changes, web]", "needs: [changes]"),
+    (ci) => ci.replace("if: always()", "if: success()"),
+    (ci) => ci.replace("[ \"$RESULT\" != success ]", "[ \"$RESULT\" = success ]"),
+    (ci) => ci.replace("name: Web\n    needs: [changes, web]", "name: Optional Web\n    needs: [changes, web]"),
+  ]) {
+    setup.files.set(ciPath, change(original));
+    rejects(setup, /not an unconditional command in a job required by both branches/);
+  }
 });
 
 test("rejects drift between a pnpm runner and its package script", () => {
