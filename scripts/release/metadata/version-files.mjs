@@ -6,7 +6,6 @@ export const VERSION_PATHS = [
   "src-tauri/Cargo.toml",
   "src-tauri/Cargo.lock",
   ".release-please-manifest.json",
-  "CITATION.cff",
 ];
 
 // Shared by local preparation and Git tree generation; validates before writing anything.
@@ -21,17 +20,11 @@ export function versionContents(contents, version) {
         value[path === ".release-please-manifest.json" ? "." : "version"] = version;
         return [path, `${JSON.stringify(value, null, 2)}\n`];
       }
-      const pattern =
-        path === "CITATION.cff"
-          ? /^version: [^\r\n]+$/m
-          : path.endsWith(".lock")
-            ? new RegExp(`(\\[\\[package\\]\\]\\r?\\nname = "tunnelde"\\r?\\nversion = ")[^"]+(")`)
-            : /(\[package\][\s\S]*?\nversion = ")[^"]+(")/;
+      const pattern = path.endsWith(".lock")
+        ? new RegExp(`(\\[\\[package\\]\\]\\r?\\nname = "tunnelde"\\r?\\nversion = ")[^"]+(")`)
+        : /(\[package\][\s\S]*?\nversion = ")[^"]+(")/;
       if (!pattern.test(text)) throw new Error(`Cannot locate version in ${path}`);
-      return [
-        path,
-        text.replace(pattern, path === "CITATION.cff" ? `version: ${version}` : `$1${version}$2`),
-      ];
+      return [path, text.replace(pattern, `$1${version}$2`)];
     }),
   );
 }
@@ -39,8 +32,6 @@ export function versionContents(contents, version) {
 export function assertVersionContents(contents, version) {
   const normalized = (path, text) => {
     if (path.endsWith(".json")) return JSON.stringify(JSON.parse(text));
-    if (path === "CITATION.cff")
-      return text.replace(/^version: ["']?([^\r\n"']+)["']?$/m, "version: $1");
     return text;
   };
   const expected = versionContents(contents, version);

@@ -8,7 +8,7 @@
 
 1. 推送 `dev` 会运行 CI 和 **Development**。自动化读取实际的 `dev`、`main` 引用，并根据 `main` 上 `.github/release-source.json` 记录的上次推进的 `dev` 提交收集后续变更。`dev` 不需要包含 `main` 的发布提交。
 2. 自动创建唯一的 `release/dev-to-main` 草稿 PR；后续刷新不会为每次 `dev` 推送消耗整套 PR CI。其文件树基于 `dev`，另有同步后的版本、源码标记和新的 CHANGELOG 章节。最终准备提交以当前 `main` 和 `dev` 为两个父提交，既保留原始 `dev` 提交及 SHA，也满足严格的分支保护。生成分支可通过强制更新重建，但不会强制更新 `dev`、`main` 或已有标签。若已有发布 PR 已转为 Ready，自动化会先将其转回 Draft，再替换 head。只有维护者准备合并时，才将最终审查过的 head 标为 **Ready for review**，该操作会启动准确 head 的 PR CI。开发批次尚未完成时，不要提前转为 Ready。
-3. 推送 `dev` 不会发布安装包。通过 **Prepare Beta → Run workflow** 选择当前 `dev` 快照，在隔离提交中同步六处桌面版本和 CHANGELOG，再创建下一个不可变的 `vX.Y.Z-beta.N` 标签。Beta 是明确选择的测试里程碑。
+3. 推送 `dev` 不会发布安装包。通过 **Prepare Beta → Run workflow** 选择当前 `dev` 快照，在隔离提交中同步五处桌面版本和 CHANGELOG，再创建下一个不可变的 `vX.Y.Z-beta.N` 标签。Beta 是明确选择的测试里程碑。
 4. **Publish version** 监听 `push.tags: ["v*"]`。稳定标签发布稳定版，Beta 标签发布预发布版。直接推送标签前，版本清单和发布说明必须一致，源码也必须属于正确的分支历史；支持轻量及附注标签。`GITHUB_TOKEN` 创建的标签不会触发 push 工作流，因此自动化会使用准确标签显式调度同一发布器。已经公开的标签不会重复构建。
 5. 开发批次完成后，将生成的发布 PR 标为 **Ready for review**。审查版本及 CHANGELOG，等待其准确 head 的完整 CI 通过，然后使用 **Create a merge commit** 合并到 `main`。**Stable release** 验证已审查的父提交和文件树，为准确的合并提交打标签；**Publish version** 构建 Windows、Linux、Apple Silicon 和 Intel macOS 安装包。
 6. 所有构建先共享一个暂存草稿。全部桌面资源、签名及 `latest.json` 验证成功后才公开。标题使用完整版本标签，例如 `v0.28.0-beta.3` 或 `v0.27.1`。Beta 固定使用 `prerelease: true` 和 `make_latest: false`；稳定版使用 `/releases/latest/`，恢复较旧稳定版本不能将该指针倒退。历史 Release 和不可变标签保留。
@@ -19,7 +19,6 @@
 > !rule-id `release-promotion`
 >
 > !evidence [检查与验收依据](../../../en-us/development/release/releases.md#rule-release-promotion)
-
 
 <a id="rule-release-pr-policy"></a>
 
@@ -83,7 +82,7 @@ Nightly 发布已停用，不存在定时或手动触发的 Nightly 工作流；
 
 版本策略另见 [English](../../../en-us/development/release/versioning.md) 和[简体中文](versioning.md)。
 
-六处桌面版本位置必须同步：`package.json`、Tauri 配置、桌面 Cargo 清单及锁文件、兼容用途的 `.release-please-manifest.json` 和 `CITATION.cff`。原 Release Please action 已由仓库脚本替代，清单继续保留为版本元数据。
+五处桌面版本位置必须同步：`package.json`、Tauri 配置、桌面 Cargo 清单及锁文件、兼容用途的 `.release-please-manifest.json`。原 Release Please action 已由仓库脚本替代，清单继续保留为版本元数据。`CITATION.cff` 有意省略版本，因为 GitHub 从默认开发分支读取引用元数据，写入发布版本后会迅速过时。
 
 CHANGELOG 包含双语分类、亮点、可展开详情、PR/提交链接和贡献者。同名标题保留各自的来源和作者，`main` 上的历史逐字节保留。自上次推进的 `dev` 源码以来新编辑的可选 Unreleased 说明会成为本次亮点；未变更的旧摘要会被忽略，防止旧周期描述新版本。没有新摘要时，亮点由当前变更生成。在输入和日期固定时生成结果确定，不依赖 AI 服务，且在修改 `main` 之前就写入 PR。PR 正文保持简洁并指向准确的 CHANGELOG SHA。
 
