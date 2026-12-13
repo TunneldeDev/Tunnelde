@@ -121,7 +121,10 @@ beforeEach(() => {
     },
   });
   useDialogs.setState({ dialog: { kind: "none" } });
-  useSettings.setState({ settings: DEFAULT_SETTINGS, saving: false });
+  useSettings.setState({
+    settings: { ...DEFAULT_SETTINGS, editorDraftRecovery: false },
+    saving: false,
+  });
   usePlugins.setState({
     outputs: { uuid: { text: "uuid result", error: false } },
     busyIds: [],

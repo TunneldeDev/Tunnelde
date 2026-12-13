@@ -511,7 +511,7 @@
     "editorTabSizeHint": "Visual width of existing tab characters. File indentation is not rewritten.",
     "editorSpellCheck": "Spell checking",
     "editorDraftRecovery": "Recover unsaved edits after restart",
-    "editorDraftRecoveryHint": "Opt in on this device to store unsaved file text and original contents in the application database, without encryption. Turning this off removes recovery records; copies may remain in database backups. Remote drafts reconnect only to their original destination. Recent edits may be lost if the process crashes before the next checkpoint.",
+    "editorDraftRecoveryHint": "Enabled by default on this device. Stores unsaved file text and original contents in the application database, without encryption. Turning this off removes recovery records; copies may remain in database backups. Remote drafts reconnect only to their original destination. Recent edits may be lost if the process crashes before the next checkpoint.",
     "monitorIntervalMs": "Sampling interval",
     "monitorIntervalMsHint": "Used for local and remote monitoring. Hidden views pause, and slow requests never overlap.",
     "search": "Search settings",

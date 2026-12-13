@@ -421,7 +421,7 @@
     "editorTabSizeHint": "Largura visual dos caracteres de tabulação existentes. O recuo do arquivo não é reescrito.",
     "editorSpellCheck": "Verificação ortográfica",
     "editorDraftRecovery": "Recuperar edições não salvas após reinicialização",
-    "editorDraftRecoveryHint": "Opte por este dispositivo para armazenar texto de arquivo não salvo e conteúdo original no banco de dados do aplicativo, sem criptografia. Desativar isso remove os registros de recuperação; as cópias podem permanecer nos backups do banco de dados. Os rascunhos remotos se reconectam apenas ao destino original. As edições recentes podem ser perdidas se o processo travar antes do próximo ponto de verificação.",
+    "editorDraftRecoveryHint": "Ativado por padrão neste dispositivo. Armazena o texto não salvo dos arquivos e o conteúdo original no banco de dados do aplicativo, sem criptografia. Desativar isso remove os registros de recuperação; as cópias podem permanecer nos backups do banco de dados. Os rascunhos remotos se reconectam apenas ao destino original. As edições recentes podem ser perdidas se o processo travar antes do próximo ponto de verificação.",
     "monitorIntervalMs": "Intervalo de amostragem",
     "monitorIntervalMsHint": "Utilizado para monitoramento local e remoto. As visualizações ocultas são pausadas e as solicitações lentas nunca se sobrepõem.",
     "search": "Configurações de pesquisa",

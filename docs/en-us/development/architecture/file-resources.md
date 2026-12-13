@@ -101,6 +101,44 @@ authoritative. A cleanup request does not prove native cleanup succeeded.
 
 ## Editor requests
 
+Unsaved editor draft recovery is enabled by default on each device. Fresh settings,
+older settings that omit `editorDraftRecovery`, and full or field resets use `true`
+in native and frontend defaults. Stored boolean choices survive loading,
+sanitization, unrelated updates and restart, including an explicit `false`.
+The device preference stays outside exported settings, profiles and the public
+preference schema. Recovery stores file text and baselines in the application
+database without encryption. Turning it off atomically removes recovery records.
+
+<a id="rule-editor-draft-recovery-default"></a>
+
+> !rule-id `editor-draft-recovery-default`
+>
+> Default draft recovery on for fresh, missing and reset preferences, preserve stored boolean choices, and honor opt-out before writing drafts.
+>
+> - !check [rust-tests](../../../../src-tauri/src/db/settings/tests.rs)
+>   - !case `draft_recovery_defaults_on_and_preserves_saved_choices_after_reopen`
+>
+> - !check [rust-tests](../../../../src-tauri/src/services/settings/patch_tests.rs)
+>   - !case `unrelated_preference_updates_preserve_explicit_draft_recovery_opt_out`
+>
+> - !check [rust-tests](../../../../src-tauri/src/services/settings/repository_tests.rs)
+>   - !case `opting_out_clears_recovery_atomically_and_companion_failure_retains_it`
+>
+> - !check [rust-tests](../../../../src-tauri/src/services/editor/recovery/tests.rs)
+>   - !case `reopens_checkpoint_after_database_exit_without_writing_original`
+>   - !case `opt_out_blocks_saves_and_stale_writers_cannot_revive_deleted_drafts`
+>
+> - !check [web-tests](../../../../tests/features/settings/SettingsPage.test.tsx)
+>   - !case `offers default-on draft recovery with storage disclosure, opt-out and reset`
+>
+> - !check [web-tests](../../../../tests/lib/session/lifecycle/useWindowCloseGuard.test.tsx)
+>   - !case `awaits default recovery before approving a close, and retains the window if it fails`
+>   - !case `retains drafts on cancel and repeated close then approves only an explicit discard`
+>
+> - !check [web-tests](../../../../tests/store/preferences/settings.test.ts)
+>   - !case `starts with draft recovery enabled and uses it for fallback reset`
+>   - !case `preserves existing preferences when new platform defaults are loaded or another preference changes`
+
 Opening, closing, disconnecting or superseding a read invalidates its delivery.
 Concurrent reconnects follow the latest explicit intent. An interrupted initial
 load records that no baseline was read; reconnect can then fill the document

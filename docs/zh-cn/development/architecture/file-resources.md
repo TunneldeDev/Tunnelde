@@ -74,6 +74,20 @@ SFTP v3 不提供本地 `O_NOFOLLOW` 的保证，也不能控制服务器阻塞�
 
 ## 编辑器请求
 
+每台设备默认开启未保存编辑的草稿恢复。全新设置、缺少 `editorDraftRecovery` 的
+旧设置，以及全部或单项重置，在原生与前端默认值中均使用 `true`。已有布尔选择
+在加载、规范化、无关更新和重启后保留，包括明确设置的 `false`。
+该设备偏好不进入设置导出、Profile 或公共偏好 schema。恢复功能将文件文本与基线
+存入应用数据库，不加密。关闭时原子移除恢复记录。
+
+<a id="rule-editor-draft-recovery-default"></a>
+
+> !rule-id `editor-draft-recovery-default`
+>
+> 全新、缺失与重置的偏好默认开启草稿恢复，保留已有布尔选择，写入草稿前遵守关闭选择。
+>
+> !evidence [检查与验收依据](../../../en-us/development/architecture/file-resources.md#rule-editor-draft-recovery-default)
+
 打开、关闭、断线或被新请求替代都会使旧读取失去投递资格。并发重连采用最后一次
 明确意图。首次加载被打断时记录尚未读到基线，重连后可填入文档，避免误报冲突或
 一直加载。断线期间输入的文本保留；已成功加载的草稿遇到远端基线变化时，仍需

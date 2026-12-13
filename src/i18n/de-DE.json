@@ -421,7 +421,7 @@
     "editorTabSizeHint": "Visuelle Breite vorhandener Tabulatorzeichen. Die Dateieinrückung wird nicht neu geschrieben.",
     "editorSpellCheck": "Rechtschreibprüfung",
     "editorDraftRecovery": "Stellen Sie nicht gespeicherte Änderungen nach dem Neustart wieder her",
-    "editorDraftRecoveryHint": "Aktivieren Sie auf diesem Gerät die Speicherung von nicht gespeichertem Dateitext und Originalinhalten in der Anwendungsdatenbank ohne Verschlüsselung. Wenn Sie dies deaktivieren, werden Wiederherstellungsdatensätze entfernt. Kopien können in Datenbanksicherungen verbleiben. Remote-Entwürfe stellen nur wieder eine Verbindung zu ihrem ursprünglichen Ziel her. Aktuelle Änderungen gehen möglicherweise verloren, wenn der Prozess vor dem nächsten Prüfpunkt abstürzt.",
+    "editorDraftRecoveryHint": "Auf diesem Gerät standardmäßig aktiviert. Speichert ungespeicherten Dateitext und Originalinhalte ohne Verschlüsselung in der Anwendungsdatenbank. Wenn Sie dies deaktivieren, werden Wiederherstellungsdatensätze entfernt. Kopien können in Datenbanksicherungen verbleiben. Remote-Entwürfe stellen nur wieder eine Verbindung zu ihrem ursprünglichen Ziel her. Aktuelle Änderungen gehen möglicherweise verloren, wenn der Prozess vor dem nächsten Prüfpunkt abstürzt.",
     "monitorIntervalMs": "Abtastintervall",
     "monitorIntervalMsHint": "Wird für die lokale und Fernüberwachung verwendet. Ausgeblendete Ansichten werden angehalten und langsame Anfragen überschneiden sich nie.",
     "search": "Sucheinstellungen",

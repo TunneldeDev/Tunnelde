@@ -59,16 +59,18 @@ beforeEach(async () => {
   useDialogs.setState({ dialog: { kind: "none" } });
 });
 describe("settings discovery and scoped resets", () => {
-  it("offers an explicit default-off draft recovery consent with storage disclosure and reset", async () => {
+  it("offers default-on draft recovery with storage disclosure, opt-out and reset", async () => {
     useNavigation.setState({ settingsSection: "editor" });
     render(<SettingsPage />);
     const control = row("editorDraftRecovery");
-    expect(control.getByRole("switch").getAttribute("aria-checked")).toBe("false");
+    expect(control.getByRole("switch").getAttribute("aria-checked")).toBe("true");
+    expect(control.getByText(/Enabled by default/)).toBeTruthy();
     expect(control.getByText(/without encryption/)).toBeTruthy();
     await act(async () => fireEvent.click(control.getByRole("switch")));
-    expect(update).toHaveBeenLastCalledWith({ editorDraftRecovery: true });
-    await act(async () => fireEvent.click(control.getByRole("button", { name: /^Reset / })));
     expect(update).toHaveBeenLastCalledWith({ editorDraftRecovery: false });
+    await act(async () => fireEvent.click(control.getByRole("button", { name: /^Reset / })));
+    expect(update).toHaveBeenLastCalledWith({ editorDraftRecovery: true });
+    expect(control.getByRole("switch").getAttribute("aria-checked")).toBe("true");
   });
   it("collapses storage locations without unmounting its contents and expands matching search results", () => {
     useNavigation.setState({ settingsSection: "advanced" });

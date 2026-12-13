@@ -85,6 +85,7 @@ it("registers only an ordinary document-scoped event and ignores stale document 
   expect(mocks.invoke).toHaveBeenCalledWith("main_window_close_guard_finish", { owner: owner() });
 });
 it("retains drafts on cancel and repeated close then approves only an explicit discard", async () => {
+  useSettings.setState({ settings: { ...DEFAULT_SETTINGS, editorDraftRecovery: false } });
   useEditors.setState({
     entries: { draft: draft(), second: { ...draft("second"), saving: true } },
   });
@@ -133,6 +134,7 @@ it("waits for native release before reload and blocks reload if release fails", 
   expect(mocks.stop).toHaveBeenCalledOnce();
 });
 it("retains close protection and drafts after failed release or failed close", async () => {
+  useSettings.setState({ settings: { ...DEFAULT_SETTINGS, editorDraftRecovery: false } });
   await mount();
   mocks.invoke.mockImplementation((method) =>
     method === "main_window_close_guard_release"
@@ -154,8 +156,8 @@ it("retains close protection and drafts after failed release or failed close", a
   confirmation = useDialogs.getState().dialog;
   expect(confirmation.kind).toBe("confirm");
 });
-it("awaits opted-in recovery before approving a close, and retains the window if it fails", async () => {
-  useSettings.setState({ settings: { ...DEFAULT_SETTINGS, editorDraftRecovery: true } });
+it("awaits default recovery before approving a close, and retains the window if it fails", async () => {
+  expect(useSettings.getState().settings.editorDraftRecovery).toBe(true);
   useEditors.setState({ entries: { draft: draft() } });
   let finish!: () => void;
   mocks.flushRecovery.mockImplementationOnce(

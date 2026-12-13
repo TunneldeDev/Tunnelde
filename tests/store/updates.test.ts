@@ -171,6 +171,7 @@ describe("update operation state", () => {
   });
 
   it("ignores duplicate install and check calls while an install is pending", async () => {
+    useSettings.setState({ settings: { ...settings, editorDraftRecovery: false } });
     let resolve!: () => void;
     mock.installUpdate.mockReturnValueOnce(
       new Promise<void>((done) => {
@@ -188,14 +189,15 @@ describe("update operation state", () => {
   });
 
   it("unlocks and reports failed installations", async () => {
+    useSettings.setState({ settings: { ...settings, editorDraftRecovery: false } });
     mock.installUpdate.mockRejectedValueOnce(new Error("download failed"));
     await useUpdates.getState().install();
     expect(mock.toast).toHaveBeenCalledWith("download failed", "error");
     expect(useUpdates.getState().busy).toBe(false);
   });
 
-  it("retains the application and unlocks installation when opted-in recovery is unavailable", async () => {
-    useSettings.setState({ settings: { ...settings, editorDraftRecovery: true } });
+  it("retains the application and unlocks installation when default recovery is unavailable", async () => {
+    expect(useSettings.getState().settings.editorDraftRecovery).toBe(true);
     await useUpdates.getState().install();
     expect(mock.installUpdate).not.toHaveBeenCalled();
     expect(mock.toast).toHaveBeenCalledOnce();

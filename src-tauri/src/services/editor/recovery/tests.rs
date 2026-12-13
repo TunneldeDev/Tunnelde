@@ -44,7 +44,6 @@ fn reopens_checkpoint_after_database_exit_without_writing_original() {
     let copy = draft(file.to_string_lossy().into_owned());
     let value = serde_json::to_value(&copy).unwrap();
     let database = Database::open(&root.join("state.db")).unwrap();
-    enabled(&database);
     let revision = database
         .with(|conn| repository::save(conn, "", vec![copy]))
         .unwrap();
@@ -90,7 +89,7 @@ fn draft_target_and_strict_baseline_formats_may_differ() {
 }
 
 #[test]
-fn opt_in_is_required_and_stale_writers_cannot_revive_deleted_drafts() {
+fn opt_out_blocks_saves_and_stale_writers_cannot_revive_deleted_drafts() {
     let database = Database::in_memory().unwrap();
     let path = std::env::temp_dir()
         .join("draft.txt")
@@ -98,6 +97,13 @@ fn opt_in_is_required_and_stale_writers_cannot_revive_deleted_drafts() {
         .into_owned();
     database
         .with(|conn| {
+            db::settings::save(
+                conn,
+                &Settings {
+                    editor_draft_recovery: false,
+                    ..Settings::default()
+                },
+            )?;
             assert!(repository::save(conn, "", vec![draft(path.clone())]).is_err());
             assert!(repository::read(conn)?.drafts.is_empty());
             Ok(())

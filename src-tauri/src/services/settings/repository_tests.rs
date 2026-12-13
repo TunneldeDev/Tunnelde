@@ -8,7 +8,7 @@ fn opting_out_clears_recovery_atomically_and_companion_failure_retains_it() {
         let enabled = Settings { editor_draft_recovery: true, ..Settings::default() };
         save(conn, &enabled)?;
         conn.execute("INSERT INTO settings(key,value,updated_at) VALUES('editor.drafts.v1','retained malformed recovery',0)", [])?;
-        let disabled = Settings::default();
+        let disabled = Settings { editor_draft_recovery: false, ..Settings::default() };
         assert!(save_with(conn, &disabled, |_| Err(crate::error::AppError::validation("companion failed"))).is_err());
         let retained: String = conn.query_row("SELECT value FROM settings WHERE key='editor.drafts.v1'", [], |row| row.get(0))?;
         assert_eq!(retained, "retained malformed recovery");

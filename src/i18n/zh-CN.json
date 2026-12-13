@@ -511,7 +511,7 @@
     "editorTabSizeHint": "仅改变已有制表符的显示宽度，不改写文件缩进。",
     "editorSpellCheck": "拼写检查",
     "editorDraftRecovery": "重启后恢复未保存的编辑",
-    "editorDraftRecoveryHint": "在此设备上启用后，将未保存的文件文本及原始内容存入应用数据库，不加密。关闭会移除恢复记录，数据库备份中可能仍有副本。远端草稿只允许重新连接原目标。若进程在下次检查点前崩溃，最近的编辑可能丢失。",
+    "editorDraftRecoveryHint": "此设备默认开启，将未保存的文件文本及原始内容存入应用数据库，不加密。关闭会移除恢复记录，数据库备份中可能仍有副本。远端草稿只允许重新连接原目标。若进程在下次检查点前崩溃，最近的编辑可能丢失。",
     "monitorIntervalMs": "采样间隔",
     "monitorIntervalMsHint": "用于本地和远端监控；隐藏时暂停，慢请求不会重叠。",
     "search": "搜索设置",
