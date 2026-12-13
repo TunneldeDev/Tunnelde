@@ -194,7 +194,6 @@
         ".gitignore": "Root configuration consumed by repository tooling.",
         ".npmrc": "Root configuration consumed by repository tooling.",
         ".prettierrc.json": "Root configuration consumed by repository tooling.",
-        ".release-please-manifest.json": "Root configuration consumed by repository tooling.",
         "AGENTS.md": "Conventional repository policy, licensing or navigation entry point.",
         "CHANGELOG.md": "Conventional repository policy, licensing or navigation entry point.",
         "CITATION.cff": "Conventional repository policy, licensing or navigation entry point.",

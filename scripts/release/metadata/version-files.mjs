@@ -5,7 +5,6 @@ export const VERSION_PATHS = [
   "src-tauri/tauri.conf.json",
   "src-tauri/Cargo.toml",
   "src-tauri/Cargo.lock",
-  ".release-please-manifest.json",
 ];
 
 // Shared by local preparation and Git tree generation; validates before writing anything.
@@ -17,7 +16,7 @@ export function versionContents(contents, version) {
       if (typeof text !== "string") throw new Error(`Missing version file: ${path}`);
       if (path.endsWith(".json")) {
         const value = JSON.parse(text);
-        value[path === ".release-please-manifest.json" ? "." : "version"] = version;
+        value.version = version;
         return [path, `${JSON.stringify(value, null, 2)}\n`];
       }
       const pattern = path.endsWith(".lock")

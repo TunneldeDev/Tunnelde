@@ -38,7 +38,6 @@ function fixture(notes = "- Fix a reproducible bug.") {
     );
   }
   writeFileSync(join(root, "package.json"), JSON.stringify({ version: "0.18.1" }));
-  writeFileSync(join(root, ".release-please-manifest.json"), JSON.stringify({ ".": "0.18.1" }));
   writeFileSync(
     join(root, "CITATION.cff"),
     "cff-version: 1.2.0\ntitle: Tunnelde\nauthors:\n  - name: TunneldeDev\n",
@@ -72,7 +71,6 @@ describe("release preparation", () => {
     const f = fixture("");
     const names = [
       "package.json",
-      ".release-please-manifest.json",
       "src-tauri/Cargo.toml",
       "src-tauri/Cargo.lock",
       "src-tauri/tauri.conf.json",
@@ -85,11 +83,11 @@ describe("release preparation", () => {
     expect(f.read("CITATION.cff")).toBe(citationBefore);
   });
 
-  it("bumps all manifests and preserves curated notes", () => {
+  it("bumps all version files without a Release Please manifest", () => {
     const f = fixture();
+    expect(existsSync(join(f.root, ".release-please-manifest.json"))).toBe(false);
     expect(f.run("release", "--part", "minor").status).toBe(0);
     expect(f.run("version", "check", "v0.19.0").status).toBe(0);
-    expect(JSON.parse(f.read(".release-please-manifest.json"))["."]).toBe("0.19.0");
     expect(f.read("CITATION.cff")).not.toMatch(/^version:/m);
     expect(f.read("CHANGELOG.md")).toContain("## [0.19.0] - ");
     expect(f.run("changelog", "notes", "0.19.0").stdout.trim()).toBe("- Fix a reproducible bug.");
@@ -122,14 +120,6 @@ describe("release preparation", () => {
     const result = f.run("version", "check");
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Cargo.lock 0.17.0");
-  });
-
-  it("rejects a release manifest that disagrees with the application version", () => {
-    const f = fixture();
-    writeFileSync(join(f.root, ".release-please-manifest.json"), JSON.stringify({ ".": "0.18.0" }));
-    const result = f.run("version", "check");
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("release manifest 0.18.0 != package.json 0.18.1");
   });
 
   it("does not treat citation metadata as a version file", () => {

@@ -23,7 +23,7 @@ generated release promotion targets `main`, where **Create a merge commit** is t
    starts the exact-head PR CI matrix. Do not mark a draft ready while dev is still producing
    release-bound changes.
 3. Dev pushes do not publish installers. Use **Prepare Beta → Run workflow** to select the
-   current dev snapshot, synchronize its five desktop version files and changelog in an isolated commit,
+   current dev snapshot, synchronize its four desktop version files and changelog in an isolated commit,
    and create the next immutable `vX.Y.Z-beta.N` tag. Beta is an explicit testing milestone.
 4. **Publish version** listens to `push.tags: ["v*"]`. Stable tags publish stable releases; Beta
    tags publish prereleases. Direct tag pushes must already have matching version manifests and
@@ -109,9 +109,9 @@ Normal publication retains history and never moves existing tags.
 The maintained version policy is available in [English](versioning.md)
 and [简体中文](../../../zh-cn/development/release/versioning.md).
 
-All five desktop version locations stay synchronized: package.json, Tauri config, the desktop
-Cargo manifest and lockfile, and the compatibility `.release-please-manifest.json`. The previous
-Release Please action is replaced by repository scripts; the manifest remains version metadata.
+All four desktop version locations stay synchronized: package.json, Tauri config, and the desktop
+Cargo manifest and lockfile. The former Release Please compatibility manifest is no longer retained
+because repository scripts own release preparation and no active workflow consumes it.
 CITATION.cff intentionally omits a version because GitHub renders citation metadata from the
 default development branch, where a release version would become stale.
 
