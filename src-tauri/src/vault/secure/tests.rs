@@ -246,7 +246,11 @@ fn captured_security_generation_expires_across_a_complete_lock_unlock_cycle() {
     let store = Arc::new(MemoryStore::default());
     let vault = engine(&db, &store, true);
     let setup = vault
-        .prepare_protection(auth::Proof::default(), String::from("password").into(), Policy::default())
+        .prepare_protection(
+            auth::Proof::default(),
+            String::from("password").into(),
+            Policy::default(),
+        )
         .unwrap();
     vault.confirm(&setup.id, "").unwrap();
     let queued_generation = vault.admit().unwrap();
