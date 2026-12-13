@@ -127,11 +127,11 @@ PR 策略按 Conventional Commits 验证标题和每个提交标题。两种贡�
 
 无论采用哪种合并方式，发布汇总都读取实际保留的提交消息，并按整个批次中的最高语义升级幅度确定版本。rebase 后的提交即使 SHA 不等于 PR 最终合并 SHA，也会关联到已合并 PR。CHANGELOG 保留独立标题、PR/提交链接、原提交作者、PR 作者及识别到的共同作者标记。
 
+临时计划、笔记和本地产物放入被忽略的 `.tmp/` 目录，保持未追踪。长期文档放入对应的职责目录。
+
 <a id="rule-repository-hygiene"></a>
 
 > !rule-id `repository-hygiene`
->
-> 拒绝被追踪的本地构建产物、任意层级的 `.tmp` 路径、用户路径及未经批准的私钥材料。临时文件保持未追踪，长期文档按职责分组存放。
 >
 > !evidence [检查与验收依据](../../../en-us/development/release/releases.md#rule-repository-hygiene)
 

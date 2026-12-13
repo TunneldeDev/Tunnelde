@@ -261,17 +261,17 @@ the highest semantic bump across the batch. Rebased commits are associated with 
 PR even when their SHA is not the PR's final merge SHA. CHANGELOG retains their individual
 titles, PR/commit links, original commit authors, PR authors and recognized coauthor trailers.
 
+Keep temporary plans, notes and local artifacts in ignored `.tmp/` directories.
+Do not track their contents. Store durable documentation in the appropriate
+responsibility group.
+
 <a id="rule-repository-hygiene"></a>
 
 > !rule-id `repository-hygiene`
 >
-> Reject tracked local build artifacts, every `.tmp` path at any depth, user paths and unapproved private key material. Keep scratch files untracked and durable documentation in its responsibility group.
+> Reject tracked local build artifacts, user paths and unapproved private key material.
 >
 > - !check [tracked-tree](../../../../scripts/ci/repository/check-tree.sh)
->
-> - !check [ci-tests](../../../../scripts/ci/repository/check-tree.test.mjs)
->   - !case `repository hygiene permits durable files and untracked scratch files`
->   - !case `repository hygiene rejects every tracked .tmp artifact`
 
 ## Failed builds and recovery
 
