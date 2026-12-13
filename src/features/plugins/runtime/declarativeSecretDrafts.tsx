@@ -72,10 +72,14 @@ export function useMainDeclarativeSecretDraft<T>(
         ? (initial as () => T)()
         : initial;
   });
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
   useLayoutEffect(() => {
     const current = mainSecrets.get(key);
     mainSecrets.set(key, {
-      value: current ? current.value : value,
+      value: current ? current.value : valueRef.current,
       owners: (current?.owners ?? 0) + 1,
     });
     return () => {
