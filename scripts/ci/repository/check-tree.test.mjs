@@ -58,7 +58,10 @@ test("rejects tracked environment files and private keys in templates", async ()
     assert.equal(environmentResult.code, 1);
 
     await run("git", ["-C", root, "rm", "--quiet", ".env"]);
-    await writeFile(resolve(root, ".env.example"), "PRIVATE_KEY='-----BEGIN PRIVATE KEY-----'\n");
+    await writeFile(
+      resolve(root, ".env.example"),
+      ["PRIVATE_KEY='-----BEGIN ", "PRIVATE KEY-----'\n"].join(""),
+    );
     await track(root, ".env.example");
     const keyResult = await check(root);
     assert.equal(keyResult.code, 1);
