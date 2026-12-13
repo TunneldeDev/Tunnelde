@@ -34,6 +34,9 @@ pnpm i18n:check
 node --test scripts/release/tests/*.test.mjs
 ```
 
+拉取或切换分支后，如果文档、开发规则或公开契约源发生变化，请运行 `pnpm generate`。
+生成索引继续被 Git 忽略，但运行检查前必须保持为最新状态。
+
 Rust 改动还需要格式化、Clippy 和相关的 Cargo 测试。CI 会在 Linux、Windows 和 macOS 上检查原生辅助程序。请保持 PR 与目标分支同步，并在合并前解决所有审查对话。不要更改必过检查的名称，除非同时更新 `.github/main-ruleset.json` / `.github/dev-ruleset.json` 并应用仓库 Ruleset。
 
 ## 发布

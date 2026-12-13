@@ -53,6 +53,10 @@ pnpm i18n:check
 node --test scripts/release/tests/*.test.mjs
 ```
 
+After pulling or switching branches, run `pnpm generate` when documentation, development
+rules or public contract sources changed. Generated indexes remain ignored and must be current
+before running the checks.
+
 Rust changes also require formatting, Clippy and the relevant Cargo tests. CI checks native helpers
 on Linux, Windows and macOS. Keep the PR up to date with its target branch and resolve all review conversations
 before merging. Do not change the required-check names without updating `.github/main-ruleset.json` / `.github/dev-ruleset.json`
