@@ -41,7 +41,7 @@ function fixture(notes = "- Fix a reproducible bug.") {
   writeFileSync(join(root, ".release-please-manifest.json"), JSON.stringify({ ".": "0.18.1" }));
   writeFileSync(
     join(root, "CITATION.cff"),
-    "cff-version: 1.2.0\ntitle: Tunnelde\nversion: 0.18.1\n",
+    "cff-version: 1.2.0\ntitle: Tunnelde\nauthors:\n  - name: TunneldeDev\n",
   );
   writeFileSync(join(root, "src-tauri/tauri.conf.json"), JSON.stringify({ version: "0.18.1" }));
   writeFileSync(
@@ -73,15 +73,16 @@ describe("release preparation", () => {
     const names = [
       "package.json",
       ".release-please-manifest.json",
-      "CITATION.cff",
       "src-tauri/Cargo.toml",
       "src-tauri/Cargo.lock",
       "src-tauri/tauri.conf.json",
       "CHANGELOG.md",
     ];
     const before = names.map(f.read);
+    const citationBefore = f.read("CITATION.cff");
     expect(f.run("release", "--part", "minor").status).toBe(1);
     expect(names.map(f.read)).toEqual(before);
+    expect(f.read("CITATION.cff")).toBe(citationBefore);
   });
 
   it("bumps all manifests and preserves curated notes", () => {
@@ -89,7 +90,7 @@ describe("release preparation", () => {
     expect(f.run("release", "--part", "minor").status).toBe(0);
     expect(f.run("version", "check", "v0.19.0").status).toBe(0);
     expect(JSON.parse(f.read(".release-please-manifest.json"))["."]).toBe("0.19.0");
-    expect(f.read("CITATION.cff")).toContain("version: 0.19.0");
+    expect(f.read("CITATION.cff")).not.toMatch(/^version:/m);
     expect(f.read("CHANGELOG.md")).toContain("## [0.19.0] - ");
     expect(f.run("changelog", "notes", "0.19.0").stdout.trim()).toBe("- Fix a reproducible bug.");
   });
@@ -109,7 +110,7 @@ describe("release preparation", () => {
     expect(f.run("version", "check", `v${version}`).status).toBe(0);
     expect(f.run("version", "check", "v0.19.0-beta.14").status).toBe(1);
     expect(f.run("version", "set", version).status).toBe(0);
-    expect(f.read("CITATION.cff")).toContain(`version: ${version}`);
+    expect(f.read("CITATION.cff")).not.toMatch(/^version:/m);
   });
 
   it("rejects a stale Cargo lock version", () => {
@@ -131,12 +132,14 @@ describe("release preparation", () => {
     expect(result.stderr).toContain("release manifest 0.18.0 != package.json 0.18.1");
   });
 
-  it("rejects citation metadata that disagrees with the application version", () => {
+  it("does not treat citation metadata as a version file", () => {
     const f = fixture();
-    writeFileSync(join(f.root, "CITATION.cff"), "version: 0.18.0\n");
+    writeFileSync(
+      join(f.root, "CITATION.cff"),
+      "cff-version: 1.2.0\ntitle: Tunnelde\nauthors:\n  - name: TunneldeDev\n",
+    );
     const result = f.run("version", "check");
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("CITATION.cff 0.18.0 != package.json 0.18.1");
+    expect(result.status).toBe(0);
   });
 });
 

@@ -76,6 +76,7 @@ test("immutable source reads retry transient GitHub server errors only", async (
 });
 
 test("stable and beta transforms update all desktop version files, are idempotent, and reject missing metadata", () => {
+  assert.equal(VERSION_PATHS.includes("CITATION.cff"), false);
   for (const version of ["0.26.2", "0.26.2-beta.1", "0.26.2-beta.2"]) {
     const updated = versionContents(versionFiles, version);
     for (const path of VERSION_PATHS) assert.ok(updated[path].includes(version), path);

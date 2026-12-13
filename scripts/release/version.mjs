@@ -12,7 +12,6 @@ const files = {
   cargo: join(root, "src-tauri", "Cargo.toml"),
   lock: join(root, "src-tauri", "Cargo.lock"),
   manifest: join(root, ".release-please-manifest.json"),
-  citation: join(root, "CITATION.cff"),
 };
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
@@ -81,11 +80,6 @@ export function checkVersion(tag) {
     readFileSync(files.lock, "utf8"),
   );
   const problems = [];
-  const citationVersion = /^version: ["']?([^\s"']+)["']?$/m.exec(
-    readFileSync(files.citation, "utf8"),
-  )?.[1];
-  if (citationVersion !== pkg)
-    problems.push(`CITATION.cff ${citationVersion} != package.json ${pkg}`);
   const manifestVersion = JSON.parse(readFileSync(files.manifest, "utf8"))["."];
   if (manifestVersion !== pkg) {
     problems.push(`release manifest ${manifestVersion} != package.json ${pkg}`);

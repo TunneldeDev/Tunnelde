@@ -123,7 +123,7 @@ test("direct tag publication validates all manifests, notes and branch ancestry"
   );
   assert.equal(await prepareTaggedRelease({ ...f, tag }), tag);
   assert.equal(f.calls.find((call) => call.createRelease).createRelease.name, tag);
-  f.contents.set(`${generated}:CITATION.cff`, "version: 0.0.0\n");
+  f.contents.set(`${generated}:package.json`, JSON.stringify({ version: "0.0.0" }));
   await assert.rejects(prepareTaggedRelease({ ...f, tag }), /version manifests/);
 });
 

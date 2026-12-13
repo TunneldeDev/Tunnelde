@@ -23,7 +23,7 @@ generated release promotion targets `main`, where **Create a merge commit** is t
    starts the exact-head PR CI matrix. Do not mark a draft ready while dev is still producing
    release-bound changes.
 3. Dev pushes do not publish installers. Use **Prepare Beta → Run workflow** to select the
-   current dev snapshot, synchronize its six desktop version files and changelog in an isolated commit,
+   current dev snapshot, synchronize its five desktop version files and changelog in an isolated commit,
    and create the next immutable `vX.Y.Z-beta.N` tag. Beta is an explicit testing milestone.
 4. **Publish version** listens to `push.tags: ["v*"]`. Stable tags publish stable releases; Beta
    tags publish prereleases. Direct tag pushes must already have matching version manifests and
@@ -52,11 +52,9 @@ generated release promotion targets `main`, where **Create a merge commit** is t
 >   - !case `main migration skips publication and stable preparation requires reviewed promotion metadata`
 >   - !case `stable releases tag the exact reviewed merge while retaining the original dev ancestry`
 >   - !case `stable merge validation refuses squash, rebase, unreviewed content and broken ancestry`
->
 > - !check [release-tests](../../../../scripts/release/tests/automation.publication.test.mjs)
 >   - !case `direct tag publication validates all manifests, notes and branch ancestry`
 >   - !case `required checks stay bound to Actions and main protection has no bypass`
-
 
 <a id="rule-release-pr-policy"></a>
 
@@ -111,9 +109,11 @@ Normal publication retains history and never moves existing tags.
 The maintained version policy is available in [English](versioning.md)
 and [简体中文](../../../zh-cn/development/release/versioning.md).
 
-All six desktop version locations stay synchronized: package.json, Tauri config, the desktop
-Cargo manifest and lockfile, the compatibility `.release-please-manifest.json`, and CITATION.cff. The previous
+All five desktop version locations stay synchronized: package.json, Tauri config, the desktop
+Cargo manifest and lockfile, and the compatibility `.release-please-manifest.json`. The previous
 Release Please action is replaced by repository scripts; the manifest remains version metadata.
+CITATION.cff intentionally omits a version because GitHub renders citation metadata from the
+default development branch, where a release version would become stale.
 
 The changelog has bilingual categories, highlights, expandable detail, PR/commit links and
 contributors. Duplicate titles retain their source references and authors. History on main is
@@ -388,6 +388,5 @@ the corresponding release for manual installation. Development builds do not sel
 > - !check [web-tests](../../../../tests/features/settings/updates/UpdateSettings.test.tsx)
 >   - !case `offers only Stable and Beta channels and persists the selection`
 >   - !case `localizes failure details and hides them when the selected channel changes`
->
 > - !check [web-tests](../../../../tests/features/settings/components/ReleaseHistoryPanel.test.tsx)
 >   - !case `discards a late response from a previously selected channel`
