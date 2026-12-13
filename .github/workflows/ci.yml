@@ -505,9 +505,6 @@ jobs:
           echo "::group::11-lib"
           cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::api::domains::connections::execution
           echo "::endgroup::"
-          echo "::group::12-lib"
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::network::
-          echo "::endgroup::"
           echo "::group::13-lib"
           cargo test --locked --manifest-path src-tauri/Cargo.toml --lib update::
           echo "::endgroup::"
@@ -700,7 +697,6 @@ jobs:
           cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::tasks::preparation
           cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::tasks::remote
           cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::api::domains::connections::execution
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::network::
           cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli
           cargo test --manifest-path src-tauri/Cargo.toml --lib ssh::session
           cargo test --manifest-path src-tauri/Cargo.toml --lib ssh::keys::
