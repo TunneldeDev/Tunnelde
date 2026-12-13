@@ -225,8 +225,9 @@ and SOCKS5 groups use headings and indented bodies with hierarchy lines; narrow 
 duplication sits at the top right with confirmation; monitor/process entries sit beside files. Hidden
 process pages suspend sampling, and session closure uses ordinary-consumer cleanup rules.
 
-Settings support custom values and semantic units with matching frontend/backend ranges. Font previews
-compare Latin/CJK grids on separate lines. Field/SwitchRow, plugin security switches, approved grants
+Settings support custom values and real duration/size/rate units with matching frontend/backend ranges.
+Unitless counts such as concurrent segments and SFTP requests per segment show custom inputs without
+unit selectors. Font previews compare Latin/CJK grids on separate lines. Field/SwitchRow, plugin security switches, approved grants
 and recovery disclosures use shared spacing and hierarchy lines. Conflict dialogs omit repeated prose
 while retaining the actual conflict/actions. Plugin tags align with descriptions; details show known
 permissions/contributions and view launchers sit beside top actions. History clicks insert commands;
