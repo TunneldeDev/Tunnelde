@@ -446,6 +446,7 @@
     "jsonInvalid": "Entrez un JSON valide.",
     "jsonObjectRequired": "La configuration doit être un objet JSON.",
     "jsonUnknownKey": "La configuration contient un paramètre non pris en charge.",
+    "jsonDuplicateKey": "Le même paramètre apparaît plusieurs fois. Conservez une seule représentation.",
     "nodeStatus": "Statut",
     "nodeActions": "Actions",
     "jsonSaveFailed": "Impossible d'enregistrer les paramètres. Vérifiez l'erreur de validation et réessayez.",

@@ -12,6 +12,42 @@ settings; a failed save retains the previous values. Profiles also preserve adva
 shortcut priorities, propagation rules, detail visibility and terminal clipboard
 preferences. Profile files remain version 1 and exclude update-check timestamps.
 
+## Settings JSON
+
+Select **Open JSON** in the settings search toolbar to open the virtual
+`settings.json` tab. Reopening focuses the existing tab, including in a separate
+window. Save with the editor's save action or `Ctrl/Cmd+S`.
+
+Settings use the groups `general`, `appearance`, `workspace`, `terminal`, `files`,
+`transfers`, `editor`, `monitoring`, `shortcuts`, `network`, `updates` and `plugins`.
+You can save a partial document, omitting preferences you want to keep. For example,
+this changes the theme, terminal scrollback and editor tab size.
+
+```json
+{
+  "appearance": {
+    "theme": "dark"
+  },
+  "terminal": {
+    "scrollback": 10000
+  },
+  "editor": {
+    "tabSize": 4
+  }
+}
+```
+
+Older flat drafts such as `{"terminalScrollback": 10000}` remain accepted and are
+rewritten into the grouped tree after a successful save. Flat and grouped entries
+can coexist when they refer to different settings. Keep one representation of each
+setting. Unknown groups or fields and duplicate flat/grouped aliases are rejected.
+A rejected save retains your draft for correction or conflict review.
+
+`plugins.uiProviders` and `plugins.mountHostDetailsSelection` hold host-owned
+selections. Edit each plugin’s own values under **Settings → Plugins → &lt;plugin name&gt;**.
+Map IDs retain their literal spelling, including dots. Saving compares each edited
+preference with its original value and preserves other current preferences.
+
 ## Fonts
 
 **Settings → Appearance → Font management** lists installed system fonts and imported

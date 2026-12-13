@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api } from "@/lib/api/ipc";
 import type * as Ipc from "@/lib/api/ipc";
 import type { Settings } from "@/lib/api/types";
+import { parseSettingsJson, settingsJsonSnapshot } from "@/lib/prefs/jsonDocument";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
 import { useEditors, editorDocument, undoEditorEdit } from "@/store/editors";
 import { SETTINGS_EDITOR_ID as id, SETTINGS_EDITOR_PATH } from "@/store/editors/settingsDocument";
@@ -20,7 +21,14 @@ let saved: Settings;
 const state = () => useEditors.getState();
 const entry = () => state().entries[id]!;
 const edit = (patch: Record<string, unknown>) =>
-  state().change(id, JSON.stringify({ ...JSON.parse(entry().content), ...patch }, null, 2));
+  state().change(
+    id,
+    JSON.stringify(
+      settingsJsonSnapshot({ ...parseSettingsJson(entry().content), ...patch }),
+      null,
+      2,
+    ),
+  );
 let stop: (() => void) | undefined;
 beforeEach(() => {
   saved = createDefaultSettings();
@@ -69,7 +77,7 @@ it("opens one virtual settings document and focuses duplicates while retaining e
     path: SETTINGS_EDITOR_PATH,
     documentId,
   });
-  expect(JSON.parse(entry().content).theme).toBe("light");
+  expect(JSON.parse(entry().content).appearance.theme).toBe("light");
   expect(undoEditorEdit(id)).toBe(true);
   expect(entry().content).toBe(original);
   expect(api.localReadText).not.toHaveBeenCalled();
@@ -77,7 +85,7 @@ it("opens one virtual settings document and focuses duplicates while retaining e
 
 it("saves a baseline diff through the settings owner and preserves unrelated current preferences", async () => {
   useWorkspace.getState().openSettingsEditor();
-  const theme = JSON.parse(entry().baseline).theme;
+  const theme = JSON.parse(entry().baseline).appearance.theme;
   saved = { ...saved, monoFontSize: 23 };
   useSettings.getState().applyRemote(saved);
   edit({ theme: "light" });
@@ -90,7 +98,7 @@ it("saves a baseline diff through the settings owner and preserves unrelated cur
 
 it("includes navigation depth in JSON snapshots and checks its original value on save", async () => {
   useWorkspace.getState().openSettingsEditor();
-  expect(JSON.parse(entry().content).settingsNavigationDepth).toBe("2");
+  expect(JSON.parse(entry().content).general.navigationDepth).toBe("2");
   edit({ settingsNavigationDepth: "full" });
   saved = { ...saved, theme: "light" };
   useSettings.getState().applyRemote(saved);
@@ -106,7 +114,7 @@ it("includes navigation depth in JSON snapshots and checks its original value on
   useSettings.getState().applyRemote(saved);
   expect(await state().save(id)).toBe(false);
   expect(entry().saveConflict).toBe(true);
-  expect(JSON.parse(entry().content).settingsNavigationDepth).toBe("1");
+  expect(JSON.parse(entry().content).general.navigationDepth).toBe("1");
   expect(saved.settingsNavigationDepth).toBe("3");
 });
 
@@ -133,7 +141,7 @@ it("keeps rejected owner validation drafts and permits correction and retry", as
   edit({ monoFontSize: "invalid" });
   expect(await state().save(id)).toBe(false);
   expect(entry().baseline).toBe(baseline);
-  expect(JSON.parse(entry().content).monoFontSize).toBe("invalid");
+  expect(JSON.parse(entry().content).appearance.monoFontSize).toBe("invalid");
   edit({ monoFontSize: 21 });
   expect(await state().save(id)).toBe(true);
   expect(saved.monoFontSize).toBe(21);
@@ -151,8 +159,8 @@ it("coalesces saves and keeps typing during a pending save dirty against its sub
   edit({ monoFontSize: 22 });
   response.resolve({ ...saved, monoFontSize: 21 });
   expect(await operation).toBe(true);
-  expect(JSON.parse(entry().baseline).monoFontSize).toBe(21);
-  expect(JSON.parse(entry().content).monoFontSize).toBe(22);
+  expect(JSON.parse(entry().baseline).appearance.monoFontSize).toBe(21);
+  expect(JSON.parse(entry().content).appearance.monoFontSize).toBe(22);
   expect(state().isDirty(id)).toBe(true);
 });
 
@@ -166,8 +174,8 @@ it("uses the committed normalization before a later optimistic edit overlays the
   const later = useSettings.getState().update({ monoFontSize: 26 });
   response.resolve({ ...saved, monoFontSize: 32 });
   expect(await operation).toBe(true);
-  expect(JSON.parse(entry().baseline).monoFontSize).toBe(32);
-  expect(JSON.parse(entry().content).monoFontSize).toBe(32);
+  expect(JSON.parse(entry().baseline).appearance.monoFontSize).toBe(32);
+  expect(JSON.parse(entry().content).appearance.monoFontSize).toBe(32);
   await later;
 });
 
@@ -178,17 +186,9 @@ it("rejects stale settings edits and explicitly replaces only edited keys after 
   useSettings.getState().applyRemote(saved);
   expect(await state().save(id)).toBe(false);
   expect(entry().saveConflict).toBe(true);
-  expect(JSON.parse(entry().content).monoFontSize).toBe(21);
+  expect(JSON.parse(entry().content).appearance.monoFontSize).toBe(21);
   const disk = {
-    content: JSON.stringify(
-      Object.fromEntries(
-        Object.entries(saved).filter(
-          ([key]) => !["skippedVersion", "lastUpdateCheck"].includes(key),
-        ),
-      ),
-      null,
-      2,
-    ),
+    content: JSON.stringify(settingsJsonSnapshot(saved), null, 2),
     encoding: "utf-8" as const,
     bom: false,
   };
@@ -269,18 +269,98 @@ it("persists and reloads draft recovery with the settings source and virtual ide
   vi.mocked(api.editorDraftsRead).mockResolvedValue({ revision: "next", drafts: retained });
   stop = await startDraftRecovery(new AbortController().signal, false);
   expect(entry()).toMatchObject({ origin: { kind: "settings" }, recovered: true });
-  expect(JSON.parse(entry().content).monoFontSize).toBe(21);
+  expect(JSON.parse(entry().content).appearance.monoFontSize).toBe(21);
   expect(api.localReadText).not.toHaveBeenCalled();
 });
 
 it("supports partial JSON documents and adding a known key omitted by an earlier save", async () => {
   useWorkspace.getState().openSettingsEditor();
-  state().change(id, '{"monoFontSize":21}');
+  state().change(id, '{"appearance":{"monoFontSize":21}}');
   expect(await state().save(id)).toBe(true);
   saved = { ...saved, theme: "dark" };
   useSettings.getState().applyRemote(saved);
-  state().change(id, '{"monoFontSize":21,"theme":"light"}');
+  state().change(id, '{"appearance":{"monoFontSize":21,"theme":"light"}}');
   expect(await state().save(id)).toBe(true);
   expect(api.updateSettings).toHaveBeenLastCalledWith({ theme: "light" }, { theme: "dark" });
   expect(state().isDirty(id)).toBe(false);
+});
+
+it("migrates a recovered flat draft to the tree while preserving owner conflicts", async () => {
+  useWorkspace.getState().openSettingsEditor();
+  const baseline = JSON.stringify({ theme: saved.theme, monoFontSize: saved.monoFontSize });
+  const content = JSON.stringify({ theme: saved.theme, monoFontSize: 21 });
+  useEditors.setState({ entries: { [id]: { ...entry(), baseline, content, recovered: true } } });
+  saved = { ...saved, theme: "light", monoFontSize: 24 };
+  useSettings.getState().applyRemote(saved);
+  expect(await state().save(id)).toBe(false);
+  expect(entry().content).toBe(content);
+  expect(entry().saveConflict).toBe(true);
+  expect(
+    await state().resolveConflict(
+      editorDocument(id)!,
+      {
+        content: JSON.stringify(settingsJsonSnapshot(saved), null, 2),
+        encoding: "utf-8",
+        bom: false,
+      },
+      "replace",
+    ),
+  ).toBe(true);
+  expect(api.updateSettings).toHaveBeenLastCalledWith({ monoFontSize: 21 }, { monoFontSize: 24 });
+  expect(JSON.parse(entry().content).appearance).toMatchObject({
+    theme: "light",
+    monoFontSize: 21,
+  });
+  expect(JSON.parse(entry().content)).not.toHaveProperty("monoFontSize");
+  expect(state().isDirty(id)).toBe(false);
+});
+
+it("rewrites successful legacy saves as grouped JSON and preserves structured formatting", async () => {
+  useWorkspace.getState().openSettingsEditor();
+  state().change(id, JSON.stringify({ theme: saved.theme, monoFontSize: 21 }));
+  expect(await state().save(id)).toBe(true);
+  expect(JSON.parse(entry().content)).toEqual({
+    appearance: { theme: saved.theme, monoFontSize: 21 },
+  });
+  const formatted = '{ "appearance": { "monoFontSize": 22, "theme": "light" } }';
+  state().change(id, formatted);
+  expect(await state().save(id)).toBe(true);
+  expect(entry().content).toBe(formatted);
+});
+
+it("saves plugin host choices under plugins and rejects duplicate aliases before writing", async () => {
+  useWorkspace.getState().openSettingsEditor();
+  state().change(
+    id,
+    JSON.stringify({
+      plugins: {
+        uiProviders: {
+          "preferences.editor": {
+            pluginId: "demo.plugin",
+            viewId: "editor.preferences",
+          },
+        },
+        mountHostDetailsSelection: null,
+      },
+    }),
+  );
+  expect(await state().save(id)).toBe(true);
+  expect(api.updateSettings).toHaveBeenLastCalledWith(
+    {
+      uiProviders: {
+        "preferences.editor": { pluginId: "demo.plugin", viewId: "editor.preferences" },
+      },
+    },
+    { uiProviders: {} },
+  );
+  expect(JSON.parse(entry().content).plugins.uiProviders["preferences.editor"]).toEqual({
+    pluginId: "demo.plugin",
+    viewId: "editor.preferences",
+  });
+  vi.mocked(api.updateSettings).mockClear();
+  const duplicate = '{"appearance":{"theme":"dark"},"theme":"light"}';
+  state().change(id, duplicate);
+  expect(await state().save(id)).toBe(false);
+  expect(entry().content).toBe(duplicate);
+  expect(api.updateSettings).not.toHaveBeenCalled();
 });

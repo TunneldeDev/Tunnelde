@@ -446,6 +446,7 @@
     "jsonInvalid": "輸入有效的 JSON。",
     "jsonObjectRequired": "配置必須是 JSON 物件。",
     "jsonUnknownKey": "配置包含不支援的設定。",
+    "jsonDuplicateKey": "同一設定出現多次，請只保留一種表示方式。",
     "nodeStatus": "狀態",
     "nodeActions": "行動",
     "jsonSaveFailed": "無法儲存設定。檢查驗證錯誤並重試。",

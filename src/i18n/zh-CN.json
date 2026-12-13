@@ -536,6 +536,7 @@
     "jsonInvalid": "请输入有效的 JSON。",
     "jsonObjectRequired": "配置必须是 JSON 对象。",
     "jsonUnknownKey": "配置包含不支持的设置项。",
+    "jsonDuplicateKey": "同一设置项出现多次，请只保留一种表示。",
     "nodeStatus": "状态",
     "nodeActions": "操作",
     "jsonSaveFailed": "设置保存失败，请查看校验错误后重试。",
