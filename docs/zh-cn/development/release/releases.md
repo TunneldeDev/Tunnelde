@@ -6,7 +6,7 @@
 
 `dev` 是默认分支和贡献目标，`main` 是稳定分支。两者均要求通过 PR、解决审查讨论，并通过前端、Rust、Windows/macOS 应用、仓库及策略检查。`dev` 要求线性历史；普通工作可 squash 合并，也可 rebase 合并以保留有意义的独立提交。只有自动生成的发布推进 PR 指向 `main`，且只能使用 **Create a merge commit**。
 
-1. 推送 `dev` 会运行 CI 和 **Development**。自动化读取实际的 `dev`、`main` 引用，并根据 `main` 上 `.github/release-source.json` 记录的上次推进的 `dev` 提交收集后续变更。`dev` 不需要包含 `main` 的发布提交。
+1. 推送 `dev` 会运行合并后验证和 **Development**，PR 会运行完整 CI 矩阵。自动化读取实际的 `dev`、`main` 引用，并根据 `main` 上 `.github/release-source.json` 记录的上次推进的 `dev` 提交收集后续变更。`dev` 不需要包含 `main` 的发布提交。
 2. 自动创建唯一的 `release/dev-to-main` 草稿 PR；后续刷新不会为每次 `dev` 推送消耗整套 PR CI。其文件树基于 `dev`，另有同步后的版本、源码标记和新的 CHANGELOG 章节。最终准备提交以当前 `main` 和 `dev` 为两个父提交，既保留原始 `dev` 提交及 SHA，也满足严格的分支保护。生成分支可通过强制更新重建，但不会强制更新 `dev`、`main` 或已有标签。若已有发布 PR 已转为 Ready，自动化会先将其转回 Draft，再替换 head。只有维护者准备合并时，才将最终审查过的 head 标为 **Ready for review**，该操作会启动准确 head 的 PR CI。开发批次尚未完成时，不要提前转为 Ready。
 3. 推送 `dev` 不会发布安装包。通过 **Prepare Beta → Run workflow** 选择当前 `dev` 快照，在隔离提交中同步四处桌面版本和 CHANGELOG，再创建下一个不可变的 `vX.Y.Z-beta.N` 标签。Beta 是明确选择的测试里程碑。
 4. **Publish version** 监听 `push.tags: ["v*"]`。稳定标签发布稳定版，Beta 标签发布预发布版。直接推送标签前，版本清单和发布说明必须一致，源码也必须属于正确的分支历史；支持轻量及附注标签。`GITHUB_TOKEN` 创建的标签不会触发 push 工作流，因此自动化会使用准确标签显式调度同一发布器。已经公开的标签不会重复构建。
