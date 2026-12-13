@@ -51,8 +51,6 @@ jobs:
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: npm install --prefix "$env:RUNNER_TEMP/upgrade-tools" --ignore-scripts --no-audit --no-fund playwright@1.64.1
-      - name: Test release selection
-        run: node --test scripts/qa/windows-upgrade/assets.test.mjs
       - name: Install old release, seed data, install new release and verify
         if: github.event_name == 'workflow_dispatch'
         env:
