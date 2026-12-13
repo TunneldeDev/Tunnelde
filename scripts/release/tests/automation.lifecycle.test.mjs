@@ -256,16 +256,18 @@ test("refuses to discard main changes outside generated metadata", async () => {
   await assert.rejects(planDevelopment(f), /truncated/);
 });
 
-test("allows citation metadata to differ from the promoted dev source", async () => {
-  const f = fixture();
-  f.files[SOURCE_PATH] = JSON.stringify({ ...marker, baseSha: baseline });
-  f.github.rest.git.getTree = async ({ tree_sha }) => ({
-    data: {
-      truncated: false,
-      tree: [{ type: "blob", mode: "100644", path: "CITATION.cff", sha: tree_sha }],
-    },
-  });
-  assert.equal((await planDevelopment(f)).version, "0.26.2");
+test("allows non-versioned release metadata to differ from the promoted dev source", async () => {
+  for (const path of ["CITATION.cff", ".release-please-manifest.json"]) {
+    const f = fixture();
+    f.files[SOURCE_PATH] = JSON.stringify({ ...marker, baseSha: baseline });
+    f.github.rest.git.getTree = async ({ tree_sha }) => ({
+      data: {
+        truncated: false,
+        tree: [{ type: "blob", mode: "100644", path, sha: tree_sha }],
+      },
+    });
+    assert.equal((await planDevelopment(f)).version, "0.26.2", path);
+  }
 });
 
 test("hotfix protection permits main changes already incorporated into dev", async () => {
