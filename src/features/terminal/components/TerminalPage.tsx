@@ -108,6 +108,7 @@ export function TerminalPageView({
     captureRef.current = { text: "", escape: 0 };
   }, [recordTerminalHistory]);
   const lastSize = useRef({ sessionId: "", cols: 0, rows: 0 });
+  const requestedSize = useRef({ sessionId: "", cols: 0, rows: 0 });
   const checkpointingRef = useRef(false);
   const resizeRevision = useRef(0);
   const focus = useCallback(() => {
@@ -146,9 +147,13 @@ export function TerminalPageView({
       serviceRef.current.native &&
       (previous.sessionId !== sessionId ||
         previous.cols !== terminal.cols ||
-        previous.rows !== terminal.rows)
+        previous.rows !== terminal.rows) &&
+      (requestedSize.current.sessionId !== sessionId ||
+        requestedSize.current.cols !== terminal.cols ||
+        requestedSize.current.rows !== terminal.rows)
     ) {
       const next = { sessionId, cols: terminal.cols, rows: terminal.rows };
+      requestedSize.current = next;
       const revision = ++resizeRevision.current;
       void serviceRef.current.io
         .sshResize(sessionId, next.cols, next.rows)
@@ -158,7 +163,9 @@ export function TerminalPageView({
           if (revision === resizeRevision.current && terminalRef.current === terminal)
             lastSize.current = next;
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (revision === resizeRevision.current) requestedSize.current = previous;
+        });
     }
   }, [sessionId]);
 

@@ -13,6 +13,8 @@ export type PaneId = "a" | "b";
 
 export const PANE_IDS: PaneId[] = ["a", "b"];
 export const SINGLE_PANE_IDS: PaneId[] = ["a"];
+export const SFTP_ROW_HEIGHT = 26;
+export const SFTP_GROUP_HEIGHT = 26;
 
 export function columnLayout(view: FileViewPreferences) {
   const columns = view.filesColumns ?? [...FILE_COLUMNS];

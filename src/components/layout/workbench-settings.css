@@ -267,6 +267,7 @@
   font-size: 11px;
   text-align: left;
   cursor: pointer;
+  height: var(--sftp-group-height, 26px);
 }
 .sftp-group > span:first-of-type {
   overflow: hidden;
