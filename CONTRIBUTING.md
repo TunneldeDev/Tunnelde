@@ -45,12 +45,7 @@ Do not include credentials.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check
-pnpm docs:check
-pnpm build
-pnpm version:check
-pnpm i18n:check
-node --test scripts/release/tests/*.test.mjs
+pnpm check:full
 ```
 
 After pulling or switching branches, run `pnpm generate` when documentation, development

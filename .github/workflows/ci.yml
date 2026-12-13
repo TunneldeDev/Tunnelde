@@ -75,54 +75,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check version manifests
-        run: pnpm version:check
-
-      - name: Test release automation
-        run: node --test scripts/release/tests/*.test.mjs
-
       - name: Install layout test browsers
         run: pnpm exec playwright install --with-deps chromium
-
-      - name: Test CI checks
-        run: pnpm test:ci
-
-      - name: Check translation catalogues
-        run: pnpm i18n:check
-      - name: Check documentation
-        run: pnpm docs:check
-
-      - name: Check repository layout
-        run: pnpm check:layout
-
-      - name: Check repository locales
-        run: pnpm check:repository-locales
-
-      - name: Check development rules
-        run: pnpm check:dev-rules
-
-      - name: Check generated files
-        run: pnpm check:generated-files
-
-      - name: Check source file size
-        run: pnpm check:file-size
-
-      - name: Check public preference contracts
-        run: node scripts/contracts/preferences/generate.mjs --check
-      - name: Check public profile value contract
-        run: node scripts/contracts/profiles/generate.mjs --check
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Test
-        run: pnpm test
-
-      - name: Build frontend
-        run: pnpm build
+      - name: Run complete web checks
+        run: pnpm check:full
 
   rust:
     name: Rust checks
