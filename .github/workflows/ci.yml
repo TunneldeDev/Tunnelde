@@ -19,10 +19,44 @@ env:
   SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
 
 jobs:
-  web:
-    name: Web
+  changes:
+    name: Change selection
     runs-on: ubuntu-latest
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+      native: ${{ steps.filter.outputs.native }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            web:
+              - 'src/**'
+              - 'tests/**'
+              - 'scripts/**'
+              - 'docs/**'
+              - '*.md'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'vite.config.ts'
+              - 'tsconfig*.json'
+              - '.github/**'
+            native:
+              - 'src-tauri/**'
+              - 'src/**'
+              - 'scripts/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - '.github/**'
+
+  web:
+    name: Web checks
+    needs: changes
+    runs-on: ubuntu-latest
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.web == 'true')
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -91,9 +125,10 @@ jobs:
         run: pnpm build
 
   rust:
-    name: Rust
+    name: Rust checks
+    needs: changes
     runs-on: ubuntu-22.04
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.native == 'true')
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -449,9 +484,10 @@ jobs:
           fi
 
   macos-app-check:
-    name: macOS application check
+    name: macOS application check checks
+    needs: changes
     runs-on: macos-15-intel
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.native == 'true')
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -662,9 +698,10 @@ jobs:
           if-no-files-found: ignore
 
   windows-app-check:
-    name: Windows application check
+    name: Windows application check checks
+    needs: changes
     runs-on: windows-latest
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.native == 'true')
     defaults:
       run:
         shell: bash
@@ -774,3 +811,55 @@ jobs:
 
       - name: Check tracked files
         run: bash scripts/ci/repository/check-tree.sh
+
+  required-web:
+    name: Web
+    needs: [changes, web]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require web checks when selected
+        env:
+          SELECTED: ${{ needs.changes.outputs.web }}
+          RESULT: ${{ needs.web.result }}
+        run: |
+          if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi
+
+  required-rust:
+    name: Rust
+    needs: [changes, rust]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Rust checks when selected
+        env:
+          SELECTED: ${{ needs.changes.outputs.native }}
+          RESULT: ${{ needs.rust.result }}
+        run: |
+          if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi
+
+  required-macos:
+    name: macOS application check
+    needs: [changes, macos-app-check]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require macOS checks when selected
+        env:
+          SELECTED: ${{ needs.changes.outputs.native }}
+          RESULT: ${{ needs.macos-app-check.result }}
+        run: |
+          if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi
+
+  required-windows:
+    name: Windows application check
+    needs: [changes, windows-app-check]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Windows checks when selected
+        env:
+          SELECTED: ${{ needs.changes.outputs.native }}
+          RESULT: ${{ needs.windows-app-check.result }}
+        run: |
+          if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi
