@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -294,15 +294,17 @@ describe("settings discovery and scoped resets", () => {
     expect(useNavigation.getState().settingsSection).toBe("terminal");
   });
 
-  it("keeps terminal search and modified-only results focused on matching preferences", () => {
+  it("keeps terminal search and modified-only results focused on matching preferences", async () => {
     useSettings.setState({ settings: { ...defaults, terminalLineHeight: 1.5 } });
     useNavigation.setState({ settingsSection: "terminal" });
     render(<SettingsPage />);
     const search = screen.getByRole("textbox", { name: "Search settings" });
     fireEvent.change(search, { target: { value: "显示与渲染" } });
-    expect(screen.getByRole("heading", { name: "Display and rendering", level: 3 })).toBeTruthy();
-    expect(row("terminalLineHeight")).toBeTruthy();
-    expect(row("terminalRenderer")).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Display and rendering", level: 3 })).toBeTruthy();
+      expect(row("terminalLineHeight")).toBeTruthy();
+      expect(row("terminalRenderer")).toBeTruthy();
+    });
     expect(screen.queryByRole("group", { name: "Terminal preview" })).toBeNull();
     fireEvent.change(search, { target: { value: "" } });
     expect(screen.getByRole("group", { name: "Terminal preview" })).toBeTruthy();

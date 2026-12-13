@@ -3,8 +3,9 @@ import { usePanelStaged } from "@/lib/panels/state/interaction";
 import { sameSettings as samePreference } from "@/lib/prefs/profiles";
 import { useResolvedTheme } from "@/lib/prefs/useResolvedTheme";
 import { parseSearchQuery } from "@/lib/search/query";
+import { loadAllCatalogues } from "@/i18n/i18n";
 import type { SettingsSection } from "@/store/workspace/navigation";
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   SECTION_LABELS,
@@ -41,6 +42,11 @@ export function useSettingsPage({
   const theme = useResolvedTheme(settings.theme);
   const { update, reset, confirm, selectSection } = services;
   const [query, setQuery] = services.useViewState("settings:query", "");
+  const [cataloguesReady, setCataloguesReady] = useState(false);
+  const setSearchQuery = (value: string) => {
+    setQuery(value);
+    if (value.trim()) void loadAllCatalogues().then(() => setCataloguesReady(true));
+  };
   const [pluginSelection, setPluginSelection] = services.useViewState<{
     pluginId: string;
     groupId?: string;
@@ -185,7 +191,8 @@ export function useSettingsPage({
     reset,
     confirm,
     query,
-    setQuery,
+    setQuery: setSearchQuery,
+    cataloguesReady,
     showPlugin: (selection: { pluginId: string; groupId?: string }, anchor: string) => {
       setPluginSelection(selection);
       setPluginAnchor(anchor);

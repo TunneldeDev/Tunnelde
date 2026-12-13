@@ -1,12 +1,13 @@
 import { afterEach, expect, it } from "vitest";
 import { createInstance } from "i18next";
-import i18n, { resources, setLanguage } from "@/i18n/i18n";
+import i18n, { loadAllCatalogues, resources, setLanguage } from "@/i18n/i18n";
 import { applicationLocales, languageChoices, localeNames } from "@/i18n/locales";
 import { SETTINGS_CATALOG } from "@/features/settings/catalog";
 
 afterEach(() => setLanguage("en-US"));
 
 it("bundles and exposes every registered locale through settings and i18next", async () => {
+  await loadAllCatalogues();
   expect(applicationLocales).toEqual([
     "en-US",
     "zh-CN",
@@ -24,7 +25,7 @@ it("bundles and exposes every registered locale through settings and i18next", a
   expect(language.options?.map((choice) => choice.value)).toEqual(languageChoices);
   for (const locale of applicationLocales) {
     expect(localeNames[locale].name.trim()).toBeTruthy();
-    setLanguage(locale);
+    await setLanguage(locale);
     expect(i18n.resolvedLanguage).toBe(locale);
     expect(document.documentElement.lang).toBe(locale);
     const instance = createInstance();
