@@ -77,7 +77,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     editorWordWrap: false,
     editorTabSize: 4,
     editorSpellCheck: false,
-    editorDraftRecovery: false,
+    editorDraftRecovery: true,
     monitorIntervalMs: 3000,
   };
 }

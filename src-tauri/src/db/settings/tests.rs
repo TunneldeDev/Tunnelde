@@ -172,3 +172,47 @@ fn settings_navigation_depth_defaults_sanitizes_and_survives_restart() {
     }
     std::fs::remove_dir_all(directory).unwrap();
 }
+
+#[test]
+fn draft_recovery_defaults_on_and_preserves_saved_choices_after_reopen() {
+    assert!(Settings::default().editor_draft_recovery);
+    let legacy = load_json(r#"{"theme":"dark"}"#);
+    assert!(legacy.editor_draft_recovery);
+    assert_eq!(legacy.theme, "dark");
+    let directory =
+        std::env::temp_dir().join(format!("tunnelde-draft-default-{}", uuid::Uuid::new_v4()));
+    let path = directory.join("settings.db");
+    let database = Database::open(&path).unwrap();
+    database
+        .with(|conn| {
+            assert!(load(conn)?.editor_draft_recovery);
+            assert!(load_checked(conn)?.editor_draft_recovery);
+            Ok(())
+        })
+        .unwrap();
+    drop(database);
+    for enabled in [false, true] {
+        let mut settings = load_json(&format!(
+            r#"{{"editorDraftRecovery":{enabled},"theme":"dark"}}"#
+        ));
+        settings.sanitize();
+        assert_eq!(settings.editor_draft_recovery, enabled);
+        assert_eq!(
+            serde_json::to_value(&settings).unwrap()["editorDraftRecovery"],
+            enabled
+        );
+        let database = Database::open(&path).unwrap();
+        database.with(|conn| save(conn, &settings)).unwrap();
+        drop(database);
+        let reopened = Database::open(&path).unwrap();
+        reopened
+            .with(|conn| {
+                assert_eq!(load(conn)?.editor_draft_recovery, enabled);
+                assert_eq!(load_checked(conn)?.editor_draft_recovery, enabled);
+                assert_eq!(load(conn)?.theme, "dark");
+                Ok(())
+            })
+            .unwrap();
+    }
+    std::fs::remove_dir_all(directory).unwrap();
+}

@@ -421,7 +421,7 @@
     "editorTabSizeHint": "Largeur visuelle des caractères de tabulation existants. L'indentation du fichier n'est pas réécrite.",
     "editorSpellCheck": "Vérification orthographique",
     "editorDraftRecovery": "Récupérer les modifications non enregistrées après le redémarrage",
-    "editorDraftRecoveryHint": "Activez sur cet appareil le stockage du texte du fichier non enregistré et du contenu original dans la base de données de l'application, sans cryptage. La désactivation de cette option supprime les enregistrements de récupération ; des copies peuvent rester dans les sauvegardes de la base de données. Les brouillons distants se reconnectent uniquement à leur destination d'origine. Les modifications récentes peuvent être perdues si le processus se bloque avant le prochain point de contrôle.",
+    "editorDraftRecoveryHint": "Activé par défaut sur cet appareil. Stocke le texte non enregistré et le contenu original des fichiers dans la base de données de l’application, sans chiffrement. La désactivation de cette option supprime les enregistrements de récupération ; des copies peuvent rester dans les sauvegardes de la base de données. Les brouillons distants se reconnectent uniquement à leur destination d'origine. Les modifications récentes peuvent être perdues si le processus se bloque avant le prochain point de contrôle.",
     "monitorIntervalMs": "Intervalle d'échantillonnage",
     "monitorIntervalMsHint": "Utilisé pour la surveillance locale et à distance. Les vues masquées s'arrêtent et les requêtes lentes ne se chevauchent jamais.",
     "search": "Paramètres de recherche",

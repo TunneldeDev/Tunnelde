@@ -111,3 +111,14 @@ fn json_editor_accepts_json_number_roundtrips_in_original_values() {
     )
     .is_err());
 }
+
+#[test]
+fn unrelated_preference_updates_preserve_explicit_draft_recovery_opt_out() {
+    let disabled = apply(&Settings::default(), json!({"editorDraftRecovery":false})).unwrap();
+    let next = apply(&disabled, json!({"theme":"dark"})).unwrap();
+    assert!(!next.editor_draft_recovery);
+    assert_eq!(next.theme, "dark");
+    let enabled = apply(&next, json!({"editorDraftRecovery":true})).unwrap();
+    assert!(enabled.editor_draft_recovery);
+    assert_eq!(enabled.theme, "dark");
+}

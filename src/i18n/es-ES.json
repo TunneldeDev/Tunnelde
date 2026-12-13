@@ -421,7 +421,7 @@
     "editorTabSizeHint": "Ancho visual de los caracteres de tabulación existentes. La sangría del archivo no se reescribe.",
     "editorSpellCheck": "Revisión ortográfica",
     "editorDraftRecovery": "Recuperar ediciones no guardadas después del reinicio",
-    "editorDraftRecoveryHint": "Regístrese en este dispositivo para almacenar el texto del archivo no guardado y el contenido original en la base de datos de la aplicación, sin cifrado. Desactivar esto elimina los registros de recuperación; Es posible que queden copias en las copias de seguridad de la base de datos. Los giros remotos se vuelven a conectar solo a su destino original. Las ediciones recientes pueden perderse si el proceso falla antes del siguiente punto de control.",
+    "editorDraftRecoveryHint": "Activado de forma predeterminada en este dispositivo. Almacena el texto no guardado de los archivos y su contenido original en la base de datos de la aplicación, sin cifrado. Desactivar esto elimina los registros de recuperación; Es posible que queden copias en las copias de seguridad de la base de datos. Los borradores remotos se vuelven a conectar solo a su destino original. Las ediciones recientes pueden perderse si el proceso falla antes del siguiente punto de control.",
     "monitorIntervalMs": "Intervalo de muestreo",
     "monitorIntervalMsHint": "Se utiliza para monitoreo local y remoto. Las vistas ocultas se detienen y las solicitudes lentas nunca se superponen.",
     "search": "Configuración de búsqueda",

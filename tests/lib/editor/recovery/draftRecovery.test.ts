@@ -30,7 +30,7 @@ beforeEach(() => {
   useToasts.setState({ items: [] });
   useDialogs.getState().close();
   useSettings.setState({
-    settings: { ...createDefaultSettings(), editorDraftRecovery: true },
+    settings: createDefaultSettings(),
     saving: false,
   });
   useEditors.setState({ entries: {} });
@@ -233,8 +233,8 @@ it("preserves a newer native checkpoint and blocks close flush after a stale fai
   expect(api.editorDraftsSave).toHaveBeenCalledTimes(1);
 });
 
-it("does not persist without consent or duplicate in-memory tray recovery", async () => {
-  useSettings.setState({ settings: createDefaultSettings() });
+it("does not persist after opt-out or duplicate in-memory tray recovery", async () => {
+  useSettings.setState({ settings: { ...createDefaultSettings(), editorDraftRecovery: false } });
   vi.mocked(api.editorDraftsRead).mockResolvedValue({ revision: "checkpoint", drafts: [remote] });
   await start();
   expect(useWorkspace.getState().tabs).toHaveLength(0);

@@ -211,7 +211,7 @@ it("cannot hide the native draft recovery consent when a preferences provider om
   useNavigation.setState({ settingsSection: "editor" });
   render(<SettingsPage />);
   const consent = screen.getByRole("switch", { name: "Recover unsaved edits after restart" });
-  expect(consent.getAttribute("aria-checked")).toBe("false");
+  expect(consent.getAttribute("aria-checked")).toBe("true");
   expect(retained.snapshot.fields.some((field) => /draftRecovery/i.test(field.id))).toBe(false);
 });
 

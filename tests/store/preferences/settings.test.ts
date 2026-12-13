@@ -51,6 +51,14 @@ beforeEach(() => {
 });
 
 describe("settings persistence", () => {
+  it("starts with draft recovery enabled and uses it for fallback reset", async () => {
+    const store = await fresh();
+    expect(store.getState().settings.editorDraftRecovery).toBe(true);
+    store.setState({ settings: { ...DEFAULT_SETTINGS, editorDraftRecovery: false }, info: null });
+    await store.getState().reset();
+    expect(mocks.resetSettings).toHaveBeenCalledOnce();
+    expect(store.getState().settings.editorDraftRecovery).toBe(true);
+  });
   it("allows unrelated preferences to commit during a slow proxy password prompt", async () => {
     const store = await fresh();
     await store.getState().load();
@@ -210,7 +218,12 @@ describe("settings persistence", () => {
   ] as const)("uses %s native defaults during and after reset", async (os, titleBarStyle) => {
     const defaults = createDefaultSettings(os);
     mocks.appInfo.mockResolvedValue({ ...info, os, defaultSettings: defaults });
-    mocks.settings.mockResolvedValue({ ...DEFAULT_SETTINGS, monoFontSize: 19, rightPanel: true });
+    mocks.settings.mockResolvedValue({
+      ...DEFAULT_SETTINGS,
+      monoFontSize: 19,
+      rightPanel: true,
+      editorDraftRecovery: false,
+    });
     const saved = deferred<Settings>();
     mocks.resetSettings.mockReturnValueOnce(saved.promise);
     const store = await fresh();
@@ -218,6 +231,7 @@ describe("settings persistence", () => {
     const reset = store.getState().reset();
     expect(store.getState().settings).toEqual(defaults);
     expect(store.getState().settings.titleBarStyle).toBe(titleBarStyle);
+    expect(store.getState().settings.editorDraftRecovery).toBe(true);
     expect(store.getState().saving).toBe(true);
     await vi.waitFor(() => expect(mocks.resetSettings).toHaveBeenCalledOnce());
     saved.resolve(defaults);
@@ -257,6 +271,7 @@ describe("settings persistence", () => {
       terminalScrollback: 50_000,
       filesShowHidden: true,
       userCss: ":root { --custom-setting: 1; }",
+      editorDraftRecovery: false,
     };
     let persisted = { ...existing };
     mocks.settings.mockImplementation(async () => persisted);

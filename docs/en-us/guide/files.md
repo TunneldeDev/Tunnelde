@@ -206,11 +206,12 @@ preview another file with Space.
 
 ## Recover unsaved edits
 
-Enable **Settings → Editor → Recover unsaved edits after restart** on each device.
-It is off by default. Recovery stores unsaved text and its original contents in
-the application database, without encryption; it is separate from saving the file.
-This consent is not included in exported settings or profiles. Moving the database
-storage location also moves recovery records. Turning recovery off removes the
+**Settings → Editor → Recover unsaved edits after restart** is on by default on
+each device. Existing saved choices are preserved, including an explicit off
+setting. Recovery stores unsaved text and its original contents in the application
+database without encryption. Save files explicitly to update their original contents.
+This device preference is excluded from exported settings and profiles. Moving the
+database storage location also moves recovery records. Turning recovery off removes the
 records, although old database pages and backups may retain copies.
 
 The application checkpoints edits after a short idle interval. Closing the main

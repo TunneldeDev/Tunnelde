@@ -1922,7 +1922,7 @@ identified by a settings origin and `tunnelde://settings/settings.json`. Repeate
 opens focus its current native owner. The standard code editor retains history,
 save shortcuts, dirty-close confirmation and native migration. Encoding/file-read
 and file-write routes cannot reinterpret this owner document as a filesystem path.
-Workspace restoration and opt-in draft recovery preserve its explicit origin and
+Workspace restoration and enabled draft recovery preserve its explicit origin and
 unique identity, including older file checkpoints that omit an origin.
 
 The canonical JSON tree maps every editable built-in preference explicitly under

@@ -163,7 +163,7 @@ export async function startDraftRecovery(
       needsRevision = true;
       failure = undefined;
     }
-    // Wait for opt-in to be durably confirmed before writing file contents.
+    // Wait for the enabled preference to be durably confirmed before writing file contents.
     if (enabled && !state.saving) schedule();
     else clearTimeout(timer);
   });
