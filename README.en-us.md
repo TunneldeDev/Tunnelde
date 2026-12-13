@@ -14,7 +14,7 @@ Download a desktop installer from [GitHub Releases](https://github.com/TunneldeD
 | Platform                          | Downloads                                  | Updates                                         |
 | --------------------------------- | ------------------------------------------ | ----------------------------------------------- |
 | Windows 10/11 x64                 | NSIS `.exe`                                | In-app updater                                  |
-| macOS 12+, Apple Silicon or Intel | Matching `.dmg`                            | Manual DMG updates while builds remain unsigned |
+| macOS 12+, Apple Silicon or Intel | Matching `.dmg`                            | In-app updater for signed releases; manual upgrade for older builds |
 | Linux x64                         | AppImage or `.deb`, WebKitGTK 4.1 required | In-app AppImage updates; manual deb updates     |
 
 Press **F1** for Quick Access: `>` lists application and installed plugin commands,
@@ -26,8 +26,12 @@ text. Other supported file types open a preview. Search is literal, bounded, and
 
 The desktop application does **not** bundle or require Node for SSH, SFTP, monitoring,
 settings or theme packs. Executable Node plugins require a separately selected runtime;
-Tunnelde asks before discovering or using your system Node. Windows and macOS packages
-are currently unsigned.
+Tunnelde asks before discovering or using your system Node. Official macOS release packages
+use the persistent signing identity configured by the release workflow. Automatic installation
+requires the `.app` and its containing folder to be writable, such as `/Applications` or
+`~/Applications`, and the app must be outside a mounted disk image or App Translocation
+location. Older macOS builds that predate the automatic updater need one manual DMG upgrade.
+See [application updates](docs/en-us/guide/updates.md) for the installation conditions.
 
 Update controls live in **Settings → Updates**: choose **Stable** or **Public beta (Beta)**, and the official **GitHub** source or a compatible **custom HTTPS source**.
 The update channel defaults to Stable, including on Beta installations.
