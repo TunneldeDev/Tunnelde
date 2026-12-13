@@ -261,6 +261,10 @@ the highest semantic bump across the batch. Rebased commits are associated with 
 PR even when their SHA is not the PR's final merge SHA. CHANGELOG retains their individual
 titles, PR/commit links, original commit authors, PR authors and recognized coauthor trailers.
 
+Keep temporary plans, notes and local artifacts in ignored `.tmp/` directories.
+Do not track their contents. Store durable documentation in the appropriate
+responsibility group.
+
 <a id="rule-repository-hygiene"></a>
 
 > !rule-id `repository-hygiene`

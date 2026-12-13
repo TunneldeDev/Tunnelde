@@ -434,7 +434,6 @@
     "scripts/ci/check-storage-locations-contract.mjs": "scripts/ci/contracts/check-storage-locations-contract.mjs",
     "scripts/ci/check-storage-recovery-contract.mjs": "scripts/ci/contracts/check-storage-recovery-contract.mjs",
     "scripts/ci/check-tree.sh": "scripts/ci/repository/check-tree.sh",
-    "scripts/ci/check-tree.test.mjs": "scripts/ci/repository/check-tree.test.mjs",
     "scripts/ci/development-rule-evidence.mjs": "scripts/ci/development/development-rule-evidence.mjs",
     "scripts/ci/development-rule-inventory.mjs": "scripts/ci/development/development-rule-inventory.mjs",
     "scripts/ci/development-rule-markdown.mjs": "scripts/ci/development/development-rule-markdown.mjs",

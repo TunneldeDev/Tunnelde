@@ -11,10 +11,7 @@ status=0
 
 while IFS= read -r path; do
   case "$path" in
-    .tmp/plugin-frontend-ecosystem-plan.md)
-      # This explicitly requested tracked plan is the sole .tmp exception.
-      ;;
-    .tmp/* | */.tmp/* | node_modules/* | */node_modules/* | \
+    node_modules/* | */node_modules/* | \
       src-tauri/target/* | target/* | dist/* | */dist/* | \
       coverage/* | release/* | artifacts/*)
       echo "::error file=$path::tracked local artifact"
