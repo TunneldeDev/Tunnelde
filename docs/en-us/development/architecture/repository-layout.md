@@ -18,7 +18,7 @@ Frontend tests mirror the production owner's directory under `tests/{app,compone
 
 Frontend plugin helpers separate runtime, editor, files, hosts, workspace and services. Panel helpers separate native transport, local layout, presentation, view state and read models. Session helpers separate connections, drag ownership, lifecycle and workspace actions. Stores separate files, hosts, monitor, preferences, session, UI and workspace state. Settings group appearance, keyboard, network, profiles, storage, updates, known-host views and runtime integration. Feature and shell styles live with their owner, while global theme tokens, base styles, corners and stylesheet composition stay under `src/styles/`.
 
-The executable [migration map](../../../../scripts/ci/repository/layout.json) records every old and new path, explicit test owners, historical fixture hashes and justified exceptions. `pnpm check:layout` rejects retired flat paths, misplaced groups, missing migrated files, test-owner drift, broken local Markdown links and changed historical fixture bytes. Update this contract with an intentional ownership change. Required Web CI runs this gate and `pnpm test:ci`. `pnpm check` includes the layout gate, documentation check, development-rule validation and Node tests.
+The [layout configuration](../../../../scripts/ci/repository/layout.json) records responsibility groups, historical fixture hashes and justified exceptions. `pnpm check:layout` checks grouping, source directories for frontend tests, local Markdown links and historical fixture bytes. Required Web CI runs this gate and `pnpm test:ci`. Review file moves and test ownership with the affected modules.
 
 <a id="rule-repository-responsibility-grouping"></a>
 
@@ -30,8 +30,8 @@ The executable [migration map](../../../../scripts/ci/repository/layout.json) re
 >
 > - !check [ci-tests](../../../../scripts/ci/repository/check-layout.test.mjs)
 >   - !case `layout accepts responsibility groups, nested modules and justified entry points`
->   - !case `layout rejects retired flat paths, misplaced modules and missing migrated files`
->   - !case `layout requires tests to mirror their source owners and preserves historical fixtures`
+>   - !case `layout rejects misplaced modules and ungrouped files`
+>   - !case `layout checks source directories and preserves historical fixtures`
 >   - !case `the real repository layout contract and its exception justifications pass`
 >   - !case `local documentation links follow moved owners while fenced examples and external links remain valid`
 > - !check [ci-tests](../../../../scripts/ci/development/node-tests.test.mjs)
@@ -43,7 +43,7 @@ The executable [migration map](../../../../scripts/ci/repository/layout.json) re
 >
 > !manual-reason CI cannot infer semantic responsibility or the cohesion of a single-file exception from paths alone.
 >
-> !manual-acceptance Review the migration map and changed dependency boundaries, verifying that each group shares an owner and that root, tooling and vendor exceptions have concrete reasons.
+> !manual-acceptance Review the changed dependency boundaries, verifying that each group shares an owner and that root, tooling and vendor exceptions have concrete reasons.
 
 ## First-party audit and exceptions
 
@@ -59,4 +59,4 @@ The executable [migration map](../../../../scripts/ci/repository/layout.json) re
 
 Optional editor-tooling configuration, including extension recommendations, may use the conventional `.vscode/` directory. New cohesive nested modules within the responsibility groups are accepted without enumerating each file.
 
-Review the semantic owner of a new module and its test when changing the map. Automated checks validate the declared paths, source relationships, fixture bytes and CI execution. Domain behavior remains covered by the existing feature, contract, release and native tests.
+Review the semantic owner of a new module and its test. Automated checks validate the declared paths, source relationships, fixture bytes and CI execution. Domain behavior remains covered by the existing feature, contract, release and native tests.

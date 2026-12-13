@@ -1,18 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import yaml from "js-yaml";
 import { releasePlatforms } from "../publishing/platforms.mjs";
 
 test("normal releases retain all four desktop architectures and explicit macOS targets", () => {
   const matrix = releasePlatforms();
   assert.deepEqual(
-    matrix.map((item) => item.name),
-    ["windows-x86_64", "macos-aarch64", "macos-x86_64", "linux-x86_64"],
+    new Set(matrix.map((item) => item.name)),
+    new Set(["windows-x86_64", "macos-aarch64", "macos-x86_64", "linux-x86_64"]),
   );
-  assert.equal(new Set(matrix.map((item) => item.name)).size, 4);
+  assert.equal(new Set(matrix.map((item) => item.name)).size, matrix.length);
   assert.deepEqual(
-    matrix.filter((item) => item.platform === "macos-15-intel").map((item) => item.target),
-    ["aarch64-apple-darwin", "x86_64-apple-darwin"],
+    new Set(matrix.filter((item) => item.name.startsWith("macos-")).map((item) => item.target)),
+    new Set(["aarch64-apple-darwin", "x86_64-apple-darwin"]),
   );
 });
 
@@ -29,15 +30,31 @@ test("recovery includes exactly one requested platform and cannot mutate future 
 });
 
 test("partial recovery keeps immutable source and complete publication checks", () => {
-  const workflow = readFileSync(
-    new URL("../../../.github/workflows/release.yml", import.meta.url),
-    "utf8",
+  const workflow = yaml.load(
+    readFileSync(new URL("../../../.github/workflows/release.yml", import.meta.url), "utf8"),
   );
-  assert(workflow.includes("include: ${{ fromJSON(needs.prepare.outputs.matrix) }}"));
-  assert(workflow.includes("ref: ${{ inputs.existing_tag }}"));
-  assert(workflow.includes("ref: ${{ needs.prepare.outputs.tag }}"));
-  assert(workflow.includes("needs: [prepare, build]"));
-  assert(workflow.includes("Verify complete desktop assets"));
-  assert(workflow.includes(".release-tools/scripts/ci/linux/install-dependencies.mjs"));
-  assert(!workflow.includes("sudo apt-get"));
+  assert.equal(
+    workflow.jobs.build.strategy.matrix.include,
+    "${{ fromJSON(needs.prepare.outputs.matrix) }}",
+  );
+  for (const [job, ref] of [
+    [workflow.jobs.prepare, "${{ inputs.existing_tag }}"],
+    [workflow.jobs.build, "${{ needs.prepare.outputs.tag }}"],
+    [workflow.jobs.updater, "${{ needs.prepare.outputs.tag }}"],
+  ]) {
+    const checkout = job.steps.find(
+      (step) => step.uses?.startsWith("actions/checkout@") && !step.with?.path,
+    );
+    assert.equal(checkout.with.ref, ref);
+  }
+  assert.deepEqual(new Set(workflow.jobs.updater.needs), new Set(["prepare", "build"]));
+  const verification = workflow.jobs.updater.steps.findIndex((step) =>
+    step.run?.includes("verify-assets.mjs"),
+  );
+  const publication = workflow.jobs.updater.steps.findIndex((step) =>
+    step.with?.script?.includes("await publishRelease("),
+  );
+  assert(verification >= 0 && publication > verification);
+  assert(!workflow.jobs.updater.steps[verification]["continue-on-error"]);
+  assert.equal(workflow.jobs.updater.steps[verification].if, undefined);
 });

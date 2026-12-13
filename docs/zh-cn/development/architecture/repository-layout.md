@@ -18,7 +18,7 @@ CI 脚本使用 `scripts/ci/{development,docs,repository,dependencies,contracts,
 
 前端插件辅助模块区分运行时、编辑器、文件、主机、工作区和服务。面板辅助模块区分原生传输、本地布局、展示、视图状态和读取模型。会话辅助模块区分连接、拖动所有权、生命周期和工作区动作。状态存储区分文件、主机、监控、偏好、会话、UI 和工作区。设置功能按外观、键盘、网络、配置、存储、更新、已知主机及运行时集成组织。功能和外壳样式跟随所属模块；全局主题 token、基础样式、圆角和样式组合入口保留在 `src/styles/`。
 
-可执行的[迁移映射](../../../../scripts/ci/repository/layout.json)记录每个旧、新路径、明确测试所有者、历史样例哈希和例外理由。`pnpm check:layout` 拒绝退役平铺路径、错放分组、缺失迁移文件、测试归属漂移、无效本地 Markdown 链接和历史样例字节变化。有意调整所有权时同步修改契约。必需 Web CI 运行该门禁和 `pnpm test:ci`；`pnpm check` 包含布局、文档、开发规则校验及 Node 测试。
+[布局配置](../../../../scripts/ci/repository/layout.json)记录职责分组、历史样例哈希和例外理由。`pnpm check:layout` 校验分组、前端测试对应的源码目录、本地 Markdown 链接及历史样例字节。必需 Web CI 运行该门禁和 `pnpm test:ci`。文件移动和测试归属随相关模块一同审查。
 
 <a id="rule-repository-responsibility-grouping"></a>
 
@@ -26,7 +26,7 @@ CI 脚本使用 `scripts/ci/{development,docs,repository,dependencies,contracts,
 >
 > !evidence [检查与验收依据](../../../en-us/development/architecture/repository-layout.md#rule-repository-responsibility-grouping)
 
-路径检查无法推断语义职责或单文件例外的内聚性。审阅迁移映射和依赖边界，确认各分组具有共同所有者，根入口、工具和 vendor 例外具有具体理由。
+路径检查无法推断语义职责或单文件例外的内聚性。审阅变更的依赖边界，确认各分组具有共同所有者，根入口、工具和 vendor 例外具有具体理由。
 
 ## 第一方目录审计与例外
 
@@ -42,4 +42,4 @@ CI 脚本使用 `scripts/ci/{development,docs,repository,dependencies,contracts,
 
 可选的编辑器工具配置（包括扩展推荐）可以使用约定的 `.vscode/` 目录。职责分组内新增的内聚嵌套模块无需逐个枚举文件即可通过检查。
 
-修改映射时，审查新模块及其测试的语义归属。自动检查校验声明路径、源码关系、样例字节及 CI 执行；领域行为继续由既有功能、契约、发布和原生测试覆盖。
+审查新模块及其测试的语义归属。自动检查校验声明路径、源码关系、样例字节及 CI 执行；领域行为继续由既有功能、契约、发布和原生测试覆盖。

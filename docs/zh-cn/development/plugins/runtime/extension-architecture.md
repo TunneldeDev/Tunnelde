@@ -143,4 +143,4 @@ UI 声明单独位于 `src/lib/extensions/contracts/<领域>/`。这些源码分
 [运行资源生命周期](runtime-resources.md)说明实验性的自有资源观测、释放及其边界。
 
 
-前端插件辅助模块和双语契约遵循[仓库职责分组](../../architecture/repository-layout.md)，内部目录归属通过迁移映射与镜像源码的测试校验。
+前端插件辅助模块和双语契约遵循[仓库职责分组](../../architecture/repository-layout.md)，目录分组和测试对应的源码目录通过结构检查，模块归属随相关代码审查。

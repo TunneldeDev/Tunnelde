@@ -4,7 +4,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkDevelopmentRules } from "./check-dev-rules.mjs";
 import { buildDevelopmentInventory } from "./development-rule-inventory.mjs";
-import { checkDevelopmentEntrypoints, documentSections } from "./development-rule-sources.mjs";
+import { documentSections } from "./development-rule-sources.mjs";
 import { ciPath, stableRulesets } from "./development-rule-evidence.mjs";
 import { recursiveNodeRunner } from "./node-tests.mjs";
 
@@ -169,37 +169,6 @@ test("manual coverage must state why and specify observable acceptance", () => {
   owner.manual.acceptance =
     "Verify only the owner can save in the packaged app on the target kernel.";
   assert.deepEqual(checkDevelopmentRules(setup), []);
-});
-
-test("puts the primary policy link in the opening paragraphs and rule in the first section", () => {
-  const byLanguage = [
-    ["en-us", "Rule enforcement", "rule-enforcement"],
-    ["zh-cn", "首要规则：落实约束", "首要规则落实约束"],
-  ];
-  const files = {};
-  const inventory = { documents: {}, rules: { "development-rule-enforcement": { sources: {} } } };
-  const links = [];
-  for (const [locale, name, slug] of byLanguage) {
-    const base = `docs/${locale}/development`;
-    const path = `${base}/working-agreements.md`;
-    const [title, rule] = documentSections(`# Rules\n\n## ${name}\n\nFollow the rule.\n`);
-    inventory.documents[path] = { sections: [title, rule] };
-    inventory.rules["development-rule-enforcement"].sources[locale] = {
-      path,
-      heading: rule.heading,
-    };
-    files[`${base}/README.md`] = `# Developer docs\n\n[Read first](working-agreements.md#${slug})`;
-    links.push(`[Rule](${path}#${slug})`);
-  }
-  files["AGENTS.md"] = `# Agents\n\n${links[0]}`;
-  files["CONTRIBUTING.md"] = `# Contributing\n\n${links.join(" / ")}`;
-  const inputs = { inventory, read: (path) => files[path] };
-  assert.deepEqual(checkDevelopmentEntrypoints(inputs), []);
-  files["AGENTS.md"] = `# Agents\n\nUnrelated opening paragraph.\n\n${links[0]}`;
-  assert.match(checkDevelopmentEntrypoints(inputs).join("\n"), /AGENTS\.md: link the primary rule/);
-  const document = inventory.documents["docs/en-us/development/working-agreements.md"].sections;
-  document.splice(1, 0, { heading: "Rules › Unrelated" });
-  assert.match(checkDevelopmentEntrypoints(inputs).join("\n"), /first section after the title/);
 });
 
 test("the real repository gate runs, including required CI wiring", () => {

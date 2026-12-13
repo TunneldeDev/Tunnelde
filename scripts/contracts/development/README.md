@@ -2,6 +2,8 @@
 
 Rules and their enforcement are declared beside the relevant prose in the [English](../../../docs/en-us/development/working-agreements.md) and [Chinese](../../../docs/zh-cn/development/working-agreements.md) development documents. Edit those Markdown sources, then run `pnpm generate` and `pnpm check:dev-rules`.
 
+Rules may be documentation-only. Automated and manual evidence fields are optional. Declared evidence is validated for consistency.
+
 `sections.gen.json` is an ignored, generated index of rule definitions, document sections and rule links. `runners.json` registers the actual commands in required CI jobs. The rule gate validates that registered files and active named tests are selected by those commands.
 
 ## Markdown fields

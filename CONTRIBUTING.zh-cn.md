@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-cn.md)
 
-**首要规则：将可自动化的约束落实为代码和必过 CI。** 新增或修改开发规范、或修复违规时，请同时提供实际检查或回归测试。参见[开发规范](docs/zh-cn/development/working-agreements.md#首要规则把开发规范落实为工程约束)。
+请阅读[开发规范](docs/zh-cn/development/working-agreements.md#首要规则把开发规范落实为工程约束)。通过检查验证产品行为、安全、兼容性及稳定的结构要求。通用贡献建议和编辑约定可以仅保留文档，新增 CI 门禁前应评估技术依据和维护成本。
 
 `dev` 是默认分支和贡献目标。请从 `dev` 创建短生命周期分支，向 `dev` 提交 PR，并在必过检查通过后使用 rebase 或 squash 合并。`main` 是稳定分支：只有自动生成的发布 PR 会将其从开发分支晋升。两个分支都禁止直接推送、强制推送和删除。单人维护流程不强制要求额外的审查者。
 

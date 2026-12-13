@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   checkRepositoryLayout,
@@ -22,11 +21,6 @@ function fixture() {
         directories: ["architecture"],
         files: { "README.md": "Stable navigation entry point." },
       },
-    },
-    retired: { "scripts/ci/check-docs.mjs": "scripts/ci/docs/check-docs.mjs" },
-    incoming: {},
-    testOwners: {
-      "tests/features/editor/runtime/font.test.ts": "src/features/editor/runtime/font.ts",
     },
     immutableFixtures: {
       "tests/fixtures/plugin-compat/v1.json": createHash("sha256").update(contents).digest("hex"),
@@ -57,7 +51,7 @@ test("layout accepts responsibility groups, nested modules and justified entry p
   );
 });
 
-test("layout rejects retired flat paths, misplaced modules and missing migrated files", () => {
+test("layout rejects misplaced modules and ungrouped files", () => {
   const { paths, contract, read } = fixture();
   const failures = layoutFailures(
     [
@@ -70,22 +64,18 @@ test("layout rejects retired flat paths, misplaced modules and missing migrated 
     contract,
     read,
   ).join("\n");
-  assert.match(failures, /retired path belongs at/);
-  assert.match(failures, /missing migrated file/);
   assert.match(failures, /misplaced responsibility/);
   assert.match(failures, /flat file requires/);
   assert.match(failures, /scratch\.mjs: flat file requires/);
 });
 
-test("layout requires tests to mirror their source owners and preserves historical fixtures", () => {
+test("layout checks source directories and preserves historical fixtures", () => {
   const { paths, contract, read } = fixture();
-  contract.testOwners["tests/features/editor/runtime/font.test.ts"] = "src/features/editor/font.ts";
   const failures = layoutFailures(
     [...paths, "src/features/editor/font.ts", "tests/features/misc/stray.test.ts"],
     contract,
     () => Buffer.from("rewritten fixture"),
   ).join("\n");
-  assert.match(failures, /test must mirror owner/);
   assert.match(failures, /test directory has no source owner/);
   assert.match(failures, /historical fixture bytes changed/);
   assert.match(
@@ -112,23 +102,10 @@ test("the real repository layout contract and its exception justifications pass"
   assert.deepEqual(
     layoutFailures(conventionalAndNested, {
       ...layout,
-      retired: {},
-      testOwners: {},
       immutableFixtures: {},
     }),
     [],
   );
-  const { scripts } = JSON.parse(
-    readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
-  );
-  const steps = scripts.check.split(" && ");
-  for (const command of [
-    "pnpm check:layout",
-    "pnpm test:ci",
-    "pnpm docs:check",
-    "pnpm check:dev-rules",
-  ])
-    assert.ok(steps.includes(command), `pnpm check must include ${command}`);
 });
 
 test("local documentation links follow moved owners while fenced examples and external links remain valid", () => {

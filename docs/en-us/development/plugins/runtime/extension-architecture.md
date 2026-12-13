@@ -195,4 +195,4 @@ asynchronous or establish the cause of a reported application freeze.
 [Runtime resource lifecycle](runtime-resources.md) documents the experimental owned snapshot/disposal contract and its limits.
 
 
-Frontend plugin helpers and bilingual contracts follow the [repository responsibility groups](../../architecture/repository-layout.md). Internal directory ownership is checked with the migration map and source-mirrored tests.
+Frontend plugin helpers and bilingual contracts follow the [repository responsibility groups](../../architecture/repository-layout.md). Directory groups and source directories for tests are checked structurally. Review module ownership with the affected code.

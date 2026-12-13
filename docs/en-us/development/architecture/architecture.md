@@ -1,6 +1,6 @@
 # Architecture
 
-[Repository responsibility groups and migration map](repository-layout.md) describe source ownership, mirrored tests, documentation and automation boundaries.
+[Repository responsibility groups](repository-layout.md) describe source ownership, mirrored tests, documentation and automation boundaries.
 
 [简体中文](../../../zh-cn/development/architecture/architecture.md)
 

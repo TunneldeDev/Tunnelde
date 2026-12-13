@@ -1,6 +1,6 @@
 # 架构
 
-[仓库职责分组与迁移映射](repository-layout.md)说明源码归属、镜像测试、文档和自动化边界。
+[仓库职责分组](repository-layout.md)说明源码归属、镜像测试、文档和自动化边界。
 
 [English](../../../en-us/development/architecture/architecture.md)
 

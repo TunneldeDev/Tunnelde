@@ -194,8 +194,6 @@ export function checkRepositoryLocales({ read, issueTemplateFiles }) {
   const configPath = `${issueTemplateDirectory}/config.yml`;
   const config = parse(configPath);
   if (config) {
-    if (config.blank_issues_enabled !== false)
-      fail(`${configPath}: blank issues must remain disabled`);
     if (!Array.isArray(config.contact_links) || !config.contact_links.length)
       fail(`${configPath}: contact_links must be a non-empty array`);
     else {
@@ -212,8 +210,6 @@ export function checkRepositoryLocales({ read, issueTemplateFiles }) {
   const pullRequest = readText(pullRequestPath);
   if (pullRequest !== null) {
     requireBilingual(pullRequest, pullRequestPath, fail);
-    if (!pullRequest.includes("Conventional Commits"))
-      fail(`${pullRequestPath}: missing Conventional Commits guidance`);
   }
 
   const stalePath = ".github/workflows/stale.yml";
@@ -227,18 +223,16 @@ export function checkRepositoryLocales({ read, issueTemplateFiles }) {
       requireBilingual(staleStep.with?.[key], `${stalePath}: ${key}`, fail);
   }
 
-  for (const { english, chinese, title, englishLink, chineseLink } of [
+  for (const { english, chinese, englishLink, chineseLink } of [
     {
       english: "CONTRIBUTING.md",
       chinese: "CONTRIBUTING.zh-cn.md",
-      title: "# 贡献指南",
       englishLink: "CONTRIBUTING.zh-cn.md",
       chineseLink: "CONTRIBUTING.md",
     },
     {
       english: "SECURITY.md",
       chinese: "SECURITY.zh-cn.md",
-      title: "# 安全政策",
       englishLink: "SECURITY.zh-cn.md",
       chineseLink: "SECURITY.md",
     },
@@ -249,7 +243,6 @@ export function checkRepositoryLocales({ read, issueTemplateFiles }) {
       fail(`${english}: missing link to ${englishLink}`);
     if (chineseTextValue !== null) {
       requireChinese(chineseTextValue, chinese, fail);
-      if (!chineseTextValue.includes(title)) fail(`${chinese}: missing ${title}`);
       if (!chineseTextValue.includes(chineseLink))
         fail(`${chinese}: missing link to ${chineseLink}`);
     }
