@@ -8,6 +8,11 @@ const repositoryRoot = fileURLToPath(new URL("../../..", import.meta.url));
 export const ciPath = ".github/workflows/ci.yml";
 export const stableRulesets = [".github/dev-ruleset.json", ".github/main-ruleset.json"];
 const unconditionalJob = "github.event_name != 'pull_request' || !github.event.pull_request.draft";
+const selectedJobConditions = {
+  web: "(github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.web == 'true')",
+  rust: "(github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.native == 'true')",
+};
+const selectedOutputs = { web: "web", rust: "native" };
 const runnerKinds = new Set(["script", "vitest", "node-test", "cargo", "ignored-cargo"]);
 
 function isRelative(path) {
@@ -109,6 +114,33 @@ function requiredContext(config, name) {
   );
 }
 
+function isSelectedRequiredJob(workflow, jobId, protections) {
+  const job = workflow.jobs?.[jobId];
+  const summaryId = `required-${jobId}`;
+  const summary = workflow.jobs?.[summaryId];
+  const output = selectedOutputs[jobId];
+  const selectedStep = summary?.steps?.find(
+    (step) => step.name === `Require ${jobId === "web" ? "web" : "Rust"} checks when selected`,
+  );
+  const lines = shellLines(selectedStep?.run);
+  return Boolean(
+    output &&
+      job &&
+      job.needs?.includes("changes") &&
+      job.if === selectedJobConditions[jobId] &&
+      summary &&
+      summary.name === (jobId === "web" ? "Web" : "Rust") &&
+      summary.if === "always()" &&
+      summary.needs?.includes("changes") &&
+      summary.needs?.includes(jobId) &&
+      protections.every((protection) => requiredContext(protection, summary.name)) &&
+      selectedStep &&
+      selectedStep.env?.SELECTED === `\${{ needs.changes.outputs.${output} }}` &&
+      selectedStep.env?.RESULT === `\${{ needs.${jobId}.result }}` &&
+      lines.includes('if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi'),
+  );
+}
+
 function shellLines(script) {
   return typeof script === "string" ? script.split("\n").map((line) => line.trim()) : [];
 }
@@ -145,8 +177,9 @@ export function createEvidenceValidator(
       !runnerKinds.has(runner.kind) ||
       !runsOnBothBranches(workflow) ||
       !job ||
-      !protections.every((protection) => requiredContext(protection, job.name)) ||
-      (job.if !== undefined && job.if !== unconditionalJob) ||
+      !(isSelectedRequiredJob(workflow, runner.job, protections) ||
+        (protections.every((protection) => requiredContext(protection, job.name)) &&
+          (job.if === undefined || job.if === unconditionalJob))) ||
       job["continue-on-error"] ||
       job.defaults?.run?.["working-directory"] ||
       steps.length !== 1 ||
