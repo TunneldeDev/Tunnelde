@@ -467,7 +467,7 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
             { label: "KiB", factor: 1 },
             { label: "MiB", factor: 1024 },
           ]
-        : [{ label: "×", factor: 1 }],
+        : undefined,
   })),
   toggle("filesFoldersFirst", "files"),
   {

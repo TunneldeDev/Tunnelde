@@ -215,9 +215,10 @@ and tags share a content start. Keep the plugin security heading separate from i
 explanations must not compress switches.
 
 - `NumericChoice` composes `Select` and `NumberPreference`. Preserve quick presets and show an input
-  alongside the custom choice. Quantities have unit selectors; counts use meaningful count/request
-  units. The API stores base units; changing display units does not save a different value. Keep
-  ranges, rounding and frontend/backend validation consistent. Enter or blur applies values; invalid
+  alongside the custom choice. Durations, sizes and rates retain real unit selectors. Unitless counts,
+  including concurrent segments and SFTP requests per segment, omit `numericUnits` and the unit selector.
+  A single real unit retains its existing display. Changing display units preserves the API base value.
+  Keep ranges, rounding and frontend/backend validation consistent. Enter or blur applies values; invalid
   drafts retain visible errors. Unit/custom choices are capturable view state.
 - Segment counts allow 1–8, chunk sizes 256–16384 KiB, and requests 1–64; zero means automatic.
   Rate limits display KiB/s, MiB/s or GiB/s. Tab width allows 1–16. Monitor intervals allow
@@ -238,3 +239,15 @@ explanations must not compress switches.
   error and retry states. Ignore old responses after channel changes and render notes on expansion.
   This entry only browses official notes; installation uses the existing checked-update flow.
   Arbitrary historical-version installation is not provided.
+
+<a id="rule-numeric-choice-units"></a>
+
+> !rule-id `numeric-choice-units`
+>
+> Omit unit selectors for unitless preference counts. Retain real units, base-value conversion, presets, automatic choices and custom integer validation.
+>
+> - !check [web-tests](../../../../tests/features/settings/components/NumericChoice.test.tsx)
+>   - !case `omits unit selectors for unitless counts while preserving choices and validation`
+>   - !case `opens existing non-preset counts without a unit selector and commits on blur`
+>   - !case `retains real units and base-value conversion`
+>   - !case `retains a single real unit and its base-value conversion`
