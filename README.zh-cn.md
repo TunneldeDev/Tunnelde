@@ -122,20 +122,9 @@ scripts/            构建、验证、打包与发布工具
 docs/               用户和开发者文档
 ```
 
-市场位于独立的 `TunneldeDev/Tunnelde-hub` 仓库。CI 验证前端、原生应用和仓库检查。
-`dev` 是受保护的默认贡献分支，`main` 为稳定发布分支，PR 标题采用 Conventional Commit 格式。
-
-`dev` 更新后运行 CI，并维护一个指向 `main` 的发布 PR，归总下一版版本号、清单和 CHANGELOG。
-普通功能 PR 无需修改版本号。公测版及正式版由不可变的 `v*` 标签发布，名称带完整版本号。
-在 Actions 运行 **Prepare Beta** 选择当前 dev 快照并分配下一个 `beta.N`；公测版本仅允许 `beta.1`–`beta.9`，
-序号用尽前应审查并晋升正式版，不重复使用公开标签。Nightly 已停止发布；开发测试使用 `pnpm build:local`，
-不会创建公开版本或消耗公测序号。
-
-自动发布 PR 使用 **Create a merge commit** 合并，保留 dev 提交历史，再为审查后的 main 源码创建标签，
-分发 Windows、Linux、Apple Silicon 和 Intel macOS 包。各渠道在安装包、签名及更新元数据验证完成前保留为
-草稿；公测版最终发布为 Pre-release，保留历史版本并且不会替换最新正式版。
-
-PR 约定见[贡献说明](CONTRIBUTING.zh-cn.md)，分支保护、自动化凭据和构建恢复见[发布指南](docs/zh-cn/development/release/releases.md)。
+市场位于独立的 `TunneldeDev/Tunnelde-hub` 仓库。
+贡献要求见[贡献指南](CONTRIBUTING.zh-cn.md) / [English](CONTRIBUTING.md)，发布流程见
+[发布维护说明](docs/zh-cn/development/release/releases.md)。
 `pnpm build:local` 生成未签名的本地构建，无需更新签名密钥。
 
 ## 许可
