@@ -446,6 +446,7 @@
     "jsonInvalid": "유효한 JSON을 입력하세요.",
     "jsonObjectRequired": "구성은 JSON 객체여야 합니다.",
     "jsonUnknownKey": "구성에 지원되지 않는 설정이 포함되어 있습니다.",
+    "jsonDuplicateKey": "동일한 설정이 여러 번 지정되었습니다. 한 가지 표현만 남겨 주세요.",
     "nodeStatus": "상태",
     "nodeActions": "작업",
     "jsonSaveFailed": "설정을 저장할 수 없습니다. 유효성 검사 오류를 검토하고 다시 시도하세요.",

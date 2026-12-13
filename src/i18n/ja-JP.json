@@ -446,6 +446,7 @@
     "jsonInvalid": "有効な JSON を入力してください。",
     "jsonObjectRequired": "設定は JSON オブジェクトである必要があります。",
     "jsonUnknownKey": "構成にサポートされていない設定が含まれています。",
+    "jsonDuplicateKey": "同じ設定が複数回指定されています。いずれか1つの表現だけを残してください。",
     "nodeStatus": "ステータス",
     "nodeActions": "アクション",
     "jsonSaveFailed": "設定を保存できませんでした。検証エラーを確認して、再試行してください。",

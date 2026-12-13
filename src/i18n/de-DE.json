@@ -446,6 +446,7 @@
     "jsonInvalid": "Geben Sie gültiges JSON ein.",
     "jsonObjectRequired": "Die Konfiguration muss ein JSON-Objekt sein.",
     "jsonUnknownKey": "Die Konfiguration enthält eine nicht unterstützte Einstellung.",
+    "jsonDuplicateKey": "Dieselbe Einstellung ist mehrfach angegeben. Behalten Sie nur eine Darstellung bei.",
     "nodeStatus": "Status",
     "nodeActions": "Aktionen",
     "jsonSaveFailed": "Einstellungen konnten nicht gespeichert werden. Überprüfen Sie den Validierungsfehler und versuchen Sie es erneut.",

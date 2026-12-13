@@ -406,12 +406,19 @@ it("saves a migrated settings-origin document through its owner and retains orig
     });
   vi.spyOn(api, "localWriteText");
   const { binding, controller } = fixture();
-  const draft = JSON.stringify({ ...JSON.parse(settings.content), monoFontSize: 21 }, null, 2);
+  const draft = JSON.stringify(
+    {
+      ...JSON.parse(settings.content),
+      appearance: { ...JSON.parse(settings.content).appearance, monoFontSize: 21 },
+    },
+    null,
+    2,
+  );
   act(() => binding.services.change(tabId, draft, sel(0)));
   await act(() => binding.services.save(tabId));
   expect(write).toHaveBeenCalledWith(
     { monoFontSize: 21 },
-    { monoFontSize: JSON.parse(settings.content).monoFontSize },
+    { monoFontSize: JSON.parse(settings.content).appearance.monoFontSize },
     expect.any(Function),
   );
   expect(api.localWriteText).not.toHaveBeenCalled();

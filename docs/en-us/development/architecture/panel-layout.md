@@ -1925,8 +1925,21 @@ and file-write routes cannot reinterpret this owner document as a filesystem pat
 Workspace restoration and opt-in draft recovery preserve its explicit origin and
 unique identity, including older file checkpoints that omit an origin.
 
-JSON saves send only keys changed from the editor baseline through `updateJson`.
-The ordered native settings writer checks those original values before applying
+The canonical JSON tree maps every editable built-in preference explicitly under
+`general`, `appearance`, `workspace`, `terminal`, `files`, `transfers`, `editor`,
+`monitoring`, `shortcuts`, `network`, `updates` or `plugins` in
+`lib/prefs/jsonDocument.ts`. `network` retains its existing whole nested value.
+`plugins.uiProviders` and `plugins.mountHostDetailsSelection` hold host-owned
+selections. Edit each plugin’s own values under **Settings → Plugins → &lt;plugin name&gt;**.
+Legacy flat drafts and non-overlapping mixed drafts are accepted. Unknown groups,
+unknown fields and duplicate canonical/legacy aliases are rejected. A successful
+legacy save rewrites the document into the canonical tree. Partial documents omit
+unchanged preferences.
+
+JSON saves map tree leaves back to owner keys and send only preferences changed
+from the editor baseline through `updateJson`. Object-valued preferences are atomic
+leaves, preserving empty objects, arrays and literal map IDs containing dots. The
+ordered native settings writer checks those original values before applying
 existing settings validation. Unrelated current values survive. Rejected saves
 retain text and errors, typing during a save remains dirty, and normalization uses
 the committed response before any later optimistic overlay. Conflict review reads
@@ -1939,9 +1952,17 @@ settings document cannot be recovered without replacing the canonical draft.
 
 > !rule-id `settings-json-editor`
 >
-> Open one virtual settings editor and preserve origin, drafts and owner validation across saves, conflicts and presentation changes.
+> Open one virtual settings editor with an explicit grouped tree, accept non-overlapping legacy drafts, reject unknown paths and duplicate aliases, and preserve atomic owner diffs, origin, drafts and validation across saves, conflicts and presentation changes.
+>
+> - !check [web-tests](../../../../tests/lib/prefs/jsonDocument.test.ts)
+>   - !case `round-trips every editable preference under an explicit namespace`
+>   - !case `preserves literal map IDs and empty values`
+>   - !case `rejects unknown groups and fields and duplicate aliases`
 >
 > - !check [web-tests](../../../../tests/store/preferences/settingsJsonEditor.test.ts)
+>   - !case `migrates a recovered flat draft to the tree while preserving owner conflicts`
+>   - !case `rewrites successful legacy saves as grouped JSON and preserves structured formatting`
+>   - !case `saves plugin host choices under plugins and rejects duplicate aliases before writing`
 >   - !case `opens one virtual settings document and focuses duplicates while retaining edits and history`
 >   - !case `saves a baseline diff through the settings owner and preserves unrelated current preferences`
 >   - !case `includes navigation depth in JSON snapshots and checks its original value on save`

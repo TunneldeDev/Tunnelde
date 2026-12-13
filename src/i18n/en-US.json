@@ -536,6 +536,7 @@
     "jsonInvalid": "Enter valid JSON.",
     "jsonObjectRequired": "The configuration must be a JSON object.",
     "jsonUnknownKey": "The configuration contains an unsupported setting.",
+    "jsonDuplicateKey": "The same setting appears more than once. Keep one representation.",
     "nodeStatus": "Status",
     "nodeActions": "Actions",
     "jsonSaveFailed": "Could not save settings. Review the validation error and try again.",
