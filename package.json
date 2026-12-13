@@ -2,6 +2,10 @@
   "name": "tunnelde",
   "version": "0.26.1",
   "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.17.1",
   "type": "module",
   "description": "Desktop SSH and SFTP workstation with a plugin system",
   "license": "GPL-3.0-only",
