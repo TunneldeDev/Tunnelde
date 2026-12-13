@@ -211,7 +211,9 @@ describe("PluginViewPage", () => {
         <PluginViewPage pluginId="example" viewId="main" />
       </StrictMode>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Run strict" }));
+    const action = await screen.findByRole("button", { name: "Run strict" });
+    await waitFor(() => expect(action.closest("form")).toHaveProperty("isConnected", true));
+    fireEvent.click(action);
     expect(await screen.findByLabelText("Result")).toHaveProperty("value", "Strict result");
     expect(apiMock.pluginRun).toHaveBeenCalledTimes(1);
   });
