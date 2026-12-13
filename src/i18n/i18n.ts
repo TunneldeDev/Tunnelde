@@ -1,4 +1,4 @@
-import i18n from "i18next";
+import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import type { ResolvedLanguage } from "@/lib/prefs/appearance";
@@ -34,7 +34,9 @@ const loading = new Map<ApplicationLocale, Promise<Catalogue>>();
 async function loadCatalogue(locale: ApplicationLocale): Promise<Catalogue> {
   const existing = catalogues[locale];
   if (existing) return existing;
-  const pending = loading.get(locale) ?? loaders[locale]().then((module) => module.default);
+  const pending =
+    loading.get(locale) ??
+    loaders[locale]().then((module) => module.default).finally(() => loading.delete(locale));
   loading.set(locale, pending);
   const catalogue = await pending;
   catalogues[locale] = catalogue;
@@ -49,8 +51,25 @@ export async function loadAllCatalogues(): Promise<void> {
   for (const locale of applicationLocales) resources[locale] = { translation: catalogues[locale]! };
 }
 
-void i18n.use(initReactI18next).init({
+const catalogueBackend: BackendModule = {
+  type: "backend",
+  init: () => undefined,
+  read(language, namespace, callback) {
+    if (namespace !== "translation" || !applicationLocales.includes(language as ApplicationLocale)) {
+      callback(new Error(`Unsupported translation catalogue: ${language}/${namespace}`), false);
+      return;
+    }
+    void loadCatalogue(language as ApplicationLocale).then(
+      (catalogue) => callback(null, catalogue),
+      (cause: unknown) =>
+        callback(cause instanceof Error ? cause : new Error(String(cause)), false),
+    );
+  },
+};
+
+void i18n.use(initReactI18next).use(catalogueBackend).init({
   resources,
+  partialBundledLanguages: true,
   lng: fallbackLocale,
   fallbackLng: fallbackLocale,
   supportedLngs: applicationLocales,

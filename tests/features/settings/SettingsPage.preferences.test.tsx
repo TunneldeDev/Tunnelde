@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -112,11 +112,11 @@ describe("settings discovery and scoped resets", () => {
     expect(document.querySelector('[data-setting="theme"]')).toBeNull();
   });
 
-  it("searches Chinese and English across categories and raw preference names", () => {
+  it("searches Chinese and English across categories and raw preference names", async () => {
     render(<SettingsPage />);
     const search = screen.getByRole("textbox", { name: "Search settings" });
     fireEvent.change(search, { target: { value: "灵敏度" } });
-    expect(row("terminalScrollSensitivity")).toBeTruthy();
+    await waitFor(() => expect(row("terminalScrollSensitivity")).toBeTruthy());
     expect(document.querySelector('[data-setting="language"]')).toBeNull();
     fireEvent.change(search, { target: { value: "editorWordWrap" } });
     expect(row("editorWordWrap")).toBeTruthy();
