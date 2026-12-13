@@ -1,6 +1,6 @@
 # Development
 
-**Read first: [Enforce development rules in code](working-agreements.md#first-rule-enforce-development-rules-in-code). Use executable constraints and tests rather than documentation or prompts alone.**
+Read the [development conventions](working-agreements.md#first-rule-enforce-development-rules-in-code) for product invariants, verification and contribution guidance.
 
 [Documentation](../README.md)
 

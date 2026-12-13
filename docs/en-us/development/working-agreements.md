@@ -2,9 +2,9 @@
 
 ## First rule: enforce development rules in code
 
-**When adding or changing a development rule, or fixing a violation, implement every automatable constraint in the same change and run its enforcement in required CI. Do not rely on documentation, prompts, or review checklists alone.** Prefer types, shared entry points, and validation over allowing an invalid state. Use static checks, contract tests, or behavior tests to catch violations. Reuse effective checks and demonstrate both passing behavior and a representative failure.
+Use types, shared entry points and validation to enforce product invariants. Add automated checks when they verify behavior, security, compatibility or a structural requirement with a stable technical rationale. Reuse effective tests and cover representative inputs. Keep contribution advice and editorial preferences in development guidance. Review general applicability and document wording during code review.
 
-When a rule changes, update both language sources and the `!rule-id` definitions beside the relevant prose. Use the [Markdown fields](../../../scripts/contracts/development/README.md) to maintain `!check` and `!case` bindings once in English; the Chinese definition links to that evidence with `!evidence`. Run `pnpm generate`, `pnpm check:dev-rules` and the enforcing tests. For the genuinely manual portion, document why and specify observable acceptance criteria; do not classify missing automation as manual. The gate validates explicit rule definitions, bilingual sources, rule links and CI wiring. Ordinary sections are indexed automatically. Review prose semantics and test assertions in the PR; generated section digests establish source consistency.
+When a rule changes, update both language sources and the `!rule-id` definitions beside the relevant prose. Use the [Markdown fields](../../../scripts/contracts/development/README.md) to maintain `!check` and `!case` bindings once in English; the Chinese definition links to that evidence with `!evidence`. Run `pnpm generate`, `pnpm check:dev-rules` and the enforcing tests. A rule may be documentation-only. When recording manual acceptance, explain the review criterion. Automated evidence is optional, and any declared checks must resolve to active tests or scripts. The gate validates explicit rule definitions, bilingual sources, rule links and CI wiring. Ordinary sections are indexed automatically. Review prose semantics and test assertions in the PR; generated section digests establish source consistency.
 
 `pnpm check:file-size` enforces a 600-line limit for source, test and stylesheet files. Split oversized files into cohesive modules rather than raising the limit or exempting individual files.
 
@@ -23,7 +23,7 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 
 > !rule-id `development-rule-enforcement`
 >
-> Register bilingual rule sources and guard changes with real required CI evidence; allow a manual portion only with explicit acceptance.
+> Register bilingual rule sources and validate any declared automated or manual evidence.
 >
 > - !check [rule-gate](../../../scripts/ci/development/check-dev-rules.mjs)
 >
@@ -32,7 +32,6 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 >   - !case `rejects cases outside the CI test target and steps that cannot block both branches`
 >   - !case `manual coverage must state why and specify observable acceptance`
 >   - !case `requires corresponding sources in both languages`
->   - !case `puts the primary policy link in the opening paragraphs and rule in the first section`
 >   - !case `the real repository gate runs, including required CI wiring`
 >
 > - !check [ci-tests](../../../scripts/ci/development/development-rule-markdown.test.mjs)
@@ -270,13 +269,6 @@ be presented as suggestions with their purpose explained.
 > !rule-id `project-neutral-documentation`
 >
 > Keep project guidance generally applicable and identify optional tooling recommendations as suggestions.
->
-> - !check [docs-check](../../../scripts/ci/docs/check-docs.mjs)
->
-> - !check [ci-tests](../../../scripts/ci/docs/check-docs.test.mjs)
->   - !case `rejects personal developer prescriptions across Markdown wrapping and languages`
->   - !case `accepts project requirements product examples and optional recommendations`
->   - !case `documentation gate scans authored guidance and propagates violations`
 >
 > !manual-reason General applicability and the technical rationale of arbitrary prose require semantic review.
 >

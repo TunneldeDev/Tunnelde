@@ -247,9 +247,7 @@ test("protocol schemas enforce byte limits, strict inputs and additive outputs",
 test("protocol checker requires actual errors, exit codes and wire coverage", () => {
   const actual = {
     schema: { protocol },
-    wireSamples: Array.from({ length: 6 }, () => ({
-      response: { version: 1, id: "r", result: {} },
-    })),
+    wireSamples: [{ response: { version: 1, id: "r", result: {} } }],
     errorSamples: protocol.errors.map((entry) => ({
       exitCode: entry.exitCode,
       response: { version: 1, id: "r", error: { code: entry.code, message: "text" } },

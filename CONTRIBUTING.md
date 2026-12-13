@@ -1,6 +1,6 @@
 # Contributing
 
-**First rule: enforce automatable constraints in code and required CI.** When adding or changing a development rule, or fixing a violation, include the actual check or regression test. See the [development conventions](docs/en-us/development/working-agreements.md#first-rule-enforce-development-rules-in-code) / [开发规范](docs/zh-cn/development/working-agreements.md#首要规则把开发规范落实为工程约束).
+Read the [development conventions](docs/en-us/development/working-agreements.md#first-rule-enforce-development-rules-in-code) / [开发规范](docs/zh-cn/development/working-agreements.md#首要规则把开发规范落实为工程约束). Use checks for product behavior, security, compatibility and stable structural requirements. General contribution and editorial guidance can remain documentation-only. Review the technical rationale and maintenance cost before adding a CI gate.
 
 [简体中文](CONTRIBUTING.zh-cn.md)
 

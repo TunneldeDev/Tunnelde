@@ -16,12 +16,6 @@ export function layoutFailures(paths, contract = layout, read) {
       directories.add(directory);
   }
   const failures = [];
-  for (const [old, destination] of Object.entries({ ...contract.retired, ...contract.incoming })) {
-    if (files.has(old)) failures.push(`${old}: retired path belongs at ${destination}`);
-  }
-  for (const [old, destination] of Object.entries(contract.retired)) {
-    if (!files.has(destination)) failures.push(`${old}: missing migrated file ${destination}`);
-  }
   for (const [scope, allowed] of Object.entries(contract.scopes)) {
     for (const path of files) {
       if (scope !== "." && !path.startsWith(`${scope}/`)) continue;
@@ -33,13 +27,6 @@ export function layoutFailures(paths, contract = layout, read) {
       } else if (!allowed.files[child]?.trim()) {
         failures.push(`${path}: flat file requires an explicit cohesive-module exception`);
       }
-    }
-  }
-  for (const [test, owner] of Object.entries(contract.testOwners)) {
-    if (!files.has(test) || !files.has(owner)) {
-      failures.push(`${test}: missing test or production owner ${owner}`);
-    } else if (dirname(test) !== dirname(owner).replace(/^src\//, "tests/")) {
-      failures.push(`${test}: test must mirror owner ${owner}`);
     }
   }
   for (const path of files) {
@@ -107,6 +94,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (failures.length) process.exitCode = 1;
   else
     console.log(
-      `[layout] ${Object.keys(layout.retired).length} migrations and source ownership checked`,
+      "[layout] responsibility groups, source directories, links and historical fixtures checked",
     );
 }

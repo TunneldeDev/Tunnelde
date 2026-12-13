@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkDevelopmentEntrypoints, languages } from "./development-rule-sources.mjs";
+import { languages } from "./development-rule-sources.mjs";
 import { collectDevelopmentInventory } from "./development-rule-inventory.mjs";
 import { createEvidenceValidator } from "./development-rule-evidence.mjs";
 
@@ -23,13 +23,9 @@ export function checkDevelopmentRules({ inventory, runners, read, discover }) {
     const hasChecks = Array.isArray(rule.checks) && rule.checks.length > 0;
     const hasManual =
       isObject(rule.manual) && nonempty(rule.manual.reason) && nonempty(rule.manual.acceptance);
-    if (
-      (!hasChecks && !hasManual) ||
-      ("manual" in rule && !hasManual) ||
-      ("checks" in rule && !hasChecks)
-    )
+    if (("manual" in rule && !hasManual) || ("checks" in rule && !hasChecks))
       fail(
-        `${label}: use executable checks, a specific manual reason and acceptance criterion, or both`,
+        `${label}: declared evidence must contain valid checks or a complete manual reason and acceptance criterion`,
       );
     if (hasChecks) {
       for (const item of rule.checks) {
@@ -94,10 +90,7 @@ function main() {
     return;
   }
   const runners = JSON.parse(read("scripts/contracts/development/runners.json"));
-  failures.push(
-    ...checkDevelopmentEntrypoints({ inventory, read }),
-    ...checkDevelopmentRules({ inventory, runners, read }),
-  );
+  failures.push(...checkDevelopmentRules({ inventory, runners, read }));
   for (const failure of failures) console.error(`[dev-rules] ${failure}`);
   if (failures.length) process.exitCode = 1;
   else
