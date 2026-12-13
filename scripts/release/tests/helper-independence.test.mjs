@@ -28,12 +28,16 @@ test("branch protection requires the remaining application checks without remove
   }
 });
 
-test("pull-request CI runs only for a non-draft reviewable head", () => {
+test("pull-request CI selects platform jobs for non-draft reviewable heads", () => {
   const ci = yaml.load(read(".github/workflows/ci.yml"));
   assert.deepEqual(new Set(ci.on.pull_request.branches), new Set(["main", "dev"]));
   assert(ci.on.pull_request.types.includes("ready_for_review"));
-  for (const job of Object.values(ci.jobs))
-    assert.equal(job.if, "github.event_name != 'pull_request' || !github.event.pull_request.draft");
+  for (const name of ["web", "rust", "macos-app-check", "windows-app-check"]) {
+    assert.match(ci.jobs[name].if, /!github\.event\.pull_request\.draft/);
+    assert.match(ci.jobs[name].if, /needs\.changes\.outputs\./);
+  }
+  for (const name of ["required-web", "required-rust", "required-macos", "required-windows"])
+    assert.equal(ci.jobs[name].if, "always()");
 });
 
 test("PR policy runs on the ordinary pull_request event without checking out PR code", () => {
