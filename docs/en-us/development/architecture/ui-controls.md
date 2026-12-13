@@ -115,6 +115,26 @@ constants, remove the limits and return to container, grid and breakpoint rules.
 >
 > !manual-acceptance Inspect wide and narrow layouts in both themes; show that controls do not collide and that the smallest sufficient change preserves the intended hierarchy.
 
+## Command palette input layout
+
+The palette search row keeps its 40px control height as typing changes the number
+of results. Its margins and controls fit inside the dialog at wide, narrow and
+short viewport sizes. The palette constrains the shared `SearchField` flex and
+width behavior for its column layout.
+
+<a id="rule-command-palette-input-layout"></a>
+
+> !rule-id `command-palette-input-layout`
+>
+> Keep the command palette search row and its input/actions bounded while typing short, empty-result and maximum-length queries across search modes, themes and viewport sizes. Preserve keyboard selection, execution, dismissal and focus restoration.
+>
+> - !check [ci-tests](../../../../scripts/qa/command-palette/layout.test.mjs)
+>   - !case `command palette keeps typed input bounded with production styles and keyboard behavior`
+>
+> !manual-reason Browser engines with production components and styles cannot establish the final OS WebView font rendering and native input-method behavior.
+>
+> !manual-acceptance In native windows, type `h`, other characters and long queries in the palette at wide and narrow sizes in both themes. Confirm stable row height, visible controls and caret, usable IME composition, result selection, Enter execution and Escape dismissal.
+
 ## Help and passwords in compact surfaces
 
 `overlay/Tooltip` provides delayed hover, focus and touch/click help, Escape-first

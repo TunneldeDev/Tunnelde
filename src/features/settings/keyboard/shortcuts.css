@@ -6,8 +6,11 @@
 .td-palette {
   max-width: 680px;
 }
-.td-palette__input {
-  flex-shrink: 0;
+/* SearchField fills toolbar space by default. This column owns a fixed-height
+   row whose margins must fit inside the dialog. */
+.td-palette__input.td-search {
+  flex: 0 0 auto;
+  width: auto;
 }
 .td-palette__hint {
   flex-shrink: 0;
