@@ -87,9 +87,10 @@ export function FontSettingsView({
       load();
       window.addEventListener(FONT_READY_EVENT, load);
     }
+    const requestRef = catalogueRequest;
     return () => {
       mounted.current = false;
-      catalogueRequest.current++;
+      requestRef.current++;
       window.removeEventListener(FONT_READY_EVENT, load);
     };
   }, [live, refresh]);
