@@ -131,6 +131,8 @@ PR 策略按 Conventional Commits 验证标题和每个提交标题。两种贡�
 
 > !rule-id `repository-hygiene`
 >
+> 拒绝被追踪的本地构建产物、任意层级的 `.tmp` 路径、用户路径及未经批准的私钥材料。临时文件保持未追踪，长期文档按职责分组存放。
+>
 > !evidence [检查与验收依据](../../../en-us/development/release/releases.md#rule-repository-hygiene)
 
 ## 构建失败与恢复

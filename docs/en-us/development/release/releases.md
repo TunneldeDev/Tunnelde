@@ -265,9 +265,13 @@ titles, PR/commit links, original commit authors, PR authors and recognized coau
 
 > !rule-id `repository-hygiene`
 >
-> Reject tracked local build artifacts, user paths and unapproved private key material.
+> Reject tracked local build artifacts, every `.tmp` path at any depth, user paths and unapproved private key material. Keep scratch files untracked and durable documentation in its responsibility group.
 >
 > - !check [tracked-tree](../../../../scripts/ci/repository/check-tree.sh)
+>
+> - !check [ci-tests](../../../../scripts/ci/repository/check-tree.test.mjs)
+>   - !case `repository hygiene permits durable files and untracked scratch files`
+>   - !case `repository hygiene rejects every tracked .tmp artifact`
 
 ## Failed builds and recovery
 
