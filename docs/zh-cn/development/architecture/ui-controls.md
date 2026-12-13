@@ -82,6 +82,19 @@
 >
 > !evidence [检查与验收依据](../../../en-us/development/architecture/ui-controls.md#rule-design-review)
 
+## 命令面板输入布局
+
+命令面板的搜索行在输入导致结果数量变化时保持 40px 控件高度。在宽、窄及矮视口下，
+搜索行的外边距和操作控件均位于对话框内。面板针对纵向布局约束共享 `SearchField`
+的 flex 与宽度行为。输入短查询、无结果查询及最大长度查询，切换搜索模式和主题时，
+输入框与操作控件均须保持边界，并保留键盘选择、执行、关闭和焦点恢复。
+
+<a id="rule-command-palette-input-layout"></a>
+
+> !rule-id `command-palette-input-layout`
+>
+> !evidence [检查与验收依据](../../../en-us/development/architecture/ui-controls.md#rule-command-palette-input-layout)
+
 ## 紧凑空间的说明与密码
 
 `overlay/Tooltip` 用于非交互帮助文字，提供延迟悬停、聚焦和触屏点击展示，支持

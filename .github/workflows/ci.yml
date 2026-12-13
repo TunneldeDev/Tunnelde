@@ -47,6 +47,9 @@ jobs:
       - name: Test release automation
         run: node --test scripts/release/tests/*.test.mjs
 
+      - name: Install layout test browsers
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Test CI checks
         run: pnpm test:ci
 
