@@ -9,7 +9,7 @@ repo_root="${TUNNELDE_CHECK_TREE_ROOT:-.}"
 cd "$repo_root"
 status=0
 
-while IFS= read -r path; do
+while IFS= read -r -d '' path; do
   case "$path" in
     .tmp | */.tmp | .tmp/* | */.tmp/* | node_modules/* | */node_modules/* | \
       src-tauri/target/* | target/* | dist/* | */dist/* | \
@@ -26,7 +26,7 @@ while IFS= read -r path; do
       status=1
       ;;
   esac
-done < <(git ls-files)
+done < <(git ls-files -z)
 
 # Vendored upstream's public key-parsing fixtures contain literal PEM headers.
 # Verify their exact upstream hashes before exempting just those files, never

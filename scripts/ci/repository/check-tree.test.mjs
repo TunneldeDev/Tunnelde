@@ -53,7 +53,11 @@ test("repository hygiene rejects every tracked .tmp artifact", async () => {
   for (const path of [
     ".tmp/plugin-frontend-ecosystem-plan.md",
     ".tmp/unrelated-local-artifact.log",
+    ".tmp/临时计划.md",
+    ".tmp/plan with spaces.md",
+    ".tmp/plan\nnotes.md",
     "packages/example/.tmp/checkpoint.json",
+    "packages/示例/.tmp/checkpoint.json",
     ".tmp",
     "packages/example/.tmp",
   ]) {
