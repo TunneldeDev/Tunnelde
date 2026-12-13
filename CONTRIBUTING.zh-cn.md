@@ -26,12 +26,7 @@
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check
-pnpm docs:check
-pnpm build
-pnpm version:check
-pnpm i18n:check
-node --test scripts/release/tests/*.test.mjs
+pnpm check:full
 ```
 
 拉取或切换分支后，如果文档、开发规则或公开契约源发生变化，请运行 `pnpm generate`。

@@ -141,6 +141,43 @@ function isSelectedRequiredJob(workflow, jobId, protections) {
   );
 }
 
+function expandPackageScripts(command, scripts, seen = new Set()) {
+  const commands = [];
+  for (const part of command.split(" && ").map((line) => line.trim())) {
+    const match = /^pnpm ([\w:-]+)$/.exec(part);
+    const name = match?.[1];
+    const script = name ? scripts[name] : undefined;
+    if (!name || !script) {
+      commands.push(part);
+      continue;
+    }
+    if (seen.has(name)) throw new Error(`cyclic package script ${name}`);
+    commands.push(...expandPackageScripts(script, scripts, new Set([...seen, name])).split(" && "));
+  }
+  return commands.join(" && ");
+}
+
+function packageScriptSelected(command, path, discover) {
+  return command
+    .split(" && ")
+    .map((part) => part.trim())
+    .some((part) => {
+      if (part === "vitest run") return /^tests\/.+\.test\.tsx?$/.test(path);
+      if (part.startsWith("vitest run ")) return part.split(/\s+/).includes(path);
+      if (part.startsWith("node scripts/ci/development/run-node-tests.mjs ")) {
+        return nodeTestSelected(part, path, discover);
+      }
+      if (part.startsWith("node --test ")) {
+        const flatTarget = path.replace(/[^/]+$/, "*.test.mjs");
+        return (
+          path.endsWith(".test.mjs") &&
+          (part === `node --test ${flatTarget}` || part === `node --test ${path}`)
+        );
+      }
+      return part.split(/\s+/).includes(path);
+    });
+}
+
 function shellLines(script) {
   return typeof script === "string" ? script.split("\n").map((line) => line.trim()) : [];
 }
@@ -195,25 +232,22 @@ export function createEvidenceValidator(
       continue;
     }
     const script = /^pnpm ([\w:-]+)$/.exec(runner.command)?.[1];
-    const command = script ? packageJson.scripts?.[script] : runner.command;
-    if (!command || (script && runner.expandsTo !== command)) {
+    const scriptCommand = script ? packageJson.scripts?.[script] : runner.command;
+    if (!scriptCommand || (script && runner.expandsTo !== scriptCommand)) {
       fail(`runner ${id}: package script no longer runs the registered command`);
       continue;
     }
+    const command = script
+      ? expandPackageScripts(scriptCommand, packageJson.scripts ?? {})
+      : scriptCommand;
     active.set(id, { ...runner, command });
   }
 
   function selected(runner, path) {
     const { command, kind } = runner;
-    if (kind === "script") return command.split(/\s+/).includes(path);
-    if (kind === "vitest") {
-      return (
-        (command === "vitest run" && /^tests\/.+\.test\.tsx?$/.test(path)) ||
-        (command.includes("vitest run ") && command.split(/\s+/).includes(path))
-      );
-    }
+    if (kind === "script" || kind === "vitest") return packageScriptSelected(command, path, discover);
     if (kind === "node-test") {
-      return nodeTestSelected(command, path, discover);
+      return packageScriptSelected(command, path, discover);
     }
     const rustPath = /^src-tauri\/(src|tests)\/.+\.rs$/.test(path);
     if (kind === "ignored-cargo") {

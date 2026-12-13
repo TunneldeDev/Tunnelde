@@ -168,6 +168,30 @@ test("selected test jobs are protected by an always-running failure-propagating 
   }
 });
 
+test("expands a composed package runner into its selected leaf commands", () => {
+  const setup = fixture();
+  const command = "pnpm verify:all";
+  setup.files.set(ciPath, setup.files.get(ciPath).replace("node --test scripts/ci/development/*.test.mjs", command));
+  setup.runners["node-ci"] = {
+    job: "web",
+    step: "Test CI",
+    kind: "node-test",
+    command,
+    expandsTo: "pnpm verify:ci && node --test scripts/ci/development/*.test.mjs",
+  };
+  setup.files.set(
+    "package.json",
+    JSON.stringify({
+      scripts: {
+        "verify:all": "pnpm verify:ci && node --test scripts/ci/development/*.test.mjs",
+        "verify:ci": "node scripts/ci/development/run-node-tests.mjs scripts/ci scripts/qa",
+      },
+    }),
+  );
+  setup.discover = () => [testPath];
+  assert.deepEqual(checkDevelopmentRules(setup), []);
+});
+
 test("rejects drift between a pnpm runner and its package script", () => {
   const setup = fixture();
   const runner = setup.runners["node-ci"];
