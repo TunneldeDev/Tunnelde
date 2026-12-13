@@ -2,7 +2,7 @@
 
 ## First rule: enforce development rules in code
 
-Use types, shared entry points and validation to enforce product invariants. Add automated checks when they verify behavior, security, compatibility or a structural requirement with a stable technical rationale. Reuse effective tests and cover representative inputs. Keep contribution advice and editorial preferences in development guidance. Review general applicability and document wording during code review.
+Use types, shared entry points and validation to enforce product invariants. Add automated checks when they verify behavior, security, compatibility or a structural requirement with a stable technical rationale. Reuse effective tests and cover representative inputs. Keep contribution advice and editorial preferences in development guidance. Review general applicability and document wording during code review. Avoid CI gates that freeze incidental filenames, prose wording, formatting or counts. Checks should assert behavior or a stable contract.
 
 When a rule changes, update both language sources and the `!rule-id` definitions beside the relevant prose. Use the [Markdown fields](../../../scripts/contracts/development/README.md) to maintain `!check` and `!case` bindings once in English; the Chinese definition links to that evidence with `!evidence`. Run `pnpm generate`, `pnpm check:dev-rules` and the enforcing tests. A rule may be documentation-only. When recording manual acceptance, explain the review criterion. Automated evidence is optional, and any declared checks must resolve to active tests or scripts. The gate validates explicit rule definitions, bilingual sources, rule links and CI wiring. Ordinary sections are indexed automatically. Review prose semantics and test assertions in the PR; generated section digests establish source consistency.
 
@@ -50,7 +50,7 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 
 > !rule-id `bilingual-docs`
 >
-> Keep both development locale paths and bilingual repository submission entry points; keep temporary delivery records out; application translation keys and interpolation must agree across every registered locale.
+> Keep development locale paths and repository submission entry points paired in English and Chinese. Application translation keys and interpolation must agree across every registered locale.
 >
 > - !check [docs-check](../../../scripts/ci/docs/check-docs.mjs)
 >
