@@ -1,3 +1,4 @@
+import { useSecurity } from "@/features/security/api";
 import { plugin as installedPlugin } from "../../../fixtures/plugins";
 import type { ConfigurationSnapshot } from "@/lib/extensions/contracts/configuration/document";
 import "@/i18n/i18n";
@@ -118,7 +119,12 @@ function fixture(initial?: unknown, staged = false) {
   const control = vi.fn(async (request: { action: string }) =>
     request.action === "readSettingsPassword" ? "retained-private" : null,
   );
-  const client = { action, control } as unknown as PanelWindowClient;
+  const securityRequest = vi.fn(async () => undefined);
+  const client = {
+    action,
+    control,
+    security: { request: securityRequest },
+  } as unknown as PanelWindowClient;
   const data = projection();
   const display = (model = data, Presentation = Provider) => (
     <PanelViewStateScope controller={controller}>
@@ -132,7 +138,7 @@ function fixture(initial?: unknown, staged = false) {
       </SettingsDraftScope>
     </PanelViewStateScope>
   );
-  return { controller, record, data, display, action, control };
+  return { controller, record, data, display, action, control, securityRequest };
 }
 beforeEach(async () => {
   await i18n.changeLanguage("en-US");
@@ -312,4 +318,49 @@ it("opens JSON through the native Settings owner action without a renderer-local
     }),
   );
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("renders and operates application security directly in the floating Settings section", async () => {
+  useSecurity.setState({
+    status: {
+      mode: "unified",
+      enabled: false,
+      locked: false,
+      generation: 1,
+      policy: {
+        unlock: "password",
+        idleSeconds: null,
+        lockOnScreen: true,
+        lockOnSleep: true,
+        digits: 6,
+        period: 30,
+        backupCount: 10,
+      },
+      totpEnabled: false,
+      backupRemaining: 0,
+      systemAvailable: false,
+      migrationPending: 0,
+      migrationCompleted: 0,
+      migrationTarget: null,
+      retryAfter: 0,
+      retiredDevicePending: false,
+    },
+  });
+  const refresh = vi.fn(async () => {});
+  useSecurity.setState({ refresh });
+  const f = fixture();
+  f.data.page.section = "security";
+  render(f.display());
+  const protect = await screen.findByRole("button", { name: i18n.t("appSecurity.protectKeys") });
+  expect(screen.getByRole("group", { name: i18n.t("appSecurity.storage") })).toBeTruthy();
+  expect(screen.getByRole("group", { name: i18n.t("appSecurity.protection") })).toBeTruthy();
+  expect(screen.getByRole("group", { name: i18n.t("appSecurity.totp") })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: i18n.t("appSecurity.openMain") })).toBeNull();
+  f.action.mockClear();
+  fireEvent.click(protect);
+  await waitFor(() =>
+    expect(f.securityRequest).toHaveBeenCalledWith(f.record.lease, { action: "protectKeys" }),
+  );
+  expect(refresh).toHaveBeenCalled();
+  expect(f.action).not.toHaveBeenCalled();
 });

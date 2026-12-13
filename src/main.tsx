@@ -56,15 +56,6 @@ const Entry = lazy(() =>
       ? import("@/app/windows/SatelliteApp").then(({ SatelliteApp }) => ({ default: SatelliteApp }))
       : import("@/App").then(({ App }) => ({ default: App })),
 );
-function openSecuritySettings() {
-  void Promise.all([import("@/store/workspace"), import("@/store/workspace/navigation")]).then(
-    ([{ useWorkspace }, { useNavigation }]) => {
-      useWorkspace.getState().openPage("settings");
-      useNavigation.getState().selectSettings("security");
-    },
-  );
-}
-
 function RootFailure({ event }: { event: DiagnosticEvent | null }) {
   useEffect(() => {
     if (!event || satellite || !("__TAURI_INTERNALS__" in window)) return;
@@ -99,7 +90,7 @@ createRoot(container, {
       fallback={(event) => <RootFailure event={event} />}
     >
       <Suspense fallback={<div className="splash" role="status" />}>
-        <SecurityBoundary satellite={satellite} onOpenSettings={openSecuritySettings}>
+        <SecurityBoundary satellite={satellite}>
           <Entry />
         </SecurityBoundary>
       </Suspense>

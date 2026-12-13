@@ -16,7 +16,12 @@ function fixture(staged = false) {
   useWindowViews.setState({ entries: new Map([[record.panelId, record]]) });
   const control = vi.fn(async () => null),
     action = vi.fn(async () => ({ done: true }));
-  const client = { control, action } as unknown as PanelWindowClient;
+  const securityRequest = vi.fn(async () => undefined);
+  const client = {
+    control,
+    action,
+    security: { request: securityRequest },
+  } as unknown as PanelWindowClient;
   const projection = {
     plugins: [{ id: "plugin", fingerprint: "hash" }],
     configurationChanges: [],
@@ -26,6 +31,7 @@ function fixture(staged = false) {
     record,
     control,
     action,
+    securityRequest,
     projection,
     drafts,
     adapter: createSettingsWindowAdapter(
@@ -132,4 +138,42 @@ describe("Settings exact-owner adapter", () => {
     await expect(f.adapter.call("network_saveProfile", edit)).rejects.toThrow("staleOwner");
     expect(f.action).not.toHaveBeenCalled();
   });
+});
+
+it("sends security proofs directly to native only for the exact live Settings lease", async () => {
+  const f = fixture();
+  const request = {
+    action: "disable",
+    proof: { password: "private-proof", code: "123456", system: false, recovery: "" },
+  } as const;
+  await f.adapter.security.request(request);
+  expect(f.securityRequest).toHaveBeenCalledWith(f.record.lease, request);
+  await f.adapter.security.lock();
+  expect(f.securityRequest).toHaveBeenLastCalledWith(f.record.lease, { action: "lock" });
+  expect(f.action).not.toHaveBeenCalled();
+  expect(f.control).not.toHaveBeenCalled();
+  f.securityRequest.mockClear();
+  for (const patch of [
+    { key: "replaced" },
+    { controller: createPanelViewState() },
+    { staged: true },
+    { moving: true },
+    { failed: true },
+    { lease: undefined },
+  ]) {
+    useWindowViews.setState({ entries: new Map([[f.record.panelId, { ...f.record, ...patch }]]) });
+    await expect(f.adapter.security.request(request)).rejects.toThrow("staleOwner");
+    await expect(f.adapter.security.lock()).rejects.toThrow("staleOwner");
+  }
+  expect(f.securityRequest).not.toHaveBeenCalled();
+});
+
+it("discards a security setup reply after the Settings incarnation is replaced", async () => {
+  const f = fixture();
+  f.securityRequest.mockImplementationOnce(async () => {
+    useWindowViews.setState({
+      entries: new Map([[f.record.panelId, { ...f.record, key: "new-incarnation" }]]),
+    });
+  });
+  await expect(f.adapter.security.request({ action: "cancel" })).rejects.toThrow("staleOwner");
 });

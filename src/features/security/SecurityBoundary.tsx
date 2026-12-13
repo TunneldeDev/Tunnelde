@@ -138,16 +138,15 @@ function Unlock({ status }: { status: SecurityStatus }) {
 export function SecurityBoundary({
   children,
   satellite,
-  onOpenSettings,
 }: {
   children: ReactNode;
   satellite: boolean;
-  onOpenSettings(): void;
 }) {
   const { t } = useTranslation();
   const status = useSecurity((state) => state.status);
   const [seenUnlocked, setSeenUnlocked] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const [openMainError, setOpenMainError] = useState("");
   const native = "__TAURI_INTERNALS__" in window;
   if (status && !status.locked && !seenUnlocked) setSeenUnlocked(true);
 
@@ -168,7 +167,6 @@ export function SecurityBoundary({
         );
     };
     const subscriptions = [listen("security-changed", refresh)];
-    if (!satellite) subscriptions.push(listen("security-settings-open", onOpenSettings));
     void Promise.allSettled(subscriptions).then(refresh);
     const timer = window.setInterval(refresh, 2000);
     let lastActivity = 0;
@@ -192,7 +190,7 @@ export function SecurityBoundary({
         );
       for (const event of events) window.removeEventListener(event, activity, true);
     };
-  }, [native, onOpenSettings, satellite]);
+  }, [native, satellite]);
 
   const locked = status?.locked ?? false;
   useEffect(() => {
@@ -223,7 +221,19 @@ export function SecurityBoundary({
           <div className="security-lock">
             <div className="security-lock__content">
               <h1>{t("appSecurity.workspaceLocked")}</h1>
-              <Button onClick={() => void securityApi.openSettings().catch(() => undefined)}>
+              {openMainError ? (
+                <p role="alert" className="security-error">
+                  {openMainError}
+                </p>
+              ) : null}
+              <Button
+                onClick={() => {
+                  setOpenMainError("");
+                  void securityApi
+                    .openSettings()
+                    .catch((error) => setOpenMainError(securityError(error, t)));
+                }}
+              >
                 {t("appSecurity.openMain")}
               </Button>
             </div>
