@@ -122,7 +122,7 @@ it("docks, repositions and undocks the same decoded renderer and native ticket",
   const oldContext = liveFilePreview(before.id, before.revision);
   fireEvent.click(screen.getByRole("button", { name: "Dock preview" }));
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByRole("img", { name: "photo.png" })).toBe(image);
+  await waitFor(() => expect(screen.getByRole("img", { name: "photo.png" })).toBe(image));
   expect(snapshot()).toMatchObject({
     id: before.id,
     attemptId: before.attemptId,
@@ -134,12 +134,12 @@ it("docks, repositions and undocks the same decoded renderer and native ticket",
   act(() => runFilePreviewAction({ id: docked.id, revision: docked.revision, action: "dock" }));
   expect(snapshot().revision).toBe(docked.revision);
   act(() => useWorkspace.getState().splitTab(previewPanelId, "column", "after", "root"));
-  expect(screen.getByRole("img", { name: "photo.png" })).toBe(image);
+  await waitFor(() => expect(screen.getByRole("img", { name: "photo.png" })).toBe(image));
   expect(api.filePreviewOpen).toHaveBeenCalledOnce();
   expect(api.filePreviewClose).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Open in Quick Look" }));
   expect(screen.getByRole("dialog")).toBeTruthy();
-  expect(screen.getByRole("img", { name: "photo.png" })).toBe(image);
+  await waitFor(() => expect(screen.getByRole("img", { name: "photo.png" })).toBe(image));
   expect(snapshot()).toMatchObject({
     id: before.id,
     attemptId: before.attemptId,
@@ -334,7 +334,7 @@ it("publishes committed metadata only, waits for actual decoding, and keeps iden
   const observation = observeFilePreview({});
   await act(async () => i18n.changeLanguage("zh-CN"));
   act(() => useSettings.setState((state) => ({ settings: { ...state.settings, theme: "dark" } })));
-  expect(screen.getByRole("img", { name: "photo.png" })).toBe(image);
+  await waitFor(() => expect(screen.getByRole("img", { name: "photo.png" })).toBe(image));
   expect(observeFilePreview({ revision: observation.revision })).toEqual({
     schemaVersion: 1,
     revision: observation.revision,
