@@ -71,32 +71,13 @@ describe("plugin workspace details", () => {
     render(<PluginDetailPage sourceId="local" pluginId={plugin.id} />);
     expect(screen.getByText("shared-tools · ^1.0")).toBeTruthy();
   });
-  it("keeps Stop available during a command and disables it only while stopping", () => {
-    const stop = vi.fn(async () => {});
-    usePlugins.setState({
-      items: [{ ...plugin, status: "running" }],
-      commandingIds: [plugin.id],
-      busyIds: [plugin.id],
-      stop,
-    });
+  it("exposes enablement controls without separate runtime start or stop actions", () => {
+    usePlugins.setState({ items: [{ ...plugin, status: "running" }] });
     render(<PluginDetailPage sourceId="local" pluginId={plugin.id} />);
-    const button = screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement;
-    expect(button.disabled).toBe(false);
-    fireEvent.click(button);
-    expect(stop).toHaveBeenCalledWith(plugin.id);
-    act(() => usePlugins.setState({ commandingIds: [], stoppingIds: [plugin.id] }));
-    expect(button.disabled).toBe(true);
-  });
-  it("keeps cancellation available while activation is pending", () => {
-    const stop = vi.fn(async () => {});
-    usePlugins.setState({ startingIds: [plugin.id], busyIds: [plugin.id], stop });
-    render(<PluginDetailPage sourceId="local" pluginId={plugin.id} />);
-    const button = screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement;
-    expect(button.disabled).toBe(false);
-    expect(screen.getByText("Starting…")).toBeTruthy();
-    fireEvent.click(button);
-    expect(stop).toHaveBeenCalledWith(plugin.id);
-    expect(start).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Disable" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Uninstall" })).toBeTruthy();
   });
   it("does not render an empty Open tool section for provider-only packages", () => {
     usePlugins.setState({
@@ -188,7 +169,7 @@ describe("plugin workspace details", () => {
   it("allows themes from an executable plugin without starting it", () => {
     usePlugins.setState({ items: [{ ...plugin, themes: [darkTheme] }] });
     render(<PluginDetailPage sourceId="local" pluginId={plugin.id} />);
-    expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
     expect(screen.getByRole("button", { name: "Apply theme" })).toBeTruthy();
     expect(start).not.toHaveBeenCalled();
   });
@@ -213,7 +194,7 @@ describe("plugin workspace details", () => {
     useMarketplace.setState({ config: config([]), catalogues: {} });
     render(<PluginDetailPage sourceId="local" pluginId={plugin.id} />);
     expect(screen.getByRole("heading", { name: "Formatter" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
     expect(screen.getByRole("button", { name: "Uninstall" })).toBeTruthy();
     expect(screen.getByText("Unknown publisher")).toBeTruthy();
     expect(screen.getByText(official.url)).toBeTruthy();
@@ -227,7 +208,7 @@ describe("plugin workspace details", () => {
       catalogues: { official: catalogue(edited) },
     });
     render(<PluginDetailPage sourceId="local" pluginId={plugin.id} />);
-    expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Update/ })).toBeNull();
     expect(screen.getByText(official.url)).toBeTruthy();
   });
