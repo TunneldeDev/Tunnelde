@@ -135,35 +135,12 @@ const SAFE_MESSAGES = new Set([
   "updates.sourcesUnavailable",
 ]);
 
-function safeFrames(stack: string): string[] {
-  const frames: string[] = [];
-  const trustedOrigin = typeof window === "undefined" ? "" : window.location.origin;
-  const applicationSources = new Set([
-    trustedOrigin,
-    "tauri://localhost",
-    "http://tauri.localhost",
-    "https://tauri.localhost",
-  ]);
-  for (const raw of stack.slice(0, 32768).split("\n")) {
-    const line = raw.trim();
-    // Ignore the exception headline and arbitrary text, even if it resembles
-    // a source path. Chromium and React use "at"; WebKit uses "name@source".
-    if (!/^(?:at\s|[^\s@:]*@)/.test(line)) continue;
-    // Retain only application source coordinates. Drop arbitrary function names,
-    // external URLs, absolute paths, surrounding text, queries and fragments.
-    const frame =
-      /(?:^|[/@\s(])((?:src\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.[cm]?[jt]sx?|assets\/[a-zA-Z0-9_-]+\.js))(?:[?#][^\s)]*)?:(\d{1,7}):(\d{1,7})\)?$/.exec(
-        line,
-      );
-    const origin = /[a-z][a-z+.-]*:\/\/[^/ )]+/i.exec(line)?.[0];
-    if (
-      origin ? !applicationSources.has(origin) : !/(?:^|[@\s(])(?:src|assets)\//.test(line.trim())
-    )
-      continue;
-    if (frame && frame[1]!.length <= 220) frames.push(`${frame[1]}:${frame[2]}:${frame[3]}`);
-    if (frames.length === 12) break;
-  }
-  return frames;
+const MAX_STACK_LENGTH = 32768;
+
+function captureStack(error: unknown, componentStack?: string): string {
+  const original = stringProperty(error, "stack");
+  const captured = original || new Error().stack || "Stack unavailable";
+  return [captured, componentStack].filter(Boolean).join("\n").slice(0, MAX_STACK_LENGTH);
 }
 
 export interface DiagnosticEvent {
@@ -175,7 +152,7 @@ export interface DiagnosticEvent {
   code: string;
   message: string;
   requestId?: string;
-  frames: string[];
+  stack: string;
   occurrences?: number;
   ipc?: IpcDiagnosticContext;
 }
@@ -256,7 +233,7 @@ export function reportError(
       : ERROR_NAMES.has(name)
         ? name
         : "Operation failed",
-    frames: safeFrames([stringProperty(error, "stack"), context.componentStack].join("\n")),
+    stack: captureStack(error, context.componentStack),
     ...(context.requestId ? { requestId: identifier(context.requestId) } : {}),
     ...(context.occurrences && context.occurrences > 1 ? { occurrences: context.occurrences } : {}),
     ...(context.ipc ? { ipc: context.ipc } : {}),

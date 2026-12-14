@@ -13,6 +13,7 @@ import { useWorkspace } from "@/store/workspace";
 import { useEditors } from "@/store/editors";
 import { useSsh } from "@/store/session/ssh";
 import { api } from "@/lib/api/ipc";
+import { reportError } from "@/lib/diagnostics";
 import { mainPanelWindowClient } from "@/app/windows/panelWindows";
 import { movePanelToWindow } from "@/lib/panels/native/windowMoves";
 import { canonicalWorkspacePanelId } from "@/features/editor/runtime/editorWindowRegistration";
@@ -318,13 +319,11 @@ export function DebugSatelliteEntry() {
     let stop: (() => void) | undefined;
     void listen<{ id: string; panelId: string }>("debugger://return", async ({ payload }) => {
       if (disposed) return;
-      let error: string | undefined;
       try {
         await movePanelToWindow(payload.panelId, "main");
       } catch (cause) {
-        error = message(cause);
+        reportError("debugger", "window.return", cause, "error");
       }
-      if (error) console.error("debugger window return:", error);
     }).then((unlisten) => {
       if (disposed) unlisten();
       else stop = unlisten;

@@ -46,7 +46,11 @@ export function parseDiagnostic(line: string): Omit<OutputEntry, "id"> {
     const message = text(fields.message ?? item.message ?? line);
     const details = Object.entries(fields)
       .filter(([key]) => !["message", "level", "plugin", "plugin_id", "domain"].includes(key))
-      .map(([key, value]) => `${key}=${text(value)}`)
+      .map(([key, value]) =>
+        key === "stack" && typeof value === "string"
+          ? `stack:\n${plain(value)}`
+          : `${key}=${text(value)}`,
+      )
       .join(" · ");
     return {
       ...(eventId ? { eventId } : {}),
@@ -102,12 +106,11 @@ export function localDiagnosticEntry(event: DiagnosticEvent, id: number): Output
     message: `${event.message} · event_id=${event.eventId} · operation=${event.operation} · ${JSON.stringify(
       {
         code: event.code,
-        frames: event.frames,
         requestId: event.requestId,
         occurrences: event.occurrences,
         ipc: event.ipc,
       },
-    )}`,
+    )}\nstack:\n${event.stack}`,
     memoryOnly: true,
     kind: "application",
   };
@@ -170,7 +173,7 @@ export function boundOutput(entries: OutputEntry[]): { entries: OutputEntry[]; o
   for (let i = entries.length - 1; i >= 0 && recent.length < 2000; i--) {
     const entry = entries[i]!;
     const message =
-      entry.message.length > 16384 ? `${entry.message.slice(0, 16384)}…` : entry.message;
+      entry.message.length > 98304 ? `${entry.message.slice(0, 98304)}…` : entry.message;
     const row = message === entry.message ? entry : { ...entry, message };
     // IPC transports UTF-8 JSON, not UTF-16 code units. Include every field so
     // non-ASCII/escaped output and long domains cannot exceed the native bound.

@@ -99,7 +99,7 @@ impl Retirement {
         if let Err(error) = transport.finish().await {
             failure.get_or_insert(error);
         }
-        crate::logs::record(&state.db, "ssh.disconnect", None);
+        crate::logs::record(&state.db, "ssh.disconnect", Some(&session));
         failure.map_or(Ok(()), Err)
     }
 }
