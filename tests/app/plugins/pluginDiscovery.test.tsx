@@ -23,6 +23,8 @@ vi.mock("@/lib/api/ipc", () => ({
     mainWindowSnapshot: async () => null,
     pluginsList: mock.list,
     pluginStart: mock.start,
+    pluginActivationPlan: async (id: string) => ({ root: id, packages: [] }),
+    pluginPrepareStart: async () => null,
     tabs: async () => [
       {
         id: "sidebar:plugin:formatter:chat",
@@ -51,10 +53,25 @@ vi.mock("@/store/preferences/settings", () => ({
     { getState: () => ({ load: async () => undefined, settings: { restoreWorkspace: true } }) },
   ),
 }));
-vi.mock("@/store/plugins/pluginSecurity", () => ({
-  reportPluginExecutionFailure: vi.fn(),
-  usePluginSecurity: { getState: () => ({ load: async () => undefined }) },
-}));
+vi.mock("@/store/plugins/pluginSecurity", () => {
+  const state = {
+    state: { restricted: false },
+    busy: false,
+    ready: true,
+    loading: false,
+    error: null,
+    failure: null,
+    recoveryDismissed: false,
+    setRestricted: vi.fn(),
+    load: async () => undefined,
+  };
+  const usePluginSecurity = Object.assign(() => state, { getState: () => state });
+  return {
+    reportPluginExecutionFailure: vi.fn(),
+    ensurePluginPermission: async () => true,
+    usePluginSecurity,
+  };
+});
 vi.mock("@/store/hosts/hosts", () => ({
   useHosts: { getState: () => ({ load: async () => true, hosts: [] }) },
 }));
@@ -81,6 +98,12 @@ it("discovers restored plugin sidebars and their activity icons through applicat
   } as unknown as MediaQueryList);
   await i18n.changeLanguage("en-US");
   usePlugins.setState({ items: [] });
+  mock.start.mockResolvedValue({
+    ...plugin,
+    status: "running",
+    runtimeId: "boot:1",
+    views: [{ id: "chat", title: "AI assistant", location: "sidebar", kind: "chat", icon: "bot" }],
+  });
   mock.list.mockResolvedValue([
     {
       ...plugin,
@@ -100,13 +123,12 @@ it("discovers restored plugin sidebars and their activity icons through applicat
 
   await act(async () => bootstrap());
 
-  expect(screen.getByRole("button", { name: "AI assistant" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+  await vi.waitFor(() => expect(screen.getByRole("button", { name: "AI assistant" })).toBeTruthy());
+  await vi.waitFor(() => expect(mock.start).toHaveBeenCalledOnce());
   expect(screen.queryByText(i18n.t("pluginChat.missingView"))).toBeNull();
   expect(useWorkspace.getState().tabs.map((tab) => tab.id)).toContain(
     "sidebar:plugin:formatter:chat",
   );
   expect(mock.list).toHaveBeenCalledOnce();
-  expect(mock.start).not.toHaveBeenCalled();
-  expect(usePlugins.getState().items[0]?.status).toBe("stopped");
+  expect(usePlugins.getState().items[0]?.status).toBe("running");
 });
