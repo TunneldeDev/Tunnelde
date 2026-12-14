@@ -31,17 +31,18 @@ make the application ready for 1.0.
 An installed plugin can be disabled without uninstalling it. Disabling stops its
 active runtime and removes transient contributions; activation planning, commands,
 views and other contribution discovery remain blocked while it is disabled. The
-choice is stored in plugin configuration. The desktop starts enabled runtime plugins
-after loading security state and installed metadata, and starts a plugin when the user
-enables it. Theme packs remain outside runtime activation. A disabled required
+choice is stored in plugin configuration. The desktop restores non-editor runtime plugins selected for launch after loading
+security state and installed metadata. Enabling a plugin records its enabled state, while
+activation starts when a view, command, or explicit start requires it. Editor-only Node
+plugins stop after 30 seconds without requests. Theme packs remain outside runtime activation. A disabled required
 dependency makes the activation plan fail with `plugin.disabled`.
 
 Unexpected stopped or failed states trigger recovery through the same permission,
 admission and runtime setup as explicit starts. Each recovery makes at most three
 attempts. Exhaustion leaves one persistent error notification with an action opening
 the affected plugin details. Further status events cannot restart an exhausted recovery.
-Declining permission or runtime setup ends that recovery. Explicit start or enablement
-restores recovery eligibility. Manual stop suppresses recovery for the current desktop
+Declining permission or runtime setup ends that recovery. Explicit start or a capability request restores recovery eligibility. Enablement alone
+does not start the plugin. Manual stop suppresses recovery for the current desktop
 session. Disposing bootstrap cancels outstanding recovery and its late responses.
 
 <a id="rule-plugin-enablement"></a>
@@ -52,26 +53,21 @@ session. Disposing bootstrap cancels outstanding recovery and its late responses
 >
 > - !check [rust-tests](../../../../../src-tauri/src/plugins/runtime/activation/execution/planning/tests.rs)
 >   - !case `disabled_root_or_dependency_cannot_be_planned`
->
 > - !check [rust-tests](../../../../../src-tauri/src/plugins/config/tests.rs)
 >   - !case `save_load_preserves_runtime_consent_and_custom_sources`
 >   - !case `rejects_invalid_or_duplicate_disabled_plugin_ids`
->
 > - !check [web-tests](../../../../../tests/features/plugins/components/PluginListWindow.test.tsx)
 >   - !case `filters installed plugins by enablement and relays an enable action`
->
 > - !check [web-tests](../../../../../tests/store/plugins/plugins.activation.test.ts)
 >   - !case `starts enabled plugins while excluding disabled, theme and already running packages`
 >   - !case `bounds rejected activation to three attempts with one final error`
 >   - !case `bounds failed activation states to three attempts with one final error`
 >   - !case `honors manual stop until a manual restart`
->   - !case `starts after re-enabling a manually stopped plugin`
+>   - !case `re-enables a plugin without starting it until a capability is used`
 >   - !case `cancels recovery when stopped during permission approval`
 >   - !case `retires old recovery before a new bootstrap generation`
->
 > - !check [web-tests](../../../../../tests/store/plugins/plugins.test.ts)
 >   - !case `reports an unknown plugin startup validation error and opens its plugin details`
->
 > - !check [web-tests](../../../../../tests/app/bootstrap.test.ts)
 >   - !case `waits for security initialization before automatically starting plugins without blocking presentation`
 >   - !case `reconciles pushed plugin states after applying their snapshots`
@@ -79,7 +75,7 @@ session. Disposing bootstrap cancels outstanding recovery and its late responses
 >
 > !manual-reason Synthetic component tests and activation planning do not prove that a running native runtime and its transient contributions stop before the disabled state is persisted.
 >
-> !manual-acceptance Disable a running plugin in a native build and verify that its runtime stops, its transient contributions disappear, and its disabled choice survives restart. Enable it and verify automatic activation, stop it manually and verify that it remains stopped for the current session, then restart the app and verify automatic activation. Cause an unexpected runtime exit and verify bounded recovery and a bottom-right persistent error with a working plugin-details action after three failed attempts.
+> !manual-acceptance Disable a running plugin in a native build and verify that its runtime stops, its transient contributions disappear, and its disabled choice survives restart. Enable it and verify it remains stopped until a capability is used. Invoke a capability and verify activation, stop it manually and verify that it remains stopped for the current session, then restart the app and verify only plugins selected for launch activate automatically. Cause an unexpected runtime exit and verify bounded recovery and a bottom-right persistent error with a working plugin-details action after three failed attempts.
 
 ## Review and execution
 
@@ -119,7 +115,6 @@ prove that a remote resource has already stopped.
 >   - !case `cancels one caller without dismissing another caller's permission prompt`
 >   - !case `closes the prompt when its last caller cancels and rejects stale approvals`
 >   - !case `does not share a permission prompt across replaced contents or changed declarations`
->
 > - !check [web-tests](../../../../../tests/features/plugins/components/PluginSecurity.test.tsx)
 >   - !case `does not show a permission modal without an explicit pending execution request`
 >   - !case `explains each requested capability and Node process access before allowing execution`

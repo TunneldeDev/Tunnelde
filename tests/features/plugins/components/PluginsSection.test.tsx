@@ -8,6 +8,7 @@ const mock = vi.hoisted(() => ({
     pluginPickFolder: vi.fn(),
     pluginInspect: vi.fn(),
     pluginInstall: vi.fn(),
+    pluginSetEnabled: vi.fn(),
   },
   fetch: vi.fn(),
 }));
@@ -39,6 +40,7 @@ beforeEach(async () => {
   mock.api.pluginPickFolder.mockResolvedValue(null);
   mock.api.pluginInspect.mockResolvedValue(plugin);
   mock.api.pluginInstall.mockResolvedValue(plugin);
+  mock.api.pluginSetEnabled.mockResolvedValue({ ...plugin, enabled: false });
 });
 
 describe("installed plugins sidebar", () => {
@@ -135,6 +137,19 @@ describe("installed plugins sidebar", () => {
       target: { value: "local json" },
     });
     expect(screen.getByText("Formatter", { selector: "strong" })).toBeTruthy();
+  });
+
+  it("lets users disable an installed plugin from its marketplace row", async () => {
+    mock.fetch.mockResolvedValue([entry]);
+    useMarketplace.setState({
+      scope: "market",
+      catalogues: { official: catalogue() },
+    });
+    usePlugins.setState({ items: [plugin] });
+    render(<PluginsSidebar />);
+    const disable = await screen.findByRole("button", { name: "Disable" });
+    fireEvent.click(disable);
+    await waitFor(() => expect(mock.api.pluginSetEnabled).toHaveBeenCalledWith(plugin.id, false));
   });
 
   it("supports conventional tab and row keyboard navigation", async () => {

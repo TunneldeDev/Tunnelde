@@ -86,7 +86,7 @@ export async function runEditorPlugin(
       !editorCommandMatches(document.path, command.editor.extensions)
     )
       throw new Error(i18n.t("editor.noFormatter"));
-    if (plugin.status !== "running") await usePlugins.getState().start(plugin.id);
+    if (plugin.status !== "running") await usePlugins.getState().startOnDemand(plugin.id);
     if (signal?.aborted) return false;
     plugin = usePlugins.getState().items.find((item) => item.id === provider.id);
     if (
