@@ -30,6 +30,7 @@ export interface PluginsStore {
   uninstall: (id: string) => Promise<void>;
   setEnabled: (id: string, enabled: boolean) => Promise<void>;
   start: (id: string) => Promise<void>;
+  startOnDemand: (id: string) => Promise<void>;
   startEnabled: () => Promise<void>;
   reconcileRuntime: (id: string) => void;
   resetAutomaticRecovery: () => void;
