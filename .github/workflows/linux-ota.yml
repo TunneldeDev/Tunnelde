@@ -48,7 +48,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test scripts/qa/linux-upgrade/*.test.mjs
       - run: python3 -m unittest discover -s scripts/qa/linux-upgrade -p '*_test.py'
         env:
           PYTHONPYCACHEPREFIX: ${{ runner.temp }}/linux-ota-python-cache

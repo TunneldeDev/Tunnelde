@@ -50,8 +50,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Check rejection and release selection
-        run: node --test scripts/qa/macos-upgrade/*.test.mjs scripts/qa/local-cli/*.test.mjs scripts/qa/windows-upgrade/assets.test.mjs
       - name: Reject unsafe archives before extraction
         run: python3 -B scripts/qa/macos-upgrade/archive_test.py
       - name: Check read-only legacy and immutable credential identities

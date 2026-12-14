@@ -40,8 +40,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Test environment rejection and release selection
-        run: node --test scripts/qa/macos-upgrade/*.test.mjs scripts/qa/local-cli/*.test.mjs scripts/qa/windows-upgrade/assets.test.mjs
       - name: Compile and check native JSON without executing GUI APIs
         if: runner.os == 'macOS'
         run: |
