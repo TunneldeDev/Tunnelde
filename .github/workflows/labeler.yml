@@ -18,6 +18,10 @@ jobs:
     name: Label
     runs-on: ubuntu-latest
     steps:
+      - name: Verify workflow dispatch can start a runner
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "Manual workflow dispatch started successfully."
       - uses: actions/labeler@v7
+        if: github.event_name == 'pull_request_target'
         with:
           sync-labels: true
