@@ -108,6 +108,7 @@ describe("CommandPalette", () => {
     });
     render(<CommandPalette />);
     const input = screen.getByRole("combobox") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "@ @" } });
     expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
     expect(screen.queryByRole("option", { name: /production/ })).toBeNull();
     fireEvent.change(input, { target: { value: "@ @tag:production" } });

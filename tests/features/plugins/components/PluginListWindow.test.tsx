@@ -265,6 +265,7 @@ it("offers fixed search fields and values without loading catalogue tag values",
   render(<PluginsSection sidebar />);
   const input = screen.getByRole("textbox", { name: "Search plugins" }) as HTMLInputElement;
   fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "@" } });
   expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
   expect(screen.queryByRole("option", { name: /dynamic-secret-tag/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));

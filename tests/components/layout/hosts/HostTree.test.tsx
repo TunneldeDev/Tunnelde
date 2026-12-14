@@ -468,6 +468,7 @@ describe("HostTree keyboard navigation", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
     const input = screen.getByRole("combobox", { name: "Search hosts" });
     fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "@" } });
     expect(screen.getAllByRole("option")).toHaveLength(8);
     expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
     expect(screen.queryByRole("option", { name: /PublicNet/ })).toBeNull();
