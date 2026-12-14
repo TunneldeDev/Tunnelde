@@ -1,6 +1,14 @@
 import { panelPresentation } from "@/store/workspace/panelPresentation";
 import { SIDEBAR_VIEWS } from "@/lib/session/workspace/sidebarDock";
-import { act, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
@@ -152,7 +160,7 @@ describe("sidebar panel docking", () => {
       expect(state.layout.direction).toBe(direction);
       const owner = state.panes.find((pane) => pane.tabIds.includes("sidebar:forwarding"))!;
       expect(state.layout[side]).toEqual({ kind: "pane", paneId: owner.id });
-      expect(host.closest('[data-docked="true"]')).toBeTruthy();
+      await waitFor(() => expect(host.closest('[data-docked="true"]')).toBeTruthy());
       expect(host.getAttribute("aria-expanded")).toBe("true");
       const layout = state.layout;
       fireEvent.click(icon);
@@ -163,7 +171,7 @@ describe("sidebar panel docking", () => {
       expect(useWorkspace.getState().layout).toEqual(layout);
       expect(workspaceRecords().some((record) => record.id === "sidebar:forwarding")).toBe(true);
       drop(screen.getByRole("navigation", { name: "Workspace" }), 20, 60, "sidebar:forwarding");
-      expect(host.closest(".sidebar-view")).toBeTruthy();
+      await waitFor(() => expect(host.closest(".sidebar-view")).toBeTruthy());
       expect(host.getAttribute("aria-expanded")).toBe("true");
     },
   );
