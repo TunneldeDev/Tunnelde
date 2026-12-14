@@ -27,11 +27,7 @@ jobs:
   guards:
     name: Hosted Mac safety gates
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-22.04, macos-15, windows-latest]
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4

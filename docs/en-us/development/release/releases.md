@@ -310,7 +310,13 @@ release tags loads this cleanup tool from the workflow source, while building th
 Manual **Release** recovery also offers `use_rust_cache: false` to compile from source during
 a cache service outage without changing the source tag or cache namespace.
 Contribution CI restores shared caches but only main/dev runs save them, avoiding duplicate
-PR cache archives. Keep private LAN proxy addresses in local development settings; hosted
+PR cache archives. macOS and Windows debugger tests run in parallel with their default-feature
+platform checks, with a separate debugger cache key. The required platform summaries wait for both
+configurations. QA Node tests run once through the main CI web checks. Public Windows installer,
+Windows OTA and packaged CLI acceptance run only on manual dispatch. The macOS environment probe
+compilation check runs on macOS during PR review.
+
+Keep private LAN proxy addresses in local development settings; hosted
 runners need their own reachable network route.
 
 ## In-app channels, sources and OTA

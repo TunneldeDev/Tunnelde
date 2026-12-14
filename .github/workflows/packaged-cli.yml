@@ -8,24 +8,17 @@ on:
         default: v0.38.0-beta.1
         required: true
         type: string
-  pull_request:
-    branches: [dev]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - .github/workflows/packaged-cli.yml
-      - scripts/qa/local-cli/**
 
 permissions:
   contents: read
 
 concurrency:
   group: packaged-cli-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   packaged:
     name: Packaged CLI (${{ matrix.runner }})
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     strategy:
       fail-fast: false
       matrix:

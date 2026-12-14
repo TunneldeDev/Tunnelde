@@ -439,6 +439,49 @@ jobs:
             echo 'FUSE device unavailable on this runner; real SSHFS mount test skipped.'
           fi
 
+  platform-debugger:
+    name: Debugger (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macOS
+            runner: macos-15-intel
+          - platform: Windows
+            runner: windows-latest
+    needs: changes
+    runs-on: ${{ matrix.runner }}
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.native == 'true')
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        id: rust-cache
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          workspaces: src-tauri
+          key: platform-debugger
+          save-if: ${{ github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' }}
+      - name: Discard incomplete Rust cache
+        if: steps.rust-cache.outcome == 'failure'
+        run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Test opt-in debugger adapter
+        run: |
+          cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
+
   macos-app-check:
     name: macOS application check checks
     needs: changes
@@ -466,9 +509,6 @@ jobs:
         run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Test opt-in debugger adapter
-        run: |
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
       - name: Test macOS platform behavior
         timeout-minutes: 25
         run: |
@@ -680,9 +720,6 @@ jobs:
         run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Test opt-in debugger adapter
-        run: |
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
       - name: Test Windows file operations and guarded backup cleanup
         run: |
           cargo test --locked --manifest-path src-tauri/Cargo.toml --lib vault::
@@ -792,7 +829,7 @@ jobs:
 
   required-macos:
     name: macOS application check
-    needs: [changes, macos-app-check]
+    needs: [changes, macos-app-check, platform-debugger]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -800,12 +837,13 @@ jobs:
         env:
           SELECTED: ${{ needs.changes.outputs.native }}
           RESULT: ${{ needs.macos-app-check.result }}
+          DEBUGGER_RESULT: ${{ needs.platform-debugger.result }}
         run: |
-          if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi
+          if [ "$SELECTED" = true ] && { [ "$RESULT" != success ] || [ "$DEBUGGER_RESULT" != success ]; }; then exit 1; fi
 
   required-windows:
     name: Windows application check
-    needs: [changes, windows-app-check]
+    needs: [changes, windows-app-check, platform-debugger]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -813,5 +851,6 @@ jobs:
         env:
           SELECTED: ${{ needs.changes.outputs.native }}
           RESULT: ${{ needs.windows-app-check.result }}
+          DEBUGGER_RESULT: ${{ needs.platform-debugger.result }}
         run: |
-          if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi
+          if [ "$SELECTED" = true ] && { [ "$RESULT" != success ] || [ "$DEBUGGER_RESULT" != success ]; }; then exit 1; fi

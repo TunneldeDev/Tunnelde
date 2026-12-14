@@ -13,25 +13,18 @@ on:
         default: v0.38.0-beta.2
         required: true
         type: string
-  pull_request:
-    branches: [dev]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - .github/workflows/windows-ota.yml
-      - scripts/qa/windows-upgrade/**
 
 permissions:
   contents: read
 
 concurrency:
   group: windows-ota-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   windows:
     name: Public signed update and automatic restart
     runs-on: windows-latest
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
