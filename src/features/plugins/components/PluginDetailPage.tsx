@@ -2,7 +2,7 @@ import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Package, Palette, Play, Power, Square, Trash2, ExternalLink } from "lucide-react";
+import { Package, Palette, Power, Trash2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/form/Button";
 import { EmptyState, StatusDot } from "@/components/ui/display/Misc";
 import { useMarketplace, boundTo, newerVersion } from "@/store/plugins/marketplace";
@@ -62,8 +62,6 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
     useMarketplace();
   const items = usePlugins((s) => s.items),
     busy = usePlugins((s) => s.busyIds.includes(pluginId));
-  const commanding = usePlugins((s) => s.commandingIds.includes(pluginId));
-  const starting = usePlugins((s) => s.startingIds.includes(pluginId));
   const output = usePlugins((s) => s.outputs[pluginId]);
   const loadPlugins = usePlugins((s) => s.load);
   useEffect(() => {
@@ -164,19 +162,6 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
         ) : null}
         {own ? (
           <>
-            {!themeOnly && enabled ? (
-              <Button
-                disabled={(busy && !starting && !commanding) || !!task}
-                leading={running || starting ? <Square size={13} /> : <Play size={13} />}
-                onClick={() =>
-                  void (running || starting
-                    ? usePlugins.getState().stop(pluginId)
-                    : usePlugins.getState().start(pluginId))
-                }
-              >
-                {t(starting ? "common.cancel" : running ? "plugins.stop" : "plugins.start")}
-              </Button>
-            ) : null}
             <Button
               disabled={busy || !!task}
               leading={<Power size={13} />}
@@ -205,25 +190,21 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
                   tone={
                     !enabled
                       ? "idle"
-                      : starting
-                        ? "idle"
-                        : running
-                          ? "ok"
-                          : installed.status === "failed"
-                            ? "error"
-                            : "idle"
+                      : running
+                        ? "ok"
+                        : installed.status === "failed"
+                          ? "error"
+                          : "idle"
                   }
                 />
                 {t(
                   !enabled
                     ? "plugins.disabled"
-                    : starting
-                      ? "plugins.starting"
-                      : running
-                        ? "plugins.running"
-                        : installed.status === "failed"
-                          ? "plugins.failed"
-                          : "plugins.stopped",
+                    : running
+                      ? "plugins.running"
+                      : installed.status === "failed"
+                        ? "plugins.failed"
+                        : "plugins.stopped",
                 )}
               </span>
             ) : null}
@@ -390,7 +371,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
           {installed.commands.map((command) => (
             <Button
               key={command.id}
-              disabled={!enabled || !running || busy}
+              disabled={!enabled || busy}
               onClick={() =>
                 void (command.hostMenu
                   ? openPluginAction({ id: pluginId, command: command.id })

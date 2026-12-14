@@ -499,7 +499,8 @@ export function PluginsBrowser({
                   >
                     {t(tasks[info.id]!.cancelling ? "plugins.node.cancelling" : "market.cancel")}
                   </Button>
-                ) : entry && source && (!installed || update) ? (
+                ) : null}
+                {entry && source && (!installed || update) ? (
                   <Button
                     size="sm"
                     variant="primary"
@@ -508,11 +509,12 @@ export function PluginsBrowser({
                   >
                     {t(update ? "market.update" : "plugins.install")}
                   </Button>
-                ) : scope === "installed" && installed ? (
+                ) : null}
+                {installed && (scope === "installed" || own) ? (
                   <Button
                     size="sm"
                     variant={installed.enabled === false ? "primary" : "ghost"}
-                    disabled={busy}
+                    disabled={busy || !!tasks[info.id]}
                     leading={<Power size={12} />}
                     onClick={() =>
                       run({
@@ -524,17 +526,9 @@ export function PluginsBrowser({
                   >
                     {t(installed.enabled === false ? "plugins.enable" : "plugins.disable")}
                   </Button>
-                ) : (
-                  <span className="extension-row__state">
-                    {t(
-                      installed
-                        ? installed.enabled === false
-                          ? "plugins.disabled"
-                          : "plugins.installedTab"
-                        : "market.sourceConflict",
-                    )}
-                  </span>
-                )}
+                ) : !installed && !(entry && source) ? (
+                  <span className="extension-row__state">{t("market.sourceConflict")}</span>
+                ) : null}
               </div>
             </article>
           );
