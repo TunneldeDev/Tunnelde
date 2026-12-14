@@ -138,6 +138,8 @@ describe("live terminal settings", () => {
     expect(apiMock.sshResize).toHaveBeenCalledWith("s1", 40, 22);
     expect(requestAnimationFrame).not.toHaveBeenCalled();
     expect(apiMock.sshAttach).toHaveBeenCalledTimes(1);
+    resize();
+    expect(apiMock.sshResize).toHaveBeenCalledTimes(1);
 
     width = 0; // An inactive/hidden pane has no new grid geometry.
     resize();

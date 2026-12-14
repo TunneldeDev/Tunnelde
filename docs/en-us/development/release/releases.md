@@ -9,7 +9,7 @@ resolved review conversations and the seven CI/policy checks. Dev requires linea
 ordinary work into `dev`, or rebase merge to preserve meaningful individual commits; only the
 generated release promotion targets `main`, where **Create a merge commit** is the only allowed method.
 
-1. A `dev` push runs post-merge verification and **Development**. Pull requests run the full CI matrix. Automation resolves the actual `dev` and `main`
+1. A `dev` push runs CI and **Development**. Automation resolves the actual `dev` and `main`
    refs and collects changes after the last promoted dev commit recorded on main in
    `.github/release-source.json`. Dev does not need to contain main's release commits.
 2. One generated `release/dev-to-main` PR is created as a draft and refreshed without spending

@@ -185,7 +185,7 @@
   grid-template-columns: 18px minmax(0, 1fr) 64px 92px;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  height: var(--sftp-row-height, 26px);
   padding: 0 8px;
   font-size: 12px;
 }

@@ -123,6 +123,7 @@ export function useTerminalSession({
       }
     };
     let observer: ResizeObserver | null = null;
+    let observedSize: { width: number; height: number } | null = null;
     const inputWriter = createTerminalInputWriter(
       (data) => serviceRef.current.io.sshWrite(sessionId, data),
       (error) => {
@@ -433,7 +434,12 @@ export function useTerminalSession({
     // The header reflows in this paint. Fit the grid now as well; another
     // animation frame would leave the old grid beneath the resized header.
     // Observe the CSS-sized surface, not the xterm screen that fit() resizes.
-    observer = new ResizeObserver(fit);
+    observer = new ResizeObserver(() => {
+      const size = { width: element.clientWidth, height: element.clientHeight };
+      if (observedSize?.width === size.width && observedSize.height === size.height) return;
+      observedSize = size;
+      fit();
+    });
     observer.observe(element);
 
     // Late font swaps change glyph widths; re-measure once they settle.

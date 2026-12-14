@@ -29,6 +29,7 @@ import {
   type PaneModel,
   type PaneState,
 } from "./model";
+import { scrollVirtualListToKey } from "./virtualList";
 
 export type SftpPageModelProps = SftpPageProps & { services: FilePageServices };
 
@@ -264,6 +265,7 @@ export function useSftpPageModel({
         (element) =>
           wanted ? element.dataset.path === wanted : element.classList.contains("is-creating"),
       );
+      if (!row && wanted && scrollVirtualListToKey(body, `entry:${wanted}`)) return;
       if (row && typeof row.scrollIntoView === "function") {
         row.scrollIntoView({ block: "nearest", inline: "nearest" });
       }
