@@ -65,7 +65,7 @@ describe("editor document contracts and contributed formatters", () => {
     const document = editorDocument(tabId)!;
     const pending = deferred<void>();
     usePlugins.setState({ items: [{ ...plugin, status: "stopped" }] });
-    const start = vi.spyOn(usePlugins.getState(), "start").mockImplementation(async () => {
+    const start = vi.spyOn(usePlugins.getState(), "startOnDemand").mockImplementation(async () => {
       await pending.promise;
       usePlugins.setState({ items: [{ ...plugin, fingerprint: "replaced" }] });
     });
