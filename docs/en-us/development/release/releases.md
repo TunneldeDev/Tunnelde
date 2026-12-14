@@ -312,7 +312,9 @@ a cache service outage without changing the source tag or cache namespace.
 Contribution CI restores shared caches but only main/dev runs save them, avoiding duplicate
 PR cache archives. macOS and Windows debugger tests run in parallel with their default-feature
 platform checks, with a separate debugger cache key. The required platform summaries wait for both
-configurations. QA Node tests run once through the main CI web checks. Public Windows installer,
+configurations. macOS library tests compile once and reuse the Cargo-reported test executable
+for each existing filter, including the isolated credential test. Compilation and test execution
+have separate timeouts. QA Node tests run once through the main CI web checks. Public Windows installer,
 Windows OTA and packaged CLI acceptance run only on manual dispatch. The macOS environment probe
 compilation check runs on macOS during PR review.
 

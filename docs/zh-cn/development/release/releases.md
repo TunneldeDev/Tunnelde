@@ -152,7 +152,7 @@ PR 策略按 Conventional Commits 验证标题和每个提交标题。两种贡�
 
 Rust 缓存恢复是可选的：每个步骤最长三分钟，缓存下载的分段超时为两分钟。恢复失败或超时时，一次性托管 runner 会删除受影响的 target 目录及 Cargo registry/Git 缓存，再从源码编译；保留源码、其他 Rust 工作区和已安装工具链。恢复旧发布标签时，从工作流源码加载该清理工具，但仍构建不可变标签。手动 **Release** 恢复还提供 `use_rust_cache: false`，可在缓存服务故障时从源码编译，无需更改源码标签或缓存命名空间。
 
-贡献 CI 可以恢复共享缓存，但只有 `main`/`dev` 运行会保存缓存，避免为 PR 创建重复缓存归档。macOS 和 Windows 的 debugger 测试与默认特性平台检查并行执行，并使用独立的 debugger 缓存键。必需的平台汇总检查等待两种配置都通过。QA Node 测试通过主 CI 的 Web 检查执行一次。公开 Windows 安装器、Windows OTA 和打包 CLI 验收仅通过手动调度运行。macOS 环境探针编译检查在 PR 审查期间于 macOS 上执行。
+贡献 CI 可以恢复共享缓存，但只有 `main`/`dev` 运行会保存缓存，避免为 PR 创建重复缓存归档。macOS 和 Windows 的 debugger 测试与默认特性平台检查并行执行，并使用独立的 debugger 缓存键。必需的平台汇总检查等待两种配置都通过。macOS 库测试只编译一次，再使用 Cargo 返回的测试程序执行原有筛选条件及隔离凭据测试，编译和测试执行分别设置超时。QA Node 测试通过主 CI 的 Web 检查执行一次。公开 Windows 安装器、Windows OTA 和打包 CLI 验收仅通过手动调度运行。macOS 环境探针编译检查在 PR 审查期间于 macOS 上执行。
 
 私有局域网代理地址应保留在本地开发设置中；托管 runner 需要自己的可达网络路径。
 
