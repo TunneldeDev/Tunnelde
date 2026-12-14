@@ -115,8 +115,7 @@ function authorized(plugin: PluginInfo): boolean {
   return plugin.permissions.every((permission) => security.grants[plugin.id]?.includes(permission));
 }
 
-/** Auto-highlighting never starts a plugin or requests consent. It invokes one
- * already-running provider and falls back to no decorations on uncertainty. */
+/** Auto-highlighting starts only a previously approved editor provider. */
 export async function runSyntaxHighlighting(
   target: SyntaxHighlightTarget,
   signal: AbortSignal,
@@ -127,7 +126,7 @@ export async function runSyntaxHighlighting(
   const command = original?.commands.find((item) => item.id === provider.command);
   if (
     !original ||
-    original.status !== "running" ||
+    original.enabled === false ||
     !command?.editor?.syntax ||
     command.editor.format === true ||
     !editorSyntaxMatches(document.path, command.editor.extensions) ||
@@ -139,7 +138,17 @@ export async function runSyntaxHighlighting(
   const request = requestFor(target);
   if (!request) return null;
   try {
-    const runtimeKey = `${provider.id}:${original.runtimeId ?? original.fingerprint ?? ""}`;
+    if (original.status !== "running") await usePlugins.getState().startOnDemand(original.id);
+    if (signal.aborted) return null;
+    const runningPlugin = usePlugins.getState().items.find((item) => item.id === provider.id);
+    if (
+      !runningPlugin ||
+      runningPlugin.status !== "running" ||
+      !samePluginAction(runningPlugin, original, { id: provider.id, command: provider.command })
+    )
+      return null;
+    const runtimeSnapshot = runningPlugin;
+    const runtimeKey = `${provider.id}:${runtimeSnapshot.runtimeId ?? runtimeSnapshot.fingerprint ?? ""}`;
     const result = await scheduleLatestSyntaxCall(
       runtimeKey,
       () =>
@@ -149,7 +158,7 @@ export async function runSyntaxHighlighting(
               provider.id,
               provider.command,
               request as unknown as Record<string, unknown>,
-              original.runtimeId ?? "",
+              runningPlugin.runtimeId ?? "",
             ),
       signal,
     );
@@ -166,7 +175,7 @@ export async function runSyntaxHighlighting(
       usePlugins.getState().stoppingIds.includes(original.id) ||
       !samePluginAction(latest, original, { id: provider.id, command: provider.command }) ||
       latest.status !== "running" ||
-      !samePluginRuntime(latest, original) ||
+      !samePluginRuntime(latest, runtimeSnapshot) ||
       !authorized(latest)
     )
       return null;
