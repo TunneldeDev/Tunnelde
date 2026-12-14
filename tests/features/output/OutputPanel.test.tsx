@@ -83,6 +83,21 @@ it("parses plugin fields, module and severity without losing the failure reason"
   ).toMatchObject({ level: "DEBUG", plugin: "other" });
 });
 
+it("renders complete error stacks as readable multiline output", () => {
+  const entry = parseDiagnostic(
+    JSON.stringify({
+      level: "ERROR",
+      fields: {
+        message: "Operation failed",
+        stack: "Error: failed\n    at run (assets/App.js:2:4)\n    at invoke (src/lib/api.ts:8:1)",
+      },
+    }),
+  );
+  expect(entry.message).toContain("stack:\nError: failed");
+  expect(entry.message).toContain("    at invoke (src/lib/api.ts:8:1)");
+  expect(formatOutput({ ...entry, id: 1 })).toContain("stack:\nError: failed");
+});
+
 it("bounds retained content and merges operation records in timestamp order", () => {
   let id = 0;
   const entries = snapshotEntries(

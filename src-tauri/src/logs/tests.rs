@@ -118,6 +118,23 @@ fn operation_history_is_bounded_and_newest_first() {
     })
     .unwrap();
 }
+
+#[test]
+fn operation_history_preserves_ssh_session_targets() {
+    let db = Database::in_memory().unwrap();
+    record(&db, "ssh.disconnect", Some("session-123"));
+    db.with(|conn| {
+        let (action, target): (String, Option<String>) = conn.query_row(
+            "SELECT action, target FROM audit_log ORDER BY id DESC LIMIT 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        assert_eq!(action, "ssh.disconnect");
+        assert_eq!(target.as_deref(), Some("session-123"));
+        Ok(())
+    })
+    .unwrap();
+}
 #[test]
 fn recent_log_is_bounded_and_ignores_unrelated_files() {
     let dir = std::env::temp_dir().join(format!("tunnelde-logs-{}", uuid::Uuid::new_v4()));
