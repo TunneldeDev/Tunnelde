@@ -13,6 +13,7 @@ Read the [development conventions](working-agreements.md#first-rule-enforce-deve
 - [Core contracts for 1.0](architecture/core-contracts.md)
 - [Background tasks](automation/background-tasks.md)
 - [Optional native helper](tooling/native-helper.md)
+- [Frontend build artifacts in CI](tooling/ci-build-artifacts.md)
 - [Shared panel layouts](architecture/panel-layout.md)
 - [Shared UI controls](architecture/ui-controls.md)
 - [File read and preview lifetimes](architecture/file-resources.md)
