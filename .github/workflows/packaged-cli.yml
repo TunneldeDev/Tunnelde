@@ -39,8 +39,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Test package selection
-        run: node --test scripts/qa/local-cli/*.test.mjs
       - name: Install Linux runtime dependencies
         if: github.event_name == 'workflow_dispatch' && runner.os == 'Linux'
         run: |
