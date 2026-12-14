@@ -1,0 +1,16 @@
+name: Pull request target runner probe
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  runner:
+    name: Runner startup
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm runner startup
+        run: echo "pull_request_target runner started successfully."
