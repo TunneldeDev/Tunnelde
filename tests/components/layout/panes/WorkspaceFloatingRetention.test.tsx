@@ -37,7 +37,7 @@ beforeEach(() => {
     split: null,
   });
 });
-it("reparents the same page/input into the shared frame and back without remount or draft loss", () => {
+it("reparents the same page/input into the shared frame and back without remount or draft loss", async () => {
   render(
     <>
       <PaneLayout />
@@ -47,7 +47,7 @@ it("reparents the same page/input into the shared frame and back without remount
       <WorkspaceContents />
     </>,
   );
-  const input = screen.getByRole("textbox", { name: "Terminal draft" });
+  const input = await screen.findByRole("textbox", { name: "Terminal draft" });
   fireEvent.change(input, { target: { value: "unsent command" } });
   act(() => useWorkspace.getState().floatTab("terminal:qa"));
   const dialog = screen.getByRole("dialog", { name: "QA terminal" });

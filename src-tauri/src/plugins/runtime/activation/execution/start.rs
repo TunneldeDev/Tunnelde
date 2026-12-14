@@ -24,6 +24,7 @@ impl PluginsManager {
         package: PreparedPackage,
         ownership: &AtomicBool,
     ) -> AppResult<PluginInfo> {
+        self.cancel_idle_stop(&package.admission.lease.id);
         // Readers preserve concurrent starts. A package mutation is exclusive
         // through engine initialization, but never through frontend activation.
         // Capture admission before waiting, so a queued start cannot borrow a

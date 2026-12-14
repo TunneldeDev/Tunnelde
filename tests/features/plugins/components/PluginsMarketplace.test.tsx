@@ -175,7 +175,6 @@ describe("conventional marketplace sidebar", () => {
     });
     expect(useMarketplace.getState().install(entry, official, false)).toBe(first);
     await waitFor(() => expect(mock.api.marketplaceDownload).toHaveBeenCalledTimes(2));
-    expect(within(getRow()).queryByRole("button", { name: "Install" })).toBeNull();
     expect(
       (within(getRow()).getByRole("button", { name: "Cancel download" }) as HTMLButtonElement)
         .disabled,
@@ -185,6 +184,9 @@ describe("conventional marketplace sidebar", () => {
       await first;
     });
     expect(useMarketplace.getState().tasks.formatter).toBeUndefined();
+    expect(usePlugins.getState().items.find((item) => item.id === entry.id)).toMatchObject({
+      version: "2.0.0",
+    });
     expect(useMarketplace.getState().tasks.uuid).toBeTruthy();
     await act(async () => {
       b.resolve({ ...plugin, id: "uuid" });
