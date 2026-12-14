@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,23 @@ export function generatedFileFailures(paths, tracked, ignored) {
     if (!ignored.has(path)) failures.push(`${path}: generated file is not ignored by Git`);
   }
   return failures;
+}
+
+export function ignoredGeneratedFiles(cwd, paths) {
+  if (!paths.length) return new Set();
+  try {
+    const output = execFileSync("git", ["check-ignore", "--no-index", "-z", "--stdin"], {
+      cwd,
+      input: `${paths.join("\0")}\0`,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    return new Set(output.split("\0").filter(Boolean));
+  } catch (error) {
+    // Git returns 1 when none of the input paths are ignored.
+    if (error.status === 1) return new Set();
+    throw error;
+  }
 }
 
 async function collectFiles(directory) {
@@ -40,13 +57,7 @@ async function main() {
   const tracked = new Set(
     execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).trim().split("\n"),
   );
-  const ignored = new Set(
-    generated.filter(
-      (path) =>
-        spawnSync("git", ["check-ignore", "--no-index", "--quiet", path], { cwd: root }).status ===
-        0,
-    ),
-  );
+  const ignored = ignoredGeneratedFiles(root, generated);
   const failures = generatedFileFailures(generated, tracked, ignored);
   for (const failure of failures) console.error(`[generated-files] ${failure}`);
   if (failures.length) process.exitCode = 1;

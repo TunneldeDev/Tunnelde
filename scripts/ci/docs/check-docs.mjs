@@ -20,8 +20,8 @@ async function markdownFiles(directory) {
   return result;
 }
 
-const english = (await markdownFiles(join(docs, "en-us"))).map((path) =>
-  relative(join(docs, "en-us"), path),
+const english = new Set(
+  (await markdownFiles(join(docs, "en-us"))).map((path) => relative(join(docs, "en-us"), path)),
 );
 const chinese = new Set(
   (await markdownFiles(join(docs, "zh-cn"))).map((path) => relative(join(docs, "zh-cn"), path)),
@@ -30,7 +30,7 @@ for (const path of english) {
   if (!chinese.has(path)) failures.push(`docs/zh-cn/${path}: missing translation path`);
 }
 for (const path of chinese) {
-  if (!english.includes(path)) failures.push(`docs/en-us/${path}: missing translation path`);
+  if (!english.has(path)) failures.push(`docs/en-us/${path}: missing translation path`);
 }
 
 if (failures.length) {
