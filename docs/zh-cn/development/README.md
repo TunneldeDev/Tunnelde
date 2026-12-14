@@ -12,6 +12,7 @@
 - [面向 1.0 的核心契约](architecture/core-contracts.md)
 - [后台任务](automation/background-tasks.md)
 - [可选原生辅助程序](tooling/native-helper.md)
+- [CI 中的前端构建产物](tooling/ci-build-artifacts.md)
 - [公共面板布局](architecture/panel-layout.md)
 - [公共 UI 控件](architecture/ui-controls.md)
 - [文件读取与预览生命周期](architecture/file-resources.md)
