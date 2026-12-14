@@ -82,6 +82,8 @@ describe("shared search field", () => {
     render(<CompletionFixture />);
     const input = screen.getByRole("textbox", { name: "Search fixture" }) as HTMLInputElement;
     fireEvent.focus(input);
+    expect(screen.queryByRole("option")).toBeNull();
+    fireEvent.change(input, { target: { value: "@" } });
     expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
     expect(screen.getByRole("option", { name: /@type:/ })).toBeTruthy();
     expect(screen.queryByRole("option", { name: /Production/ })).toBeNull();
@@ -94,7 +96,7 @@ describe("shared search field", () => {
 
   it("completes a mode-prefixed query and preserves the result list relationship", () => {
     function CompletionFixture() {
-      const [value, setValue] = useState(">");
+      const [value, setValue] = useState(">@");
       return (
         <SearchField
           aria-label="Search fixture"
@@ -102,7 +104,7 @@ describe("shared search field", () => {
           aria-expanded="true"
           aria-controls="results"
           value={value}
-          completionQuery=""
+          completionQuery="@"
           filterQuery=""
           fields={[{ key: "ext", label: "Extension" }]}
           onChange={setValue}
@@ -143,7 +145,6 @@ describe("shared search field", () => {
             { key: "type", value: "file", label: "Files" },
             { key: "type", value: "folder", label: "Folders" },
           ]}
-          completionValuesOnEmpty
         />
       );
     }
@@ -153,11 +154,16 @@ describe("shared search field", () => {
       name: "Legacy search fixture",
     }) as HTMLInputElement;
     fireEvent.focus(input);
+    expect(screen.queryByRole("option")).toBeNull();
+    fireEvent.change(input, { target: { value: "@" } });
     expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /@type:/ })).toBeTruthy();
+    fireEvent.change(input, { target: { value: "@type:" } });
     expect(screen.getByRole("option", { name: /@type:file/ })).toBeTruthy();
     expect(screen.getByRole("option", { name: /@type:folder/ })).toBeTruthy();
     expect(screen.queryByRole("option", { name: /@tag:Production/ })).toBeNull();
 
+    fireEvent.change(input, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Filter presets" }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Files/ }));
     expect(input.value).toBe("@type:file");
