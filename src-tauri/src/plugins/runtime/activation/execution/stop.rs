@@ -19,6 +19,7 @@ impl PluginsManager {
         id: &str,
         graceful: bool,
     ) -> AppResult<PluginInfo> {
+        self.cancel_idle_stop(id);
         if !crate::plugins::manifest::valid_id(id) {
             return Err(AppError::NotFound("plugin.notFound".into()));
         }

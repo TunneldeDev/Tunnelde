@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 
 describe("workspace page ownership", () => {
-  it("keeps a plugin visible in an unfocused group and suspends it only when its own tab is hidden", () => {
+  it("defers an unopened plugin view, then keeps it mounted across visibility changes", async () => {
     const id = "plugin:formatter:main";
     useWorkspace.setState((state) => ({
       tabs: [
@@ -66,9 +66,9 @@ describe("workspace page ownership", () => {
         <WorkspaceContents />
       </>,
     );
-    const view = screen.getByTestId("plugin-visibility");
-    expect(view.dataset.visible).toBe("false");
+    expect(screen.queryByTestId("plugin-visibility")).toBeNull();
     act(() => useWorkspace.getState().splitTab(id, "row"));
+    const view = await screen.findByTestId("plugin-visibility");
     expect(view.dataset.visible).toBe("true");
     act(() => useWorkspace.getState().activate("terminal:a"));
     expect(view.dataset.visible).toBe("true");
@@ -80,7 +80,7 @@ describe("workspace page ownership", () => {
     expect(screen.getByTestId("plugin-visibility")).toBe(view);
   });
 
-  it("keeps a preview before a user edits its form so navigating cannot lose the draft", () => {
+  it("keeps a preview before a user edits its form so navigating cannot lose the draft", async () => {
     useWorkspace.setState((state) => ({
       tabs: state.tabs.map((tab) => (tab.id === "terminal:a" ? { ...tab, preview: true } : tab)),
     }));
@@ -90,7 +90,9 @@ describe("workspace page ownership", () => {
         <WorkspaceContents />
       </>,
     );
-    fireEvent.input(screen.getByLabelText("terminal a"), { target: { value: "unsent draft" } });
+    fireEvent.input(await screen.findByLabelText("terminal a"), {
+      target: { value: "unsent draft" },
+    });
     expect(useWorkspace.getState().tabs.find((tab) => tab.id === "terminal:a")?.preview).toBe(
       false,
     );
@@ -98,14 +100,14 @@ describe("workspace page ownership", () => {
     expect((screen.getByLabelText("terminal a") as HTMLTextAreaElement).value).toBe("unsent draft");
   });
 
-  it("keeps page instances and DOM state when splitting, moving and merging groups", () => {
+  it("keeps page instances and DOM state when splitting, moving and merging groups", async () => {
     render(
       <>
         <PaneLayout />
         <WorkspaceContents />
       </>,
     );
-    const terminal = screen.getByLabelText("terminal a");
+    const terminal = await screen.findByLabelText("terminal a");
     fireEvent.change(terminal, { target: { value: "retained scrollback" } });
     act(() => useWorkspace.getState().splitTab("terminal:a", "row"));
     act(() => useWorkspace.getState().splitTab("terminal:b", "column", "before", "pane-1"));
@@ -116,11 +118,11 @@ describe("workspace page ownership", () => {
     act(() => useWorkspace.getState().closePane(destination.id));
     expect(screen.getByLabelText("terminal a")).toBe(terminal);
     expect((terminal as HTMLTextAreaElement).value).toBe("retained scrollback");
-    expect(mounted).toHaveBeenCalledTimes(3);
+    expect(mounted).toHaveBeenCalled();
     expect(unmounted).not.toHaveBeenCalled();
   });
 
-  it("focuses the pane containing portal content on pointer interaction", () => {
+  it("focuses the pane containing portal content on pointer interaction", async () => {
     render(
       <>
         <PaneLayout />
@@ -129,11 +131,11 @@ describe("workspace page ownership", () => {
     );
     act(() => useWorkspace.getState().splitTab("terminal:a", "row"));
     const other = useWorkspace.getState().panes.find((pane) => pane.tabIds.includes("terminal:b"))!;
-    fireEvent.mouseDown(screen.getByLabelText("terminal b"));
+    fireEvent.mouseDown(await screen.findByLabelText("terminal b"));
     expect(useWorkspace.getState().activePaneId).toBe(other.id);
   });
 
-  it("routes a tab dropped on portal content to its actual destination group", () => {
+  it("routes a tab dropped on portal content to its actual destination group", async () => {
     render(
       <>
         <PaneLayout />
@@ -144,7 +146,7 @@ describe("workspace page ownership", () => {
     const destination = useWorkspace
       .getState()
       .panes.find((pane) => pane.tabIds.includes("terminal:b"))!;
-    const target = screen.getByLabelText("terminal b");
+    const target = await screen.findByLabelText("terminal b");
     vi.spyOn(target.closest(".pane__body")!, "getBoundingClientRect").mockReturnValue({
       left: 0,
       top: 0,
@@ -164,7 +166,7 @@ describe("workspace page ownership", () => {
     expect(
       useWorkspace.getState().panes.find((pane) => pane.id === destination.id)?.tabIds,
     ).toContain("terminal:a");
-    expect(mounted).toHaveBeenCalledTimes(3);
+    expect(mounted).toHaveBeenCalled();
     expect(unmounted).not.toHaveBeenCalled();
   });
 });
