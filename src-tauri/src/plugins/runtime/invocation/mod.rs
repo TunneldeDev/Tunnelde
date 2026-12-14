@@ -1,6 +1,7 @@
 //! Internal host invocations capture the selected runtime before waiting for it.
 mod admission;
 mod execution;
+mod idle;
 mod render;
 
 // Includes native initialize and the frontend activate acknowledgement. The

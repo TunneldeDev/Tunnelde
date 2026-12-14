@@ -41,6 +41,7 @@ vi.mock("@/lib/extensions/frontendRuntime", () => ({ frontendRuntime: frontend }
 import { usePlugins } from "@/store/plugins";
 
 import { toast } from "@/store/ui/toasts";
+import { setRestoreOnLaunch } from "@/lib/plugins/runtime/activationPersistence";
 
 const plugin: PluginInfo = {
   id: "hello",
@@ -66,6 +67,7 @@ function deferred<T>() {
 }
 
 beforeEach(() => {
+  localStorage.removeItem("tunnelde.plugins.restore-on-launch");
   usePlugins.getState().resetAutomaticRecovery();
   vi.resetAllMocks();
   native.mockReturnValue(false);
@@ -396,6 +398,7 @@ describe("automatic plugin activation", () => {
     async (status) => {
       const result = deferred<PluginInfo>();
       apiMock.pluginStart.mockReturnValue(result.promise);
+      setRestoreOnLaunch(plugin.id, true);
       usePlugins.getState().apply({ ...plugin, status });
       usePlugins.getState().reconcileRuntime(plugin.id);
       usePlugins.getState().reconcileRuntime(plugin.id);
@@ -421,14 +424,14 @@ describe("automatic plugin activation", () => {
     await vi.waitFor(() => expect(usePlugins.getState().busyIds).toEqual([]));
   });
 
-  it("starts after re-enabling a manually stopped plugin", async () => {
+  it("re-enables a plugin without starting it until a capability is used", async () => {
     apiMock.pluginStop.mockResolvedValue(plugin);
     await usePlugins.getState().stop(plugin.id);
     apiMock.pluginSetEnabled.mockResolvedValue({ ...plugin, enabled: true });
     apiMock.pluginStart.mockResolvedValue({ ...plugin, enabled: true, status: "running" });
     await usePlugins.getState().setEnabled(plugin.id, true);
-    expect(apiMock.pluginStart).toHaveBeenCalledOnce();
-    expect(usePlugins.getState().items[0]?.status).toBe("running");
+    expect(apiMock.pluginStart).not.toHaveBeenCalled();
+    expect(usePlugins.getState().items[0]?.enabled).toBe(true);
   });
 
   it("cancels recovery when stopped during permission approval", async () => {

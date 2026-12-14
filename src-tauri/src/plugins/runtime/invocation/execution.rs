@@ -17,12 +17,21 @@ impl PluginsManager {
         input: Option<Value>,
         lease: &Lease,
     ) -> AppResult<Value> {
+        let app = self.runtime_app.get().cloned();
+        self.cancel_idle_stop(id);
         self.security
             .wait_ready(lease, tokio::time::Instant::now() + super::READY_TIMEOUT)
             .await?;
-        self.security
+        let result = self
+            .security
             .guard_ready(lease, self.execute_command(id, command, input, lease))
-            .await
+            .await;
+        if result.is_ok() {
+            if let Some(app) = app {
+                self.schedule_idle_stop(&app, id);
+            }
+        }
+        result
     }
 
     async fn execute_command(
