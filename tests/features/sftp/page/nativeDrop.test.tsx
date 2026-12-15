@@ -12,11 +12,11 @@ it.each(["local", "remote"] as const)(
   async (target) => {
     const nativeDrop = vi.spyOn(mainFilePageServices, "onNativeDrop").mockResolvedValue(() => {});
     const items = [
-      { ...localListing.entries[0]!, name: "file.txt", path: "/Users/me/Desktop/file.txt" },
-      { ...localListing.entries[1]!, name: "folder", path: "/Users/me/Desktop/folder" },
+      { ...localListing.entries[0]!, name: "file.txt", path: "/tmp/tunnelde-drop/file.txt" },
+      { ...localListing.entries[1]!, name: "folder", path: "/tmp/tunnelde-drop/folder" },
     ];
     fsMock.list.mockImplementation(async (source, path) =>
-      source.kind === "local" && path === "/Users/me/Desktop"
+      source.kind === "local" && path === "/tmp/tunnelde-drop"
         ? { path, entries: items }
         : listingFor(source),
     );
@@ -66,9 +66,9 @@ it.each([false, true])(
   "checks the target before confirming an external overwrite, closed=%s",
   async (closed) => {
     const nativeDrop = vi.spyOn(mainFilePageServices, "onNativeDrop").mockResolvedValue(() => {});
-    const item = { ...localListing.entries[0]!, path: "/Users/me/Desktop/notes.txt" };
+    const item = { ...localListing.entries[0]!, path: "/tmp/tunnelde-drop/notes.txt" };
     fsMock.list.mockImplementation(async (source, path) =>
-      source.kind === "local" && path === "/Users/me/Desktop"
+      source.kind === "local" && path === "/tmp/tunnelde-drop"
         ? { path, entries: [item] }
         : listingFor(source),
     );
