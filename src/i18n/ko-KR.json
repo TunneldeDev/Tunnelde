@@ -3283,6 +3283,7 @@
     "migrationProgress": "{{completed}}개 처리됨, {{pending}}개 복사 대기 중",
     "resumeMigration": "마이그레이션 재개",
     "pauseMigration": "마이그레이션 일시 중지",
+    "protectKeysDone": "기존 관리 키를 처리했습니다.",
     "protectKeys": "기존 관리형 개인 키 암호화",
     "protection": "앱 보호",
     "protectionEnabled": "앱 보호가 켜져 있습니다.",

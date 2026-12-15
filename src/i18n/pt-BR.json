@@ -3298,6 +3298,7 @@
     "migrationProgress": "{{completed}} processadas, {{pending}} restantes para copiar",
     "resumeMigration": "Retomar migração",
     "pauseMigration": "Pausar migração",
+    "protectKeysDone": "As chaves gerenciadas existentes foram processadas.",
     "protectKeys": "Criptografar chaves privadas gerenciadas existentes",
     "protection": "Proteção do aplicativo",
     "protectionEnabled": "A proteção do aplicativo está ativada.",

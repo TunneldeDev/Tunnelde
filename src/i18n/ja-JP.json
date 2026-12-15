@@ -3283,6 +3283,7 @@
     "migrationProgress": "{{completed}} 件処理済み、残り {{pending}} 件をコピー",
     "resumeMigration": "移行を再開",
     "pauseMigration": "移行を一時停止",
+    "protectKeysDone": "既存の管理対象キーを処理しました。",
     "protectKeys": "既存の管理対象秘密鍵を暗号化",
     "protection": "アプリ保護",
     "protectionEnabled": "アプリ保護はオンです。",

@@ -3283,6 +3283,7 @@
     "migrationProgress": "已處理 {{completed}} 筆，還有 {{pending}} 筆待複製",
     "resumeMigration": "繼續遷移",
     "pauseMigration": "暫停遷移",
+    "protectKeysDone": "已處理現有受管理金鑰。",
     "protectKeys": "加密現有的應用程式管理私密金鑰",
     "protection": "應用程式保護",
     "protectionEnabled": "應用程式保護已開啟。",
