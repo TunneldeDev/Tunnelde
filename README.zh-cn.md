@@ -4,8 +4,11 @@
 
 [English](README.en-us.md)
 
-面向 Windows、macOS 和 Linux 的桌面 SSH 与 SFTP 工作台，由
-**quyansiyuanwang / TunneldeDev** 维护，采用 Tauri 2、Rust、React 和 TypeScript 构建。
+面向 Windows、macOS 和 Linux 的桌面 SSH 与 SFTP 工作台，采用 Tauri 2、Rust、React 和 TypeScript 构建。
+
+参照 GitHub 与 VS Code 的设计和交互习惯，使用侧栏、标签页、分栏和快速访问组织远程工作。
+通过插件扩展命令、面板、主题和文件工具，也可开启轻量模式减少渲染和采样开销。
+项目主页展示了工作台和插件市场的[功能截图](README.md#从连接到管理在一个工作区完成)。
 
 ## 安装
 
@@ -16,11 +19,6 @@
 | Windows 10/11 x64                 | NSIS `.exe`                            | 应用内更新                            |
 | macOS 12+，Apple Silicon 或 Intel | 对应架构的 `.dmg`                      | 已签名版本支持应用内更新，旧版本需手动升级 |
 | Linux x64                         | AppImage 或 `.deb`，需要 WebKitGTK 4.1 | AppImage 支持应用内更新，deb 手动更新 |
-
-按 **F1** 打开快速访问：`>` 列出应用和已安装插件的命令，`%` 搜索选定本地或 SSH 目录中的文件内容，
-`@ `（@ 后加空格）查找主机。**Ctrl/Cmd+P** 打开文件或已有标签页。已安装插件的命令可以直接执行，也可在
-“设置 → 快捷键”中绑定按键。本地和远端文本结果都在编辑器中定位到匹配行，保留未保存的文字；其他受支持的
-文件类型在预览中打开。搜索采用字面匹配，有范围限制，并支持取消。
 
 桌面内置的 SSH、SFTP、监控、设置和主题包**不自带，也不要求 Node**。可执行 Node 插件需要单独选择运行时；
 发现或使用系统 Node 前，应用会先请求授权。官方 macOS 发布包使用发布工作流配置的持久签名身份。
@@ -69,12 +67,12 @@
 详见[助手指南](docs/zh-cn/guide/ai-assistants.md)。可执行插件权限不等于对任意代码或 shell 命令提供操作系统沙箱。
 使用系统 Node 运行时需要明确授权。
 
-可选的 `tunnelde-agent` 用于 MCP stdio 和高级持久远端 supervisor，由独立的
-[Tunnelde-agent 仓库](https://github.com/TunneldeDev/Tunnelde-agent) 维护源码与下载，并采用独立发布周期。
-普通 SSH 和通常的远端 CLI/助手连接不需要安装它。
+插件市场和插件包由 [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) 维护，
+[Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) 提供独立插件项目模板。
 
 ## 文档
 
+- [用户指南索引](docs/zh-cn/guide/README.md) · [开发文档索引](docs/zh-cn/development/README.md)
 - [文件浏览、列布局及键盘导航](docs/zh-cn/guide/files.md)
 - [设置与配置方案](docs/zh-cn/guide/settings.md)
 - [代理、跳板机、传输及 SSHFS](docs/zh-cn/guide/network-storage.md)
@@ -127,9 +125,14 @@ docs/               用户和开发者文档
 [发布维护说明](docs/zh-cn/development/release/releases.md)。
 `pnpm build:local` 生成未签名的本地构建，无需更新签名密钥。
 
+## 贡献者
+
+<a href="https://github.com/TunneldeDev/Tunnelde/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=TunneldeDev/Tunnelde" alt="Tunnelde 贡献者" />
+</a>
+
 ## 许可
 
 引用信息见 [CITATION.cff](CITATION.cff)。
 
 [GNU GPL version 3 only](LICENSE)，另见[第三方声明](THIRD_PARTY_NOTICES.md)。
-Copyright © 2026 quyansiyuanwang (TunneldeDev)。

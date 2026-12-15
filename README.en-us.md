@@ -4,8 +4,13 @@
 
 [简体中文](README.zh-cn.md)
 
-A desktop SSH and SFTP workbench for Windows, macOS and Linux, maintained by
-**quyansiyuanwang / TunneldeDev**. Built with Tauri 2, Rust, React and TypeScript.
+A desktop SSH and SFTP workbench for Windows, macOS and Linux, built with Tauri 2,
+Rust, React and TypeScript.
+
+Drawing on GitHub and VS Code design and interaction patterns, Tunnelde brings sidebars,
+tabs, splits and Quick Access to remote work. Extend commands, panels, themes and file
+tools with plugins, and use lightweight mode to reduce rendering and sampling overhead.
+See the [feature screenshots](README.md#从连接到管理在一个工作区完成) on the project home page.
 
 ## Install
 
@@ -16,13 +21,6 @@ Download a desktop installer from [GitHub Releases](https://github.com/TunneldeD
 | Windows 10/11 x64                 | NSIS `.exe`                                | In-app updater                                  |
 | macOS 12+, Apple Silicon or Intel | Matching `.dmg`                            | In-app updater for signed releases; manual upgrade for older builds |
 | Linux x64                         | AppImage or `.deb`, WebKitGTK 4.1 required | In-app AppImage updates; manual deb updates     |
-
-Press **F1** for Quick Access: `>` lists application and installed plugin commands,
-`%` searches file contents in the selected local/SSH directory, and `@ ` (with a space) finds hosts.
-**Ctrl/Cmd+P** opens files and existing tabs. Installed plugin commands can be run
-directly here and assigned keys in Settings → Keyboard Shortcuts.
-Local and remote text results open the editor at the matching line, preserving unsaved
-text. Other supported file types open a preview. Search is literal, bounded, and cancellable.
 
 The desktop application does **not** bundle or require Node for SSH, SFTP, monitoring,
 settings or theme packs. Executable Node plugins require a separately selected runtime;
@@ -100,15 +98,12 @@ see the [assistant guide](docs/en-us/guide/ai-assistants.md) for details. Execut
 are not an operating-system sandbox for arbitrary code or shell commands. Using a system
 Node runtime requires explicit consent.
 
-The optional `tunnelde-agent` helper is for MCP stdio and advanced persistent remote
-supervisors. Its source and downloads are maintained in the independent
-[Tunnelde-agent repository](https://github.com/TunneldeDev/Tunnelde-agent), with a separate release cycle.
-Ordinary SSH and the normal remote CLI/assistant connection flow do not need it.
+The marketplace and plugin packages are maintained in [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub).
+The [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) provides a starting point for independent plugins.
 
 ## Documentation
 
 - File browser, column layouts and keyboard navigation: [English](docs/en-us/guide/files.md) · [简体中文](docs/zh-cn/guide/files.md)
-
 - Settings and profiles: [English](docs/en-us/guide/settings.md) · [简体中文](docs/zh-cn/guide/settings.md)
 - Proxies, jump hosts, transfers and SSHFS: [English](docs/en-us/guide/network-storage.md) · [简体中文](docs/zh-cn/guide/network-storage.md)
 - Keyboard and mouse shortcuts: [English](docs/en-us/guide/shortcuts.md) · [简体中文](docs/zh-cn/guide/shortcuts.md)
@@ -120,6 +115,8 @@ Ordinary SSH and the normal remote CLI/assistant connection flow do not need it.
 - Troubleshooting: [English](docs/en-us/guide/troubleshooting.md) · [简体中文](docs/zh-cn/guide/troubleshooting.md)
 - [Optional native helper](docs/en-us/development/tooling/native-helper.md)
 - [Changes by release](CHANGELOG.md)
+
+Browse the complete [user guide](docs/en-us/guide/README.md) or [development documentation](docs/en-us/development/README.md).
 
 ## Development
 
@@ -156,9 +153,14 @@ Use [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md) for 
 requirements and [release operations](docs/en-us/development/release/releases.md) for publishing.
 `pnpm build:local` creates an unsigned local build without requiring an updater signing key.
 
+## Contributors
+
+<a href="https://github.com/TunneldeDev/Tunnelde/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=TunneldeDev/Tunnelde" alt="Tunnelde contributors" />
+</a>
+
 ## License
 
 Citation metadata is available in [CITATION.cff](CITATION.cff).
 
 [GNU GPL version 3 only](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md).
-Copyright © 2026 quyansiyuanwang (TunneldeDev).
