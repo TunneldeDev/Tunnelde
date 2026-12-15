@@ -479,7 +479,11 @@
     "transferCompressionHint": "ネットワーク トラフィックを削減するときにデータを自動的に圧縮します。小規模な転送とサポートされていないホストは標準転送を使用します。リモートインストールは必要ありません。転送の開始時または再開時に適用されます。",
     "customValue": "カスタム",
     "customValueFor": "カスタム {{name}}",
-    "unitFor": "{{name}}用ユニット"
+    "unitFor": "{{name}}用ユニット",
+    "transferLinkPrompt": "Symbolic link questions",
+    "transferLinkBefore": "Before copying",
+    "transferLinkDuring": "While copying",
+    "transferLinkPromptHint": "Choose when to ask how symbolic links should be copied. Before copying completes the batch decisions before writing any destination."
   },
   "updates": {
     "installInProgress": "現在のアップデートのインストールが完了するまで待ってから、チャネルまたはソースを変更してください。",
@@ -922,7 +926,28 @@
     "invalidEncoding": "サポートされているテキスト エンコーディングを選択してください",
     "encodingEncodeFailed": "ファイルには、選択したエンコーディングで表現できない文字が含まれています",
     "averageSpeed": "平均: {{value}}/秒",
-    "averageRemainingTime": "平均到着予定時刻: {{value}}"
+    "averageRemainingTime": "平均到着予定時刻: {{value}}",
+    "linkDecisionRequired": "Waiting for a symbolic link decision",
+    "linkBatchWaiting": "Waiting for batch preparation",
+    "linkBatchFailed": "Another item in this transfer batch could not finish preparation. Retry the remaining items.",
+    "linkBatchInvalid": "The transfer batch is invalid or is already closed.",
+    "linkDecisionChanged": "This symbolic link question has changed. Review the current question.",
+    "linkTargetUnavailable": "The link target is unavailable. Preserve the link or skip it.",
+    "linkCycle": "The link points to an ancestor directory. Preserve the link or skip it.",
+    "linkTitle": "Copy symbolic link",
+    "linkPath": "Link path",
+    "linkTarget": "Stored target",
+    "linkResolved": "Resolved target",
+    "linkPreserve": "Preserve link",
+    "linkFollow": "Copy target contents",
+    "linkSkip": "Skip",
+    "linkApplyAll": "Apply this choice to all links in this batch",
+    "linkWaiting": "Waiting for a choice",
+    "linkReview": "Review symbolic link",
+    "linkSkipped": "Skipped symbolic links",
+    "linkSkippedCount": "{{count}} symbolic links skipped",
+    "linkPromptBody": "Choose how to handle this link. Copying target contents can read outside the selected source folder when authorized.",
+    "linkCancel": "Cancel transfer"
   },
   "performance": {
     "cpuDetails": "CPUの詳細",

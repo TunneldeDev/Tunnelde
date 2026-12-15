@@ -445,6 +445,7 @@ it.each(["drop", "Escape"])(
             "/srv/app/notes.txt",
             false,
             false,
+            expect.objectContaining({ id: expect.any(String), count: expect.any(Number) }),
           ),
         );
       }

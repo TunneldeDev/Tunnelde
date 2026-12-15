@@ -46,6 +46,7 @@ describe("SftpPage asynchronous interactions", () => {
         "/srv/app/notes.txt",
         false,
         false,
+        expect.objectContaining({ id: expect.any(String), count: expect.any(Number) }),
       ),
     );
   });
@@ -72,6 +73,7 @@ describe("SftpPage asynchronous interactions", () => {
         "C:\\work\\readme.md",
         false,
         false,
+        expect.objectContaining({ id: expect.any(String), count: expect.any(Number) }),
       ),
     );
   });
@@ -160,6 +162,7 @@ describe("SftpPage asynchronous interactions", () => {
         "C:\\work\\move.txt",
         true,
         false,
+        expect.objectContaining({ id: expect.any(String), count: expect.any(Number) }),
       ),
     );
     expect(useFileClipboard.getState().clip).toBe(clip);

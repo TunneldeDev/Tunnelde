@@ -123,6 +123,7 @@ pub struct Settings {
     pub files_sort_by: String,
     pub files_sort_direction: String,
     pub transfer_optimization: bool,
+    pub transfer_link_prompt: String,
     pub transfer_compression: bool,
     /// Zero chooses concurrency and block size automatically.
     pub transfer_concurrency: u16,
@@ -207,6 +208,7 @@ impl Default for Settings {
             files_sort_by: "name".into(),
             files_sort_direction: "asc".into(),
             transfer_optimization: true,
+            transfer_link_prompt: "beforeCopy".into(),
             transfer_compression: true,
             transfer_concurrency: 0,
             transfer_chunk_kib: 0,
@@ -377,6 +379,12 @@ impl Settings {
         }
         if self.transfer_chunk_kib != 0 && !(256..=16384).contains(&self.transfer_chunk_kib) {
             self.transfer_chunk_kib = 0;
+        }
+        if !matches!(
+            self.transfer_link_prompt.as_str(),
+            "beforeCopy" | "duringCopy"
+        ) {
+            self.transfer_link_prompt = "beforeCopy".into();
         }
         if self.transfer_requests > 64 {
             self.transfer_requests = 0;

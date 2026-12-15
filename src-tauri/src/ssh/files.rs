@@ -18,6 +18,7 @@ pub(crate) mod compressed;
 pub(crate) mod directory;
 pub mod durable;
 pub(crate) mod lifecycle;
+pub(crate) mod links;
 #[cfg(windows)]
 pub(crate) mod local_directory_move;
 pub mod local_editor;
@@ -77,7 +78,7 @@ mod internal {
     pub(crate) use super::transfer::*;
     pub(crate) use super::verification::{fingerprint_file, verify_prefix};
     pub(crate) use super::{
-        admission, archive, artifacts, bandwidth, batch, compressed, durable, local_editor,
+        admission, archive, artifacts, bandwidth, batch, compressed, durable, links, local_editor,
         metadata, move_verification, mutations, native_save, outcome, publication, range_io,
         remote_commit, remote_editor, remote_writer, removal, rename, scan, scheduler, segments,
         transfer_ownership, CANCELLED, CHUNK, PROGRESS_STEP, TRANSFER_EVENT,
@@ -107,8 +108,8 @@ pub(crate) use transfer::source_stamp;
 #[cfg(windows)]
 pub(crate) use transfer::start_local_move;
 pub(crate) use transfer::{
-    resume_transfer, spawn_plugin_transfer_checked, spawn_transfer, start_copy, start_copy_checked,
-    start_panel_transfer,
+    resume_transfer, spawn_plugin_transfer_checked, spawn_transfer_batch, start_copy,
+    start_copy_checked, start_panel_transfer,
 };
 pub const TRANSFER_EVENT: &str = "sftp://transfer";
 

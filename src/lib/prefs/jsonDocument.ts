@@ -53,6 +53,7 @@ export const SETTINGS_JSON_PATHS = {
   preloadDirs: ["files", "preload"],
   preloadCount: ["files", "preloadCount"],
   transferOptimization: ["transfers", "optimization"],
+  transferLinkPrompt: ["transfers", "linkPrompt"],
   transferCompression: ["transfers", "compression"],
   transferConcurrency: ["transfers", "concurrency"],
   transferChunkKib: ["transfers", "chunkKib"],

@@ -68,6 +68,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     filesSortBy: "name",
     filesSortDirection: "asc",
     transferOptimization: true,
+    transferLinkPrompt: "beforeCopy",
     transferCompression: true,
     transferConcurrency: 0,
     transferChunkKib: 0,

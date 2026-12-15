@@ -18,6 +18,8 @@ import {
   PluginRecoveryPrompt,
 } from "@/features/plugins/components/PluginPermissionGate";
 
+import { TransferLinkDialog } from "@/features/sftp/transfers/TransferLinkDialog";
+
 export function App() {
   const [started, setStarted] = useState(false);
 
@@ -76,6 +78,7 @@ export function App() {
       <PluginPermissionGate />
       <PluginRecoveryPrompt />
       <ForwardStartGate />
+      <TransferLinkDialog />
       <PluginChatConnectHost />
       <PluginChatDialogHost />
     </>

@@ -241,6 +241,8 @@ pub fn run() {
             mounts::plugin_mounts_action,
             plugins::shared_mounts::plugin_shared_mounts_action,
             ssh::files::durable::durable_transfer_list,
+            ssh::files::links::transfer_link_questions,
+            ssh::files::links::transfer_link_decide,
             ssh::files::remote_editor::editor_cleanup_list,
             ssh::files::remote_editor::editor_cleanup_retry,
             ssh::files::remote_editor::editor_save_cancel,

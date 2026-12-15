@@ -337,3 +337,26 @@ physical-platform acceptance, or legacy SFTP unknown settlement.
 >
 > - !check [native-save-recovery](../../../../src-tauri/src/ssh/files/native_save/compatibility.rs)
 >   - !case `selected_file_save_helper_recovers_the_durable_service_without_replaying_content`
+
+## Source link decisions in transfers
+
+Transfer source links have durable preserve, follow and skip decisions. A batch joins
+one user operation and captures its prompt mode. Before-copy mode completes each
+member's scan before any member begins destination mutation. Pending decisions survive
+pause and restart. Waiting workers release channels and scheduler reservations while
+retaining original worker authority. Continuation seals the old request epoch and
+carries its authorization into a fresh epoch only after original requests settle.
+
+Following validates the resolved target, rejects directory cycles and destination
+intersection, and rechecks saved link text and resolution before each file publication.
+A user decision cannot widen a plugin tool approval. Source-link support does not grant
+writes through destination aliases. External writers can still race pathname checks,
+so these checks do not provide filesystem object locking.
+
+Link publication records a unique staging generation before CREATE. Missing replies,
+interrupted publication and unrecognized staging entries retain their exact path for
+review. Cleanup and journal removal reject uncertain link publication records. Successful
+publication records allow completed tasks to be cleared without deleting their destination.
+Unit tests cover local relative/broken links, changed link targets, request epoch sealing,
+rejected choices and SFTP wire ordering. Native Windows privileges, real SSH servers and
+external concurrent writers still need platform acceptance.

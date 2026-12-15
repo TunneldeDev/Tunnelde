@@ -100,6 +100,7 @@ fn restored(task: &TransferTask) -> durable::DurableTransfer {
         error: None,
         backup_recovery: None,
         artifact_recovery: None,
+        skipped_links: vec![],
         updated_at: crate::models::now_ms(),
     }
 }

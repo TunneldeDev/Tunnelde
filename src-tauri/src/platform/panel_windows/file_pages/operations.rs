@@ -262,6 +262,7 @@ async fn run(call: Arc<Call>, operation: Operation) -> AppResult<Value> {
                 false,
                 overwrite,
                 WorkLifetime::authorized(call.clone()),
+                None,
             )?
             .wait()
             .await?;
@@ -274,6 +275,7 @@ async fn run(call: Arc<Call>, operation: Operation) -> AppResult<Value> {
             to_path,
             remove_source,
             overwrite,
+            batch,
         } => {
             call.with_current(|| Ok(()))?;
             let task = files::start_panel_transfer(
@@ -283,6 +285,7 @@ async fn run(call: Arc<Call>, operation: Operation) -> AppResult<Value> {
                 remove_source,
                 overwrite,
                 WorkLifetime::authorized(call.clone()),
+                batch,
             )?;
             // Dropping this delivery receipt does not cancel the worker. The
             // registry observation and actual worker both retain the origin.

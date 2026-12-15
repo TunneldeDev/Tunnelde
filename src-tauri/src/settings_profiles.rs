@@ -81,6 +81,7 @@ const PORTABLE_KEYS: &[&str] = &[
     "filesSortBy",
     "filesSortDirection",
     "transferOptimization",
+    "transferLinkPrompt",
     "transferCompression",
     "transferConcurrency",
     "transferChunkKib",
