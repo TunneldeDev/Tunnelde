@@ -1,72 +1,110 @@
+<div align="center">
+
+<img src="assets/brand/mark-256.png" alt="Tunnelde logo" width="128" height="128" />
+
 # Tunnelde
 
-[Documentation / 文档](docs/README.md)
+<p>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-528bff" alt="Windows, macOS and Linux" />
+  <img src="https://img.shields.io/badge/license-GPL--3.0--only-blue" alt="GPL-3.0-only" />
+  <a href="https://github.com/TunneldeDev/Tunnelde/releases"><img src="https://img.shields.io/github/v/release/TunneldeDev/Tunnelde" alt="Latest release" /></a>
+</p>
+<p>
+  <a href="https://github.com/TunneldeDev/Tunnelde/stargazers"><img src="https://img.shields.io/github/stars/TunneldeDev/Tunnelde?style=social" alt="GitHub stars" /></a>
+  <a href="https://github.com/TunneldeDev/Tunnelde/releases"><img src="https://img.shields.io/github/downloads/TunneldeDev/Tunnelde/total?style=social" alt="GitHub downloads" /></a>
+</p>
 
-A desktop SSH and SFTP workbench for Windows, macOS and Linux.
+[简体中文](README.zh-cn.md) · [English](README.en-us.md) · [文档 / Documentation](docs/README.md)
 
-面向 Windows、macOS 和 Linux 的桌面 SSH 与 SFTP 工作台。
+**一个轻量、可扩展的桌面 SSH 与 SFTP 工作台。**
 
-**[English guide](README.en-us.md) · [简体中文指南](README.zh-cn.md)**
+连接主机、操作终端、管理文件，让远程工作在同一个工作区中完成。
 
-## Install
+[**下载 Tunnelde**](https://github.com/TunneldeDev/Tunnelde/releases) · [使用指南](docs/zh-cn/guide/README.md) · [插件市场](https://github.com/TunneldeDev/Tunnelde-hub)
 
-Download the installer for your platform from [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases).
-Windows uses `.exe`, macOS uses the matching Apple Silicon/Intel `.dmg`, and Linux offers AppImage or `.deb`.
+[功能亮点](#为远程工作而设计) · [下载与安装](#下载与安装) · [相关项目](#相关项目) · [参与贡献](#参与贡献)
 
-从 [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases) 下载对应平台的安装包。
-Windows 使用 `.exe`，macOS 按芯片选择 `.dmg`，Linux 提供 AppImage 和 `.deb`。
+</div>
 
-Updates default to the stable channel. Beta is optional; Nightly is not published.
-Built-in desktop features do not require Node. Executable Node plugins need an explicitly authorized runtime.
+## 为远程工作而设计
 
-更新默认使用正式版渠道，可选公测版，不发布 Nightly。内置功能不需要 Node；可执行 Node 插件需要单独授权运行时。
+- **熟悉的工作台体验** · 参照 GitHub 与 VS Code 的设计和交互习惯，使用侧栏、标签页和分栏组织远程工作，并提供统一搜索入口。
+- **轻量运行** · 基于 Tauri 和 Rust 构建，内置 SSH、SFTP 和监控无需 Node。轻量模式减少终端渲染、目录预加载和监控采样的开销。
+- **按需扩展** · 通过插件添加命令、面板、主题、文件工具和 AI 助手，支持从市场或本地安装，也提供插件 API 和开发模板。探索 [Tunnelde Hub](https://github.com/TunneldeDev/tunnelde-hub)。
+- **后台工作不中断** · 关闭到托盘时可释放 WebView，让 SSH 会话和文件传输继续运行，重新打开后恢复工作区和未保存的草稿。
 
-## Workbench
+## 从连接到管理，在一个工作区完成
 
-Manage hosts, terminals, local and remote files, transfers, port forwarding and monitoring in a dockable workspace.
-Extend it through marketplace plugins. Press **F1** for application and installed-plugin commands.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/ssh-terminal.png" alt="搜索演示主机并使用 SSH 终端" /></td>
+    <td width="50%"><img src="docs/assets/files.png" alt="并排浏览本地和 SSH 远端文件" /></td>
+  </tr>
+  <tr>
+    <td><strong>连接主机，打开终端</strong><br />搜索、分组和收藏主机，使用密码或密钥连接，在终端中执行命令。</td>
+    <td><strong>本地与远端文件并排管理</strong><br />浏览、预览和编辑文件，通过后台任务管理传输。</td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/monitor.png" alt="SSH 连接的 CPU、内存、网络和磁盘监控" /></td>
+    <td><img src="docs/assets/plugins.png" alt="插件市场与终端工作区" /></td>
+  </tr>
+  <tr>
+    <td><strong>掌握主机状态</strong><br />查看远端 CPU、内存、网络和磁盘读写时间轴，以及进程信息。</td>
+    <td><strong>从插件市场扩展工作台</strong><br />按需添加文件预览、主题、SSHFS 和其他集成。</td>
+  </tr>
+</table>
 
-在可自由停靠的工作区管理主机、终端、本地与远端文件、传输、端口转发和性能监控。
-通过插件市场扩展功能；按 **F1** 快速执行应用及已安装插件的命令。
+### 更多趁手的工具
 
-See complete feature descriptions and current limits in [English](README.en-us.md#workbench) or [简体中文](README.zh-cn.md#工作台).
+- **代理、跳板机与端口转发** · 按功能配置 HTTP CONNECT 或 SOCKS5 代理，通过多级 SSH 跳板机连接，并管理本地和远程 TCP 端口转发。
+- **主机配置迁移** · 导入 SSH config，或加密导出包含凭据的主机配置，在设备间迁移。
+- **文件与传输** · 本地和远端文件支持分栏浏览、编辑与预览。后台传输支持暂停、恢复和限速，并提供适用于兼容主机的传输优化。
+- **本地与远端 AI 助手** · 通过兼容插件在本机或已连接的 SSH 主机运行助手。能力、运行时和审批方式取决于插件与运行位置。 [AI 助手指南](docs/zh-cn/guide/ai-assistants.md)
+- **工作区与个性化** · 拖动标签和面板分栏，自定义主题、字体和快捷键，使用配置方案保存偏好。未保存的文本草稿可在重启后恢复。
+- **资源监控与进程管理** · 查看远端 CPU、内存、网络和磁盘读写的历史采样，查看进程信息并在确认后结束进程。
+- **多语言界面** · 支持简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语、巴西葡萄牙语和俄语。
 
-## Plugin ecosystem
+完整功能和使用限制见[中文功能介绍](README.zh-cn.md#工作台)和 [English overview](README.en-us.md#workbench)。截图展示了通过本机 SSH 回环连接访问演示文件的场景。
 
-Plugins can contribute commands, panels, themes, file tools and other integrations. The independent
-[Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) maintains marketplace packages.
+## 下载与安装
 
-插件可提供命令、面板、主题、文件工具等扩展；市场及插件包由独立的
-[Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) 仓库维护。
+从 [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases) 下载适合你系统的安装包。
 
-Read the plugin overview in [English](docs/en-us/guide/plugins.md) or [简体中文](docs/zh-cn/guide/plugins.md).
+| 系统 | 安装包 |
+| --- | --- |
+| Windows 10/11 x64 | `.exe` |
+| macOS 12+，Apple Silicon / Intel | 对应芯片的 `.dmg` |
+| Linux x64 | AppImage 或 `.deb`，需要 WebKitGTK 4.1 |
 
-## Documentation
+应用默认使用正式版更新渠道，也可选择公测版。可执行 Node 插件需要单独选择运行时。安装和更新的详细说明见[中文指南](README.zh-cn.md#安装)和 [English guide](README.en-us.md#install)。
 
-| Guide / 指南                                         | English                                             | 简体中文                                             |
-| ---------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------- |
-| Installation and overview / 安装与概览               | [English](README.en-us.md)                          | [简体中文](README.zh-cn.md)                          |
-| File browser / 文件管理                              | [English](docs/en-us/guide/files.md)                | [简体中文](docs/zh-cn/guide/files.md)                |
-| Settings and profiles / 设置与配置方案               | [English](docs/en-us/guide/settings.md)             | [简体中文](docs/zh-cn/guide/settings.md)             |
-| Network, transfers and forwarding / 网络、传输与转发 | [English](docs/en-us/guide/network-storage.md)      | [简体中文](docs/zh-cn/guide/network-storage.md)      |
-| Keyboard shortcuts / 快捷键                          | [English](docs/en-us/guide/shortcuts.md)            | [简体中文](docs/zh-cn/guide/shortcuts.md)            |
-| Monitoring / 性能监控                                | [English](docs/en-us/guide/monitoring.md)           | [简体中文](docs/zh-cn/guide/monitoring.md)           |
-| Updates / 更新                                       | [English](docs/en-us/guide/updates.md)              | [简体中文](docs/zh-cn/guide/updates.md)              |
-| Plugin development / 插件开发                        | [English](docs/en-us/development/plugins/README.md) | [简体中文](docs/zh-cn/development/plugins/README.md) |
-| Architecture / 架构                                  | [English](docs/en-us/development/architecture/architecture.md)   | [简体中文](docs/zh-cn/development/architecture/architecture.md)   |
-| Local API and CLI / 本地 API 与 CLI                  | [English](docs/en-us/development/automation/local-api.md)      | [简体中文](docs/zh-cn/development/automation/local-api.md)      |
-| Troubleshooting / 故障排查                           | [English](docs/en-us/guide/troubleshooting.md)      | [简体中文](docs/zh-cn/guide/troubleshooting.md)      |
+## 使用说明
 
-## Development
+- [文件管理](docs/zh-cn/guide/files.md) · [网络、传输与 SSHFS](docs/zh-cn/guide/network-storage.md) · [快捷键](docs/zh-cn/guide/shortcuts.md)
+- [设置与配置方案](docs/zh-cn/guide/settings.md) · [插件概览](docs/zh-cn/guide/plugins.md) · [故障排查](docs/zh-cn/guide/troubleshooting.md)
+- [全部中文文档](docs/zh-cn/README.md) · [English documentation](docs/en-us/README.md)
 
-Contributions target `dev`; `main` contains stable releases. See [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md)
-and development instructions in [English](README.en-us.md#development) or [简体中文](README.zh-cn.md#开发).
+## 相关项目
 
-贡献目标分支是 `dev`，`main` 为稳定发布分支。开发依赖、运行与检查命令见上述指南。
-Beta 版本限于 `beta.1`–`beta.9`，达到上限前应审查并发布正式版。
+| 项目 | 用途 |
+| --- | --- |
+| [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) | 插件市场、插件包和开发工具 |
+| [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) | 创建 Tunnelde 插件的项目模板 |
 
-## License
+## 参与贡献
 
-[GNU GPL version 3 only](LICENSE) · [Third-party notices / 第三方声明](THIRD_PARTY_NOTICES.md) · [Citation / 引用信息](CITATION.cff)
+欢迎反馈问题、讨论想法或参与开发。提交问题前可先查看[故障排查](docs/zh-cn/guide/troubleshooting.md)，也可以在 [Issues](https://github.com/TunneldeDev/Tunnelde/issues) 和 [Discussions](https://github.com/TunneldeDev/Tunnelde/discussions) 中交流。
 
-Copyright © 2026 quyansiyuanwang (TunneldeDev).
+项目使用 Tauri 2、Rust、React 和 TypeScript 构建。开发环境和运行命令见[开发说明](README.zh-cn.md#开发)与 [English instructions](README.en-us.md#development)。
+
+贡献目标分支为 `dev`，`main` 用于稳定发布。提交前请阅读[贡献指南](CONTRIBUTING.zh-cn.md)或 [Contributing](CONTRIBUTING.md)。插件开发资料见[插件开发文档](docs/zh-cn/development/plugins/README.md)。
+
+## 贡献者
+
+<a href="https://github.com/TunneldeDev/Tunnelde/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=TunneldeDev/Tunnelde" alt="Tunnelde 贡献者" />
+</a>
+
+## 许可
+
+[GNU GPL version 3 only](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md) · [引用信息](CITATION.cff) · [版本变更](CHANGELOG.md)
