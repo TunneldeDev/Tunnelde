@@ -271,7 +271,12 @@ export function useSftpTransferActions({
     });
   };
 
-  const handleDrop = (id: PaneId, directory: string, payload: DragPayload) => {
+  const handleDrop = (
+    id: PaneId,
+    directory: string,
+    payload: DragPayload,
+    externalTargetValid?: () => boolean,
+  ) => {
     const model = panesRef.current[id];
     if (model.state.busy || !model.state.listing) return;
     const target = model.source;
@@ -281,7 +286,24 @@ export function useSftpTransferActions({
     }
     void approveTargets(target, directory, action.ops, (overwrite) => {
       const batch = { id: crypto.randomUUID(), count: action.ops.length };
-      if (action.kind === "move") {
+      if (externalTargetValid) {
+        if (!externalTargetValid()) {
+          toast(t("error.panelUnavailable"), "error");
+          return;
+        }
+        for (const op of action.ops)
+          void startTransfer(
+            payload.source,
+            op.from,
+            target,
+            op.to,
+            false,
+            undefined,
+            overwrite,
+            undefined,
+            batch,
+          );
+      } else if (action.kind === "move") {
         void runBatch(
           id,
           directory,
@@ -326,6 +348,16 @@ export function useSftpTransferActions({
       const rowPath = element?.closest<HTMLElement>("[data-path]")?.dataset.path;
       const row = listing.entries.find((entry) => entry.path === rowPath);
       const directory = row?.isDir ? row.path : listing.path;
+      const targetValid = () => {
+        const current = panesRef.current[id];
+        return (
+          page.isConnected &&
+          page.getClientRects().length > 0 &&
+          !current.state.busy &&
+          sameSource(model.source, current.source) &&
+          current.state.listing?.path === model.state.listing?.path
+        );
+      };
       void Promise.all(
         paths.map(async (path) => {
           const listing = await fs.list(LOCAL_SOURCE, parentOf(path));
@@ -335,12 +367,11 @@ export function useSftpTransferActions({
         }),
       )
         .then((items) => {
-          const current = panesRef.current[id];
-          if (
-            sameSource(model.source, current.source) &&
-            current.state.listing?.path === model.state.listing?.path
-          )
-            handleDrop(id, directory, { source: LOCAL_SOURCE, paneId: "external", items });
+          if (!targetValid()) {
+            toast(t("error.panelUnavailable"), "error");
+            return;
+          }
+          handleDrop(id, directory, { source: LOCAL_SOURCE, items }, targetValid);
         })
         .catch((error: unknown) => toast(presentError(error), "error"));
     };

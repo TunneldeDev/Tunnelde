@@ -229,13 +229,17 @@ describe("SftpPage file interactions", () => {
         await act(async () => nativeDrop.mock.calls[0]![0]([external.path], 10, 10));
         const directory = target === "folder" ? "C:\\work\\src" : "C:\\work";
         await waitFor(() =>
-          expect(fsMock.rename).toHaveBeenCalledExactlyOnceWith(
+          expect(fsMock.transfer).toHaveBeenCalledExactlyOnceWith(
             { kind: "local" },
             external.path,
+            { kind: "local" },
             `${directory}\\external.txt`,
             false,
+            false,
+            expect.objectContaining({ id: expect.any(String), count: expect.any(Number) }),
           ),
         );
+        expect(fsMock.rename).not.toHaveBeenCalled();
       } finally {
         if (originalHitTest) Object.defineProperty(document, "elementFromPoint", originalHitTest);
         else Reflect.deleteProperty(document, "elementFromPoint");
