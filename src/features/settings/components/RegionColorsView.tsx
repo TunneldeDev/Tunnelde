@@ -63,7 +63,7 @@ export function RegionColorsView({
           </span>
         </span>
         <span className="settings-theme-name">
-          <bdi>{name}</bdi>
+          <bdi title={name}>{name}</bdi>
           {selected ? <Check size={13} aria-hidden="true" /> : null}
         </span>
       </button>
