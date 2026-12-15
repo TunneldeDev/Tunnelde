@@ -41,6 +41,7 @@ import {
   type PluginListCommand,
 } from "../panel/model";
 import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
+import { pluginActionVariants } from "./pluginActionVariants";
 
 export function PluginsSection({ sidebar = false }: { sidebar?: boolean }) {
   const { t } = useTranslation();
@@ -427,6 +428,13 @@ export function PluginsBrowser({
           const own = !!installed && !!source && boundTo(installed, source);
           const update = !!entry && own && newerVersion(entry.version, installed!.version),
             busy = busyIds.includes(info.id) || !!tasks[info.id];
+          const installAction = !!entry && !!source && (!installed || update);
+          const toggleAction = !!installed && (scope === "installed" || own);
+          const variants = pluginActionVariants({
+            installAvailable: installAction && !busy && supportsManifestVersion(entry?.apiVersion),
+            toggleAvailable: toggleAction && !busy,
+            enabled: installed?.enabled !== false,
+          });
           return (
             <article
               className={`extension-row${active === tabId ? " is-active" : ""}`}
@@ -485,50 +493,53 @@ export function PluginsBrowser({
                 >
                   {source?.name ?? installed?.sourceId ?? t("market.local")}
                 </span>
-                {tasks[info.id] ? (
-                  <Button
-                    size="sm"
-                    disabled={tasks[info.id]!.cancelling}
-                    onClick={() =>
-                      run({
-                        operation: "cancelInstall",
-                        target: target(origin, info.id),
-                        taskId: tasks[info.id]!.taskId,
-                      })
-                    }
-                  >
-                    {t(tasks[info.id]!.cancelling ? "plugins.node.cancelling" : "market.cancel")}
-                  </Button>
-                ) : null}
-                {entry && source && (!installed || update) ? (
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    disabled={busy || !supportsManifestVersion(entry.apiVersion)}
-                    onClick={() => run({ operation: "install", target: target(origin, info.id) })}
-                  >
-                    {t(update ? "market.update" : "plugins.install")}
-                  </Button>
-                ) : null}
-                {installed && (scope === "installed" || own) ? (
-                  <Button
-                    size="sm"
-                    variant={installed.enabled === false ? "primary" : "ghost"}
-                    disabled={busy || !!tasks[info.id]}
-                    leading={<Power size={12} />}
-                    onClick={() =>
-                      run({
-                        operation: "setEnabled",
-                        target: target(origin, info.id),
-                        enabled: installed.enabled === false,
-                      })
-                    }
-                  >
-                    {t(installed.enabled === false ? "plugins.enable" : "plugins.disable")}
-                  </Button>
-                ) : !installed && !(entry && source) ? (
-                  <span className="extension-row__state">{t("market.sourceConflict")}</span>
-                ) : null}
+                <div className="extension-row__actions">
+                  {tasks[info.id] ? (
+                    <Button
+                      size="sm"
+                      disabled={tasks[info.id]!.cancelling}
+                      onClick={() =>
+                        run({
+                          operation: "cancelInstall",
+                          target: target(origin, info.id),
+                          taskId: tasks[info.id]!.taskId,
+                        })
+                      }
+                    >
+                      {t(tasks[info.id]!.cancelling ? "plugins.node.cancelling" : "market.cancel")}
+                    </Button>
+                  ) : null}
+                  {installAction ? (
+                    <Button
+                      size="sm"
+                      variant={variants.install}
+                      disabled={busy || !supportsManifestVersion(entry.apiVersion)}
+                      onClick={() => run({ operation: "install", target: target(origin, info.id) })}
+                    >
+                      {t(update ? "market.update" : "plugins.install")}
+                    </Button>
+                  ) : null}
+                  {toggleAction ? (
+                    <Button
+                      size="sm"
+                      variant={variants.toggle}
+                      disabled={busy || !!tasks[info.id]}
+                      leading={<Power size={12} />}
+                      onClick={() =>
+                        run({
+                          operation: "setEnabled",
+                          target: target(origin, info.id),
+                          enabled: installed.enabled === false,
+                        })
+                      }
+                    >
+                      {t(installed.enabled === false ? "plugins.enable" : "plugins.disable")}
+                    </Button>
+                  ) : null}
+                  {!installed && !(entry && source) ? (
+                    <span className="extension-row__state">{t("market.sourceConflict")}</span>
+                  ) : null}
+                </div>
               </div>
             </article>
           );
