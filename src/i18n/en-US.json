@@ -17,6 +17,7 @@
     "migrationProgress": "Processed {{completed}}, {{pending}} left to copy",
     "resumeMigration": "Resume migration",
     "pauseMigration": "Pause migration",
+    "protectKeysDone": "Managed keys have been processed.",
     "protectKeys": "Encrypt existing managed private keys",
     "protection": "App protection",
     "protectionEnabled": "App protection is on.",

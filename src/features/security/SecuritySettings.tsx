@@ -37,6 +37,7 @@ export function SecuritySettings({
   const [preview, setPreview] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const running = useRef(false);
   const [migrating, setMigrating] = useState(false);
   useBusyGuard(
@@ -67,6 +68,7 @@ export function SecuritySettings({
   const run = async <T,>(operation: () => Promise<T>): Promise<T | undefined> => {
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       return await operation();
     } catch (error) {
@@ -114,6 +116,11 @@ export function SecuritySettings({
       {error ? (
         <p role="alert" className="security-error">
           {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p role="status" className="security-notice">
+          {notice}
         </p>
       ) : null}
       {status.retiredDevicePending ? (
@@ -224,7 +231,12 @@ export function SecuritySettings({
             ) : null}
             <Button
               variant="ghost"
-              onClick={() => void run(() => request({ action: "protectKeys" }))}
+              onClick={() =>
+                void run(async () => {
+                  await request({ action: "protectKeys" });
+                  setNotice(t("appSecurity.protectKeysDone"));
+                })
+              }
             >
               {t("appSecurity.protectKeys")}
             </Button>
@@ -266,6 +278,7 @@ export function SecuritySettings({
               </>
             ) : null}
             <SecurityParameters
+              section="protection"
               value={policy}
               onChange={setPolicy}
               systemAvailable={status.systemAvailable}
@@ -323,6 +336,13 @@ export function SecuritySettings({
           >
             <legend>{t("appSecurity.totp")}</legend>
             <p>{t("appSecurity.totpHint")}</p>
+            <SecurityParameters
+              section="totp"
+              value={policy}
+              onChange={setPolicy}
+              systemAvailable={status.systemAvailable}
+              disabled={busy}
+            />
             <p>{t(status.totpEnabled ? "appSecurity.totpEnabled" : "appSecurity.totpDisabled")}</p>
             <div className="security-actions">
               <Button
