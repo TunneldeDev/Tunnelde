@@ -523,6 +523,7 @@ describe("SftpPage file interactions", () => {
         "/srv/app/notes.txt",
         false,
         false,
+        expect.objectContaining({ id: expect.any(String), count: expect.any(Number) }),
       );
     });
   });
@@ -548,6 +549,7 @@ describe("SftpPage file interactions", () => {
       "/srv/app/src",
       false,
       false,
+      expect.objectContaining({ id: expect.any(String), count: expect.any(Number) }),
     );
   });
 

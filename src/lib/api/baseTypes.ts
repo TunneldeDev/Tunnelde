@@ -110,6 +110,7 @@ export interface Settings {
   filesSortBy: FileSortBy;
   filesSortDirection: SortDirection;
   transferOptimization: boolean;
+  transferLinkPrompt: "beforeCopy" | "duringCopy";
   transferCompression: boolean;
   transferConcurrency: number;
   transferChunkKib: number;
@@ -402,7 +403,7 @@ export type TransferStatus =
 
 export interface TransferEvent {
   pluginId?: string | null;
-  phase?: "queued" | "preparing" | "verifying" | "cleaning";
+  phase?: "queued" | "preparing" | "verifying" | "cleaning" | "waitingForChoice";
   id: string;
   direction: TransferDirection;
   name: string;

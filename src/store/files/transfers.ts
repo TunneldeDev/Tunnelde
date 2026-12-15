@@ -30,6 +30,7 @@ export interface TransferItem extends Omit<TransferEvent, "status"> {
   toPath?: string;
   backupRecovery?: { backup: string; destination: string } | null;
   artifactRecovery?: string | null;
+  skippedLinks?: string[];
 }
 
 export interface TransferOperationOptions {
@@ -107,6 +108,7 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
               toPath: item.toPath ?? row.toPath,
               // A newer progress event has no recovery metadata; the journal
               // remains the source for the last known backup location.
+              skippedLinks: row.skippedLinks,
               backupRecovery: item.backupRecovery ?? row.backupRecovery,
               artifactRecovery: item.artifactRecovery ?? row.artifactRecovery,
               clearing: previous?.clearing,

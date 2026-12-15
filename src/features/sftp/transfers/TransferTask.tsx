@@ -1,4 +1,4 @@
-import { ChevronDown, Gauge, Pause, Play, RefreshCw, Trash2, X } from "lucide-react";
+import { MessageCircle, ChevronDown, Gauge, Pause, Play, RefreshCw, Trash2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconButton } from "@/components/ui/form/Button";
@@ -61,7 +61,8 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
     : item.name;
   const running = item.status === "running";
   const reviewRequired = (item.status === "failed" || pending) && transferNeedsReview(item.error);
-  const waiting = item.phase === "queued" || item.phase === "preparing";
+  const waiting =
+    item.phase === "queued" || item.phase === "preparing" || item.phase === "waitingForChoice";
   const showRecoveryPaths = reviewRequired && !item.backupRecovery && !item.artifactRecovery;
   const state = item.clearing
     ? t("sftp.cleaningTransfer")
@@ -76,15 +77,17 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
               ? t("sftp.cancelling")
               : item.phase === "queued"
                 ? t("sftp.queuedTransfer")
-                : item.phase === "preparing"
-                  ? t("sftp.preparingTransfer")
-                  : item.phase === "cleaning"
-                    ? t("sftp.cleaningTransfer")
-                    : item.phase === "verifying"
-                      ? t("sftp.verifyingTransfer")
-                      : progress.percent === null
-                        ? t("sftp.preparingTransfer")
-                        : `${Math.floor(progress.percent)}%`
+                : item.phase === "waitingForChoice"
+                  ? t("sftp.linkWaiting")
+                  : item.phase === "preparing"
+                    ? t("sftp.preparingTransfer")
+                    : item.phase === "cleaning"
+                      ? t("sftp.cleaningTransfer")
+                      : item.phase === "verifying"
+                        ? t("sftp.verifyingTransfer")
+                        : progress.percent === null
+                          ? t("sftp.preparingTransfer")
+                          : `${Math.floor(progress.percent)}%`
           : t(
               item.status === "done"
                 ? "sftp.done"
@@ -122,7 +125,23 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
           <span>{name}</span>
         </button>
         <span className="transfer-task__state">{state}</span>
+        {!!item.skippedLinks?.length && (
+          <span title={item.skippedLinks.join("\n")}>
+            {t("sftp.linkSkippedCount", { count: item.skippedLinks.length })}
+          </span>
+        )}
         <span className="transfer__actions">
+          {item.phase === "waitingForChoice" && (
+            <IconButton
+              label={t("sftp.linkReview")}
+              size="sm"
+              onClick={() => {
+                perform(() => actions.reviewLinks?.());
+              }}
+            >
+              <MessageCircle size={12} />
+            </IconButton>
+          )}
           {running ? (
             <>
               <IconButton

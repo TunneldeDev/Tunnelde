@@ -479,7 +479,11 @@
     "transferCompressionHint": "Автоматически сжимать данные, если это снижает сетевой трафик. Для небольших передач и неподдерживаемых хостов используется стандартный способ передачи. Удалённая установка не требуется. Применяется при начале или возобновлении передачи.",
     "customValue": "Пользовательский",
     "customValueFor": "Пользовательское значение для {{name}}",
-    "unitFor": "Единица измерения для {{name}}"
+    "unitFor": "Единица измерения для {{name}}",
+    "transferLinkPrompt": "Symbolic link questions",
+    "transferLinkBefore": "Before copying",
+    "transferLinkDuring": "While copying",
+    "transferLinkPromptHint": "Choose when to ask how symbolic links should be copied. Before copying completes the batch decisions before writing any destination."
   },
   "updates": {
     "installInProgress": "Дождитесь завершения установки текущего обновления, прежде чем менять его канал или источник.",
@@ -928,7 +932,28 @@
     "averageSpeed": "В среднем: {{value}}/с",
     "averageRemainingTime": "Среднее расчётное время: {{value}}",
     "activeTransfers_few": "{{count}} передачи",
-    "activeTransfers_many": "{{count}} передач"
+    "activeTransfers_many": "{{count}} передач",
+    "linkDecisionRequired": "Waiting for a symbolic link decision",
+    "linkBatchWaiting": "Waiting for batch preparation",
+    "linkBatchFailed": "Another item in this transfer batch could not finish preparation. Retry the remaining items.",
+    "linkBatchInvalid": "The transfer batch is invalid or is already closed.",
+    "linkDecisionChanged": "This symbolic link question has changed. Review the current question.",
+    "linkTargetUnavailable": "The link target is unavailable. Preserve the link or skip it.",
+    "linkCycle": "The link points to an ancestor directory. Preserve the link or skip it.",
+    "linkTitle": "Copy symbolic link",
+    "linkPath": "Link path",
+    "linkTarget": "Stored target",
+    "linkResolved": "Resolved target",
+    "linkPreserve": "Preserve link",
+    "linkFollow": "Copy target contents",
+    "linkSkip": "Skip",
+    "linkApplyAll": "Apply this choice to all links in this batch",
+    "linkWaiting": "Waiting for a choice",
+    "linkReview": "Review symbolic link",
+    "linkSkipped": "Skipped symbolic links",
+    "linkSkippedCount": "{{count}} symbolic links skipped",
+    "linkPromptBody": "Choose how to handle this link. Copying target contents can read outside the selected source folder when authorized.",
+    "linkCancel": "Cancel transfer"
   },
   "performance": {
     "cpuDetails": "Сведения о ЦП",

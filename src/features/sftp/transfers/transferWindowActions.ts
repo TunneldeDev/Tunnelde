@@ -1,9 +1,14 @@
+import { emit } from "@tauri-apps/api/event";
 import { api } from "@/lib/api/ipc";
 import { createReviewedConnection } from "@/lib/api/connections/review";
 import { connectionPromptHost } from "@/features/connect/prompt";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSsh } from "@/store/session/ssh";
-import { useTransfers, type TransferItem, type TransferOperationOptions } from "@/store/files/transfers";
+import {
+  useTransfers,
+  type TransferItem,
+  type TransferOperationOptions,
+} from "@/store/files/transfers";
 import { useWorkspace } from "@/store/workspace";
 import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { useTaskProjection, type createTaskProjection } from "@/lib/panels/models/taskProjection";
@@ -181,6 +186,12 @@ export function createTransferWindowActions(projection: Projection, showMain: ()
           throw new Error("plugin.backgroundTasks.actionUnavailable");
         const store = useTransfers.getState();
         switch (command.operation) {
+          case "reviewLinks":
+            if (item.status !== "running" || item.phase !== "waitingForChoice")
+              throw new Error("plugin.backgroundTasks.actionUnavailable");
+            await showMain();
+            await emit("sftp://link-review", null);
+            break;
           case "pause":
             if (item.status !== "running" || !item.durable || item.pluginId)
               throw new Error("plugin.backgroundTasks.actionUnavailable");

@@ -154,6 +154,7 @@ export function WindowTransferTask({
     <TransferTaskControllerScope
       value={{
         id: item.id,
+        reviewLinks: () => control({ operation: "reviewLinks" }),
         pause: () => control({ operation: "pause" }),
         cancel: () => control({ operation: "cancel" }),
         clear: () => control({ operation: "clear" }),

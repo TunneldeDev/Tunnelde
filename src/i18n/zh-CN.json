@@ -570,7 +570,11 @@
     "transferCompressionHint": "自动压缩有收益的数据以减少网络传输量。小任务或不支持的主机沿用普通传输，无需在远端安装程序。开始或继续传输时生效。",
     "customValue": "自定义",
     "customValueFor": "自定义{{name}}",
-    "unitFor": "{{name}}单位"
+    "unitFor": "{{name}}单位",
+    "transferLinkPrompt": "符号链接询问时机",
+    "transferLinkBefore": "复制前询问",
+    "transferLinkDuring": "复制时询问",
+    "transferLinkPromptHint": "选择何时询问符号链接的处理方式。复制前询问会在本批次首次目标写入前完成链接选择。"
   },
   "updates": {
     "installInProgress": "更新正在安装，请等待完成后再更改更新渠道或来源。",
@@ -1013,7 +1017,28 @@
     "invalidEncoding": "请选择支持的文本编码",
     "encodingEncodeFailed": "文件包含无法用所选编码表示的字符",
     "averageSpeed": "平均：{{value}}/s",
-    "averageRemainingTime": "平均预计剩余：{{value}}"
+    "averageRemainingTime": "平均预计剩余：{{value}}",
+    "linkDecisionRequired": "正在等待符号链接处理选择",
+    "linkBatchWaiting": "正在等待批次准备完成",
+    "linkBatchFailed": "本批次中另一个项目未能完成准备，请重新传输剩余项目。",
+    "linkBatchInvalid": "传输批次无效或已关闭。",
+    "linkDecisionChanged": "符号链接问题已发生变化，请查看当前问题。",
+    "linkTargetUnavailable": "链接目标不可用，可以保留链接或跳过。",
+    "linkCycle": "链接指向上级目录，可以保留链接或跳过。",
+    "linkTitle": "复制符号链接",
+    "linkPath": "链接路径",
+    "linkTarget": "链接中保存的目标",
+    "linkResolved": "解析后的目标",
+    "linkPreserve": "保留链接",
+    "linkFollow": "复制目标内容",
+    "linkSkip": "跳过",
+    "linkApplyAll": "全部应用此选项（本次传输批次）",
+    "linkWaiting": "等待选择",
+    "linkReview": "处理符号链接",
+    "linkSkipped": "已跳过的符号链接",
+    "linkSkippedCount": "已跳过的符号链接（最多显示 {{count}} 条）",
+    "linkPromptBody": "请选择此链接的处理方式。复制目标内容可能读取所选源目录外、当前授权范围内的文件。",
+    "linkCancel": "取消传输"
   },
   "performance": {
     "cpuDetails": "CPU 详情",

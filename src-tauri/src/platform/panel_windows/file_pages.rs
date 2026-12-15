@@ -79,6 +79,8 @@ pub(crate) enum Operation {
         to_path: String,
         remove_source: bool,
         overwrite: bool,
+        #[serde(default)]
+        batch: Option<crate::ssh::files::links::Batch>,
     },
     Rename {
         source: Source,

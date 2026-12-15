@@ -185,7 +185,10 @@ bandwidth limits or guarantee a particular network speed.
 For directory copies without replacement, optimization also overlaps file preparation,
 data transfer and publication on the existing channels. Automatic mode processes up to
 four directory entries at once; manual concurrency selects 1, 2, 4 or 8. Nested trees
-share that limit instead of multiplying it at every level. The task shares a packet
+share that limit instead of multiplying it at every level. Full small-file groups can
+start immediately, while partial groups retain a bounded 2 ms gathering window.
+Local copy buffers grow up to 1 MiB for large files, with smaller files retaining
+a 64 KiB minimum. These bounds limit memory use and do not promise a particular speed. The task shares a packet
 budget across these entries and combines their confirmed progress. A failure or
 cancellation stops queued entries and drains active writers before task cleanup.
 Overwrite tasks retain sequential atomic publication. The preparation pipeline
@@ -195,8 +198,9 @@ Before copying, Tunnelde scans the source tree to estimate its size. Remote scan
 file types and lengths supplied in directory listings, querying missing attributes
 separately. At most four metadata operations run across the tree; a smaller configured
 request budget is respected. Directory types are checked again before traversal.
-Unreadable folders, symbolic links, special files and incomplete required metadata
-stop preparation before the destination is created. The size is a progress estimate;
+Unreadable folders, special files and incomplete required metadata stop preparation
+before the destination is created. Symbolic links use the choices described in
+[Symbolic links](files.md#symbolic-links). The size is a progress estimate;
 individual files are still checked by the copy and resume protocol.
 
 Copy dispatch obtains each source file's type, size and modification time from

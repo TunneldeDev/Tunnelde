@@ -49,6 +49,8 @@ export interface NativeEvents {
   "plugin://state": PluginInfo;
   "sftp://transfer": TransferEvent;
   "sftp://changed": null;
+  "sftp://link-choice": null;
+  "sftp://link-review": null;
   "editor://cleanup-changed": null;
   "plugin://domain-changed": { domain: string; sessionId?: string | null; hostId?: string | null };
   "plugin://workspace-request": {

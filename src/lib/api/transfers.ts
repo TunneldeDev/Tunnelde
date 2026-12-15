@@ -16,6 +16,7 @@ export interface DurableTransfer extends Omit<TransferEvent, "status"> {
   toPath?: string;
   backupRecovery?: { backup: string; destination: string } | null;
   artifactRecovery?: string | null;
+  skippedLinks?: string[];
 }
 export const transferApi = {
   list: () => invoke<DurableTransfer[]>("durable_transfer_list"),
@@ -23,4 +24,25 @@ export const transferApi = {
   resume: (id: string) => invoke<void>("durable_transfer_resume", { id }),
   clear: (id: string) => invoke<DurableTransfer | null>("durable_transfer_clear", { id }),
   setSpeedLimit: (id: string, kib: number) => invoke<void>("transfer_set_speed_limit", { id, kib }),
+};
+
+export type TransferLinkAction = "preserve" | "follow" | "skip";
+export interface TransferBatch {
+  id: string;
+  count: number;
+}
+export interface TransferLinkQuestion {
+  id: string;
+  taskId: string;
+  batchId: string;
+  path: string;
+  target: string;
+  resolved: string | null;
+  error: string | null;
+  unavailable: TransferLinkAction[];
+}
+export const transferLinksApi = {
+  questions: () => invoke<TransferLinkQuestion[]>("transfer_link_questions"),
+  decide: (taskId: string, questionId: string, action: TransferLinkAction, applyAll: boolean) =>
+    invoke<void>("transfer_link_decide", { taskId, questionId, action, applyAll }),
 };

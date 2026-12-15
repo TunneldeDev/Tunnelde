@@ -6,9 +6,9 @@ use std::future::Future;
 
 const CONCURRENCY: usize = 4;
 
-struct Visit<T> {
-    bytes: u64,
-    children: Vec<T>,
+pub(super) struct Visit<T> {
+    pub(super) bytes: u64,
+    pub(super) children: Vec<T>,
 }
 
 fn add(total: u64, bytes: u64) -> AppResult<u64> {
@@ -20,7 +20,7 @@ fn add(total: u64, bytes: u64) -> AppResult<u64> {
 /// A single work queue bounds concurrency across the whole tree, including
 /// nested directories. All operations are read-only and can be dropped when a
 /// task pauses; the owner closes this dedicated metadata channel afterwards.
-async fn walk<T, F, Fut>(root: T, concurrency: usize, mut inspect: F) -> AppResult<u64>
+pub(super) async fn walk<T, F, Fut>(root: T, concurrency: usize, mut inspect: F) -> AppResult<u64>
 where
     F: FnMut(T) -> Fut,
     Fut: Future<Output = AppResult<Visit<T>>>,

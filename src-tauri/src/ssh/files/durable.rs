@@ -67,6 +67,8 @@ pub struct DurableTransfer {
     pub backup_recovery: Option<BackupRecovery>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub artifact_recovery: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skipped_links: Vec<String>,
     pub updated_at: i64,
 }
 
@@ -263,6 +265,9 @@ impl Journal {
     pub fn remove(app: &AppHandle, id: &str) -> AppResult<()> {
         app.state::<AppState>().db.with(|conn| {
             super::artifacts::retained::protect_remove(conn, id)?;
+            super::links::protect(conn, id)?;
+            super::links::remove(conn, id)?;
+            conn.execute("DELETE FROM settings WHERE instr(key,?1)=1", [format!("transfer-link-publish:{id}:")])?;
             conn.execute(
                 "DELETE FROM settings WHERE key=?1 OR instr(key,?2)=1 OR instr(key,?3)=1 OR instr(key,?4)=1 OR instr(key,?5)=1 OR instr(key,?6)=1 OR instr(key,?7)=1",
                 rusqlite::params![
@@ -303,6 +308,9 @@ impl Journal {
 
 /// Caller keeps the transfer reserved until cleanup and journal changes finish.
 pub(super) async fn cleanup_artifacts(app: &AppHandle, row: &DurableTransfer) -> AppResult<()> {
+    app.state::<AppState>()
+        .db
+        .with(|conn| super::links::protect(conn, &row.id))?;
     let observation = app.state::<AppState>().transfers.begin_cleanup(&row.id)?;
     if row.retained_creation {
         return super::artifacts::retained::cleanup(app, row, &observation).await;
@@ -367,6 +375,7 @@ pub async fn durable_transfer_list(app: AppHandle) -> AppResult<Vec<DurableTrans
     }
     let mut rows = Journal::list(&app)?;
     for row in &mut rows {
+        row.skipped_links = super::links::skipped(&app, &row.id)?;
         let active = app.state::<AppState>().transfers.is_active(&row.id);
         row.retire_plugin_runtime(active);
         if row.status == "running" && !active {

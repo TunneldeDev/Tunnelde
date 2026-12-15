@@ -67,8 +67,8 @@ export function createFileWindowPageFileSystem(
     async copy(source, from, to, overwrite = false) {
       await client.copy(owned(), source, from, to, overwrite);
     },
-    async transfer(from, fromPath, to, toPath, removeSource, overwrite = false) {
-      return client.transfer(owned(), from, fromPath, to, toPath, removeSource, overwrite);
+    async transfer(from, fromPath, to, toPath, removeSource, overwrite = false, batch) {
+      return client.transfer(owned(), from, fromPath, to, toPath, removeSource, overwrite, batch);
     },
   };
 }

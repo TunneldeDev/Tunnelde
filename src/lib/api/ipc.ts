@@ -1,3 +1,4 @@
+import type { TransferBatch } from "@/lib/api/transfers";
 import type {
   FontCatalogue,
   FontImport,
@@ -423,6 +424,7 @@ export const api = {
     toPath: string,
     removeSource: boolean,
     overwrite = false,
+    batch?: TransferBatch,
   ) =>
     invoke<string>("fs_transfer", {
       fromSession,
@@ -431,6 +433,7 @@ export const api = {
       toPath,
       removeSource,
       overwrite,
+      batch,
     }),
   transferCancel: (transferId: string) => invoke<void>("transfer_cancel", { transferId }),
 

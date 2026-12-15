@@ -10,6 +10,8 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use crate::ssh::files::internal::*;
 
 pub(crate) struct Meter<'a> {
+    pub(crate) ancestors: Vec<String>,
+    pub(crate) followed: Vec<(Endpoint, links::Link)>,
     pub(crate) app: &'a AppHandle,
     pub(crate) id: &'a str,
     pub(crate) name: &'a str,
@@ -72,6 +74,8 @@ impl<'a> Meter<'a> {
         metadata: Option<Arc<SftpSession>>,
     ) -> Self {
         Self {
+            ancestors: vec![],
+            followed: vec![],
             app,
             id,
             name,

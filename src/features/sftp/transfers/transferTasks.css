@@ -132,3 +132,15 @@
     margin-left: auto;
   }
 }
+
+.transfer-link-paths dd {
+  margin-inline-start: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+.transfer-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 12px;
+}

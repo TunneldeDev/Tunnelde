@@ -159,6 +159,7 @@ export const SETTINGS_GROUPS: Partial<Record<SettingsSection, readonly SettingsG
       label: "settings.groups.transfers",
       keys: [
         "transferOptimization",
+        "transferLinkPrompt",
         "transferCompression",
         "transferConcurrency",
         "transferChunkKib",
@@ -421,6 +422,15 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
   toggle("recordTerminalHistory", "terminal", "settings.recordTerminalHistoryHint"),
   toggle("filesShowHidden", "files", "settings.filesShowHiddenHint"),
   toggle("transferOptimization", "files", "settings.transferOptimizationHint"),
+  select(
+    "transferLinkPrompt",
+    "files",
+    [
+      choice("beforeCopy", "settings.transferLinkBefore"),
+      choice("duringCopy", "settings.transferLinkDuring"),
+    ],
+    "settings.transferLinkPromptHint",
+  ),
   {
     ...toggle("transferCompression", "files", "settings.transferCompressionHint"),
     dependsOn: "transferOptimization",

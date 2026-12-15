@@ -29,6 +29,7 @@ const item: TransferItem = {
 function controller() {
   return {
     id: item.id,
+    reviewLinks: vi.fn(),
     pause: vi.fn(),
     cancel: vi.fn(),
     clear: vi.fn(),
@@ -169,4 +170,15 @@ it("fails closed instead of using local stores when a satellite forgets its expl
     usePanelWindows.setState({ windowId: before });
     consoleError.mockRestore();
   }
+});
+
+it("routes symbolic link review through the supplied task controller", async () => {
+  const backend = controller();
+  render(
+    <TransferTaskControllerScope value={backend}>
+      <TransferTask item={{ ...item, phase: "waitingForChoice" }} now={1} onResume={vi.fn()} />
+    </TransferTaskControllerScope>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review symbolic link" }));
+  await waitFor(() => expect(backend.reviewLinks).toHaveBeenCalledOnce());
 });

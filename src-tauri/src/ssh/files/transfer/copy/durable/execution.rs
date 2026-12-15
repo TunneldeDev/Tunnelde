@@ -320,7 +320,7 @@ pub(crate) async fn durable_copy_file(
         let mut confirmed = existing;
         let mut attempted = existing;
         let result = async {
-            let mut buf = vec![0; CHUNK];
+            let mut buf = vec![0; stamp.0.min(1024 * 1024).max(CHUNK as u64) as usize];
             let throttle = meter.throttle();
             loop {
                 if cancel.load(Ordering::SeqCst) {
@@ -366,6 +366,7 @@ pub(crate) async fn durable_copy_file(
     if cancel.load(Ordering::SeqCst) {
         return Err(AppError::Ssh(CANCELLED.into()));
     }
+    links::guards::validate(&meter.followed, from_sftp).await?;
     if let Some(replacement) = remote_replacement {
         // Only tasks without an earlier backup transaction enter this path.
         // A lost acknowledgement leaves the journal available for full target
@@ -392,6 +393,7 @@ pub(crate) async fn durable_copy_file(
     }
     // Persist the old target fingerprint before moving it, so both rename
     // crash windows can recover without treating an unrelated file as ours.
+    links::guards::validate(&meter.followed, from_sftp).await?;
     let mut own_backup = backup_is_owned(meter.app, &backup_key, &backup, to_sftp, cancel).await?;
     if destination_exists {
         if own_backup {

@@ -56,6 +56,7 @@ export const PORTABLE_SETTING_KEYS = [
   "filesSortBy",
   "filesSortDirection",
   "transferOptimization",
+  "transferLinkPrompt",
   "transferCompression",
   "transferConcurrency",
   "transferChunkKib",

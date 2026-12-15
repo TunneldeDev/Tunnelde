@@ -479,7 +479,11 @@
     "transferCompressionHint": "在減少網路流量時自動壓縮資料。小額傳輸和不支援的主機使用標準傳輸；無需遠端安裝。在傳輸開始或恢復時適用。",
     "customValue": "定制",
     "customValueFor": "訂製{{name}}",
-    "unitFor": "{{name}} 的單元"
+    "unitFor": "{{name}} 的單元",
+    "transferLinkPrompt": "符號連結處理提示",
+    "transferLinkBefore": "複製前詢問",
+    "transferLinkDuring": "複製時詢問",
+    "transferLinkPromptHint": "選擇詢問符號連結處理方式的時機。複製前詢問會先完成整批選擇，再寫入任何目標。"
   },
   "updates": {
     "installInProgress": "等待目前更新安裝完成，然後再變更其頻道或來源。",
@@ -922,7 +926,28 @@
     "invalidEncoding": "選擇支援的文本編碼",
     "encodingEncodeFailed": "檔案包含無法用所選編碼表示的字符",
     "averageSpeed": "平均值：{{value}}/s",
-    "averageRemainingTime": "平均預計到達時間：{{value}}"
+    "averageRemainingTime": "平均預計到達時間：{{value}}",
+    "linkDecisionRequired": "正在等待符號連結處理選擇",
+    "linkBatchWaiting": "正在等待批次準備完成",
+    "linkBatchFailed": "此傳輸批次中的其他項目無法完成準備，請重新傳輸剩餘項目。",
+    "linkBatchInvalid": "傳輸批次無效或已關閉。",
+    "linkDecisionChanged": "符號連結問題已變更，請查看目前的問題。",
+    "linkTargetUnavailable": "連結目標無法使用，可以保留連結或略過。",
+    "linkCycle": "連結指向上層目錄，可以保留連結或略過。",
+    "linkTitle": "複製符號連結",
+    "linkPath": "連結路徑",
+    "linkTarget": "連結中儲存的目標",
+    "linkResolved": "解析後的目標",
+    "linkPreserve": "保留連結",
+    "linkFollow": "複製目標內容",
+    "linkSkip": "略過",
+    "linkApplyAll": "將此選擇套用至本批次的所有連結",
+    "linkWaiting": "等待選擇",
+    "linkReview": "處理符號連結",
+    "linkSkipped": "已略過的符號連結",
+    "linkSkippedCount": "已略過的符號連結（最多顯示 {{count}} 筆）",
+    "linkPromptBody": "請選擇此連結的處理方式。在授權範圍內，複製目標內容可能會讀取所選來源資料夾以外的檔案。",
+    "linkCancel": "取消傳輸"
   },
   "performance": {
     "cpuDetails": "CPU詳細信息",

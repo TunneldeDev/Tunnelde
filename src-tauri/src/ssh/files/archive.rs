@@ -52,6 +52,7 @@ async fn connect(
 #[derive(Default)]
 pub(super) struct Batcher {
     pending: Mutex<Vec<Job>>,
+    ready: tokio::sync::Notify,
     channels: OnceCell<Option<Channels>>,
     limited: AtomicBool,
     observation: native_save::runtime::MutationObservation,
@@ -212,16 +213,31 @@ impl Batcher {
             return Err(AppError::Ssh(CANCELLED.into()));
         }
         let (reply, result) = oneshot::channel();
-        self.pending.lock().unwrap().push(Job {
-            source: source.clone(),
-            destination: destination.clone(),
-            target: target.clone(),
-            length,
-            reply,
-        });
+        let ready = self.ready.notified();
+        tokio::pin!(ready);
+        ready.as_mut().enable();
+        let full = {
+            let mut pending = self.pending.lock().unwrap();
+            pending.push(Job {
+                source: source.clone(),
+                destination: destination.clone(),
+                target: target.clone(),
+                length,
+                reply,
+            });
+            pending.len() >= MAX_FILES
+        };
+        if full {
+            self.ready.notify_waiters();
+        }
         // A partial group must flush even when another directory worker is
         // busy with a large file or fails before reaching this rendezvous.
-        tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+        if !full {
+            tokio::select! {
+                _ = &mut ready => {},
+                _ = tokio::time::sleep(std::time::Duration::from_millis(2)) => {},
+            }
+        }
         let jobs: Vec<_> = {
             let mut pending = self.pending.lock().unwrap();
             let count = pending.len().min(MAX_FILES);

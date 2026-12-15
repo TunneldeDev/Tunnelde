@@ -68,6 +68,7 @@ export function transferView(
     toPath,
     backupRecovery,
     artifactRecovery,
+    skippedLinks,
   } = item;
   return {
     item: {
@@ -103,6 +104,7 @@ export function transferView(
         ? { backup: backupRecovery.backup, destination: backupRecovery.destination }
         : backupRecovery,
       artifactRecovery,
+      skippedLinks,
     },
     inspect: transferLocationKinds.filter((kind) => {
       const endpoint = transferEndpoint(item, kind === "from" ? "from" : "to", sessions);

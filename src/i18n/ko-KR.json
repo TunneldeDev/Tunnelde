@@ -479,7 +479,11 @@
     "transferCompressionHint": "네트워크 트래픽이 줄어들면 데이터를 자동으로 압축합니다. 소규모 전송 및 지원되지 않는 호스트는 표준 전송을 사용합니다. 원격 설치가 필요하지 않습니다. 전송이 시작되거나 재개될 때 적용됩니다.",
     "customValue": "커스텀",
     "customValueFor": "커스텀 {{name}}",
-    "unitFor": "{{name}}용 유닛"
+    "unitFor": "{{name}}용 유닛",
+    "transferLinkPrompt": "Symbolic link questions",
+    "transferLinkBefore": "Before copying",
+    "transferLinkDuring": "While copying",
+    "transferLinkPromptHint": "Choose when to ask how symbolic links should be copied. Before copying completes the batch decisions before writing any destination."
   },
   "updates": {
     "installInProgress": "채널이나 소스를 변경하기 전에 현재 업데이트 설치가 완료될 때까지 기다리십시오.",
@@ -922,7 +926,28 @@
     "invalidEncoding": "지원되는 텍스트 인코딩을 선택하세요.",
     "encodingEncodeFailed": "파일에 선택한 인코딩으로 표현할 수 없는 문자가 포함되어 있습니다.",
     "averageSpeed": "평균: {{value}}/s",
-    "averageRemainingTime": "평균 ETA: {{value}}"
+    "averageRemainingTime": "평균 ETA: {{value}}",
+    "linkDecisionRequired": "Waiting for a symbolic link decision",
+    "linkBatchWaiting": "Waiting for batch preparation",
+    "linkBatchFailed": "Another item in this transfer batch could not finish preparation. Retry the remaining items.",
+    "linkBatchInvalid": "The transfer batch is invalid or is already closed.",
+    "linkDecisionChanged": "This symbolic link question has changed. Review the current question.",
+    "linkTargetUnavailable": "The link target is unavailable. Preserve the link or skip it.",
+    "linkCycle": "The link points to an ancestor directory. Preserve the link or skip it.",
+    "linkTitle": "Copy symbolic link",
+    "linkPath": "Link path",
+    "linkTarget": "Stored target",
+    "linkResolved": "Resolved target",
+    "linkPreserve": "Preserve link",
+    "linkFollow": "Copy target contents",
+    "linkSkip": "Skip",
+    "linkApplyAll": "Apply this choice to all links in this batch",
+    "linkWaiting": "Waiting for a choice",
+    "linkReview": "Review symbolic link",
+    "linkSkipped": "Skipped symbolic links",
+    "linkSkippedCount": "{{count}} symbolic links skipped",
+    "linkPromptBody": "Choose how to handle this link. Copying target contents can read outside the selected source folder when authorized.",
+    "linkCancel": "Cancel transfer"
   },
   "performance": {
     "cpuDetails": "CPU 세부정보",

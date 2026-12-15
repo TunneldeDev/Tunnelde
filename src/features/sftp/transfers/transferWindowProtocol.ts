@@ -2,7 +2,7 @@ import type { ConnectionPromptHost, PromptCredentials } from "@/features/connect
 import type { TransferLocationKind } from "./transferView";
 
 export type TransferControlOperation =
-  | { operation: "pause" | "cancel" | "clear" }
+  | { operation: "pause" | "cancel" | "clear" | "reviewLinks" }
   | { operation: "speedLimit"; kib: number }
   | { operation: "inspect"; location: TransferLocationKind };
 export type TransferPromptOperation =
