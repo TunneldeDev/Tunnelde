@@ -1,0 +1,130 @@
+/* global document, getComputedStyle, innerWidth */
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright";
+import { build, preview } from "vite";
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const scene = "scripts/qa/settings-themes/index.html";
+const longThemeName = "超长主题名称用于验证主题卡片在窄面板内正确截断";
+let output;
+let server;
+
+before(async () => {
+  await mkdir(join(root, ".tmp"), { recursive: true });
+  output = await mkdtemp(join(root, ".tmp/settings-themes-"));
+  const main = await readFile(join(root, "src/main.tsx"), "utf8");
+  const styles = main.match(/^import "[^"\n]+\.css";/gm);
+  assert.ok(styles?.length, "Load the actual application stylesheet entry points");
+  await build({
+    root,
+    logLevel: "error",
+    plugins: [
+      {
+        name: "production-styles",
+        resolveId: (id) => (id === "virtual:production-styles" ? "\0production-styles" : undefined),
+        load: (id) => (id === "\0production-styles" ? styles.join("\n") : undefined),
+      },
+    ],
+    build: {
+      outDir: output,
+      rollupOptions: { input: join(root, scene) },
+    },
+  });
+  server = await preview({
+    root,
+    logLevel: "error",
+    build: { outDir: output },
+    preview: { port: 0 },
+  });
+});
+
+after(async () => {
+  if (server)
+    await new Promise((resolve, reject) =>
+      server.httpServer.close((error) => (error ? reject(error) : resolve())),
+    );
+  if (output) await rm(output, { recursive: true, force: true });
+});
+
+test("theme cards keep long plugin names inside their bounds", async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const viewport of [
+      { width: 360, height: 640 },
+      { width: 760, height: 720 },
+      { width: 1400, height: 900 },
+    ]) {
+      for (const theme of ["dark", "light"]) {
+        const page = await browser.newPage({ viewport });
+        page.setDefaultTimeout(10_000);
+        const errors = [];
+        page.on("pageerror", (error) => errors.push(error.message));
+        await page.goto(`${server.resolvedUrls.local[0]}${scene}`);
+        await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+        await page.locator(".settings-theme-choice").first().waitFor();
+        const geometry = await page.locator(".settings-theme-choice").evaluateAll((cards) => {
+          const rect = (node) => {
+            const { x, y, width, height, right, bottom } = node.getBoundingClientRect();
+            return { x, y, width, height, right, bottom };
+          };
+          return {
+            viewportWidth: innerWidth,
+            cards: cards.map((card) => {
+              const name = card.querySelector(".settings-theme-name");
+              const text = name.querySelector("bdi");
+              const cardStyle = getComputedStyle(card);
+              const cardRect = rect(card);
+              const nameRect = rect(name);
+              const textRect = rect(text);
+              return {
+                label: text.textContent,
+                title: text.getAttribute("title"),
+                card: cardRect,
+                name: nameRect,
+                text: textRect,
+                cardClientWidth: card.clientWidth,
+                cardScrollWidth: card.scrollWidth,
+                textClientWidth: text.clientWidth,
+                textScrollWidth: text.scrollWidth,
+                textOverflow: getComputedStyle(text).textOverflow,
+                borderRight: Number.parseFloat(cardStyle.borderRightWidth),
+                paddingLeft: Number.parseFloat(cardStyle.paddingLeft),
+                paddingRight: Number.parseFloat(cardStyle.paddingRight),
+              };
+            }),
+          };
+        });
+        assert.ok(geometry.cards.length >= 11, "Render every built-in and plugin theme card");
+        for (const item of geometry.cards) {
+          const message = `chromium ${viewport.width}x${viewport.height} ${theme} ${item.label}\n${JSON.stringify(item)}`;
+          assert.ok(item.card.x >= 0 && item.card.right <= viewport.width, message);
+          assert.ok(item.cardScrollWidth <= item.cardClientWidth + 1, message);
+          assert.ok(
+            item.name.x >= item.card.x + item.borderRight + item.paddingLeft,
+            `Theme name starts inside its card. ${message}`,
+          );
+          assert.ok(
+            item.name.right <= item.card.right - item.borderRight - item.paddingRight + 1,
+            `Theme name ends inside its card content box. ${message}`,
+          );
+          assert.equal(item.textOverflow, "ellipsis", message);
+          assert.equal(item.title, item.label, `Full theme name remains available. ${message}`);
+        }
+        const long = geometry.cards.find((item) => item.label === longThemeName);
+        assert.ok(long, "Render the long plugin theme name");
+        assert.ok(
+          long.textScrollWidth > long.textClientWidth,
+          `Long theme name is truncated instead of expanding its card. ${JSON.stringify(long)}`,
+        );
+        assert.deepEqual(errors, []);
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
