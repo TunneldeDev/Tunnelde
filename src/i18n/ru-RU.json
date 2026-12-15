@@ -3313,6 +3313,7 @@
     "migrationProgress": "Обработано {{completed}}, осталось скопировать {{pending}}",
     "resumeMigration": "Продолжить миграцию",
     "pauseMigration": "Приостановить миграцию",
+    "protectKeysDone": "Существующие управляемые ключи обработаны.",
     "protectKeys": "Зашифровать существующие управляемые закрытые ключи",
     "protection": "Защита приложения",
     "protectionEnabled": "Защита приложения включена.",

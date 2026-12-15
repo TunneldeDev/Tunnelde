@@ -15,6 +15,7 @@ import {
 import { ProofFields } from "./ProofFields";
 import { SetupConfirmation } from "./SetupConfirmation";
 import { securityError } from "./errors";
+import { useSettings } from "@/store/preferences/settings";
 import "./security.css";
 
 function Unlock({ status }: { status: SecurityStatus }) {
@@ -153,6 +154,7 @@ export function SecurityBoundary({
   useEffect(() => {
     if (!native) return;
     let disposed = false;
+    void useSettings.getState().load();
     const refresh = () => {
       void useSecurity
         .getState()

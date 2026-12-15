@@ -105,3 +105,17 @@ it("surfaces native failures beside the security controls", async () => {
   const error = await screen.findByRole("alert");
   expect(error.textContent).toBe(i18n.t("appSecurity.changed"));
 });
+
+it("reports completion of managed key protection and groups authenticator parameters", async () => {
+  const request = vi.fn<typeof securityApi.request>().mockResolvedValue(undefined);
+  useSecurity.setState({ status: { ...status(), enabled: true } });
+  render(
+    <SecuritySettings
+      services={{ request: request as typeof securityApi.request, lock: vi.fn(async () => {}) }}
+    />,
+  );
+  const group = screen.getByRole("group", { name: i18n.t("appSecurity.totp") });
+  expect(group.contains(screen.getByText(i18n.t("appSecurity.backupCount")))).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("appSecurity.protectKeys") }));
+  await screen.findByText(i18n.t("appSecurity.protectKeysDone"));
+});

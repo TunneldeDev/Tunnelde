@@ -217,6 +217,7 @@ it("opens a custom idle value and persists the chosen number of seconds", async 
   const { SecurityParameters } = await import("@/features/security/SecurityParameters");
   render(
     <SecurityParameters
+      section="protection"
       value={{
         unlock: "password",
         idleSeconds: 900,

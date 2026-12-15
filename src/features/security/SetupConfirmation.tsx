@@ -30,7 +30,7 @@ export function SetupConfirmation({
       {setup.backupCodes.length ? (
         <Field label={t("appSecurity.backupCodes")}>
           <textarea
-            className="td-input"
+            className="td-input td-textarea"
             readOnly
             rows={Math.min(8, setup.backupCodes.length)}
             aria-label={t("appSecurity.backupCodes")}

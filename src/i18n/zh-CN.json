@@ -17,6 +17,7 @@
     "migrationProgress": "已处理 {{completed}} 条，还有 {{pending}} 条待复制",
     "resumeMigration": "继续迁移",
     "pauseMigration": "暂停迁移",
+    "protectKeysDone": "已处理现有托管密钥。",
     "protectKeys": "加密已有的应用托管私钥",
     "protection": "应用保护",
     "protectionEnabled": "应用保护已开启。",

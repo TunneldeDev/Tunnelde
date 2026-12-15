@@ -7,6 +7,9 @@ import { SecurityBoundary } from "@/features/security/SecurityBoundary";
 import { useSecurity, type SecurityStatus } from "@/features/security/api";
 import i18n from "@/i18n/i18n";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+vi.mock("@/store/preferences/settings", () => ({
+  useSettings: { getState: () => ({ load: vi.fn(async () => {}) }) },
+}));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 afterEach(() => {
   Reflect.deleteProperty(window, "__TAURI_INTERNALS__");

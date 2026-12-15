@@ -51,10 +51,22 @@
 .security-inline > span:first-child {
   flex: 1;
 }
-.security-error {
+.security-error,
+.security-notice {
   color: var(--td-red);
   padding: 12px;
   border: 1px solid currentColor;
+  border-radius: var(--td-radius);
+  background: var(--td-elevated);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.security-error::before {
+  content: "⚠ ";
+}
+.security-notice {
+  color: var(--td-text);
 }
 .security-setup {
   display: grid;
@@ -111,4 +123,25 @@
   display: grid;
   gap: 16px;
   width: min(100%, 420px);
+}
+
+.security-settings .settings-numeric-choice {
+  justify-content: flex-start;
+}
+.security-setup textarea {
+  min-height: 120px;
+}
+
+.security-mode input[type="radio"] {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--td-accent);
+}
+.security-settings .td-select__control {
+  background: var(--td-bg);
+  cursor: pointer;
+}
+.security-settings .td-select__chevron {
+  color: var(--td-text);
 }

@@ -3283,6 +3283,7 @@
     "migrationProgress": "{{completed}} verarbeitet, {{pending}} noch zu kopieren",
     "resumeMigration": "Migration fortsetzen",
     "pauseMigration": "Migration pausieren",
+    "protectKeysDone": "Vorhandene verwaltete Schlüssel wurden verarbeitet.",
     "protectKeys": "Vorhandene verwaltete private Schlüssel verschlüsseln",
     "protection": "App-Schutz",
     "protectionEnabled": "App-Schutz ist aktiviert.",
