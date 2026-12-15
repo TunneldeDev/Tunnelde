@@ -23,6 +23,7 @@ import { PluginCommandResult } from "../commands/components/PluginCommandResult"
 import { pluginTags, togglePluginTag } from "@/lib/plugins/runtime/discovery";
 import { openPluginAction } from "@/lib/plugins/runtime/actions";
 import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility";
+import { pluginActionVariants } from "./pluginActionVariants";
 
 export function requestMarketInstall(
   entry: MarketEntry,
@@ -105,6 +106,12 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
     }
   };
   const compatible = supportsManifestVersion(entry?.apiVersion);
+  const installAction = !installed ? !!(entry && source) : canUpdate && !!entry && !!source;
+  const variants = pluginActionVariants({
+    installAvailable: installAction && !busy && !task && !!source?.enabled && compatible,
+    toggleAvailable: own && !busy && !task,
+    enabled,
+  });
   return (
     <div className="page plugin-detail">
       <header className="plugin-detail__head">
@@ -141,7 +148,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
       <div className="plugin-detail__actions">
         {!installed && entry && source ? (
           <Button
-            variant="primary"
+            variant={variants.install}
             disabled={busy || !!task || !source.enabled || !compatible}
             onClick={() => requestMarketInstall(entry, source, false)}
           >
@@ -153,7 +160,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
         ) : null}
         {canUpdate && entry && source ? (
           <Button
-            variant="primary"
+            variant={variants.install}
             disabled={busy || !!task || !source.enabled || !compatible}
             onClick={() => requestMarketInstall(entry, source, true)}
           >
@@ -163,6 +170,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
         {own ? (
           <>
             <Button
+              variant={variants.toggle}
               disabled={busy || !!task}
               leading={<Power size={13} />}
               onClick={() => void usePlugins.getState().setEnabled(pluginId, !enabled)}

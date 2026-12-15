@@ -361,27 +361,36 @@
 .extension-row__footer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   margin: 7px 0 0 39px;
   min-width: 0;
 }
 .extension-row__source {
+  flex: 0 1 auto;
+  min-width: 0;
   color: var(--td-faint);
   font-size: 10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.extension-row__actions {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
 .extension-row__state {
   color: var(--td-muted);
   font-size: 10px;
   flex-shrink: 0;
-}
-.extension-row__footer .td-btn {
-  min-height: 23px;
-  font-size: 11px;
-  padding: 2px 8px;
 }
 .plugins-browser__loading {
   display: flex;
