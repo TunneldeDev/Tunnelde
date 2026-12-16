@@ -367,12 +367,6 @@ export function PluginsBrowser({
           buttons[next]?.scrollIntoView?.({ block: "nearest" });
         }}
       >
-        {(configLoading || loading.length > 0) && scope !== "installed" ? (
-          <p className="plugins-browser__loading" role="status" aria-live="polite">
-            <RefreshCw size={13} className="is-spinning" aria-hidden="true" />
-            {t("market.refreshing")}
-          </p>
-        ) : null}
         {configError ? (
           <div className="plugins-sidebar__empty">
             <PluginError message={configError} />
@@ -406,7 +400,7 @@ export function PluginsBrowser({
           : null}
         {rows.length === 0 && (configLoading || loading.length > 0) ? (
           <p className="plugins-sidebar__empty" role="status">
-            {t("common.loading")}…
+            {scope === "installed" ? t("common.loading") : t("market.refreshing")}
           </p>
         ) : null}
         {rows.length === 0 && !configLoading && loading.length === 0 && ready && !configError ? (

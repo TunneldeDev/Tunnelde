@@ -27,6 +27,7 @@ import {
 const copy = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/session/clipboard", () => ({ copyText: copy }));
 const load = vi.fn(async () => {}),
+  loadPlugins = vi.fn(async () => {}),
   install = vi.fn(async () => {}),
   start = vi.fn(async () => {
     usePlugins.setState({ items: [{ ...plugin, status: "running" }] });
@@ -42,7 +43,12 @@ beforeEach(async () => {
     load,
     install,
   });
-  usePlugins.setState({ ...usePlugins.getInitialState(), items: [plugin], load, start });
+  usePlugins.setState({
+    ...usePlugins.getInitialState(),
+    items: [plugin],
+    load: loadPlugins,
+    start,
+  });
   useWorkspace.setState({ openPluginView: vi.fn() });
   useDialogs.setState({ dialog: { kind: "none" } });
   useSettings.setState({
@@ -51,6 +57,18 @@ beforeEach(async () => {
   });
 });
 describe("plugin workspace details", () => {
+  it("reuses the loaded catalogue when opening a marketplace plugin", () => {
+    render(<PluginDetailPage sourceId="official" pluginId={entry.id} />);
+    expect(loadPlugins).toHaveBeenCalledOnce();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("loads the catalogue for a restored detail without cached data", () => {
+    useMarketplace.setState({ catalogues: {} });
+    render(<PluginDetailPage sourceId="official" pluginId={entry.id} />);
+    expect(load).toHaveBeenCalledOnce();
+  });
+
   it.each([1, 2, 99])("checks manifest admission %i for marketplace installation", (apiVersion) => {
     usePlugins.setState({ items: [] });
     useMarketplace.setState({
