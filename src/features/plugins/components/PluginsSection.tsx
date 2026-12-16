@@ -367,8 +367,8 @@ export function PluginsBrowser({
           buttons[next]?.scrollIntoView?.({ block: "nearest" });
         }}
       >
-        {(configLoading || loading.length > 0) && scope !== "installed" ? (
-          <p className="plugins-browser__loading" role="status" aria-live="polite">
+        {scope !== "installed" ? (
+          <p className={`plugins-browser__loading${configLoading || loading.length > 0 ? "" : " is-idle"}`} role="status" aria-live="polite" aria-hidden={!(configLoading || loading.length > 0)}>
             <RefreshCw size={13} className="is-spinning" aria-hidden="true" />
             {t("market.refreshing")}
           </p>

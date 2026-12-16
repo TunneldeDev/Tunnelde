@@ -401,7 +401,10 @@
   border-bottom: 1px solid var(--td-border);
   color: var(--td-muted);
   font-size: 11px;
+  min-height: 36px;
+  box-sizing: border-box;
 }
+.plugins-browser__loading.is-idle { visibility: hidden; }
 
 .plugins-browser__loading > svg,
 .plugins-browser .is-spinning,
