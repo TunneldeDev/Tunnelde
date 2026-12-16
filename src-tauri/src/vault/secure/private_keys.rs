@@ -139,11 +139,11 @@ fn protect(engine: &Engine, path: &Path) -> AppResult<()> {
             return Err(AppError::validation("appSecurity.changed"));
         }
         engine.verify(generation)?;
-        crate::platform::editor_file::publish(
-            &staging,
-            path,
-            &crate::platform::editor_file::identity(&file)?,
-        )?;
+        let staging_identity = crate::platform::editor_file::identity(&file)?;
+        // On Windows, the publication guard denies sharing with open writers.
+        // Release this writer but keep its identity for the guarded reopen.
+        drop(file);
+        crate::platform::editor_file::publish(&staging, path, &staging_identity)?;
         Ok(())
     })();
     if staging.exists() {

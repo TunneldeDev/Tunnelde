@@ -241,6 +241,45 @@ fn managed_key_reference_reads_encrypted_content_and_cleans_failed_publication()
 }
 
 #[test]
+fn migration_protects_existing_managed_key_and_keeps_it_readable() {
+    let db = Database::in_memory().unwrap();
+    let store = Arc::new(MemoryStore::default());
+    let vault = engine(&db, &store, false);
+    struct Scratch(std::path::PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    let directory =
+        Scratch(std::env::temp_dir().join(format!("tunnelde-vault-{}", uuid::Uuid::new_v4())));
+    std::fs::create_dir(&directory.0).unwrap();
+    let path = directory.0.join("tunnelde_ed25519");
+    let original = [
+        b"-----BEGIN OPENSSH ".as_slice(),
+        b"PRIVATE KEY-----\nfixture\n",
+    ]
+    .concat();
+    std::fs::write(&path, &original).unwrap();
+
+    // The same preflight used by the migration command must succeed before the mode changes.
+    private_keys::protect_existing(&vault, &directory.0).unwrap();
+    let reference = std::fs::read_to_string(&path).unwrap();
+    assert!(reference.starts_with("tunnelde-managed-key-v1\n"));
+    assert_eq!(std::fs::read_dir(&directory.0).unwrap().count(), 1);
+    vault.migration_start(Mode::Unified).unwrap();
+    assert!(vault.migration_step().unwrap());
+    assert_eq!(vault.configuration().mode, Mode::Unified);
+    assert_eq!(
+        &*private_keys::bytes(&vault, &path).unwrap(),
+        original.as_slice()
+    );
+
+    private_keys::protect_existing(&vault, &directory.0).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), reference);
+}
+
+#[test]
 fn captured_security_generation_expires_across_a_complete_lock_unlock_cycle() {
     let db = Database::in_memory().unwrap();
     let store = Arc::new(MemoryStore::default());
