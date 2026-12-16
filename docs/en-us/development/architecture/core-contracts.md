@@ -170,6 +170,7 @@ locked.
 >   - !case `totp_matches_rfc6238_and_rejects_replay`
 >   - !case `policy_rejects_out_of_range_custom_values`
 >   - !case `managed_key_reference_reads_encrypted_content_and_cleans_failed_publication`
+>   - !case `migration_protects_existing_managed_key_and_keeps_it_readable`
 >
 > - !check [rust-tests](../../../../src-tauri/src/platform/ipc_authority/tests.rs)
 >   - !case `locked_workspace_admits_unlock_and_rejects_product_commands`
