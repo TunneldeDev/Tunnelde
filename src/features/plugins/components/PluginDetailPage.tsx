@@ -59,16 +59,15 @@ export function requestMarketInstall(
 
 export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; pluginId: string }) {
   const { t } = useTranslation();
-  const { catalogues, config, loading, tasks, cancelling, taskErrors, load, cancel } =
+  const { catalogues, config, ready, loading, tasks, cancelling, taskErrors, load, cancel } =
     useMarketplace();
   const items = usePlugins((s) => s.items),
     busy = usePlugins((s) => s.busyIds.includes(pluginId));
   const output = usePlugins((s) => s.outputs[pluginId]);
   const loadPlugins = usePlugins((s) => s.load);
   useEffect(() => {
-    void load();
     void loadPlugins();
-  }, [load, loadPlugins]);
+  }, [loadPlugins]);
   const installed = items.find((p) => p.id === pluginId);
   const source =
     sourceId === "local" && installed
@@ -76,6 +75,10 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
       : config.sources.find((candidate) => candidate.id === sourceId);
   const catalogue =
     source && catalogues[source.id]?.source.url === source.url ? catalogues[source.id] : undefined;
+  const needsCatalogue = !ready || (!!source?.enabled && !catalogue);
+  useEffect(() => {
+    if (needsCatalogue) void load();
+  }, [needsCatalogue, source?.id, source?.url, load]);
   const entry = catalogue?.entries.find((e) => e.id === pluginId);
   const own = installed && (sourceId === "local" || (!!source && boundTo(installed, source)));
   const info = sourceId === "local" ? installed : (entry ?? (own ? installed : null));
