@@ -58,6 +58,27 @@ describe("Dialog keyboard and focus", () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it("restores the opener without scrolling its container", async () => {
+    const { rerender } = render(<button>Open</button>);
+    const opener = screen.getByRole("button", { name: "Open" });
+    opener.focus();
+    rerender(
+      <>
+        <button>Open</button>
+        <Dialog open title="Preview" closeLabel="Close" onClose={vi.fn()}>
+          <button>Action</button>
+        </Dialog>
+      </>,
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Action" })),
+    );
+    const focus = vi.spyOn(opener, "focus");
+    rerender(<button>Open</button>);
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    focus.mockRestore();
+  });
+
   it("keeps focus inside a dialog with no enabled controls and respects dismissible", async () => {
     const close = vi.fn();
     render(
