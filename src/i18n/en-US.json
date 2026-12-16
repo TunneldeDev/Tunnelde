@@ -56,6 +56,7 @@
     "lockOnScreen": "Lock when the system locks",
     "lockOnSleep": "Lock after system sleep",
     "totp": "Authenticator verification (TOTP)",
+    "totpRequiresProtection": "Enable app password protection before setting up authenticator verification.",
     "totpHint": "When enabled, every unlock also requires a current authenticator code or an unused backup code.",
     "totpEnabled": "Authenticator verification is on.",
     "totpDisabled": "Authenticator verification is off.",

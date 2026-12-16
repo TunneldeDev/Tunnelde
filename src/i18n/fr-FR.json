@@ -3362,6 +3362,7 @@
     "lockOnScreen": "Verrouiller lorsque le système se verrouille",
     "lockOnSleep": "Verrouiller après la mise en veille du système",
     "totp": "Vérification par authentificateur (TOTP)",
+    "totpRequiresProtection": "Activez la protection par mot de passe avant de configurer la vérification par authentificateur.",
     "totpHint": "Lorsque cette option est activée, chaque déverrouillage exige aussi un code actuel de l’authentificateur ou un code de secours inutilisé.",
     "totpEnabled": "La vérification par authentificateur est activée.",
     "totpDisabled": "La vérification par authentificateur est désactivée.",

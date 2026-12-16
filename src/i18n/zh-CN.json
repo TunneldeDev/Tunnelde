@@ -56,6 +56,7 @@
     "lockOnScreen": "系统锁屏时锁定",
     "lockOnSleep": "系统休眠后锁定",
     "totp": "验证器二次验证（TOTP）",
+    "totpRequiresProtection": "请先启用应用密码保护，再设置验证器二次验证。",
     "totpHint": "启用后，每次解锁还需输入当前验证码或一枚未使用的备用码。",
     "totpEnabled": "验证器二次验证已开启。",
     "totpDisabled": "验证器二次验证已关闭。",

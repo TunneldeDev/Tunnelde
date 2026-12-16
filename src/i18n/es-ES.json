@@ -3362,6 +3362,7 @@
     "lockOnScreen": "Bloquear cuando se bloquee el sistema",
     "lockOnSleep": "Bloquear tras la suspensión del sistema",
     "totp": "Verificación con autenticador (TOTP)",
+    "totpRequiresProtection": "Activa la protección con contraseña de la aplicación antes de configurar la verificación con el autenticador.",
     "totpHint": "Cuando está activada, cada desbloqueo también requiere un código actual del autenticador o un código de respaldo sin usar.",
     "totpEnabled": "La verificación con autenticador está activada.",
     "totpDisabled": "La verificación con autenticador está desactivada.",
