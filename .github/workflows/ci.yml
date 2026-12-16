@@ -19,8 +19,28 @@ env:
   SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
 
 jobs:
+  draft-check:
+    name: Draft check
+    runs-on: ubuntu-latest
+    outputs:
+      run_checks: ${{ steps.check.outputs.run_checks }}
+    steps:
+      - name: Skip CI for draft pull requests
+        id: check
+        env:
+          IS_DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
+        run: |
+          if [ "$IS_DRAFT" = true ]; then
+            echo "run_checks=false" >> "$GITHUB_OUTPUT"
+            echo "Draft pull request detected. Skipping CI checks."
+          else
+            echo "run_checks=true" >> "$GITHUB_OUTPUT"
+          fi
+
   changes:
     name: Change selection
+    needs: draft-check
+    if: needs.draft-check.outputs.run_checks == 'true'
     runs-on: ubuntu-latest
     outputs:
       web: ${{ steps.filter.outputs.web }}
@@ -650,7 +670,7 @@ jobs:
 
   required-web:
     name: Web
-    needs: [changes, web]
+    needs: [draft-check, changes, web]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -663,7 +683,7 @@ jobs:
 
   required-rust:
     name: Rust
-    needs: [changes, rust]
+    needs: [draft-check, changes, rust]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -676,7 +696,7 @@ jobs:
 
   required-macos:
     name: macOS application check
-    needs: [changes, macos-app-check, platform-debugger]
+    needs: [draft-check, changes, macos-app-check, platform-debugger]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -690,7 +710,7 @@ jobs:
 
   required-windows:
     name: Windows application check
-    needs: [changes, windows-app-check, platform-debugger]
+    needs: [draft-check, changes, windows-app-check, platform-debugger]
     if: always()
     runs-on: ubuntu-latest
     steps:
