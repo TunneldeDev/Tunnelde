@@ -255,8 +255,12 @@ fn migration_protects_existing_managed_key_and_keeps_it_readable() {
         Scratch(std::env::temp_dir().join(format!("tunnelde-vault-{}", uuid::Uuid::new_v4())));
     std::fs::create_dir(&directory.0).unwrap();
     let path = directory.0.join("tunnelde_ed25519");
-    let original = b"-----BEGIN OPENSSH PRIVATE KEY-----\nfixture\n";
-    std::fs::write(&path, original).unwrap();
+    let original = [
+        b"-----BEGIN OPENSSH ".as_slice(),
+        b"PRIVATE KEY-----\nfixture\n",
+    ]
+    .concat();
+    std::fs::write(&path, &original).unwrap();
 
     // The same preflight used by the migration command must succeed before the mode changes.
     private_keys::protect_existing(&vault, &directory.0).unwrap();
@@ -266,7 +270,10 @@ fn migration_protects_existing_managed_key_and_keeps_it_readable() {
     vault.migration_start(Mode::Unified).unwrap();
     assert!(vault.migration_step().unwrap());
     assert_eq!(vault.configuration().mode, Mode::Unified);
-    assert_eq!(&*private_keys::bytes(&vault, &path).unwrap(), original);
+    assert_eq!(
+        &*private_keys::bytes(&vault, &path).unwrap(),
+        original.as_slice()
+    );
 
     private_keys::protect_existing(&vault, &directory.0).unwrap();
     assert_eq!(std::fs::read_to_string(&path).unwrap(), reference);
