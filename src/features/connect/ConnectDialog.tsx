@@ -115,7 +115,12 @@ function LocalConnectDialog({
         else if (after === "processes") useWorkspace.getState().openProcesses(session);
         else if (after === "monitor") useWorkspace.getState().openMonitor(session);
         else if (after === "sftp") useWorkspace.getState().openSftp(session);
-        else if (after === "terminal") useWorkspace.getState().openTerminal(session);
+        else if (after === "terminal") {
+          const workspace = useWorkspace.getState();
+          const preview = workspace.tabs.find((tab) => tab.id === `host:${host.id}` && tab.preview);
+          if (preview) workspace.close(preview.id);
+          workspace.openTerminal(session);
+        }
       }}
     />
   );
