@@ -5,7 +5,11 @@ import { sidebarTitle, sidebarViewOf } from "@/lib/session/workspace/sidebarDock
 import { addTabTo, dropTab, settle, withActiveTab } from "./layout";
 import type { WorkspaceStore, WorkspaceTab } from "./model";
 
-export function insert(state: WorkspaceStore, tab: WorkspaceTab): Partial<WorkspaceStore> {
+export function insert(
+  state: WorkspaceStore,
+  tab: WorkspaceTab,
+  replacePreviewId?: string,
+): Partial<WorkspaceStore> {
   const existing = state.tabs.find((item) => item.id === tab.id);
   const placed = state.panes.find((item) => item.tabIds.includes(tab.id));
   const preferredOwner =
@@ -18,10 +22,11 @@ export function insert(state: WorkspaceStore, tab: WorkspaceTab): Partial<Worksp
   const keepExisting = existing && (!tab.preview || placed?.activeId === tab.id);
   const owner = state.panes.find((item) => item.id === ownerId);
   const replaced =
-    !existing && tab.preview
+    !existing && (tab.preview || replacePreviewId !== undefined)
       ? state.tabs.find(
           (item) =>
             item.preview &&
+            (replacePreviewId === undefined || item.id === replacePreviewId) &&
             !item.pinned &&
             !item.hidden &&
             owner?.tabIds.includes(item.id) &&

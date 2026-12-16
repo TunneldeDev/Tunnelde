@@ -27,7 +27,7 @@ describe("direct host connection", () => {
     apiMock.sshConnect.mockResolvedValue(session);
     await connectHostDirectly(host);
     expect(apiMock.sshConnect).toHaveBeenCalledWith({ hostId: "h1", cols: 120, rows: 32 });
-    expect(openTerminal).toHaveBeenCalledWith(session);
+    expect(openTerminal).toHaveBeenCalledWith(session, { replaceHostPreview: true });
     expect(useDialogs.getState().dialog.kind).toBe("none");
   });
 

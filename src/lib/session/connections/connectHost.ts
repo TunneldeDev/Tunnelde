@@ -15,5 +15,5 @@ export async function connectHostDirectly(host: Host): Promise<void> {
     .connect({ hostId: host.id, cols: 120, rows: 32 }, (error) =>
       useDialogs.getState().openConnect(host, "terminal", "connect", presentError(error)),
     );
-  if (session) useWorkspace.getState().openTerminal(session);
+  if (session) useWorkspace.getState().openTerminal(session, { replaceHostPreview: true });
 }
