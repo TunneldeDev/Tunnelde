@@ -47,6 +47,36 @@ describe("theme snapshots", () => {
     expect(isThemeActive(preset, { ...settings, colors: { sidebar: "#112233" } })).toBe(false);
   });
 
+  it("keeps an applied theme selected after settings normalize uppercase hex colors", () => {
+    const contrast: PluginTheme = {
+      id: "cobalt-contrast",
+      name: "Cobalt Contrast",
+      appearance: "dark",
+      accent: "#A8CDFF",
+      colors: {
+        background: "#060A11",
+        sidebar: "#0C1320",
+        terminalCursor: "#FFD477",
+      },
+    };
+    const persisted = {
+      ...defaults,
+      ...themePatch(contrast),
+      colors: {
+        background: "#060a11",
+        sidebar: "#0c1320",
+        terminalCursor: "#ffd477",
+      },
+    };
+    expect(isThemeActive(contrast, persisted)).toBe(true);
+    expect(
+      isThemeActive(contrast, {
+        ...persisted,
+        colors: { ...persisted.colors, terminalCursor: "#ffd478" },
+      }),
+    ).toBe(false);
+  });
+
   it("uses resolved system defaults and safe normalized preview colors", () => {
     expect(themeSwatches(BUILTIN_THEMES[0]!, "light")).toEqual([
       "#f2f5fa",

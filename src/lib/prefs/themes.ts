@@ -74,14 +74,21 @@ export function themePatch(theme: ThemeDefinition): Pick<Settings, "theme" | "ac
 }
 
 export function isThemeActive(theme: ThemeDefinition, settings: Settings): boolean {
-  if (settings.theme !== theme.appearance || settings.accent !== (theme.accent ?? "blue"))
+  if (settings.theme !== theme.appearance || !sameColor(settings.accent, theme.accent ?? "blue"))
     return false;
   const current = Object.entries(settings.colors);
   const expected = Object.entries(theme.colors);
   return (
     current.length === expected.length &&
-    expected.every(([key, value]) => settings.colors[key as keyof ColorOverrides] === value)
+    expected.every(([key, value]) => sameColor(settings.colors[key as keyof ColorOverrides], value))
   );
+}
+
+/** Native settings normalize saved hex colors to lowercase; plugin manifests need not. */
+function sameColor(left: string | undefined, right: string | undefined): boolean {
+  const normalize = (value: string | undefined) =>
+    value === undefined ? undefined : (normalizeHex(value) ?? value);
+  return normalize(left) === normalize(right);
 }
 
 /** Preview values only accept hex colors; plugin strings never become arbitrary CSS. */
