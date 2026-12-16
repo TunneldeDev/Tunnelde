@@ -1,5 +1,5 @@
 import "@/i18n/i18n";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { SecuritySettings } from "@/features/security/SecuritySettings";
 import { useSecurity, type securityApi, type SecurityStatus } from "@/features/security/api";
@@ -118,4 +118,28 @@ it("reports completion of managed key protection and groups authenticator parame
   expect(group.contains(screen.getByText(i18n.t("appSecurity.backupCount")))).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: i18n.t("appSecurity.protectKeys") }));
   await screen.findByText(i18n.t("appSecurity.protectKeysDone"));
+});
+
+it("does not expose TOTP parameters until password protection is enabled", async () => {
+  render(
+    <SecuritySettings
+      services={{ request: vi.fn() as typeof securityApi.request, lock: vi.fn(async () => {}) }}
+    />,
+  );
+  const group = screen.getByRole("group", { name: i18n.t("appSecurity.totp") });
+  expect(within(group).queryByText(i18n.t("appSecurity.digits"))).toBeNull();
+  expect(within(group).queryByText(i18n.t("appSecurity.period"))).toBeNull();
+  expect(within(group).getByText(i18n.t("appSecurity.totpRequiresProtection"))).toBeTruthy();
+  expect(
+    within(group)
+      .getByRole("button", { name: i18n.t("appSecurity.enableTotp") })
+      .matches(":disabled"),
+  ).toBe(true);
+  await act(async () =>
+    useSecurity.setState({ status: { ...status(), enabled: true, generation: 2 } }),
+  );
+  const digits = within(group).getByRole("button", { name: i18n.t("appSecurity.digits") });
+  fireEvent.click(digits);
+  fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: "8" }));
+  expect(digits.textContent).toBe("8");
 });

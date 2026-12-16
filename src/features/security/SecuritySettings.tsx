@@ -335,14 +335,20 @@ export function SecuritySettings({
             disabled={busy || !status.enabled || recovering || status.migrationTarget !== null}
           >
             <legend>{t("appSecurity.totp")}</legend>
-            <p>{t("appSecurity.totpHint")}</p>
-            <SecurityParameters
-              section="totp"
-              value={policy}
-              onChange={setPolicy}
-              systemAvailable={status.systemAvailable}
-              disabled={busy}
-            />
+            {status.enabled ? <p>{t("appSecurity.totpHint")}</p> : null}
+            {status.enabled ? (
+              <SecurityParameters
+                section="totp"
+                value={policy}
+                onChange={setPolicy}
+                systemAvailable={status.systemAvailable}
+                disabled={busy || recovering || status.migrationTarget !== null}
+              />
+            ) : (
+              <p className="td-field__hint" role="status">
+                {t("appSecurity.totpRequiresProtection")}
+              </p>
+            )}
             <p>{t(status.totpEnabled ? "appSecurity.totpEnabled" : "appSecurity.totpDisabled")}</p>
             <div className="security-actions">
               <Button

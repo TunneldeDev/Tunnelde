@@ -3347,6 +3347,7 @@
     "lockOnScreen": "시스템 잠금 시 잠금",
     "lockOnSleep": "시스템 절전 후 잠금",
     "totp": "인증 앱 확인(TOTP)",
+    "totpRequiresProtection": "인증 앱 확인을 설정하기 전에 앱 암호 보호를 활성화하세요.",
     "totpHint": "활성화하면 잠금 해제할 때마다 현재 인증 코드 또는 사용하지 않은 백업 코드가 필요합니다.",
     "totpEnabled": "인증 앱 확인이 켜져 있습니다.",
     "totpDisabled": "인증 앱 확인이 꺼져 있습니다.",

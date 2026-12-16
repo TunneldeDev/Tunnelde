@@ -3347,6 +3347,7 @@
     "lockOnScreen": "Sperren, wenn das System gesperrt wird",
     "lockOnSleep": "Nach dem Systemruhezustand sperren",
     "totp": "Authenticator-Verifizierung (TOTP)",
+    "totpRequiresProtection": "Aktivieren Sie zuerst den App-Passwortschutz, um die Authenticator-Verifizierung einzurichten.",
     "totpHint": "Wenn aktiviert, ist bei jeder Entsperrung ein aktueller Authenticator-Code oder ein unbenutzter Backup-Code erforderlich.",
     "totpEnabled": "Authenticator-Verifizierung ist aktiviert.",
     "totpDisabled": "Authenticator-Verifizierung ist deaktiviert.",

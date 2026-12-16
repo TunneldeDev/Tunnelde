@@ -3347,6 +3347,7 @@
     "lockOnScreen": "系統鎖定時鎖定",
     "lockOnSleep": "系統休眠後鎖定",
     "totp": "驗證器驗證（TOTP）",
+    "totpRequiresProtection": "請先啟用應用程式密碼保護，再設定驗證器驗證。",
     "totpHint": "啟用後，每次解鎖還需輸入目前的驗證碼或一組未使用的備用碼。",
     "totpEnabled": "驗證器驗證已開啟。",
     "totpDisabled": "驗證器驗證已關閉。",
