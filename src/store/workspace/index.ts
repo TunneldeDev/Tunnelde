@@ -1,5 +1,8 @@
 import { createSettingsEditorEntry, SETTINGS_EDITOR_ID } from "@/store/editors/settingsDocument";
-import { panelSessionIds, releaseClosedPanelSessions } from "@/lib/session/workspace/panelLifecycle";
+import {
+  panelSessionIds,
+  releaseClosedPanelSessions,
+} from "@/lib/session/workspace/panelLifecycle";
 import { create } from "zustand";
 import { nextPanelOrder, panelPresentation } from "./panelPresentation";
 
@@ -158,15 +161,19 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
       );
     },
 
-    openTerminal: (session) => {
+    openTerminal: (session, options) => {
       set((state) =>
-        insert(state, {
-          id: `terminal:${session.id}`,
-          kind: "terminal",
-          title: session.title,
-          hostId: session.hostId,
-          pinned: false,
-        }),
+        insert(
+          state,
+          {
+            id: `terminal:${session.id}`,
+            kind: "terminal",
+            title: session.title,
+            hostId: session.hostId,
+            pinned: false,
+          },
+          options?.replaceHostPreview && session.hostId ? `host:${session.hostId}` : undefined,
+        ),
       );
     },
 

@@ -6,6 +6,28 @@ import { useEditors } from "@/store/editors";
 import { host, session, state } from "./workspace.testSupport";
 
 describe("preview navigation tabs", () => {
+  it("replaces the matching host preview in place and preserves kept or other previews", () => {
+    state().openPage("welcome");
+    state().openHost(host("a", "Alpha"));
+    state().openTerminal(session("s1", "Alpha"), { replaceHostPreview: true });
+    expect(state().panes[0]?.tabIds).toEqual(["page:welcome", "terminal:s1"]);
+    expect(state().activeId).toBe("terminal:s1");
+    expect(state().tabs.map(({ id }) => id)).not.toContain("host:a");
+
+    state().openHost(host("a", "Alpha"));
+    state().keepTab("host:a");
+    state().openHost(host("b", "Beta"));
+    state().openTerminal(session("s2", "Alpha"), { replaceHostPreview: true });
+    expect(state().panes[0]?.tabIds).toEqual([
+      "page:welcome",
+      "terminal:s1",
+      "host:a",
+      "host:b",
+      "terminal:s2",
+    ]);
+    expect(state().tabs.find(({ id }) => id === "host:b")?.preview).toBe(true);
+  });
+
   it("keeps a dirty preview and promotes it before opening another preview", () => {
     const tabId = "editor:session-one:/file.txt";
     useWorkspace.setState({

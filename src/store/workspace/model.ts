@@ -88,7 +88,7 @@ export interface WorkspaceStore {
   returnSidebar: (view: SidebarView) => void;
   forgetSidebar: (view: SidebarView) => void;
   openHost: (host: Host, options?: OpenTabOptions) => void;
-  openTerminal: (session: SshSession) => void;
+  openTerminal: (session: SshSession, options?: { replaceHostPreview?: boolean }) => void;
   openSftp: (session: SshSession) => void;
   openFilePane: (options: FilePaneOptions, title: string) => string;
   retainFilePane: (tabId: string, options: FilePaneOptions, title: string) => void;
