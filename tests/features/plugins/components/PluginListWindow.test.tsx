@@ -1,4 +1,5 @@
 import "@/i18n/i18n";
+import { Profiler } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { WindowPluginsSection, PluginsSection } from "@/features/plugins/components/PluginsSection";
@@ -62,6 +63,81 @@ afterEach(() => {
   usePlugins.setState(originalPlugins);
   useWorkspace.setState(originalWorkspace);
   useDialogs.setState(originalDialogs);
+});
+it("does not republish the plugin list for local filters, command output or unrelated tabs", () => {
+  const list = createPluginListSource();
+  const initial = list.snapshot();
+  const notify = vi.fn();
+  const stop = list.subscribe(notify);
+  try {
+    const market = useMarketplace.getState();
+    market.setQuery("format");
+    market.setStatusFilter("enabled");
+    market.setScope("installed");
+    market.setPage(1);
+    usePlugins.setState({ outputs: { [entry.id]: { text: "done", error: false } } });
+    useWorkspace.setState({ activeId: "terminal:one" });
+    useWorkspace.setState({ activeId: "editor:two" });
+    expect(notify).not.toHaveBeenCalled();
+    expect(list.snapshot()).toBe(initial);
+  } finally {
+    stop();
+  }
+});
+it("updates each subscriber independently for detail selection and plugin changes until released", () => {
+  const list = createPluginListSource();
+  const active = `extension:${source.id}:${entry.id}`;
+  const main = vi.fn(() => list.snapshot().active);
+  const remote = vi.fn(() => list.snapshot().active);
+  const stopMain = list.subscribe(main);
+  const stopRemote = list.subscribe(remote);
+  try {
+    useWorkspace.setState({ activeId: active });
+    expect(main).toHaveLastReturnedWith(active);
+    expect(remote).toHaveLastReturnedWith(active);
+    stopMain();
+    useWorkspace.setState({ activeId: "terminal:one" });
+    expect(remote).toHaveLastReturnedWith(null);
+    usePlugins.setState({ busyIds: [entry.id] });
+    useMarketplace.setState({ catalogues: {} });
+    expect(main).toHaveBeenCalledTimes(1);
+    expect(remote).toHaveBeenCalledTimes(4);
+  } finally {
+    stopMain();
+    stopRemote();
+  }
+  useMarketplace.setState({ loading: [source.id] });
+  expect(remote).toHaveBeenCalledTimes(4);
+});
+it("keeps byte progress out of list renders and publications but tracks cancellation and retries", () => {
+  const download = { taskId: "first", phase: "connecting", received: 0, total: 100 };
+  useMarketplace.setState({ tasks: { [entry.id]: download } });
+  const onRender = vi.fn();
+  const view = render(
+    <Profiler id="list" onRender={onRender}>
+      <PluginsSection sidebar />
+    </Profiler>,
+  );
+  const initial = pluginListSource.snapshot();
+  onRender.mockClear();
+  act(() => {
+    useMarketplace.setState({
+      tasks: { [entry.id]: { ...download, phase: "downloading", received: 50 } },
+    });
+  });
+  expect(pluginListSource.snapshot()).toBe(initial);
+  expect(onRender).not.toHaveBeenCalled();
+  act(() => useMarketplace.setState({ cancelling: [entry.id] }));
+  expect(pluginListSource.snapshot().tasks[entry.id]?.cancelling).toBe(true);
+  expect((screen.getByRole("button", { name: "Cancelling…" }) as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+  act(() => useMarketplace.setState({ cancelling: [] }));
+  act(() => useMarketplace.setState({ tasks: { [entry.id]: { ...download, taskId: "retry" } } }));
+  expect(pluginListSource.snapshot().tasks[entry.id]?.taskId).toBe("retry");
+  act(() => useMarketplace.setState({ tasks: {} }));
+  expect(screen.queryByRole("button", { name: "Cancel download" })).toBeNull();
+  view.unmount();
 });
 it("publishes display metadata only and rotates action markers for private catalogue changes and removal", () => {
   const s = createPluginListSource();

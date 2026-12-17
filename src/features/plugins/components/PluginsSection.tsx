@@ -1,6 +1,7 @@
 import { PLUGIN_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import {
   ChevronLeft,
   ChevronRight,
@@ -46,7 +47,20 @@ import { pluginActionVariants } from "./pluginActionVariants";
 export function PluginsSection({ sidebar = false }: { sidebar?: boolean }) {
   const { t } = useTranslation();
   const controller = usePanelViewController();
-  const market = useMarketplace();
+  const market = useMarketplace(
+    useShallow((s) => ({
+      query: s.query,
+      tag: s.tag,
+      page: s.page,
+      scope: s.scope,
+      statusFilter: s.statusFilter,
+      setQuery: s.setQuery,
+      setTag: s.setTag,
+      setPage: s.setPage,
+      setScope: s.setScope,
+      setStatusFilter: s.setStatusFilter,
+    })),
+  );
   const [restored] = useState(() => controller?.read("plugins.browser", validBrowserState));
   useLayoutEffect(() => {
     if (restored)
