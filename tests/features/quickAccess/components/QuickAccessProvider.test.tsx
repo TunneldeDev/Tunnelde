@@ -79,13 +79,24 @@ beforeEach(() => {
 });
 
 it("filters discovered hosts by source without exposing private search fields", () => {
-  const saved = {
+  const saved: Host = {
     id: "saved",
     name: "Saved",
     host: "fixture.test",
     username: "qa",
     tags: [],
-  } as Host;
+    groupId: null,
+    port: 22,
+    authMethod: "password",
+    keyPath: null,
+    favorite: false,
+    color: null,
+    note: null,
+    sortOrder: 0,
+    createdAt: 0,
+    updatedAt: 0,
+    lastUsedAt: null,
+  };
   const discovered = {
     ...saved,
     id: "cloud-1",
