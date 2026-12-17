@@ -14,6 +14,7 @@ import { useHostColumns } from "@/store/hosts/hostColumns";
 
 import { defaultHostListPreferences, indexHostColumns } from "@/lib/hosts/columns";
 
+import * as decorations from "@/components/layout/hosts/HostDecorations";
 import { HostTree } from "@/components/layout/hosts/HostTree";
 
 import type { Group, Host } from "@/lib/api/types";
@@ -90,6 +91,27 @@ beforeEach(() => {
   });
 });
 describe("HostTree keyboard navigation", () => {
+  it.each(["tree", "table"] as const)("only redraws rows that change focus in %s view", (view) => {
+    useSettings.setState({
+      settings: { ...DEFAULT_SETTINGS, hostList: { ...defaultHostListPreferences(), view } },
+    });
+    useHosts.setState({ hosts: Array.from({ length: 50 }, (_, i) => host(`${i}`, `Row ${i}`, i)) });
+    const icon = vi.spyOn(decorations, "HostDecorationIcon");
+    try {
+      render(<HostTree />);
+      const tree = screen.getByRole(view === "tree" ? "tree" : "treegrid");
+      fireEvent.keyDown(tree, { key: "Home" });
+      icon.mockClear();
+      fireEvent.keyDown(tree, { key: "ArrowDown" });
+      expect(tree.getAttribute("aria-activedescendant")).toBe("host-1");
+      expect(icon).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("Row 0").closest(".host-row")?.getAttribute("aria-selected")).toBe("false");
+      expect(screen.getByText("Row 1").closest(".host-row")?.getAttribute("aria-selected")).toBe("true");
+    } finally {
+      icon.mockRestore();
+    }
+  });
+
   it.each(["tree", "table"] as const)(
     "connects on double click without starting native text selection in %s view",
     (view) => {
