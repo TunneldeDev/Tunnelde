@@ -142,6 +142,22 @@ describe("HostTree keyboard navigation", () => {
     },
   );
 
+  it("starts a fresh click sequence when filtering remounts the same host", () => {
+    render(<HostTree />);
+    const search = screen.getByRole("combobox");
+    const original = screen.getByText("alpha");
+    fireEvent.click(original, { detail: 1 });
+    fireEvent.change(search, { target: { value: "beta" } });
+    expect(original.isConnected).toBe(false);
+    fireEvent.change(search, { target: { value: "" } });
+    const replacement = screen.getByText("alpha");
+    expect(fireEvent.mouseDown(replacement, { button: 0, detail: 2 })).toBe(true);
+    fireEvent.click(replacement, { detail: 2 });
+    expect(useDialogs.getState().openConnect).not.toHaveBeenCalled();
+    fireEvent.click(replacement, { detail: 3 });
+    expect(useDialogs.getState().openConnect).toHaveBeenCalledOnce();
+  });
+
   function expectHostClicksStayOnRow(view: "tree" | "table") {
     useSettings.setState({
       settings: {
