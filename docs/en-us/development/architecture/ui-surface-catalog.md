@@ -226,6 +226,7 @@ Expanded host trees show hierarchy lines; floating tab-strip blank space support
 and SOCKS5 groups use headings and indented bodies with hierarchy lines; narrow toolbars wrap. Host
 duplication sits at the top right with confirmation; monitor/process entries sit beside files. Hidden
 process pages suspend sampling, and session closure uses ordinary-consumer cleanup rules.
+A missing session shows the ended-session state without acquiring a process sampler.
 
 Settings support custom values and real duration/size/rate units with matching frontend/backend ranges.
 Unitless counts such as concurrent segments and SFTP requests per segment show custom inputs without
