@@ -6,6 +6,7 @@ import {
   parseSearchQuery,
   searchFilterCompletion,
   searchText,
+  type SearchFields,
   type SearchQuery,
 } from "@/lib/search/query";
 
@@ -29,7 +30,6 @@ export function parseHostQuery(query: string): HostQuery {
 }
 
 export function matchesHostQuery(host: Host, query: HostQuery): boolean {
-  const tags = host.tags.map((tag) => tag.toLocaleLowerCase());
   const haystack = [
     host.name,
     host.host,
@@ -40,8 +40,12 @@ export function matchesHostQuery(host: Host, query: HostQuery): boolean {
   ]
     .join("\n")
     .toLocaleLowerCase();
-  return matchesSearch(query, haystack, {
-    tag: tags,
+  return matchesSearch(query, haystack, hostSearchFields(host));
+}
+
+export function hostSearchFields(host: Host): SearchFields {
+  return {
+    tag: host.tags.map((tag) => tag.toLocaleLowerCase()),
     is: [...(host.favorite ? ["favorite"] : []), host.source ? "discovered" : "saved"],
     source: host.source ? [host.source.id, host.source.label] : [],
     plugin: host.source?.pluginId,
@@ -49,7 +53,7 @@ export function matchesHostQuery(host: Host, query: HostQuery): boolean {
     host: (value) => searchText(host.host).includes(value),
     user: host.username,
     port: (value) => matchesSearchNumber(host.port, value),
-  });
+  };
 }
 
 export function tagCompletion(query: string): { start: number; value: string } | null {

@@ -7,7 +7,7 @@ import { CommandPalette } from "@/components/layout/CommandPalette";
 import { frontendRuntime } from "@/lib/extensions/frontendRuntime";
 import { uiProviders } from "@/lib/extensions/providers";
 import type { FrontendQuickAccess, FrontendViewProps } from "@/lib/extensions/uiSdkContract";
-import type { PluginInfo } from "@/lib/api/types";
+import type { Host, PluginInfo } from "@/lib/api/types";
 import { usePlugins } from "@/store/plugins";
 import { useSettings } from "@/store/preferences/settings";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
@@ -76,6 +76,52 @@ beforeEach(() => {
   useQuickAccess.getState().show(">welcome");
   vi.spyOn(frontendRuntime, "view").mockReturnValue(Provider);
   vi.spyOn(frontendRuntime, "token").mockReturnValue("token");
+});
+
+it("filters discovered hosts by source without exposing private search fields", () => {
+  const saved: Host = {
+    id: "saved",
+    name: "Saved",
+    host: "fixture.test",
+    username: "qa",
+    tags: [],
+    groupId: null,
+    port: 22,
+    authMethod: "password",
+    keyPath: null,
+    favorite: false,
+    color: null,
+    note: null,
+    sortOrder: 0,
+    createdAt: 0,
+    updatedAt: 0,
+    lastUsedAt: null,
+  };
+  const discovered = {
+    ...saved,
+    id: "cloud-1",
+    name: "Cloud node",
+    source: {
+      id: "cloud",
+      pluginId: "inventory",
+      pluginName: "Inventory",
+      label: "Cloud",
+      entryId: "1",
+    },
+  };
+  useHosts.setState({ hosts: [saved, discovered] });
+  useQuickAccess.getState().show("@ @is:discovered @source:cloud @plugin:inventory");
+  render(<CommandPalette />);
+  const { items } = retained.read({ revision: retained.snapshot.revision });
+  expect(items.map((item) => item.title)).toEqual([
+    "Connect · Cloud node",
+    "Open host · Cloud node",
+  ]);
+  for (const item of items) expect(item).not.toHaveProperty("fields");
+  act(() => retained.setQuery("@ @is:saved"));
+  expect(
+    retained.read({ revision: retained.snapshot.revision }).items.map((item) => item.title),
+  ).toEqual(["Connect · Saved", "Open host · Saved"]);
 });
 
 it("composes the same native option and restores without replacing its DOM", () => {

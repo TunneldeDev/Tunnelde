@@ -1,12 +1,14 @@
 import type { api } from "@/lib/api/ipc";
 import { fileName } from "@/store/editors";
-import { searchText } from "@/lib/search/query";
+import { searchText, type SearchFields } from "@/lib/search/query";
 export interface QuickAccessResult {
   id: string;
   title: string;
   detail?: string;
   fileName?: string;
   filePath?: string;
+  /** Private filter metadata. The provider projection only exposes display fields. */
+  fields?: SearchFields;
   run(): void;
 }
 export type Match = Awaited<ReturnType<typeof api.filesSearch>>["matches"][number];
