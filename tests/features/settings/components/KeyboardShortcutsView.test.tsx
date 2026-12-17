@@ -63,6 +63,80 @@ beforeEach(async () => {
 });
 
 describe("keyboard settings document-local boundary", () => {
+  it("does not rescan unrelated bindings for every command on open and conflict search", () => {
+    const owner = fixture();
+    let reads = 0;
+    const definitions = ["Mod", "Alt", "Mod+Shift"].flatMap((modifier) =>
+      Array.from({ length: 24 }, (_, index): ShortcutCommand => {
+        const key = `${modifier}+F${index + 1}`;
+        return {
+          id: `command.${key}`,
+          label: "",
+          title: `Demo: ${key}`,
+          plugin: { id: "demo" },
+          scope: "workbench",
+          get defaults() {
+            reads++;
+            return [key];
+          },
+        };
+      }),
+    );
+    owner.state.setState({ definitions, query: "" });
+    const { container } = owner.mount();
+    expect(container.querySelectorAll('[role="listitem"]')).toHaveLength(definitions.length);
+    fireEvent.change(screen.getByRole("textbox", { name: "Search commands or shortcuts" }), {
+      target: { value: "@is:conflict @plugins:demo" },
+    });
+    expect(screen.queryByRole("listitem")).toBeNull();
+    // Count actual binding reads instead of timing React or the test machine.
+    expect(reads).toBeLessThan(definitions.length * 10);
+  });
+
+  it("keeps scope, aliases and all bindings in conflict results across owner updates", () => {
+    const owner = fixture();
+    const editor: ShortcutCommand = {
+      id: "editor.action",
+      label: "",
+      title: "Editor action",
+      scope: "editor",
+      defaults: ["F2", "Mod+Comma"],
+    };
+    const files: ShortcutCommand = {
+      ...editor,
+      id: "files.action",
+      title: "Files action",
+      scope: "files",
+      defaults: ["F2"],
+    };
+    const plugin: ShortcutCommand = {
+      ...editor,
+      id: "plugin.action",
+      title: "Demo: action",
+      plugin: { id: "demo" },
+      scope: "workbench",
+      defaults: ["Ctrl+,"],
+    };
+    owner.state.setState({
+      definitions: [editor, files, plugin],
+      rules: { [editor.id]: { F2: { priority: 200, propagation: "consume" } } },
+      query: "@is:conflict @plugins:demo",
+    });
+    const { container } = owner.mount();
+    const results = () => [...container.querySelectorAll("code")].map((node) => node.textContent);
+    expect(results()).toEqual([editor.id, plugin.id]);
+    expect(container.querySelectorAll(".is-conflict")).toHaveLength(2);
+    act(() => owner.state.setState({ overrides: { [plugin.id]: ["F2"] } }));
+    expect(results()).toEqual([editor.id, files.id, plugin.id]);
+    expect(container.querySelectorAll(".is-conflict")).toHaveLength(3);
+    act(() => owner.state.setState({ definitions: [editor, files] }));
+    expect(results()).toEqual([]);
+    act(() => owner.state.setState({ queryRequest: 1, query: "@is:modified" }));
+    expect(results()).toEqual([editor.id]);
+    act(() => owner.state.setState({ rules: {} }));
+    expect(results()).toEqual([]);
+  });
+
   it("keeps IME preedit local, commits once, and ignores late same-request projections", async () => {
     const owner = fixture();
     owner.state.setState({
