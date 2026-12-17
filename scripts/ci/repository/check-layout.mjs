@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fromMarkdown } from "mdast-util-from-markdown";
 
@@ -62,7 +62,8 @@ export function localMarkdownLinkFailures(paths, read) {
         if (target && !/^(?:[\w+.-]+:|\/\/)/.test(target)) {
           const decoded = decodeURIComponent(target);
           const destination = resolve(repositoryRoot, dirname(path), decoded);
-          if (!available.has(relative(repositoryRoot, destination)))
+          // Git reports repository paths with forward slashes on every platform.
+          if (!available.has(relative(repositoryRoot, destination).split(sep).join("/")))
             failures.push(`${path}:${node.position.start.line}: missing local link ${node.url}`);
         }
       }
