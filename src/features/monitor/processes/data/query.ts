@@ -12,6 +12,11 @@ export function queryProcesses(
   language?: string,
 ): RemoteProcess[] {
   const search = parseSearchQuery(query, PROCESS_SEARCH_FIELDS);
+  // Reuse one numeric-aware comparator across the entire sample, not one per pair.
+  const compareText =
+    sort.key === "name" || sort.key === "userName"
+      ? new Intl.Collator(language, { numeric: true }).compare
+      : null;
   return items
     .filter((process) =>
       matchesSearch(
@@ -40,18 +45,14 @@ export function queryProcesses(
       ),
     )
     .sort((left, right) => {
-      const numeric = sort.key !== "name" && sort.key !== "userName";
       const a = left[sort.key],
         b = right[sort.key];
-      const validA = numeric ? knownProcessMetric(a) : a != null;
-      const validB = numeric ? knownProcessMetric(b) : b != null;
+      const validA = compareText ? a != null : knownProcessMetric(a);
+      const validB = compareText ? b != null : knownProcessMetric(b);
       if (!validA && !validB) return left.pid - right.pid;
       if (!validA) return 1;
       if (!validB) return -1;
-      const difference =
-        typeof a === "number" && typeof b === "number"
-          ? a - b
-          : String(a).localeCompare(String(b), language, { numeric: true });
+      const difference = compareText ? compareText(String(a), String(b)) : Number(a) - Number(b);
       return (sort.descending ? -difference : difference) || left.pid - right.pid;
     });
 }
