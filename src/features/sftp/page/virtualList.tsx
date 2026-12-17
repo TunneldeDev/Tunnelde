@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 export const VIRTUAL_LIST_OVERSCAN = 8;
 
@@ -33,34 +33,6 @@ function listTop(list: HTMLElement, scroll: HTMLElement): number {
   return list.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
 }
 
-function visibleRange(
-  list: HTMLElement | null,
-  rows: number,
-  rowHeight: number,
-  pinned: ReadonlySet<string>,
-  keys: readonly VirtualListRow[],
-): { start: number; end: number } {
-  if (!list || rows === 0) return { start: 0, end: 0 };
-  const scroll = scrollContainer(list);
-  if (!scroll || scroll.clientHeight === 0) return { start: 0, end: rows };
-  const top = Math.max(0, scroll.scrollTop - listTop(list, scroll));
-  const start = Math.max(0, Math.floor(top / rowHeight) - VIRTUAL_LIST_OVERSCAN);
-  const end = Math.min(
-    rows,
-    Math.ceil((top + scroll.clientHeight) / rowHeight) + VIRTUAL_LIST_OVERSCAN,
-  );
-  let rangeStart = start;
-  let rangeEnd = end;
-  pinned.forEach((key) => {
-    const index = keys.findIndex((row) => row.key === key);
-    if (index >= 0) {
-      rangeStart = Math.min(rangeStart, index);
-      rangeEnd = Math.max(rangeEnd, index + 1);
-    }
-  });
-  return { start: rangeStart, end: rangeEnd };
-}
-
 export function VirtualList<T extends VirtualListRow>({
   pinnedKeys = [],
   renderRow,
@@ -73,21 +45,24 @@ export function VirtualList<T extends VirtualListRow>({
   rows: readonly T[];
 }) {
   const listRef = useRef<HTMLDivElement>(null);
-  const pinnedKey = pinnedKeys.join("\u0000");
-  const [range, setRange] = useState(() => ({ start: 0, end: rows.length }));
+  const keyToIndex = useMemo(() => new Map(rows.map((row, index) => [row.key, index])), [rows]);
+  const [range, setRange] = useState({ start: 0, end: VIRTUAL_LIST_OVERSCAN });
 
   useLayoutEffect(() => {
     const list = listRef.current;
     const scroll = list && (scrollContainer(list) ?? list.parentElement);
     if (!list || !scroll) return;
-    const pinned = new Set(pinnedKey ? pinnedKey.split("\u0000") : []);
     const update = () => {
-      const next = visibleRange(list, rows.length, rowHeight, pinned, rows);
+      // Hidden panes retain their last window until ResizeObserver can measure them again.
+      const height = scroll.clientHeight;
+      if (!height) return;
+      const top = Math.max(0, scroll.scrollTop - listTop(list, scroll));
+      const start = Math.max(0, Math.floor(top / rowHeight) - VIRTUAL_LIST_OVERSCAN);
+      const end = Math.ceil((top + height) / rowHeight) + VIRTUAL_LIST_OVERSCAN;
       setRange((previous) =>
-        previous.start === next.start && previous.end === next.end ? previous : next,
+        previous.start === start && previous.end === end ? previous : { start, end },
       );
     };
-    const keyToIndex = new Map(rows.map((row, index) => [row.key, index]));
     const handle: VirtualListHandle = {
       scrollToKey: (key) => {
         const index = keyToIndex.get(key);
@@ -113,7 +88,20 @@ export function VirtualList<T extends VirtualListRow>({
         if (handles.get(element) === handle) handles.delete(element);
       });
     };
-  }, [rows, pinnedKey, rowHeight]);
+  }, [keyToIndex, rowHeight]);
+
+  // Keep the rename editor in document order without mounting the gap to the viewport.
+  const indices: number[] = [];
+  for (let index = range.start; index < range.end && index < rows.length; index++) {
+    indices.push(index);
+  }
+  if (pinnedKeys.length) {
+    for (const key of new Set(pinnedKeys)) {
+      const index = keyToIndex.get(key);
+      if (index !== undefined && (index < range.start || index >= range.end)) indices.push(index);
+    }
+    indices.sort((a, b) => a - b);
+  }
 
   return (
     <div
@@ -122,8 +110,8 @@ export function VirtualList<T extends VirtualListRow>({
       data-virtual-list="true"
       style={{ height: rows.length * rowHeight, position: "relative" }}
     >
-      {rows.slice(range.start, range.end).map((row, offset) => {
-        const index = range.start + offset;
+      {indices.map((index) => {
+        const row = rows[index]!;
         return (
           <div
             key={row.key}
@@ -136,7 +124,7 @@ export function VirtualList<T extends VirtualListRow>({
               top: index * rowHeight,
             }}
           >
-            {renderRow(row as T, index)}
+            {renderRow(row, index)}
           </div>
         );
       })}
