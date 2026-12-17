@@ -208,6 +208,27 @@ it("does not read logs while the panel is inactive", () => {
   expect(api.logsOutputRead).not.toHaveBeenCalled();
 });
 
+it("only formats clipboard text when copying the current filtered output", async () => {
+  const format = vi.spyOn(await import("@/features/output/model"), "formatOutput");
+  api.logsOutputRead.mockResolvedValue({
+    ...snapshot,
+    diagnostic: Array.from({ length: 100 }, (_, i) =>
+      JSON.stringify({ timestamp: "2026-11-08T02:44:42Z", fields: { message: `row-${i}` } }),
+    ).join("\n"),
+  });
+  const { container } = render(<OutputPanel active />);
+  await screen.findByText("row-99");
+  fireEvent.change(container.querySelector("input")!, { target: { value: "row-99" } });
+  expect(screen.queryByText("row-98")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Output actions" }));
+  expect(format).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Copy displayed output" }));
+  expect(format).toHaveBeenCalledOnce();
+  expect(api.clipboardWriteText).toHaveBeenCalledWith(
+    container.querySelector(".output-panel__lines")!.textContent!.trimEnd(),
+  );
+});
+
 it("keeps severity, source, time and message separately styled while copying the same plain text", async () => {
   const levels = ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"];
   api.logsOutputRead.mockResolvedValue({
@@ -253,7 +274,8 @@ it("preserves plain-text formatting for untimestamped and empty messages", async
 
 it("renders the full remote output controls without starting a satellite log reader and restores its filters", async () => {
   const { OutputModelScope } = await import("@/lib/panels/models/outputModel");
-  const { PanelViewStateScope, createPanelViewState } = await import("@/lib/panels/state/viewState");
+  const { PanelViewStateScope, createPanelViewState } =
+    await import("@/lib/panels/state/viewState");
   const remote = {
     entries: [{ ...parseDiagnostic(diagnostic), id: 4 }],
     truncated: false,
