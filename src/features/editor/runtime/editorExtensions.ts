@@ -45,8 +45,9 @@ export function clampSelection(
 }
 
 /** Preserve exact source text, including CRLF, while CM represents lines internally. */
-export function editorText(content: string): Text {
-  return Text.of(editorTextMap(content).normalized.split("\n"));
+export function editorText(content: string | EditorTextMap): Text {
+  const map = typeof content === "string" ? editorTextMap(content) : content;
+  return Text.of(map.normalized.split("\n"));
 }
 
 export function toEditorSelection(

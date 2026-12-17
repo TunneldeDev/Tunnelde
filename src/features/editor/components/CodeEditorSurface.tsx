@@ -38,6 +38,8 @@ import {
 } from "../runtime/editorExtensions";
 import { editorTextMap, editorToSource, lineEndingAtSource } from "../runtime/editorText";
 
+const emptyMap = editorTextMap("");
+
 export interface EditorToken {
   /** Half-open UTF-16 offsets, absolute or relative to the requested window. */
   start: number;
@@ -127,8 +129,7 @@ export function CodeEditorSurface({
   const lastRestoreToken = useRef(0);
   const visibleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestVersion = useRef(version);
-  const latestContent = useRef(content);
-  const latestMap = useRef(editorTextMap(content));
+  const latestMap = useRef(emptyMap);
   const editable = useRef(new Compartment());
   const wrapping = useRef(new Compartment());
   const decorations = useRef(new Compartment());
@@ -149,6 +150,34 @@ export function CodeEditorSurface({
       onVisibleRangeSettled,
     };
   });
+
+  useLayoutEffect(() => {
+    // Local transactions already indexed the exact source before notifying the host.
+    // Install external maps before view creation, even for EOL-only replacements.
+    const previous = latestMap.current;
+    const map = previous.source === content ? previous : editorTextMap(content);
+    latestMap.current = map;
+    const instance = viewRef.current;
+    if (!instance) return;
+    // Deleting between a bare CR and LF can merge two breaks in the echoed source.
+    if (
+      instance.state.doc.length === map.normalized.length &&
+      previous.normalized === map.normalized
+    )
+      return;
+    syncing.current = true;
+    try {
+      const current = toSourceSelection(editorSelectionSnapshot(instance.state, instance), map);
+      const selection = toEditorSelection(clampSelection(current, content.length), map);
+      instance.dispatch({
+        changes: { from: 0, to: instance.state.doc.length, insert: editorText(map) },
+        selection: EditorSelection.single(selection.start, selection.end),
+        scrollIntoView: false,
+      });
+    } finally {
+      syncing.current = false;
+    }
+  }, [content, documentId, version, viewRef]);
 
   useEffect(() => {
     const parent = host.current;
@@ -172,10 +201,10 @@ export function CodeEditorSurface({
         }
         // CM normalizes line separators internally. Reconstruct source from the
         // pre-edit source map so unchanged CRLF/CR bytes survive transactions.
-        let source = latestContent.current;
         let map = latestMap.current;
         for (const transaction of update.transactions) {
-          const before = source;
+          if (!transaction.docChanged) continue;
+          const before = map.source;
           const beforeMap = map;
           const pieces: string[] = [];
           let cursor = 0;
@@ -195,16 +224,14 @@ export function CodeEditorSurface({
             cursor = change.to;
           }
           pieces.push(before.slice(cursor));
-          source = pieces.join("");
-          map = editorTextMap(source);
+          map = editorTextMap(pieces.join(""));
         }
-        latestContent.current = source;
         latestMap.current = map;
         const sourceSelection = toSourceSelection(
           editorSelectionSnapshot(update.state, update.view),
           map,
         );
-        callbacks.current.onChange(source, sourceSelection);
+        callbacks.current.onChange(map.source, sourceSelection);
       } else if (update.selectionSet) {
         callbacks.current.onSelection(selected);
         callbacks.current.onSelectionChanged?.(selected);
@@ -226,7 +253,7 @@ export function CodeEditorSurface({
     const instance = new EditorView({
       parent,
       state: EditorState.create({
-        doc: editorText(content),
+        doc: editorText(latestMap.current),
         extensions: [
           lineNumbers(),
           editorCjkScaling,
@@ -407,39 +434,9 @@ export function CodeEditorSurface({
       instance.destroy();
       if (viewRef.current === instance) viewRef.current = null;
     };
-    // The view belongs to one document identity; external text is synchronized below.
+    // The view belongs to one document identity; external text is synchronized separately.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId, viewRef]);
-
-  useLayoutEffect(() => {
-    if (!syncing.current) {
-      latestContent.current = content;
-      latestMap.current = editorTextMap(content);
-    }
-  }, [content]);
-
-  useLayoutEffect(() => {
-    const instance = viewRef.current;
-    const map = editorTextMap(content);
-    if (!instance || instance.state.doc.toString() === map.normalized) return;
-    syncing.current = true;
-    try {
-      const current = toSourceSelection(
-        editorSelectionSnapshot(instance.state, instance),
-        latestMap.current,
-      );
-      const selection = toEditorSelection(clampSelection(current, content.length), map);
-      instance.dispatch({
-        changes: { from: 0, to: instance.state.doc.length, insert: editorText(content) },
-        selection: EditorSelection.single(selection.start, selection.end),
-        scrollIntoView: false,
-      });
-      latestContent.current = content;
-      latestMap.current = map;
-    } finally {
-      syncing.current = false;
-    }
-  }, [content, documentId, version, viewRef]);
 
   useLayoutEffect(() => {
     const instance = viewRef.current;
@@ -489,7 +486,7 @@ export function CodeEditorSurface({
     lastRestoreToken.current = restoreToken;
     const selection = toEditorSelection(
       clampSelection(restoreSelection, content.length),
-      editorTextMap(content),
+      latestMap.current,
     );
     const anchor = selection.direction === "backward" ? selection.end : selection.start;
     const head = selection.direction === "backward" ? selection.start : selection.end;

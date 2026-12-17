@@ -77,6 +77,63 @@ describe("LargeEditor", () => {
     expect(editor.changes.at(-1)?.[0]).toBe("零one\r\ntwo\r\nthree");
   });
 
+  it("reuses the source index for decorations, selection restores and local edit echoes", async () => {
+    const index = vi.spyOn(await import("@/features/editor/runtime/editorText"), "editorTextMap");
+    const content = "one\r\ntwo\r\n".repeat(5_000);
+    const editor = mount(content);
+    const view = editor.view.current!;
+    expect(index).toHaveBeenCalledTimes(1);
+    index.mockClear();
+    editor.rerender({
+      tokens: [{ start: 5, end: 8, type: "keyword" }],
+      tokensDocumentId: "document",
+      tokensVersion: 0,
+      restoreSelection: { start: 5, end: 8, direction: "backward" },
+      restoreToken: 1,
+    });
+    expect(view.state.selection.main.head).toBe(4);
+    expect(index).not.toHaveBeenCalled();
+
+    view.dispatch({ changes: { from: 4, insert: "X" }, selection: { anchor: 5 } });
+    const [next, selection] = editor.changes.at(-1)!;
+    expect(next).toBe("one\r\nX" + content.slice(5));
+    expect(selection.start).toBe(6);
+    expect(index).toHaveBeenCalledTimes(1);
+    index.mockClear();
+    const serialize = vi.spyOn(view.state.doc, "toString");
+    editor.rerender({ content: next, version: 1 });
+    expect(index).not.toHaveBeenCalled();
+    expect(serialize).not.toHaveBeenCalled();
+    expect(view.state.doc.line(2).text).toBe("Xtwo");
+  });
+
+  it("refreshes source offsets even when only the external line endings change", () => {
+    const editor = mount("a\nb\nc");
+    const view = editor.view.current!;
+    const original = view.state.doc;
+    editor.rerender({ content: "a\r\nb\rc", version: 1 });
+    expect(view.state.doc).toBe(original);
+    view.dispatch({ changes: { from: 3, insert: "\n" }, selection: { anchor: 4 } });
+    expect(editor.changes.at(-1)).toEqual([
+      "a\r\nb\r\rc",
+      expect.objectContaining({ start: 5, end: 5 }),
+    ]);
+    editor.rerender({ content: "", version: 2 });
+    expect(view.state.doc.length).toBe(0);
+    editor.rerender({ content: "new\r\ntext", version: 3 });
+    expect(view.state.doc.toString()).toBe("new\ntext");
+  });
+
+  it("resyncs when deleting between CR and LF joins two source breaks", () => {
+    const editor = mount("a\rX\nb");
+    const view = editor.view.current!;
+    view.dispatch({ changes: { from: 2, to: 3 } });
+    const [content] = editor.changes.at(-1)!;
+    expect(content).toBe("a\r\nb");
+    editor.rerender({ content, version: 1 });
+    expect(view.state.doc.toString()).toBe("a\nb");
+  });
+
   it("themes the find panel and keeps it below application popovers", async () => {
     const editor = mount("alpha beta");
     await waitFor(() => expect(editor.view.current).not.toBeNull());
