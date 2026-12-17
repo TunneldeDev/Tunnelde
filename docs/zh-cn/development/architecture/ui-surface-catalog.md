@@ -55,6 +55,7 @@
 | 欢迎／关于：`features/welcome/WelcomePage.tsx`、`features/about/AboutPageView.tsx`                                                                                                            | 品牌与主要入口优先；次要说明为弱化文字                                                       | 新建连接、导入等入口可发现；关于入口统一进入设置中的关于；卡片不收缩且间隔16px，不额外创建独立控件风格                                                                                                                                                                                               |
 | 命令面板：`features/quickAccess/components/QuickAccessDialog.tsx`、`features/settings/keyboard/shortcuts.css` | 固定高度搜索行→模式提示／范围→滚动结果 | 输入改变结果数量时搜索行保持 40px 高度；宽、窄、矮视口及两种主题下，输入框、清除与筛选控件均位于对话框边距内；主机操作与主机列表共用已保存、已发现、来源和插件筛选条件。保留方向键、Enter、Escape 和焦点恢复 |
 | 搜索、菜单、对话框及通知：`components/ui/`、`components/layout/HostSearch.tsx`                                                                                                                | 统一控件、焦点、禁用态、连续圆角与 Portal 浮层                                               | Escape顺序、键盘和触屏可用；帮助不被滚动区域裁剪；通知可展开并复制同一诊断                                                                                                                                                                                                                           |
+| 下拉选择：`components/ui/form/Select.tsx` | 触发按钮、列表和可选底部操作 | 长标签不撑出视口，弹层位于按钮上方或下方，高亮选项保持可见 |
 
 市场搜索只声明一次字段和有界值，由同一份声明驱动解析、字段菜单、值补全和仅值高亮。高基数动态标签保留 `@tag:` 手动输入入口，也可以从结果卡片点选。
 
