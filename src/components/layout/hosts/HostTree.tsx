@@ -498,6 +498,7 @@ function HostTreeView() {
 
             {!isEmpty &&
             searching &&
+            tree.sources.length === 0 &&
             tree.favorites.length === 0 &&
             tree.ungrouped.length === 0 &&
             tree.groups.length === 0 ? (
