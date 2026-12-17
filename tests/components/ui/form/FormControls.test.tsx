@@ -26,6 +26,41 @@ function Tags({
 const saved = () => JSON.parse(screen.getByLabelText("Saved tags").textContent!) as string[];
 
 describe("Select keyboard and focus", () => {
+  it.each([
+    { top: 45, popupTop: "77px", popupBottom: "", maxHeight: "105px" },
+    { top: 125, popupTop: "", popupBottom: "69px", maxHeight: "113px" },
+  ])(
+    "fits a wide popup on the roomier side of a trigger at $top",
+    ({ top, popupTop, popupBottom, maxHeight }) => {
+      vi.stubGlobal("innerWidth", 320);
+      vi.stubGlobal("innerHeight", 190);
+      const measure = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.classList.contains("td-select__control")
+            ? new DOMRect(160, top, 144, 28)
+            : new DOMRect(0, 0, 280, 280);
+        });
+      try {
+        render(<Select label="Language" value="system" options={options} onChange={() => {}} />);
+        const trigger = screen.getByRole("button", { name: "Language" });
+        fireEvent.click(trigger);
+        const popup = screen.getByRole("listbox").parentElement!;
+        expect(popup.style.maxWidth).toBe("304px");
+        expect(popup.style.left).toBe("32px");
+        expect(popup.style.top).toBe(popupTop);
+        expect(popup.style.bottom).toBe(popupBottom);
+        expect(popup.style.maxHeight).toBe(maxHeight);
+        expect(trigger.getAttribute("aria-activedescendant")).toBe(
+          screen.getByRole("option", { name: "System" }).id,
+        );
+      } finally {
+        measure.mockRestore();
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
   it("focuses a pointer-opened trigger instead of leaving keys in the underlying editor", () => {
     render(
       <>

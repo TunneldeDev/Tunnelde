@@ -5,6 +5,11 @@ or their geometry in feature styles. Existing wrappers include `Button`,
 `IconButton`, `Input`, `Textarea`, `Select`, `SearchField`, `Switch`, `Field`, menus
 and dialogs. Compose these primitives; do not wrap every semantic HTML element.
 
+`Select` measures the open list and its footer before painting. The popup fits
+inside the viewport, uses the roomier side when it cannot fit below the trigger,
+and scrolls the highlighted option into view. Long labels truncate visually and
+retain their full accessible text.
+
 `layout/Disclosure` provides a native, keyboard-operable expandable section with
 a consistent heading and status summary. Interface-provider settings use it to
 stay compact by default and expand automatically when filtering settings. The
