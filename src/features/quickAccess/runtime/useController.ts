@@ -94,8 +94,8 @@ export function useQuickAccessController(initialQuery: string) {
     ],
   );
   const filtered = useMemo(
-    () => filterQuickAccessResults(commands.items, parsedQuery, mode, hosts, definitions),
-    [commands, parsedQuery, mode, hosts, definitions],
+    () => filterQuickAccessResults(commands.items, parsedQuery, mode),
+    [commands, parsedQuery, mode],
   );
   const current = Math.min(index, Math.max(0, filtered.length - 1));
   const offset = Math.floor(current / QUICK_ACCESS_PAGE_SIZE) * QUICK_ACCESS_PAGE_SIZE;

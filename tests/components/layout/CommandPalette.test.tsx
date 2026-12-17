@@ -92,6 +92,34 @@ describe("CommandPalette", () => {
     expect(screen.getAllByRole("option")).toHaveLength(100);
     expect(screen.getByRole("status").textContent).toContain("100 results");
   });
+  it("filters both actions without rescanning the inventory for every host", () => {
+    let reads = 0;
+    const hosts = Array.from(
+      { length: 500 },
+      (_, index) =>
+        ({
+          get id() {
+            reads++;
+            return `qa.${index}`;
+          },
+          name: `Node ${index}`,
+          host: "fixture.test",
+          username: "deploy",
+          port: 22,
+          tags: [index === 499 ? "production" : "dev"],
+          favorite: true,
+        }) as Host,
+    );
+    useHosts.setState({ hosts });
+    useQuickAccess.getState().show("@ @is:favorite @tag:production");
+    render(<CommandPalette />);
+    expect(screen.getAllByRole("option").map((node) => node.textContent)).toEqual([
+      "Connect · Node 499deploy@fixture.test",
+      "Open host · Node 499",
+    ]);
+    expect(reads).toBeLessThan(10 * hosts.length);
+  });
+
   it("keeps explicit host mode and requires typing dynamic tag values", () => {
     useQuickAccess.setState({ query: "@ " });
     useHosts.setState({
