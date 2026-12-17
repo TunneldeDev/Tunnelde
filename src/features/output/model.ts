@@ -155,9 +155,16 @@ export function matchesOutput(
   );
 }
 
+const clock = new Intl.DateTimeFormat([], {
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+  hour12: false,
+});
+
 export function formatOutputTime(timestamp: string): string {
   const date = new Date(timestamp);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString([], { hour12: false });
+  return Number.isNaN(date.getTime()) ? "" : clock.format(date);
 }
 
 export function formatOutput(entry: OutputEntry): string {

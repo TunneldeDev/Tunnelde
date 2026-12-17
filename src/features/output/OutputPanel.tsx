@@ -99,13 +99,14 @@ export function OutputPanel({ active }: { active: boolean; docked?: boolean }) {
   const plugins = remote?.plugins ?? localPlugins;
   const localInfo = useSettings((state) => state.info);
   const info = remote ? remote.info : localInfo;
-  const sessions = useSsh((state) => state.sessions);
-  const sessionCount = remote?.sessionCount ?? sessions.length;
+  const localSessionCount = useSsh((state) => state.sessions.length);
+  const sessionCount = remote?.sessionCount ?? localSessionCount;
   const channels = useMemo(() => {
     const domains = [...new Set(entries.map((entry) => entry.domain))].sort();
+    const pluginNames = new Map(plugins.map((plugin) => [plugin.id, plugin.name]));
     const pluginIds = [
       ...new Set([
-        ...plugins.map((plugin) => plugin.id),
+        ...pluginNames.keys(),
         ...entries.flatMap((entry) => (entry.plugin ? [entry.plugin] : [])),
       ]),
     ].sort();
@@ -120,7 +121,7 @@ export function OutputPanel({ active }: { active: boolean; docked?: boolean }) {
       })),
       ...pluginIds.map((id) => ({
         value: `plugin:${id}`,
-        label: `${t("output.plugin")}: ${plugins.find((item) => item.id === id)?.name ?? id}`,
+        label: `${t("output.plugin")}: ${pluginNames.get(id) ?? id}`,
       })),
     ];
   }, [entries, plugins, t]);
@@ -130,41 +131,53 @@ export function OutputPanel({ active }: { active: boolean; docked?: boolean }) {
     : [...channels, { value: channel, label: channel.replace(/^(domain|plugin):/, "") }];
   const parsed = useMemo(() => parseSearchQuery(query, OUTPUT_SEARCH_FIELDS), [query]);
   const filtered = useMemo(
-    () => entries.filter((entry) => matchesOutput(entry, channel, parsed, minimum)),
+    () =>
+      channel === "runtime"
+        ? []
+        : entries.filter((entry) => matchesOutput(entry, channel, parsed, minimum)),
     [entries, channel, parsed, minimum],
   );
-  const runtime = [
-    `${info?.name ?? "Tunnelde"} ${info?.version ?? ""}`.trim(),
-    `${t("output.platform")}: ${info ? `${info.os} · ${info.arch} · Tauri ${info.tauriVersion}` : "—"}`,
-    `${t("output.build")}: ${info ? t(info.debug ? "output.debug" : "output.release") : "—"}`,
-    `${t("output.sessions")}: ${sessionCount}`,
-    `${t("output.plugins")}: ${plugins.filter((item) => item.status === "running").length} / ${plugins.length}`,
-    ...plugins.map(
-      (plugin) =>
-        `${plugin.name} ${plugin.version} · ${plugin.status}${plugin.error ? ` · ${plugin.error}` : ""}`,
-    ),
-  ].filter((line, index) =>
-    matchesSearch(parsed, line, {
-      domain: "runtime",
-      source: "runtime",
-      plugin: index >= 5 ? plugins[index - 5]?.id : null,
-    }),
-  );
-  const renderedText =
+  const runtimeText =
     channel === "runtime"
-      ? runtime.join("\n")
-      : filtered
-          .map((entry) =>
-            entry.memoryOnly
-              ? `[${t("diagnostic.unsaved")}] ${formatOutput(entry)}`
-              : formatOutput(entry),
+      ? [
+          `${info?.name ?? "Tunnelde"} ${info?.version ?? ""}`.trim(),
+          `${t("output.platform")}: ${info ? `${info.os} · ${info.arch} · Tauri ${info.tauriVersion}` : "—"}`,
+          `${t("output.build")}: ${info ? t(info.debug ? "output.debug" : "output.release") : "—"}`,
+          `${t("output.sessions")}: ${sessionCount}`,
+          `${t("output.plugins")}: ${plugins.filter((item) => item.status === "running").length} / ${plugins.length}`,
+          ...plugins.map(
+            (plugin) =>
+              `${plugin.name} ${plugin.version} · ${plugin.status}${plugin.error ? ` · ${plugin.error}` : ""}`,
+          ),
+        ]
+          .filter((line, index) =>
+            matchesSearch(parsed, line, {
+              domain: "runtime",
+              source: "runtime",
+              plugin: index >= 5 ? plugins[index - 5]?.id : null,
+            }),
           )
-          .join("\n");
+          .join("\n")
+      : null;
+  const hasContent = runtimeText !== null ? !!runtimeText : filtered.length > 0;
+  // The live view renders structured rows. Only materialize the plain-text copy on demand.
+  const copyDisplayed = () => {
+    const text =
+      runtimeText ??
+      filtered
+        .map((entry) =>
+          entry.memoryOnly
+            ? `[${t("diagnostic.unsaved")}] ${formatOutput(entry)}`
+            : formatOutput(entry),
+        )
+        .join("\n");
+    return remote ? remote.copy(text) : api.clipboardWriteText(text);
+  };
 
   useEffect(() => {
     if (active && follow && scroll.current)
       scroll.current.scrollTop = channel === "runtime" ? 0 : scroll.current.scrollHeight;
-  }, [active, follow, renderedText, wrap, channel]);
+  }, [active, follow, filtered, runtimeText, wrap, channel]);
   const attempt = (action: () => Promise<unknown>) =>
     void action().catch((error) => toast(presentError(error), "error"));
 
@@ -172,9 +185,8 @@ export function OutputPanel({ active }: { active: boolean; docked?: boolean }) {
     { label: t("common.refresh"), onSelect: () => attempt(output.refresh) },
     {
       label: t("output.copy"),
-      disabled: !renderedText,
-      onSelect: () =>
-        attempt(() => (remote ? remote.copy(renderedText) : api.clipboardWriteText(renderedText))),
+      disabled: !hasContent,
+      onSelect: () => attempt(copyDisplayed),
     },
     {
       label: t("output.wrap"),
@@ -281,11 +293,9 @@ export function OutputPanel({ active }: { active: boolean; docked?: boolean }) {
             setFollow(element.scrollHeight - element.clientHeight - element.scrollTop < 8);
         }}
       >
-        {renderedText ? (
+        {hasContent ? (
           <pre className={`output-panel__lines${wrap ? " is-wrapped" : ""}`}>
-            {channel === "runtime"
-              ? renderedText
-              : filtered.map((entry) => <OutputLine key={entry.id} entry={entry} />)}
+            {runtimeText ?? filtered.map((entry) => <OutputLine key={entry.id} entry={entry} />)}
           </pre>
         ) : (
           <div className="output-panel__empty">
