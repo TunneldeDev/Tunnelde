@@ -266,6 +266,21 @@ describe("HostTree keyboard navigation", () => {
     expect(document.querySelector(".host-row__meta")).toBeNull();
   });
 
+  it("only shows No matches after the last matching source host disappears", () => {
+    useHosts.getState().setSourceHosts([
+      {
+        ...host("source:one", "Dynamic node", 0),
+        source: { pluginId: "inventory", pluginName: "Inventory", id: "cloud", label: "Cloud", entryId: "one" },
+      },
+    ]);
+    render(<HostTree />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "@source:cloud" } });
+    expect(screen.getByText("Dynamic node")).toBeTruthy();
+    expect(screen.queryByText("No matches")).toBeNull();
+    act(() => useHosts.getState().setSourceHosts([]));
+    expect(screen.getByText("No matches")).toBeTruthy();
+  });
+
   it("shows source identity and provides connection and save-copy actions without saved-host mutations", () => {
     const discovered: Host = {
       ...host("source:digest", "Dynamic node", 0),
