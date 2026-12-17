@@ -49,6 +49,16 @@ beforeEach(() => {
 });
 
 describe("MonitorPage", () => {
+  it("shows the ended-session state without starting a monitor for a missing session", async () => {
+    apiMock.remoteStats.mockClear();
+    const page = render(<MonitorPage sessionId="missing" />);
+    expect(screen.getByText("Session ended")).toBeTruthy();
+    expect(apiMock.remoteStats).not.toHaveBeenCalled();
+    page.rerender(<MonitorPage sessionId="s1" />);
+    expect(await screen.findByText("42%")).toBeTruthy();
+    expect(screen.queryByText("Session ended")).toBeNull();
+  });
+
   it("renders the live metrics and stores samples", async () => {
     render(<MonitorPage sessionId="s1" />);
 
