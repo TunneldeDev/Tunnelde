@@ -20,7 +20,8 @@ import { HostRowFields } from "./HostRowFields";
 export const HOST_MIME = "application/x-tunnelde-host";
 
 export interface HostRowClick {
-  row: HTMLDivElement;
+  /** React clears this ref when filtering or collapsing removes the clicked row. */
+  row: RefObject<HTMLDivElement | null>;
   detail: number;
   connectRequested: boolean;
 }
@@ -28,7 +29,7 @@ export interface HostRowClick {
 function repeatsRowClick(event: MouseEvent<HTMLDivElement>, previous: HostRowClick | null) {
   return (
     event.detail > 1 &&
-    previous?.row === event.currentTarget &&
+    previous?.row.current === event.currentTarget &&
     event.detail === previous.detail + 1
   );
 }
@@ -270,7 +271,7 @@ export const HostRow = memo(function HostRow({
         // preceding click to be on this row before treating it as a double click.
         const repeated = repeatsRowClick(event, previous);
         lastRowClickRef.current = {
-          row: event.currentTarget,
+          row,
           detail: event.detail,
           connectRequested: repeated,
         };
