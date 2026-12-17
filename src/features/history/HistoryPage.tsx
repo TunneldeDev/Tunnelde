@@ -40,6 +40,7 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
   const entries = snapshot.entries;
 
   useEffect(() => {
+    if (!hostId) return;
     const lifetime = new AbortController();
     void domainEvents.onHistory(({ hostId: changedHost }) => {
       if (!changedHost || changedHost === hostId) store.refresh();
@@ -54,7 +55,7 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
   if (!session) {
     return (
       <div className="page">
-        <EmptyState title={t("sftp.noSession")} />
+        <EmptyState title={t("ssh.sessionEnded")} />
       </div>
     );
   }

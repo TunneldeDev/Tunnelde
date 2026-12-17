@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { domainEvents } from "@/lib/events/domain";
 import { HistoryPage } from "@/features/history/HistoryPage";
 import { useSsh } from "@/store/session/ssh";
 import type { HistoryEntry, SshSession } from "@/lib/api/types";
@@ -46,6 +47,23 @@ beforeEach(() => {
 });
 
 describe("history changes from other views and plugins", () => {
+  it("waits for a live session before listening for history changes", async () => {
+    useSsh.setState({ sessions: [] });
+    const listen = vi.spyOn(domainEvents, "onHistory");
+    render(<HistoryPage sessionId="session" />);
+    expect(screen.getByText("ssh.sessionEnded")).toBeTruthy();
+    expect(listen).not.toHaveBeenCalled();
+    expect(mocks.historyList).not.toHaveBeenCalled();
+    act(() => useSsh.setState({ sessions: [session("one")] }));
+    expect(await screen.findByRole("button", { name: "first command" })).toBeTruthy();
+    const signal = listen.mock.calls[0]![1]!;
+    expect(signal.aborted).toBe(false);
+    act(() => useSsh.setState({ sessions: [] }));
+    expect(signal.aborted).toBe(true);
+    expect(listen).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "first command" })).toBeNull();
+  });
+
   it("inserts on click and executes only once after a double click", async () => {
     render(<HistoryPage sessionId="session" />);
     const command = await screen.findByRole("button", { name: "first command" });
