@@ -18,7 +18,7 @@ export function MonitorPage({ sessionId, active = true }: { sessionId: string; a
   if (!session)
     return (
       <div className="page">
-        <EmptyState title={t("sftp.noSession")} />
+        <EmptyState title={t("ssh.sessionEnded")} />
       </div>
     );
   return (
