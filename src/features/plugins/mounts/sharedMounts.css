@@ -14,8 +14,14 @@
 .shared-mounts__actions {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 0.35rem;
+}
+
+.shared-mounts__actions > .td-select {
+  max-width: 100%;
 }
 
 .shared-mounts__row {
