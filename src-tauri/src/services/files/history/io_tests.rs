@@ -1,5 +1,7 @@
 use super::*;
 use std::path::{Path, PathBuf};
+use tokio::sync::Mutex;
+static TEST_LOCK: Mutex<()> = Mutex::const_new(());
 struct Disk;
 impl Backend for Disk {
     async fn identity(&self, path: &str) -> AppResult<Option<String>> {
@@ -75,6 +77,7 @@ fn record(steps: Vec<Step>, from: String, to: String) -> Record {
 }
 #[tokio::test]
 async fn actual_directory_merge_restores_both_file_contents_after_database_reopen() {
+    let _guard = TEST_LOCK.lock().await;
     let root = Root::new();
     std::fs::create_dir(root.path("from")).unwrap();
     std::fs::create_dir(root.path("to")).unwrap();
@@ -106,6 +109,7 @@ async fn actual_directory_merge_restores_both_file_contents_after_database_reope
 }
 #[tokio::test]
 async fn actual_delete_retains_bytes_and_restore_conflict_never_replaces_new_file() {
+    let _guard = TEST_LOCK.lock().await;
     let root = Root::new();
     let path = root.path("deleted");
     std::fs::write(&path, b"deleted bytes").unwrap();
@@ -133,6 +137,7 @@ async fn actual_delete_retains_bytes_and_restore_conflict_never_replaces_new_fil
 #[cfg(unix)]
 #[tokio::test]
 async fn deleting_dangling_symlink_moves_the_link_without_following_it() {
+    let _guard = TEST_LOCK.lock().await;
     let root = Root::new();
     let path = root.path("link");
     std::os::unix::fs::symlink("missing", &path).unwrap();
@@ -155,6 +160,7 @@ async fn deleting_dangling_symlink_moves_the_link_without_following_it() {
 
 #[tokio::test]
 async fn undo_rejects_a_replacement_at_the_moved_path_and_preserves_both_files() {
+    let _guard = TEST_LOCK.lock().await;
     let root = Root::new();
     let from = root.path("from");
     let to = root.path("to");

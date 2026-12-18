@@ -3,6 +3,8 @@ use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex},
 };
+use tokio::sync::Mutex as AsyncMutex;
+static TEST_LOCK: AsyncMutex<()> = AsyncMutex::const_new(());
 #[derive(Clone, Default)]
 struct Memory {
     files: Arc<Mutex<BTreeMap<String, bool>>>,
@@ -83,6 +85,7 @@ fn record(steps: Vec<Step>) -> Record {
 }
 #[tokio::test]
 async fn nested_overwrite_merge_reverses_every_file_and_empty_directory() {
+    let _guard = TEST_LOCK.lock().await;
     let native = Memory::with(&[
         ("/from", true),
         ("/from/a", false),
@@ -111,6 +114,7 @@ async fn nested_overwrite_merge_reverses_every_file_and_empty_directory() {
 }
 #[tokio::test]
 async fn failed_restore_keeps_new_file_and_retryable_stack_entry() {
+    let _guard = TEST_LOCK.lock().await;
     let native = Memory::with(&[("/original", false)]);
     let store = Store(crate::db::Database::in_memory().unwrap());
     let mut records = vec![record(vec![Step {
@@ -135,6 +139,7 @@ async fn failed_restore_keeps_new_file_and_retryable_stack_entry() {
 }
 #[tokio::test]
 async fn lost_mutation_reply_never_replays_and_retains_durable_intent() {
+    let _guard = TEST_LOCK.lock().await;
     let native = Memory::with(&[("/from", false)]);
     *native.fail.lock().unwrap() = Some("/from".into());
     let store = Store(crate::db::Database::in_memory().unwrap());
@@ -177,6 +182,7 @@ fn only_the_latest_entry_for_a_source_can_be_restored_or_forgotten() {
 
 #[tokio::test]
 async fn failed_receipt_write_keeps_uncertain_intent_in_memory_and_database() {
+    let _guard = TEST_LOCK.lock().await;
     let native = Memory::with(&[("/from", false)]);
     let store = Store(crate::db::Database::in_memory().unwrap());
     let mut records = vec![record(vec![Step {
