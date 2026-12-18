@@ -59,6 +59,7 @@ export function createTaskProjection() {
         progress,
         message,
         error,
+        dismissed,
       } = task;
       projected.push({
         id,
@@ -72,6 +73,7 @@ export function createTaskProjection() {
         progress,
         message,
         error,
+        dismissed,
         ticket: identity.ticket,
         ...(transfer ? { transfer: transferView(transfer, useSsh.getState().sessions) } : {}),
         actions: (task.actions ?? []).map(({ id, label, disabled }) => ({ id, label, disabled })),

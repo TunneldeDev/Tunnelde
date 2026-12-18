@@ -3,6 +3,7 @@ export type * from "./model";
 export { useBackgroundTasks, registerBackgroundTaskSource } from "./registry";
 export {
   isFinishedTask,
+  isListedTask,
   canClearBackgroundTask,
   clearFinishedBackgroundTasks,
   backgroundTasksBlockSuspension,

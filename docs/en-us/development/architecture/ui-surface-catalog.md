@@ -260,7 +260,7 @@ Process rows share the application context menu and Shift+F10: details, remote f
 
 Background tasks and Output share status button dimensions, typography, spacing, radii, hover, expanded and keyboard focus states. Running, paused, attention and aggregate progress enhance the same button without introducing a separate button style.
 
-Task groups and transfer rows use a centered 14px chevron. The same icon turns from right to down when expanded.
+Task groups and transfer rows use a centered 14px chevron. The same icon turns from right to down when expanded. Skipped link counts wrap with the progress summary, keeping retry and removal controls accessible in narrow panels. The removed group starts collapsed and keeps the recovery paths available.
 
 The retired monitoring inspector is no longer mounted, sampled or allocated width. Its status, settings and command entries are removed; performance and processes use their dedicated session pages/panels. Monitoring shows the ended-session state when its session is missing. Legacy preference fields and the Inspector extension slot remain compatible without restoring the old inspector. Compact Windows chrome reserves window controls in the rightmost workspace pane.
 

@@ -5,6 +5,7 @@ export interface DurableTransfer extends Omit<TransferEvent, "status"> {
   updatedAt: number;
   retainedCreation?: boolean;
   retainedSettlement?: "unknown" | "created" | "rejected";
+  cleanupDismissed?: boolean;
   speedLimitKib?: number;
   fromSession?: string | null;
   toSession?: string | null;
@@ -23,6 +24,8 @@ export const transferApi = {
   pause: (id: string) => invoke<void>("durable_transfer_pause", { id }),
   resume: (id: string) => invoke<void>("durable_transfer_resume", { id }),
   clear: (id: string) => invoke<DurableTransfer | null>("durable_transfer_clear", { id }),
+  setCleanupDismissed: (id: string, dismissed: boolean) =>
+    invoke<void>("durable_transfer_set_cleanup_dismissed", { id, dismissed }),
   setSpeedLimit: (id: string, kib: number) => invoke<void>("transfer_set_speed_limit", { id, kib }),
 };
 

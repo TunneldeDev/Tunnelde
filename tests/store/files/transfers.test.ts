@@ -228,6 +228,79 @@ describe("durable transfer controls", () => {
     expect(useTransfers.getState().items).toHaveLength(0);
   });
 
+  it("keeps the latest cleanup visibility through stale snapshots, late events and restart", async () => {
+    vi.spyOn(ipc, "isTauri").mockReturnValue(true);
+    const pending = {
+      ...running,
+      status: "cleanupPending" as const,
+      updatedAt: 1,
+      fromHostId: null,
+      toHostId: "offline",
+      artifactRecovery: "/dest/.part",
+      skippedLinks: ["/skipped"],
+    };
+    let finish!: (rows: Awaited<ReturnType<typeof transferApi.list>>) => void;
+    const list = vi.spyOn(transferApi, "list").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const change = vi.spyOn(transferApi, "setCleanupDismissed").mockResolvedValue(undefined);
+    const store = useTransfers.getState();
+    store.apply(pending);
+    const old = store.hydrate();
+    const hiding = store.setCleanupDismissed(running.id, true);
+    await expect(store.setCleanupDismissed(running.id, true)).rejects.toThrow("actionUnavailable");
+    await hiding;
+    expect(change).toHaveBeenCalledOnce();
+    finish([pending]);
+    await old;
+    store.apply({ ...running, status: "cancelled" });
+    store.apply({ ...running, status: "cleanupPending" });
+    const dismissed = {
+      status: "cleanupPending",
+      cleanupDismissed: true,
+      durable: true,
+      artifactRecovery: pending.artifactRecovery,
+      skippedLinks: pending.skippedLinks,
+    };
+    expect(useTransfers.getState().items[0]).toMatchObject(dismissed);
+    useTransfers.setState({ items: [] });
+    list.mockResolvedValue([{ ...pending, cleanupDismissed: true }]);
+    await store.hydrate();
+    expect(useTransfers.getState().items[0]).toMatchObject(dismissed);
+    await store.setCleanupDismissed(running.id, false);
+    expect(useTransfers.getState().items[0]?.cleanupDismissed).toBe(false);
+  });
+
+  it("cannot reinsert a discarded cleanup from an in-flight journal snapshot", async () => {
+    vi.spyOn(ipc, "isTauri").mockReturnValue(true);
+    const pending = {
+      ...running,
+      status: "cleanupPending" as const,
+      updatedAt: 1,
+      fromHostId: null,
+      toHostId: null,
+      cleanupDismissed: true,
+    };
+    useTransfers.setState({ items: [{ ...pending, durable: true }] });
+    let finish!: (rows: Awaited<ReturnType<typeof transferApi.list>>) => void;
+    vi.spyOn(transferApi, "list").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    vi.spyOn(transferApi, "clear").mockResolvedValue(null);
+    const store = useTransfers.getState();
+    const hydration = store.hydrate();
+    await store.clear(pending.id);
+    finish([pending]);
+    await hydration;
+    expect(useTransfers.getState().items).toEqual([]);
+  });
+
   it("reconciles tasks removed by native background cleanup", async () => {
     vi.spyOn(ipc, "isTauri").mockReturnValue(true);
     vi.spyOn(transferApi, "list").mockResolvedValue([]);

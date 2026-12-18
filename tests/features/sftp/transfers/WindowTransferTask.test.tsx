@@ -57,11 +57,12 @@ afterEach(() => {
 function renderView(
   action: (request: TransferWindowAction) => Promise<unknown>,
   control = vi.fn<(request: PanelWindowCommand) => Promise<unknown>>().mockResolvedValue("guard"),
+  current = entry,
 ) {
   usePanelWindows.setState({ windowId: "satellite" });
   const state = createPanelViewState();
   const model: TransferPanelModel = {
-    entries: [entry],
+    entries: [current],
     action: action as TransferPanelModel["action"],
   };
   const result = render(
@@ -109,7 +110,9 @@ it("does not run transfer or credential effects on mount; acquires consent befor
     interaction: "guard",
   });
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Connect to Remote" })).toBeNull(),
+  );
   expect(action.mock.calls.filter(([r]) => r.kind === "transferResume")).toHaveLength(1);
   expect(control).toHaveBeenCalledWith({ action: "endInteraction", lease, id: "guard" });
   expect(raw).not.toHaveBeenCalled();
@@ -195,6 +198,53 @@ it("releases a late consent acquisition after unmount without starting any actio
   expect(action).not.toHaveBeenCalled();
   expect(control).toHaveBeenCalledWith({ action: "endInteraction", lease, id: "late" });
 });
+it("binds offline removal to the originating window's confirmation and exact task ticket", async () => {
+  const action = vi.fn().mockResolvedValue(null);
+  const raw = vi.spyOn(useTransfers.getState(), "setCleanupDismissed");
+  const { control } = renderView(action, undefined, {
+    ...entry,
+    status: "attention",
+    transfer: { ...entry.transfer!, item: { ...entry.transfer!.item, status: "cleanupPending" } },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Force remove task" }));
+  const confirm = await screen.findByRole("button", { name: "Force remove" });
+  expect(control).toHaveBeenCalledWith({ action: "beginInteraction", lease });
+  expect(action).not.toHaveBeenCalled();
+  fireEvent.click(confirm);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(action).toHaveBeenCalledExactlyOnceWith({
+    kind: "transfer",
+    key: entry.key,
+    ticket: entry.ticket,
+    command: { operation: "dismissCleanup", interaction: "guard" },
+  });
+  expect(control).toHaveBeenCalledWith({ action: "endInteraction", lease, id: "guard" });
+  expect(raw).not.toHaveBeenCalled();
+});
+
+it("restores focus after cancelling a detached cleanup confirmation", async () => {
+  const action = vi.fn().mockResolvedValue(null);
+  const control = vi
+    .fn<(request: PanelWindowCommand) => Promise<unknown>>()
+    .mockResolvedValue(null);
+  renderView(action, control, {
+    ...entry,
+    status: "attention",
+    transfer: { ...entry.transfer!, item: { ...entry.transfer!.item, status: "cleanupPending" } },
+  });
+  const force = screen.getByRole("button", { name: "Force remove task" });
+  force.focus();
+  fireEvent.click(force);
+  const dialog = await screen.findByRole("dialog", { name: "Force remove task" });
+  const cancel = screen.getByRole("button", { name: "Cancel" });
+  await waitFor(() => expect(document.activeElement).toBe(cancel));
+  fireEvent.click(cancel);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(force));
+  expect(action).not.toHaveBeenCalled();
+  expect(dialog.isConnected).toBe(false);
+});
+
 it("uses explicit task controls rather than generic source actions or local stores", async () => {
   const action = vi.fn().mockResolvedValue(null);
   usePanelWindows.setState({ windowId: "satellite" });

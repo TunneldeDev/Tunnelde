@@ -102,10 +102,11 @@ export function createTransferWindowActions(projection: Projection, showMain: ()
     const item = resolve(request.key, request.ticket);
     if (
       item.clearing ||
+      item.changingVisibility ||
       item.pausing ||
       item.cancelling ||
       item.status === "running" ||
-      item.pluginId ||
+      (item.pluginId && item.status !== "cleanupPending") ||
       !item.durable ||
       transferNeedsReview(item.error)
     )
@@ -182,7 +183,7 @@ export function createTransferWindowActions(projection: Projection, showMain: ()
           await showMain();
           return null;
         }
-        if (item.clearing || item.pausing || item.cancelling)
+        if (item.clearing || item.changingVisibility || item.pausing || item.cancelling)
           throw new Error("plugin.backgroundTasks.actionUnavailable");
         const store = useTransfers.getState();
         switch (command.operation) {
@@ -206,6 +207,10 @@ export function createTransferWindowActions(projection: Projection, showMain: ()
             if (item.status === "running")
               throw new Error("plugin.backgroundTasks.actionUnavailable");
             await perform((options) => store.clear(item.id, options));
+            break;
+          case "dismissCleanup":
+          case "restoreCleanup":
+            await store.setCleanupDismissed(item.id, command.operation === "dismissCleanup");
             break;
           case "speedLimit":
             if (item.status !== "running")

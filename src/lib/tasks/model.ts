@@ -23,6 +23,8 @@ export interface BackgroundTask {
   message?: string;
   error?: string;
   visible?: boolean;
+  /** Available for recovery in the removed group only. */
+  dismissed?: boolean;
   execution: "native" | "webview";
   /** Host-assigned owner, never supplied by a plugin's task options. */
   pluginId?: string;

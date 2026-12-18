@@ -32,6 +32,7 @@ import { useSsh } from "@/store/session/ssh";
 import { TransferLocation } from "@/features/sftp/transfers/TransferLocation";
 
 import { registerBackgroundTaskSources } from "@/app/backgroundTaskSources";
+import { BackgroundTaskStatusButton } from "@/features/tasks/BackgroundTasks";
 
 let stopSources: () => void;
 
@@ -125,6 +126,103 @@ it("inspects only a live connection matching the recorded host and address", () 
   );
 });
 
+it("confirms offline removal separately from cleanup and restores the task with its recovery data", async () => {
+  const change = vi.spyOn(transferApi, "setCleanupDismissed").mockResolvedValue(undefined);
+  const clear = vi.spyOn(transferApi, "clear").mockResolvedValue(null);
+  const resume = vi.spyOn(transferApi, "resume").mockResolvedValue(undefined);
+  const item = {
+    ...useTransfers.getState().items[0]!,
+    name: "chenxiang_lasthwk",
+    status: "cleanupPending" as const,
+    error: "sftp.transferTimedOut",
+    toHostId: "offline",
+    toAddress: "qa@example:22",
+    skippedLinks: ["/skip/a", "/skip/b"],
+    backupRecovery: { backup: "/dest/.backup", destination: "/dest/file" },
+  };
+  useTransfers.setState({ items: [item] });
+  const { container } = render(
+    <>
+      <BackgroundTaskStatusButton />
+      <FileTransfers />
+    </>,
+  );
+  const badge = () => container.querySelector(".background-status__badge");
+  const remove = () => screen.getByRole("button", { name: "Force remove task" });
+  expect(badge()?.textContent).toBe("1");
+  expect(screen.getByRole("button", { name: "Retry cleanup" })).toBeTruthy();
+  const links = screen.getByText(/Skipped symbolic links/);
+  expect(links.getAttribute("title")).toBe("/skip/a\n/skip/b");
+  expect(links.closest(".transfer-task__summary")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Clear finished tasks" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+  remove().focus();
+  fireEvent.click(remove());
+  const dialog = await screen.findByRole("dialog", { name: "Force remove task" });
+  expect(dialog.textContent).toContain(item.name);
+  expect(dialog.textContent).toContain("Temporary files may remain");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+  const cancel = screen.getByRole("button", { name: "Cancel" });
+  fireEvent.click(cancel);
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Force remove task" })).toBeNull(),
+  );
+  await waitFor(() => expect(document.activeElement).toBe(remove()));
+  expect(change).not.toHaveBeenCalled();
+  expect(badge()?.textContent).toBe("1");
+  fireEvent.click(remove());
+  fireEvent.click(await screen.findByRole("button", { name: "Force remove" }));
+  const removed = await screen.findByRole("button", { name: /Removed tasks/ });
+  expect(change).toHaveBeenCalledExactlyOnceWith(item.id, true);
+  expect(removed.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(removed);
+  expect(screen.queryByRole("article")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Needs attention/ })).toBeNull();
+  expect(badge()).toBeNull();
+  fireEvent.click(removed);
+  expect(screen.getByText("qa@example:22:/dest/.backup")).toBeTruthy();
+  const restore = screen.getByRole("button", { name: "Restore task reminders" });
+  restore.focus();
+  fireEvent.click(restore);
+  const attention = await screen.findByRole("button", { name: /Needs attention/ });
+  expect(document.activeElement).toBe(attention);
+  expect(change).toHaveBeenLastCalledWith(item.id, false);
+  expect(screen.getByRole("article", { name: item.name })).toBeTruthy();
+  expect(badge()?.textContent).toBe("1");
+  fireEvent.click(remove());
+  fireEvent.click(await screen.findByRole("button", { name: "Force remove" }));
+  const removedAgain = await screen.findByRole("button", { name: /Removed tasks/ });
+  expect(removedAgain.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("article")).toBeNull();
+  expect(clear).not.toHaveBeenCalled();
+  expect(resume).not.toHaveBeenCalled();
+});
+
+it("keeps failed dismissal visible and permits retrying from the confirmation", async () => {
+  const change = vi
+    .spyOn(transferApi, "setCleanupDismissed")
+    .mockRejectedValueOnce(new Error("write failed"))
+    .mockResolvedValue(undefined);
+  useTransfers.setState({
+    items: [{ ...useTransfers.getState().items[0]!, status: "cleanupPending" }],
+  });
+  render(<FileTransfers />);
+  fireEvent.click(screen.getByRole("button", { name: "Force remove task" }));
+  const confirm = await screen.findByRole("button", { name: "Force remove" });
+  fireEvent.click(confirm);
+  await waitFor(() => {
+    expect(change).toHaveBeenCalledOnce();
+    expect(confirm).toHaveProperty("disabled", false);
+  });
+  expect(screen.getByRole("article", { name: "file" })).toBeTruthy();
+  expect(useTransfers.getState().items[0]?.cleanupDismissed).toBeFalsy();
+  fireEvent.click(confirm);
+  await screen.findByRole("button", { name: /Removed tasks/ });
+  expect(change).toHaveBeenCalledTimes(2);
+});
+
 it("shows a backup recovery error without expanding task details", () => {
   useTransfers.setState((state) => ({
     items: state.items.map((item) => ({
@@ -149,7 +247,7 @@ it("explains a local cleanup conflict without promising recovery by reconnecting
   }));
   render(<FileTransfers />);
   expect(
-    screen.getByText(/Cleanup is incomplete. Review the error and retry cleanup/),
+    screen.getByText(/Cleanup is incomplete. Retry cleanup or force remove the task/),
   ).toBeTruthy();
   expect(screen.getByText(/A file and folder cannot replace one another/)).toBeTruthy();
   expect(screen.queryByText(/will be cleaned when the destination reconnects/)).toBeNull();

@@ -33,6 +33,8 @@ function controller() {
     pause: vi.fn(),
     cancel: vi.fn(),
     clear: vi.fn(),
+    dismissCleanup: vi.fn(),
+    restoreCleanup: vi.fn(),
     setSpeedLimit: vi.fn().mockResolvedValue(true),
     location: vi.fn().mockReturnValue({ available: true, open: vi.fn() }),
   } satisfies TransferTaskController;

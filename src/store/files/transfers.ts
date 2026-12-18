@@ -14,6 +14,8 @@ export interface TransferItem extends Omit<TransferEvent, "status"> {
   durable?: boolean;
   retainedCreation?: boolean;
   retainedSettlement?: "unknown" | "created" | "rejected";
+  cleanupDismissed?: boolean;
+  changingVisibility?: boolean;
   updatedAt: number;
   cancelling?: boolean;
   pausing?: boolean;
@@ -49,6 +51,7 @@ interface TransfersStore {
   pause: (id: string, options?: TransferOperationOptions) => Promise<void>;
   resume: (id: string, options?: TransferOperationOptions) => Promise<void>;
   clear: (id: string, options?: TransferOperationOptions) => Promise<void>;
+  setCleanupDismissed: (id: string, dismissed: boolean) => Promise<void>;
   setSpeedLimit: (id: string, kib: number, options?: TransferOperationOptions) => Promise<boolean>;
 }
 
@@ -75,18 +78,22 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
   hydrate: async () => {
     if (!isTauri()) return;
     const request = ++snapshotRequest;
-    const before = get().items;
-    const limitsBefore = new Map(before.map((item) => [item.id, item.speedLimitKib]));
+    const initial = new Map(get().items.map((item) => [item.id, item]));
     try {
       const rows = await transferApi.list();
       if (request !== snapshotRequest) return;
+      const current = new Map(get().items.map((item) => [item.id, item]));
+      const journalIds = new Set(rows.map((row) => row.id));
+      // Cleanup can complete after the snapshot was taken but before delivery.
+      const liveRows = rows.filter((row) => !initial.has(row.id) || current.has(row.id));
       set((state) => ({
         items: [
           ...state.items.filter(
-            (x) => !rows.some((r) => r.id === x.id) && (!x.durable || !before.includes(x)),
+            (x) => !journalIds.has(x.id) && (!x.durable || initial.get(x.id) !== x),
           ),
-          ...rows.map((row) => {
-            const previous = state.items.find((x) => x.id === row.id);
+          ...liveRows.map((row) => {
+            const previous = current.get(row.id);
+            const start = initial.get(row.id);
             const newer =
               previous &&
               (previous.updatedAt > row.updatedAt ||
@@ -112,8 +119,13 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
               backupRecovery: item.backupRecovery ?? row.backupRecovery,
               artifactRecovery: item.artifactRecovery ?? row.artifactRecovery,
               clearing: previous?.clearing,
+              changingVisibility: previous?.changingVisibility,
+              cleanupDismissed:
+                previous?.cleanupDismissed !== start?.cleanupDismissed
+                  ? previous?.cleanupDismissed
+                  : row.cleanupDismissed,
               speedLimitKib:
-                previous?.speedLimitKib !== limitsBefore.get(row.id)
+                previous?.speedLimitKib !== start?.speedLimitKib
                   ? previous?.speedLimitKib
                   : (row.speedLimitKib ?? previous?.speedLimitKib),
               cancelling: item.status === "running" ? previous?.cancelling : undefined,
@@ -190,10 +202,46 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
       reportTransferError(error, options);
     });
   },
+  setCleanupDismissed: async (id, dismissed) => {
+    const item = get().items.find((entry) => entry.id === id);
+    if (
+      item?.status !== "cleanupPending" ||
+      item.clearing ||
+      item.changingVisibility ||
+      item.cancelling ||
+      item.pausing ||
+      Boolean(item.cleanupDismissed) === dismissed
+    )
+      throw new Error("plugin.backgroundTasks.actionUnavailable");
+    set((state) => ({
+      items: state.items.map((entry) =>
+        entry.id === id ? { ...entry, changingVisibility: true } : entry,
+      ),
+    }));
+    let saved = false;
+    try {
+      await transferApi.setCleanupDismissed(id, dismissed);
+      saved = true;
+    } finally {
+      set((state) => ({
+        items: state.items.map((entry) => {
+          if (entry.id !== id || !entry.changingVisibility) return entry;
+          if (!saved || entry.status !== "cleanupPending")
+            return { ...entry, changingVisibility: false };
+          return {
+            ...entry,
+            durable: true,
+            cleanupDismissed: dismissed,
+            changingVisibility: false,
+          };
+        }),
+      }));
+    }
+  },
   clear: async (id, options) => {
     const item = get().items.find((x) => x.id === id);
-    if (!item || item.status === "running" || item.clearing) return;
-    if (!item.durable) {
+    if (!item || item.status === "running" || item.clearing || item.changingVisibility) return;
+    if (!item.durable && item.status !== "cleanupPending") {
       set((state) => ({ items: state.items.filter((x) => x.id !== id) }));
       return;
     }
@@ -226,11 +274,17 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
     set((state) => {
       const previous = state.items.find((item) => item.id === event.id);
       if (previous && previous.status !== "running" && event.status === "running") return state;
+      // Pending disposal cannot resume. Only the journal can retire it or
+      // override its visibility after late delivery of an old worker event.
+      if (previous?.status === "cleanupPending" && event.status !== "cleanupPending") return state;
       next.durable = previous?.durable;
       next.retainedCreation = previous?.retainedCreation;
       next.retainedSettlement = previous?.retainedSettlement;
       next.pluginId = event.pluginId ?? previous?.pluginId;
       next.clearing = previous?.clearing;
+      next.cleanupDismissed = previous?.cleanupDismissed;
+      next.changingVisibility = previous?.changingVisibility;
+      next.skippedLinks = previous?.skippedLinks;
       next.speedLimitKib = previous?.speedLimitKib;
       next.fromSession = previous?.fromSession;
       next.toSession = previous?.toSession;

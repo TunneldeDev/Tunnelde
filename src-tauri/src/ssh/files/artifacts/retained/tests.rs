@@ -109,6 +109,36 @@ fn malformed_identity_and_owner_indices_never_grant_cleanup_authority() {
 }
 
 #[test]
+fn dismissed_receipt_keeps_its_ledger_and_late_acknowledgement() {
+    let (conn, to, old) = fixture();
+    journal::rotate(&conn, "job", &to, &old, ("host", "user@server:22")).unwrap();
+    let record = retained(&conn).pop().unwrap();
+    let stale = task(&conn, &record.task_id);
+    conn.execute(
+        "UPDATE settings SET value=json_set(value,'$.cleanupDismissed',json('true')) WHERE key=?1",
+        [format!("transfer:{}", record.task_id)],
+    )
+    .unwrap();
+    journal::restore_tasks(&conn).unwrap();
+    assert!(task(&conn, &record.task_id).cleanup_dismissed);
+    assert!(journal::remove(&conn, &record).is_err());
+    let directory = Endpoint {
+        session: to.session.clone(),
+        path: record.directory.clone(),
+    };
+    journal::settle(&conn, "job", &to, &directory, true).unwrap();
+    journal::update_task(&conn, &stale).unwrap();
+    let current = task(&conn, &record.task_id);
+    assert!(current.cleanup_dismissed);
+    assert_eq!(current.retained_settlement.as_deref(), Some("created"));
+    assert_eq!(
+        current.artifact_recovery.as_deref(),
+        Some(record.directory.as_str())
+    );
+    assert!(protect_remove(&conn, &record.task_id).is_err());
+}
+
+#[test]
 fn settlement_is_authoritative_over_stale_cleanup_snapshots_and_colliding_task_rows() {
     let (conn, to, old) = fixture();
     journal::rotate(&conn, "job", &to, &old, ("host", "user@server:22")).unwrap();

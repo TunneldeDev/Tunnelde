@@ -158,6 +158,11 @@ export function WindowTransferTask({
         pause: () => control({ operation: "pause" }),
         cancel: () => control({ operation: "cancel" }),
         clear: () => control({ operation: "clear" }),
+        dismissCleanup: async (interaction) => {
+          if (!interaction) throw new Error("panel.window.staleOwner");
+          await control({ operation: "dismissCleanup", interaction });
+        },
+        restoreCleanup: () => control<void>({ operation: "restoreCleanup" }),
         setSpeedLimit: (kib) => control<boolean>({ operation: "speedLimit", kib }),
         location: (location) => ({
           available: inspect.includes(location),

@@ -116,6 +116,7 @@ fn spawn_transfer_impl(
                 total: 0,
                 speed_limit_kib: 0,
                 status: "running".into(),
+                cleanup_dismissed: false,
                 phase: None,
                 error: None,
                 backup_recovery: None,

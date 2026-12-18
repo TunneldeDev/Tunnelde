@@ -112,6 +112,7 @@ impl Record {
             total: 0,
             speed_limit_kib: 0,
             status: "cleanupPending".into(),
+            cleanup_dismissed: false,
             phase: None,
             error: Some(
                 match self.settlement {

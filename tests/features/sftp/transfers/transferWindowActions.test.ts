@@ -391,6 +391,43 @@ it("retained unknown receipts settle without network work and cleanup reconnects
   });
   expect((await f.resume()).prompt?.host.id).toBe("h");
 });
+it("rechecks cleanup state and retires old window tickets on dismissal and restoration", async () => {
+  const change = vi.spyOn(transferApi, "setCleanupDismissed").mockResolvedValue(undefined);
+  const f = setup();
+  const dismiss = { operation: "dismissCleanup" as const, interaction: "guard" };
+  await expect(f.execute(dismiss)).rejects.toThrow("actionUnavailable");
+  useTransfers.setState({ items: [{ ...initial, status: "cleanupPending", clearing: true }] });
+  await expect(f.execute(dismiss)).rejects.toThrow("actionUnavailable");
+  expect(change).not.toHaveBeenCalled();
+  useTransfers.setState({ items: [{ ...initial, status: "cleanupPending" }] });
+  const original = f.entry();
+  await f.execute(dismiss);
+  const removed = f.entry();
+  expect(removed.transfer?.item.cleanupDismissed).toBe(true);
+  await expect(f.execute({ operation: "clear" }, original)).rejects.toThrow("changed");
+  await f.execute({ operation: "restoreCleanup" });
+  expect(f.entry().transfer?.item.cleanupDismissed).toBe(false);
+  await expect(f.execute(dismiss, removed)).rejects.toThrow("changed");
+  expect(change.mock.calls).toEqual([
+    ["job", true],
+    ["job", false],
+  ]);
+  expect(transferApi.clear).not.toHaveBeenCalled();
+  expect(mock.create).not.toHaveBeenCalled();
+});
+
+it("allows cleanup of interrupted plugin work without granting plugin transfer resume", async () => {
+  const f = setup();
+  useSsh.setState({ sessions: [session] });
+  const plugin = { ...initial, pluginId: "uploader" };
+  useTransfers.setState({ items: [plugin] });
+  await expect(f.resume()).rejects.toThrow("actionUnavailable");
+  useTransfers.setState({ items: [{ ...plugin, status: "cleanupPending" }] });
+  await f.resume();
+  expect(transferApi.clear).toHaveBeenCalledExactlyOnceWith(initial.id);
+  expect(transferApi.resume).not.toHaveBeenCalled();
+});
+
 it("awaits backend pause/cancel admission, rejects duplicate controls and returns errors to the origin", async () => {
   useTransfers.setState({ items: [{ ...initial, status: "running" }] });
   const f = setup();
