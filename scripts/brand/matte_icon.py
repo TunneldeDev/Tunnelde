@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Tunnelde brand asset pipeline.
 
-Takes the raw artwork (white background), builds a clean alpha matte, trims it,
-and emits every icon format the app, installers and storefronts need.
+Build the desktop and menu-bar icons and installer artwork from the brand PNG.
 
 Usage:
     python scripts/brand/matte_icon.py [--source .tmp/icon.png]
@@ -18,13 +17,13 @@ import struct
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 NAVY = (14, 21, 48)
-INK = (7, 11, 20)
-BLUE = (76, 141, 255)
-CYAN = (53, 224, 255)
+INK = (8, 12, 20)
+SILVER = (221, 229, 237)
+STEEL = (159, 181, 204)
 
 # Sizes we render everywhere. ICO gets the odd Windows sizes too.
 PNG_SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512, 1024)
@@ -37,13 +36,13 @@ def log(message: str) -> None:
 
 def load_source(path: Path) -> Image.Image:
     image = Image.open(path)
-    if image.mode != "RGB":
+    if image.mode not in ("RGB", "RGBA"):
         image = image.convert("RGB")
     log(f"source {path} {image.size[0]}x{image.size[1]}")
     return image
 
 
-def build_matte(source: Image.Image) -> Image.Image:
+def remove_white_background(source: Image.Image) -> Image.Image:
     """Remove the near-white background and decontaminate the silhouette edge."""
     work = source.copy()
     # A colour that does not exist in the artwork. Flood fill is seeded from the
@@ -89,7 +88,28 @@ def build_matte(source: Image.Image) -> Image.Image:
     out_rgb = rgb.copy()
     out_rgb[rim] = navy
     rgba = np.dstack([out_rgb, alpha * 255.0]).astype(np.uint8)
-    matte = Image.fromarray(rgba, "RGBA")
+    return Image.fromarray(rgba)
+
+
+def isolate_folder(source: Image.Image) -> Image.Image:
+    """Keep the original pixels inside the folder, including the dark terminal."""
+    strokes = np.asarray(source.convert("L")) > 100
+    # Each column of the folder spans its first and last bright strokes.
+    from_top = np.logical_or.accumulate(strokes, axis=0)
+    from_bottom = np.logical_or.accumulate(strokes[::-1], axis=0)[::-1]
+    shape = Image.fromarray(from_top & from_bottom).convert("L")
+    # Extend the silhouette into the dark backdrop for a smooth contrasting rim.
+    rim = shape.filter(ImageFilter.GaussianBlur(7)).point(lambda v: 255 if v >= 10 else 0)
+    matte = source.convert("RGBA")
+    matte.putalpha(rim.filter(ImageFilter.GaussianBlur(1)))
+    return matte
+
+
+def build_matte(source: Image.Image) -> Image.Image:
+    if source.mode == "RGBA" and source.getchannel("A").getextrema()[0] < 255:
+        matte = source
+    else:
+        matte = remove_white_background(source.convert("RGB"))
 
     # Trim to the visible silhouette, then centre on a square with 4% breathing room.
     bbox = matte.getchannel("A").point(lambda v: 255 if v > 6 else 0).getbbox()
@@ -276,30 +296,30 @@ def make_nsis_images(master: Image.Image, build_dir: Path, preview_dir: Path) ->
             draw.line((0, y, width, y), fill=color)
         return image
 
-    sidebar = vertical_gradient((164, 314), (18, 28, 52), (7, 11, 20))
+    sidebar = vertical_gradient((164, 314), (24, 31, 40), INK)
     draw = ImageDraw.Draw(sidebar)
     # subtle blueprint lines
     for y in range(0, 314, 24):
-        draw.line((0, y, 164, y), fill=(24, 37, 64))
+        draw.line((0, y, 164, y), fill=(29, 39, 51))
     for x in range(0, 164, 24):
-        draw.line((x, 0, x, 314), fill=(20, 31, 54))
-    draw.line((20, 250, 144, 250), fill=BLUE, width=2)
+        draw.line((x, 0, x, 314), fill=(24, 32, 42))
+    draw.line((20, 250, 144, 250), fill=STEEL, width=2)
     icon = master.resize((92, 92), Image.Resampling.LANCZOS)
     sidebar.paste(icon, (36, 44), icon)
     font_big = load_font(19, bold=True)
     font_small = load_font(10)
-    draw.text((22, 158), "TUNNELDE", font=font_big, fill=(236, 243, 255))
-    draw.text((23, 184), "SSH  ·  SFTP  ·  REMOTE OPS", font=font_small, fill=(120, 196, 255))
-    draw.text((22, 274), "for Windows · macOS · Linux", font=font_small, fill=(120, 136, 162))
+    draw.text((22, 158), "TUNNELDE", font=font_big, fill=SILVER)
+    draw.text((23, 184), "SSH  ·  SFTP  ·  REMOTE OPS", font=font_small, fill=STEEL)
+    draw.text((22, 274), "for Windows · macOS · Linux", font=font_small, fill=(146, 160, 175))
     sidebar.save(build_dir / "installerSidebar.bmp", format="BMP")
     sidebar.save(preview_dir / "installerSidebar.png")
 
-    header = vertical_gradient((150, 57), (16, 26, 48), (9, 14, 27))
+    header = vertical_gradient((150, 57), (24, 31, 40), INK)
     hdraw = ImageDraw.Draw(header)
     hicon = master.resize((38, 38), Image.Resampling.LANCZOS)
     header.paste(hicon, (8, 10), hicon)
-    hdraw.text((54, 13), "TUNNELDE", font=load_font(16, bold=True), fill=(236, 243, 255))
-    hdraw.text((55, 32), "SSH WORKBENCH", font=load_font(7), fill=(120, 196, 255))
+    hdraw.text((54, 13), "TUNNELDE", font=load_font(16, bold=True), fill=SILVER)
+    hdraw.text((55, 32), "SSH WORKBENCH", font=load_font(7), fill=STEEL)
     header.save(build_dir / "installerHeader.bmp", format="BMP")
     header.save(preview_dir / "installerHeader.png")
 
@@ -310,30 +330,18 @@ def make_nsis_images(master: Image.Image, build_dir: Path, preview_dir: Path) ->
     log("installer BMPs written")
 
 
-def make_tray(brand_dir: Path, preview_dir: Path) -> None:
+def make_tray(mask: Image.Image, brand_dir: Path, preview_dir: Path) -> None:
+    """Create the monochrome macOS menu-bar mark from the stroke mask."""
 
-    # macOS template image: a monochrome mark that the system tints for the menu bar.
-    scale = 4
-    size = 32 * scale
-    template = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(template)
-    stroke = 3 * scale
-    draw.rounded_rectangle(
-        (5 * scale, 5 * scale, 27 * scale, 27 * scale),
-        radius=7 * scale,
-        outline=(0, 0, 0, 255),
-        width=stroke,
-    )
-    # prompt chevron + underscore
-    draw.line(
-        ((11 * scale, 12 * scale), (16 * scale, 16 * scale), (11 * scale, 20 * scale)),
-        fill=(0, 0, 0, 255),
-        width=stroke,
-        joint="curve",
-    )
-    draw.line((18 * scale, 21 * scale, 23 * scale, 21 * scale), fill=(0, 0, 0, 255), width=stroke)
-    template_32 = template.resize((32, 32), Image.Resampling.LANCZOS)
-    template_16 = template.resize((16, 16), Image.Resampling.LANCZOS)
+    def template(size: int) -> Image.Image:
+        alpha = mask.resize((size, size), Image.Resampling.LANCZOS)
+        alpha = alpha.filter(ImageFilter.UnsharpMask(radius=0.5, percent=75, threshold=1))
+        image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        image.putalpha(alpha)
+        return image
+
+    template_32 = template(32)
+    template_16 = template(16)
     template_32.save(brand_dir / "trayTemplate@2x.png", optimize=True)
     template_16.save(brand_dir / "trayTemplate.png", optimize=True)
     template_32.save(preview_dir / "trayTemplate@2x.png", optimize=True)
@@ -342,16 +350,19 @@ def make_tray(brand_dir: Path, preview_dir: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", default=str(ROOT / ".tmp" / "icon.png"))
+    brand_dir = ROOT / "assets" / "brand"
+    parser.add_argument("--source", type=Path, default=brand_dir / "tunnelde-source.png")
     args = parser.parse_args()
 
-    source_path = Path(args.source)
+    source_path = args.source
     if not source_path.exists():
         raise SystemExit(f"source artwork not found: {source_path}")
 
-    master = build_matte(load_source(source_path))
+    source = load_source(source_path)
+    transparent = source.mode == "RGBA" and source.getchannel("A").getextrema()[0] < 255
+    dark_backdrop = not transparent and max(source.getpixel((0, 0))[:3]) < 40
+    master = build_matte(isolate_folder(source) if dark_backdrop else source)
 
-    brand_dir = ROOT / "assets" / "brand"
     preview_dir = ROOT / ".tmp" / "brand"
     for directory in (
         brand_dir,
@@ -373,7 +384,11 @@ def main() -> None:
     write_icns(images, brand_dir / "icon.icns")
 
     make_nsis_images(master, brand_dir, preview_dir)
-    make_tray(brand_dir, preview_dir)
+    tray_mask = master.getchannel("A")
+    if dark_backdrop:
+        strokes = master.convert("L").point(lambda v: min(255, max(0, (v - 40) * 1.8)))
+        tray_mask = ImageChops.multiply(tray_mask, strokes)
+    make_tray(tray_mask, brand_dir, preview_dir)
     make_previews(master, preview_dir)
 
     # Verification summary
