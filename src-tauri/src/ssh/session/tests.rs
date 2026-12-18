@@ -4,6 +4,11 @@ use russh::{ChannelId, Pty};
 
 const PROMPT: &[u8] = b"\x1b[01;32muser@server\x1b[0m:\x1b[01;34m~\x1b[0m$ ";
 
+#[test]
+fn client_receive_window_covers_the_bounded_sftp_read_pipeline() {
+    assert_eq!(client_config().window_size, 64 * 256 * 1024);
+}
+
 #[derive(Clone)]
 struct TestServer {
     reject_pty: bool,

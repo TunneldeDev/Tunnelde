@@ -134,7 +134,7 @@ async fn live_download_compares_receive_windows_and_pipeline_layouts() {
         let mut source = sftp.create(&from.path).await.map_err(map_sftp)?;
         source.write_all(&bytes).await?;
         source.shutdown().await?;
-        for (round, window) in [2, 8, 8, 2].into_iter().enumerate() {
+        for (round, window) in [2, 16, 16, 2].into_iter().enumerate() {
             let config = client::Config {
                 window_size: window * 1024 * 1024,
                 ..Default::default()

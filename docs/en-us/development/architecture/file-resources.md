@@ -299,6 +299,14 @@ fence rather than reporting a clean finish. The filesystem renderer adapter read
 its current staged/owned target on every call, including after promotion; editor
 and OS-open effects must be supplied explicitly by their owner.
 
+SFTP data channels pipeline bounded range requests. The SSH receive window is
+16 MiB, matching the transfer planner's maximum of 64 reads near 256 KiB each,
+which reduces receive-window stalls on higher-latency downloads. The request
+count and transfer scheduler remain bounded, limiting in-flight data to the
+planned request budget. SSH TCP sockets enable
+`TCP_NODELAY` so small trailing SSH packets do not wait for Nagle coalescing.
+Transfers continue to use SFTP and its existing recovery and publication rules.
+
 This boundary does not yet expose native file-page presentation. Text editing,
 provider/action integration and end-to-end SFTP handoff remain
 separate integration work. Keep the existing main-window workflow available;

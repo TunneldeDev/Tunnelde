@@ -418,7 +418,7 @@ pub(super) async fn handshake(
         observed: observed.clone(),
         remote_forwards: remote_forwards.clone(),
     };
-    let config = Arc::new(client::Config::default());
+    let config = client_config();
     let connected = tokio::time::timeout(
         CONNECT_TIMEOUT,
         client::connect_stream(config, stream, handler),
@@ -435,6 +435,16 @@ pub(super) async fn handshake(
 }
 
 use authentication::authenticate;
+
+/// Holds the maximum 64 SFTP reads at their near-256 KiB negotiated size.
+const SSH_RECEIVE_WINDOW_SIZE: u32 = 16 * 1024 * 1024;
+
+fn client_config() -> Arc<client::Config> {
+    Arc::new(client::Config {
+        window_size: SSH_RECEIVE_WINDOW_SIZE,
+        ..Default::default()
+    })
+}
 
 pub fn disconnect(app: &AppHandle, session_id: &str) -> AppResult<()> {
     let _ = begin_disconnect(app, session_id);
