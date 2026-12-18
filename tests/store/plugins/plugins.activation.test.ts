@@ -86,6 +86,33 @@ beforeEach(() => {
   });
 });
 describe("plugin request ownership", () => {
+  it("coalesces automatic contributions and respects stop until explicitly re-enabled", async () => {
+    const store = usePlugins.getState();
+    apiMock.pluginStart.mockResolvedValue({ ...plugin, status: "running" });
+    apiMock.pluginStop.mockResolvedValue(plugin);
+    await Promise.all([
+      store.startForContribution(plugin.id),
+      store.startForContribution(plugin.id),
+    ]);
+    expect(apiMock.pluginStart).toHaveBeenCalledOnce();
+    await store.stop(plugin.id);
+    await store.startForContribution(plugin.id);
+    expect(store.canStartAutomatically(plugin.id)).toBe(false);
+    expect(apiMock.pluginStart).toHaveBeenCalledOnce();
+    apiMock.pluginSetEnabled
+      .mockResolvedValueOnce({ ...plugin, enabled: false })
+      .mockResolvedValueOnce({ ...plugin, enabled: true });
+    await store.setEnabled(plugin.id, false);
+    await store.setEnabled(plugin.id, true);
+    await store.startForContribution(plugin.id);
+    expect(apiMock.pluginStart).toHaveBeenCalledTimes(2);
+  });
+  it("bounds automatic contribution failures across repeated requests", async () => {
+    apiMock.pluginStart.mockRejectedValue(new Error("failed"));
+    await usePlugins.getState().startForContribution(plugin.id);
+    await usePlugins.getState().startForContribution(plugin.id);
+    expect(apiMock.pluginStart).toHaveBeenCalledTimes(3);
+  });
   it("does not execute against a plugin replaced while permission is pending", async () => {
     native.mockReturnValue(true);
     usePlugins.setState({ items: [{ ...plugin, status: "running", fingerprint: "original" }] });

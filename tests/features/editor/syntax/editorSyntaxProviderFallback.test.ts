@@ -31,6 +31,7 @@ const document = {
   dirty: false,
 };
 beforeEach(() => {
+  usePlugins.getState().resetAutomaticRecovery();
   useEditors.getState().discard(document.tabId);
   useEditors.setState({
     entries: {
@@ -70,6 +71,50 @@ async function highlighted() {
   return result;
 }
 describe("syntax provider eligibility fallback", () => {
+  it("starts an approved highlighter on file open and wakes it after idle only for new demand", async () => {
+    const stopped = { ...first, status: "stopped" as const, runtimeId: undefined };
+    const start = vi.spyOn(api, "pluginStart").mockResolvedValue(first);
+    usePlugins.setState({ items: [stopped] });
+    const { result, rerender } = renderHook(
+      (version: number) =>
+        useEditorSyntax({ document: { ...document, version }, composing: false, enabled: true }),
+      { initialProps: 1 },
+    );
+    await vi.waitFor(() => expect(result.current.highlighted).toBe(true));
+    expect(start).toHaveBeenCalledOnce();
+    expect(api.pluginRun).toHaveBeenCalledOnce();
+    act(() => usePlugins.getState().apply(stopped));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(start).toHaveBeenCalledOnce();
+    rerender(2);
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+  });
+  it.each(["disabled", "unapproved", "restricted", "inactive", "composing", "unmatched"])(
+    "does not start for %s syntax",
+    async (reason) => {
+      const start = vi.spyOn(api, "pluginStart").mockResolvedValue(first);
+      usePlugins.setState({
+        items: [{ ...first, enabled: reason !== "disabled", status: "stopped" }],
+      });
+      usePluginSecurity.setState(({ state }) => ({
+        state: {
+          ...state,
+          restricted: reason === "restricted",
+          grants: reason === "unapproved" ? {} : state.grants,
+        },
+      }));
+      renderHook(() =>
+        useEditorSyntax({
+          document: reason === "unmatched" ? { ...document, path: "other.txt" } : document,
+          composing: reason === "composing",
+          enabled: reason !== "inactive",
+        }),
+      );
+      await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+      expect(start).not.toHaveBeenCalled();
+      expect(api.pluginRun).not.toHaveBeenCalled();
+    },
+  );
   it("skips a stopped first provider and invokes an authorized running second", async () => {
     usePlugins.setState({ items: [{ ...first, status: "stopped" }, { ...second }] });
     const result = await highlighted();
@@ -87,6 +132,19 @@ describe("syntax provider eligibility fallback", () => {
   it("skips a stopping first provider and invokes an authorized second", async () => {
     usePlugins.setState({ items: [{ ...first }, { ...second }], stoppingIds: ["first"] });
     await highlighted();
+    expect(vi.mocked(api.pluginRun).mock.calls[0]?.[0]).toBe("second");
+  });
+  it("activates the next provider after the first exhausts automatic attempts", async () => {
+    const start = vi.spyOn(api, "pluginStart").mockImplementation(async (id) => {
+      if (id === first.id) throw new Error("unavailable");
+      return second;
+    });
+    usePlugins.setState({ items: [first, second].map((item) => ({ ...item, status: "stopped" })) });
+    const { result } = renderHook(() =>
+      useEditorSyntax({ document, composing: false, enabled: true }),
+    );
+    await vi.waitFor(() => expect(result.current.highlighted).toBe(true), { timeout: 3000 });
+    expect(start.mock.calls.map(([id]) => id)).toEqual(["first", "first", "first", "second"]);
     expect(vi.mocked(api.pluginRun).mock.calls[0]?.[0]).toBe("second");
   });
 });

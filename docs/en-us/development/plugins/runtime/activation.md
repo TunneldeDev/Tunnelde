@@ -33,7 +33,7 @@ active runtime and removes transient contributions; activation planning, command
 views and other contribution discovery remain blocked while it is disabled. The
 choice is stored in plugin configuration. The desktop restores non-editor runtime plugins selected for launch after loading
 security state and installed metadata. Enabling a plugin records its enabled state, while
-activation starts when a view, command, or explicit start requires it. Editor-only Node
+activation starts on a view, command, matching authorized syntax request, or explicit start. Editor-only Node
 plugins stop after 30 seconds without requests. Theme packs remain outside runtime activation. A disabled required
 dependency makes the activation plan fail with `plugin.disabled`.
 
