@@ -312,7 +312,7 @@ async fn registry_candidates() -> Vec<(PathBuf, &'static str)> {
             &mut size,
         )
     };
-    if status != 0 || size as usize > buffer.len() * 2 || size % 2 != 0 {
+    if status != 0 || size as usize > buffer.len() * 2 || !size.is_multiple_of(2) {
         return Vec::new();
     }
     buffer.truncate(size as usize / 2);
