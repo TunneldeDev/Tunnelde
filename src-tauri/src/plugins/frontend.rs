@@ -423,10 +423,10 @@ pub async fn plugin_frontend_call(
         tool_client: None,
         tool_request: None,
     };
-    let work = state
-        .plugins
-        .security
-        .guard(&lease, super::api::dispatch(&context, &method, params));
+    // The dispatcher holds the largest domain future, even for storage.get.
+    // Keep it off the Windows UI stack when Tauri schedules the guarded call.
+    let dispatch = Box::pin(super::api::dispatch(&context, &method, params));
+    let work = state.plugins.security.guard(&lease, dispatch);
     let result = lifetime.run(work).await?;
     if app.state::<Registry>().lease(&token)?.generation != lease.generation {
         return Err(AppError::validation("plugin.frontend.expired"));

@@ -1,6 +1,17 @@
 use super::*;
 
 #[test]
+fn frontend_call_future_stays_bounded_before_tauri_schedules_it() {
+    fn size<F: std::future::Future>(
+        _: impl FnOnce(AppHandle, String, String, Value, Option<String>) -> F,
+    ) -> usize {
+        std::mem::size_of::<F>()
+    }
+    let size = size(plugin_frontend_call);
+    assert!(size < 16 * 1024, "frontend call future is {size} bytes");
+}
+
+#[test]
 fn native_registry_teardown_retires_consumers_and_replaced_tokens_cannot_ack() {
     let db = crate::db::Database::in_memory().unwrap();
     let security = Arc::new(PluginSecurity::default());
