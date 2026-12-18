@@ -79,16 +79,16 @@ describe("theme snapshots", () => {
 
   it("uses resolved system defaults and safe normalized preview colors", () => {
     expect(themeSwatches(BUILTIN_THEMES[0]!, "light")).toEqual([
-      "#f2f5fa",
+      "#f3f6f8",
       "#ffffff",
-      "#f2f5fa",
-      "#2563eb",
+      "#f3f6f8",
+      "#526a81",
     ]);
     const swatches = themeSwatches({
       ...plugin,
       colors: { background: "url(unsafe)", sidebar: "#ABC" },
     });
-    expect(swatches[0]).toBe("#070b12");
+    expect(swatches[0]).toBe("#080c14");
     expect(swatches[1]).toBe("#aabbcc");
     expect(swatches.every((color) => /^#[\da-f]{6}$/.test(color))).toBe(true);
   });

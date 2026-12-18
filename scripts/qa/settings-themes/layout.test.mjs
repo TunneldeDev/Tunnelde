@@ -64,8 +64,18 @@ test("theme cards keep long plugin names inside their bounds", async () => {
         const errors = [];
         page.on("pageerror", (error) => errors.push(error.message));
         await page.goto(`${server.resolvedUrls.local[0]}${scene}`);
+        await page.addStyleTag({ content: "* { transition: none !important }" });
         await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
         await page.locator(".settings-theme-choice").first().waitFor();
+        const fill = theme === "dark" ? "rgb(159, 181, 204)" : "rgb(82, 106, 129)";
+        const foreground = theme === "dark" ? "rgb(8, 12, 20)" : "rgb(255, 255, 255)";
+        const primary = page.getByRole("button", { name: "Apply", exact: true });
+        const toggle = page.getByRole("switch", { name: "Preview" });
+        const background = (node) => getComputedStyle(node).backgroundColor;
+        assert.equal(await primary.evaluate(background), fill);
+        assert.equal(await primary.evaluate((node) => getComputedStyle(node).color), foreground);
+        assert.equal(await toggle.evaluate(background), fill);
+        assert.equal(await toggle.locator(".td-switch__thumb").evaluate(background), foreground);
         const geometry = await page.locator(".settings-theme-choice").evaluateAll((cards) => {
           const rect = (node) => {
             const { x, y, width, height, right, bottom } = node.getBoundingClientRect();

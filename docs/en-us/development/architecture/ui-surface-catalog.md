@@ -12,6 +12,10 @@ Keep the workbench → panel → section → content row hierarchy. Use existing
 ordinary cards use 14px padding and compact sections generally use 12px. Terminal/editor content
 and table rows retain their own density.
 
+The default workbench and terminal use the silver folder mark’s slate background and mist-blue
+accent. Light mode pairs cool white surfaces with a darker steel blue. Primary buttons and active
+switches use the accent foreground for contrast. Saved custom colors take precedence.
+
 Place related creation actions together on the right of the section heading, followed by help,
 refresh and overflow as applicable. Wrap a toolbar when space runs out; never cover the heading.
 Keep creation discoverable outside empty states. Runtime actions belong to their group or row;

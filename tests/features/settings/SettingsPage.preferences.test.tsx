@@ -216,12 +216,12 @@ describe("settings discovery and scoped resets", () => {
       const view = render(<SettingsPage />);
       fireEvent.click(row("colors").getByText(i18n.t("themes.customize")));
       const trigger = row("colors").getByRole("button", { name: "Terminal background" });
-      expect(trigger.textContent).toContain("#070B12");
+      expect(trigger.textContent).toContain("#080C14");
       act(() => {
         light = true;
         listeners.forEach((callback) => callback());
       });
-      expect(trigger.textContent).toContain("#F8FAFD");
+      expect(trigger.textContent).toContain("#F3F6F8");
       view.unmount();
       expect(listeners.size).toBe(0);
     } finally {
@@ -393,7 +393,8 @@ it("offers default-on session cleanup and persists opting out", async () => {
 });
 
 it("searches across categories with the actual provider registered in one native panel", async () => {
-  const { createPanelViewState, PanelViewStateScope } = await import("@/lib/panels/state/viewState");
+  const { createPanelViewState, PanelViewStateScope } =
+    await import("@/lib/panels/state/viewState");
   const controller = createPanelViewState();
   const view = render(
     <PanelViewStateScope controller={controller}>

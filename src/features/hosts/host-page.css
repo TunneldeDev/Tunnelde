@@ -324,7 +324,7 @@
 .td-btn--primary {
   --td-surface-fill: var(--td-accent);
   background: var(--td-surface-background, var(--td-surface-fill));
-  color: #fff;
+  color: var(--td-accent-foreground, #fff);
 }
 
 .td-btn--primary:hover {

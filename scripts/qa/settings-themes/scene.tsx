@@ -2,6 +2,8 @@
 import "virtual:production-styles";
 import "@/i18n/i18n";
 import { createRoot } from "react-dom/client";
+import { Button } from "@/components/ui/form/Button";
+import { Switch } from "@/components/ui/form/Switch";
 import { RegionColorsView } from "@/features/settings/components/RegionColorsView";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
 
@@ -55,6 +57,8 @@ function Scene() {
         plugins={[plugin]}
         services={{ applyTheme: async () => true, changeRegion: () => {} }}
       />
+      <Button variant="primary">Apply</Button>
+      <Switch label="Preview" checked onChange={() => {}} />
     </main>
   );
 }
