@@ -93,7 +93,7 @@ export type AccentLabelKey =
   | "settings.accentViolet";
 
 export const ACCENT_SWATCHES: Array<{ id: string; color: string; labelKey: AccentLabelKey }> = [
-  { id: "blue", color: "#2f6fed", labelKey: "settings.accentBlue" },
+  { id: "blue", color: "#9fb5cc", labelKey: "settings.accentBlue" },
   { id: "cyan", color: "#35e0ff", labelKey: "settings.accentCyan" },
   { id: "green", color: "#3ddc97", labelKey: "settings.accentGreen" },
   { id: "orange", color: "#f2b84b", labelKey: "settings.accentOrange" },

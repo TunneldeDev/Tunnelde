@@ -194,13 +194,10 @@ mod windows_tests {
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(command.split_whitespace().last().unwrap())
             .unwrap();
-        let body = String::from_utf16(
-            &bytes
-                .chunks_exact(2)
-                .map(|b| u16::from_le_bytes([b[0], b[1]]))
-                .collect::<Vec<_>>(),
-        )
-        .unwrap();
+        let (words, remainder) = bytes.as_chunks::<2>();
+        assert!(remainder.is_empty());
+        let utf16: Vec<_> = words.iter().copied().map(u16::from_le_bytes).collect();
+        let body = String::from_utf16(&utf16).unwrap();
         for mode in ["handle", "kill"] {
             // Deterministic exits at the two race boundaries in the production script.
             let mock = format!(

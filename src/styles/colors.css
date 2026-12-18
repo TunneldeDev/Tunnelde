@@ -103,7 +103,7 @@
   background: var(--td-color-terminal-background, var(--td-base-bg));
 }
 [data-theme="light"] .terminal-host {
-  background: var(--td-color-terminal-background, #f8fafd);
+  background: var(--td-color-terminal-background, #f3f6f8);
 }
 .td-btn--primary {
   color: var(--td-accent-foreground, #fff);

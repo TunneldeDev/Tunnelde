@@ -35,7 +35,8 @@ test("batch ignore lookup handles tracked files and NUL-delimited special paths"
   execFileSync("git", ["init", "--quiet", root]);
   writeFileSync(join(root, ".gitignore"), "*.gen.ts\n");
   const paths = ["tracked.gen.ts", "space name.gen.ts", "line\nbreak.gen.ts", "plain.ts"];
-  for (const path of paths) writeFileSync(join(root, path), "");
+  // Git accepts paths on stdin even when the filesystem disallows a newline in the name.
+  writeFileSync(join(root, "tracked.gen.ts"), "");
   execFileSync("git", ["add", "--force", "tracked.gen.ts"], { cwd: root });
   assert.deepEqual(ignoredGeneratedFiles(root, paths), new Set(paths.slice(0, 3)));
   assert.deepEqual(ignoredGeneratedFiles(root, ["plain.ts"]), new Set());
@@ -45,5 +46,7 @@ test("batch ignore lookup handles tracked files and NUL-delimited special paths"
 test("batch ignore lookup reports Git failures instead of accepting them as unignored files", (t) => {
   const root = mkdtempSync(join(tmpdir(), "generated-no-git-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  // Stop Git from discovering a parent repository when the temp directory is inside one.
+  writeFileSync(join(root, ".git"), "gitdir: missing\n");
   assert.throws(() => ignoredGeneratedFiles(root, ["example.gen.ts"]), /git check-ignore/);
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -30,13 +30,20 @@ test("selects the library test executable from Cargo messages and rejects missin
 test("platform runner preserves filters, ignored flags and stops after a failed group", (t) => {
   const root = mkdtempSync(join(tmpdir(), "platform-tests-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const executable = join(root, "fixture");
   const log = join(root, "calls");
-  writeFileSync(
-    executable,
-    `#!${process.execPath}\nrequire('node:fs').appendFileSync(process.env.TEST_CALLS, JSON.stringify(process.argv.slice(2)) + '\\n'); process.exit(process.argv[2] === 'fail' ? 7 : 0);\n`,
-  );
-  chmodSync(executable, 0o755);
+  // Use Node as the executable and scripts as filters so Windows can spawn it directly.
+  function filter(name, status = 0) {
+    const path = join(root, `${name}.cjs`);
+    writeFileSync(
+      path,
+      `require('node:fs').appendFileSync(process.env.TEST_CALLS, JSON.stringify(process.argv.slice(1)) + '\\n');
+       process.exitCode = ${status};`,
+    );
+    return path;
+  }
+  const first = filter("first");
+  const fail = filter("fail", 7);
+  const exact = filter("exact-test");
   const messages = join(root, "cargo.json");
   writeFileSync(
     messages,
@@ -44,7 +51,7 @@ test("platform runner preserves filters, ignored flags and stops after a failed 
       reason: "compiler-artifact",
       profile: { test: true },
       target: { kind: ["rlib"], name: "tunnelde_lib" },
-      executable,
+      executable: process.execPath,
     }),
   );
   const run = (mode, ...filters) =>
@@ -58,11 +65,11 @@ test("platform runner preserves filters, ignored flags and stops after a failed 
       ],
       { env: { ...process.env, TEST_CALLS: log } },
     );
-  assert.equal(run("run", "first", "fail", "unreachable").status, 7);
-  assert.equal(run("ignored", "exact-test").status, 0);
+  assert.equal(run("run", first, fail, filter("unreachable")).status, 7);
+  assert.equal(run("ignored", exact).status, 0);
   assert.deepEqual(readFileSync(log, "utf8").trim().split("\n").map(JSON.parse), [
-    ["first"],
-    ["fail"],
-    ["exact-test", "--ignored", "--exact"],
+    [first],
+    [fail],
+    [exact, "--ignored", "--exact"],
   ]);
 });

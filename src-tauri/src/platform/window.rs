@@ -165,9 +165,9 @@ fn apply_window_theme(app: &AppHandle, window: &tauri::WebviewWindow, mode: &str
         })
         .unwrap_or_else(|| {
             if theme.or_else(|| window.theme().ok()) == Some(Theme::Light) {
-                tauri::window::Color(242, 245, 250, 255)
+                tauri::window::Color(243, 246, 248, 255)
             } else {
-                tauri::window::Color(7, 11, 18, 255)
+                tauri::window::Color(8, 12, 20, 255)
             }
         });
     failure::observe_tauri(

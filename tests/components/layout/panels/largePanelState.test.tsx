@@ -1,5 +1,5 @@
 import "@/i18n/i18n";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ConnectionDetails } from "@/components/layout/status/ConnectionStatus";
 import { ConnectionModelScope } from "@/lib/panels/models/connectionModel";
@@ -78,13 +78,17 @@ it("keeps paginated task errors and page size when more than 256 rows are displa
   const view = render(content(source));
   for (let i = 0; i < 13; i++)
     fireEvent.click(view.container.querySelector<HTMLButtonElement>(".background-group__more")!);
-  expect(view.container.querySelectorAll(".background-task")).toHaveLength(270);
-  fireEvent.click(screen.getByRole("button", { name: "Pause 269" }));
-  await waitFor(() => expect(screen.getByText("explicit action failure")).toBeTruthy());
+  const lastTask = (container: HTMLElement) => {
+    const rows = container.querySelectorAll<HTMLElement>(".background-task");
+    expect(rows).toHaveLength(270);
+    return within(rows[269]!);
+  };
+  const task = lastTask(view.container);
+  fireEvent.click(task.getByRole("button", { name: "Pause 269" }));
+  await task.findByText("explicit action failure");
   const snapshot = source.capture();
   expect(Object.keys(snapshot.fields)).toEqual(["tasks.rows"]);
   view.unmount();
   const restored = render(content(createPanelViewState(snapshot)));
-  expect(restored.container.querySelectorAll(".background-task")).toHaveLength(270);
-  expect(screen.getByText("explicit action failure")).toBeTruthy();
+  expect(lastTask(restored.container).getByText("explicit action failure")).toBeTruthy();
 });

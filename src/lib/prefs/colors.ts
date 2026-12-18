@@ -74,11 +74,11 @@ function readableTone(source: string, target: string, surfaces: string[], ratio:
 }
 
 /** Derive a coherent surface palette without changing the global light/dark theme. */
-export function deriveRegionPalette(background: string, accent = "#2f6fed") {
-  const bg = normalizeHex(background) ?? "#070b12";
+export function deriveRegionPalette(background: string, accent = "#9fb5cc") {
+  const bg = normalizeHex(background) ?? "#080c14";
   const blackText = contrastRatio(bg, "#000000") >= contrastRatio(bg, "#ffffff");
   const endpoint = blackText ? "#000000" : "#ffffff";
-  const preferred = blackText ? "#131a28" : "#e6edf7";
+  const preferred = blackText ? "#1c2732" : "#dde5ed";
   const text = contrastRatio(bg, preferred) >= 7 ? preferred : endpoint;
   const opposite = blackText ? "#ffffff" : "#000000";
   const surface = (amount: number) => {
@@ -90,7 +90,7 @@ export function deriveRegionPalette(background: string, accent = "#2f6fed") {
     elevated = surface(0.035),
     raised = surface(0.06);
   const surfaces = [bg, hover, active, elevated, raised];
-  const readableAccent = readableTone(normalizeHex(accent) ?? "#2f6fed", text, surfaces, 4.5);
+  const readableAccent = readableTone(normalizeHex(accent) ?? "#9fb5cc", text, surfaces, 4.5);
   const accentStrong = mix(readableAccent, text, 0.12);
   const accentForeground =
     contrastRatio(readableAccent, "#000000") >= contrastRatio(readableAccent, "#ffffff")
@@ -153,25 +153,22 @@ let preview: ColorPreview | null = null;
 let light = false;
 
 export function defaultRegionColor(region: ColorRegion, theme: "light" | "dark"): string {
-  if (region === "terminalForeground") return theme === "light" ? "#131a28" : "#e6edf7";
-  if (region === "terminalCursor") return theme === "light" ? "#2563eb" : "#35e0ff";
-  if (region === "terminalBackground") return theme === "light" ? "#f8fafd" : "#070b12";
-  if (["background", "activityBar", "editor"].includes(region))
-    return theme === "light" ? "#f2f5fa" : "#070b12";
-  return theme === "light" ? "#ffffff" : "#0e1420";
+  if (region === "terminalForeground") return theme === "light" ? "#1c2732" : "#dde5ed";
+  if (region === "terminalCursor") return resolveAccent("blue", theme);
+  if (["background", "activityBar", "editor", "terminalBackground"].includes(region))
+    return theme === "light" ? "#f3f6f8" : "#080c14";
+  return theme === "light" ? "#ffffff" : "#10151c";
 }
 export function resolveAccent(value: string, theme: "light" | "dark"): string {
-  return (
-    normalizeHex(value) ??
-    {
-      blue: theme === "light" ? "#2563eb" : "#2f6fed",
-      cyan: "#17b6d2",
-      green: "#2fbd7f",
-      orange: "#d99a2b",
-      violet: "#7b6bf0",
-    }[value] ??
-    "#2f6fed"
-  );
+  const defaultAccent = theme === "light" ? "#526a81" : "#9fb5cc";
+  const preset: Record<string, string> = {
+    blue: defaultAccent,
+    cyan: "#17b6d2",
+    green: "#2fbd7f",
+    orange: "#d99a2b",
+    violet: "#7b6bf0",
+  };
+  return normalizeHex(value) ?? preset[value] ?? defaultAccent;
 }
 export function effectiveColors(colors: ColorOverrides = {}): ColorOverrides {
   return { ...colors, ...preview?.colors };
@@ -207,21 +204,24 @@ function renderColors() {
     rules.push(paletteRule(".td-tab.is-active", deriveRegionPalette(background, resolvedAccent)));
   }
   root.dataset.accent = accent;
-  for (const key of ["--td-accent", "--td-accent-strong", "--td-accent-soft", "--td-focus"])
+  for (const key of [
+    "--td-accent",
+    "--td-accent-strong",
+    "--td-accent-soft",
+    "--td-accent-foreground",
+    "--td-focus",
+  ])
     root.style.removeProperty(key);
-  if (normalizeHex(accent)) {
-    const hex = resolveAccent(accent, light ? "light" : "dark");
+  const hex = normalizeHex(accent);
+  if (hex) {
     const rgb = hexToRgb(hex);
-    const target = light ? 0 : 255;
-    const strong = rgbToHex({
-      r: rgb.r + (target - rgb.r) * 0.15,
-      g: rgb.g + (target - rgb.g) * 0.15,
-      b: rgb.b + (target - rgb.b) * 0.15,
-    });
+    const darkText = contrastRatio(hex, "#000000") >= contrastRatio(hex, "#ffffff");
+    const strong = mix(hex, darkText ? "#ffffff" : "#000000", 0.15);
     declarations.push(
       `--td-accent:${hex};`,
       `--td-accent-strong:${strong};`,
       `--td-accent-soft:rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.16);`,
+      `--td-accent-foreground:${darkText ? "#000000" : "#ffffff"};`,
       `--td-focus:0 0 0 2px rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.45);`,
     );
   }

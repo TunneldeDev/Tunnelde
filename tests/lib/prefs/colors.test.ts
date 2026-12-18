@@ -4,9 +4,11 @@ import {
   applyColorPreferences,
   COLOR_PREVIEW_EVENT,
   contrastRatio,
+  defaultRegionColor,
   deriveRegionPalette,
   effectiveColors,
   previewColors,
+  resolveAccent,
 } from "@/lib/prefs/colors";
 import { terminalTheme } from "@/features/terminal/runtime/terminalTheme";
 
@@ -254,6 +256,38 @@ describe("region contrast and isolation", () => {
       }
     },
   );
+});
+
+describe("brand-matched default palettes", () => {
+  it("uses the icon's steel-blue accent and dark slate workspace in both appearances", () => {
+    expect(resolveAccent("blue", "dark")).toBe("#9fb5cc");
+    expect(resolveAccent("blue", "light")).toBe("#526a81");
+    expect(defaultRegionColor("background", "dark")).toBe("#080c14");
+    expect(defaultRegionColor("sidebar", "dark")).toBe("#10151c");
+    expect(defaultRegionColor("background", "light")).toBe("#f3f6f8");
+
+    for (const appearance of ["dark", "light"] as const) {
+      const accent = resolveAccent("blue", appearance);
+      expect(
+        contrastRatio(accent, defaultRegionColor("background", appearance)),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("chooses readable foreground text for custom primary buttons and clears it on reset", () => {
+    applyColorPreferences({ accent: "#E6BBD2", colors: {} }, "dark");
+    expect(
+      getComputedStyle(document.documentElement).getPropertyValue("--td-accent-foreground").trim(),
+    ).toBe("#000000");
+    applyColorPreferences({ accent: "#3B536B", colors: {} }, "light");
+    expect(
+      getComputedStyle(document.documentElement).getPropertyValue("--td-accent-foreground").trim(),
+    ).toBe("#ffffff");
+    applyColorPreferences({ accent: "blue", colors: {} }, "light");
+    expect(
+      getComputedStyle(document.documentElement).getPropertyValue("--td-accent-foreground").trim(),
+    ).toBe("");
+  });
 });
 
 it.each(["dark", "light"] as const)(
