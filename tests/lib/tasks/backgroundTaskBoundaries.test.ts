@@ -130,6 +130,7 @@ it("projects only visible immutable DTOs in bounded pages with opaque revision i
     actions: [{ id: "cancel", label: "Cancel", run }],
   }));
   tasks.push({ ...task("hidden"), visible: false });
+  tasks.push({ ...task("dismissed"), status: "attention", dismissed: true });
   stops.push(
     registerBackgroundTaskSource({
       id: "projection",

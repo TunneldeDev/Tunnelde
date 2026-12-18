@@ -1,5 +1,6 @@
 .transfer-task {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 9px 12px;
   border-bottom: 1px solid var(--td-border);
@@ -8,14 +9,15 @@
 .transfer-task__row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   min-width: 0;
 }
 .transfer-task__toggle {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 1;
+  flex: 1 1 8ch;
   min-width: 0;
   padding: 3px 0;
   background: transparent;
@@ -25,10 +27,9 @@
 .transfer-task__toggle svg {
   flex-shrink: 0;
   color: var(--td-muted);
-  transform: rotate(-90deg);
 }
-.transfer-task__toggle svg.is-expanded {
-  transform: none;
+.transfer-task__toggle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
 }
 .transfer-task__toggle span {
   overflow: hidden;
@@ -36,10 +37,15 @@
   white-space: nowrap;
 }
 .transfer-task__state {
-  flex-shrink: 0;
+  margin-left: auto;
+  overflow-wrap: anywhere;
   color: var(--td-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+.transfer-task .transfer__actions {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 .transfer-task > .transfer__meter {
   display: block;
@@ -65,6 +71,7 @@
 .transfer-task__summary {
   display: flex;
   flex-wrap: wrap;
+  overflow-wrap: anywhere;
   gap: 3px 12px;
   color: var(--td-muted);
   font-size: 10.5px;
@@ -117,19 +124,6 @@
 @media (max-width: 520px) {
   .transfer-task {
     padding-inline: 9px;
-  }
-  .transfer-task__row {
-    flex-wrap: wrap;
-    gap: 2px 8px;
-  }
-  .transfer-task__toggle {
-    flex-basis: 55%;
-  }
-  .transfer-task__state {
-    margin-left: auto;
-  }
-  .transfer-task .transfer__actions {
-    margin-left: auto;
   }
 }
 

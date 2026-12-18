@@ -1,4 +1,5 @@
 import type { BackgroundTaskEntry } from "@/lib/tasks/model";
+import { isListedTask } from "@/lib/tasks/actions";
 import { runBackgroundTaskAction } from "@/lib/tasks/registry";
 import type { FrontendBackgroundTaskEntry } from "../contracts/backgroundTasks/entry";
 import { projectBackgroundTasks } from "./projection";
@@ -17,7 +18,7 @@ export function createBackgroundTasksContext(
   validate: () => boolean,
   run: typeof runBackgroundTaskAction = runBackgroundTaskAction,
 ): BackgroundTasksContext {
-  const originals = entries.filter((entry) => entry.visible !== false);
+  const originals = entries.filter(isListedTask);
   const rows = projectBackgroundTasks(originals);
   const originalByKey = new Map(originals.map((entry, index) => [`task:${index}`, entry]));
   const projectedByKey = new Map(rows.map((entry) => [entry.key, entry]));

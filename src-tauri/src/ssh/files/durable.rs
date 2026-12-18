@@ -60,6 +60,9 @@ pub struct DurableTransfer {
     #[serde(default)]
     pub speed_limit_kib: u32,
     pub status: String,
+    /// Presentation only. A dismissed cleanup still owns all recovery evidence.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cleanup_dismissed: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub phase: Option<String>,
     pub error: Option<String>,
@@ -248,19 +251,7 @@ impl Journal {
         })
     }
     pub fn get(app: &AppHandle, id: &str) -> AppResult<DurableTransfer> {
-        app.state::<AppState>().db.with(|conn| {
-            super::artifacts::retained::restore_task(conn, id)?;
-            use rusqlite::OptionalExtension;
-            let raw: Option<String> = conn
-                .query_row(
-                    "SELECT value FROM settings WHERE key=?1",
-                    [format!("transfer:{id}")],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            let raw = raw.ok_or_else(|| AppError::NotFound("sftp.transferNotFound".into()))?;
-            Ok(serde_json::from_str(&raw)?)
-        })
+        app.state::<AppState>().db.with(|conn| read_row(conn, id))
     }
     pub fn remove(app: &AppHandle, id: &str) -> AppResult<()> {
         app.state::<AppState>().db.with(|conn| {
@@ -304,6 +295,74 @@ impl Journal {
             Ok(())
         })
     }
+}
+
+fn read_row(conn: &rusqlite::Connection, id: &str) -> AppResult<DurableTransfer> {
+    use rusqlite::OptionalExtension;
+    super::artifacts::retained::restore_task(conn, id)?;
+    let raw: String = conn
+        .query_row(
+            "SELECT value FROM settings WHERE key=?1",
+            [format!("transfer:{id}")],
+            |r| r.get(0),
+        )
+        .optional()?
+        .ok_or_else(|| AppError::NotFound("sftp.transferNotFound".into()))?;
+    Ok(serde_json::from_str(&raw)?)
+}
+
+fn set_cleanup_dismissed(
+    conn: &rusqlite::Connection,
+    registry: &super::TransferState,
+    id: &str,
+    dismissed: bool,
+) -> AppResult<()> {
+    if registry.active.contains_key(id) {
+        return Err(AppError::validation("sftp.transferBusy"));
+    }
+    let mut row = read_row(conn, id)?;
+    if row.id != id {
+        return Err(AppError::NotFound("sftp.transferNotFound".into()));
+    }
+    if row.retire_plugin_runtime(false) {
+        row.cleanup_dismissed = dismissed;
+        return write_row(conn, &row);
+    }
+    if row.status != "cleanupPending" {
+        return Err(AppError::validation(
+            "plugin.backgroundTasks.actionUnavailable",
+        ));
+    }
+    // Edit only the projection flag, preserving checkpoints and any fields
+    // owned by a newer client without changing the last transfer timestamp.
+    conn.execute(
+        "UPDATE settings SET value=json_set(value,'$.cleanupDismissed',json(?1)) WHERE key=?2",
+        rusqlite::params![dismissed.to_string(), format!("transfer:{id}")],
+    )?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn durable_transfer_set_cleanup_dismissed(
+    app: AppHandle,
+    id: String,
+    dismissed: bool,
+) -> AppResult<()> {
+    let state = app.state::<AppState>();
+    {
+        // Match reconnect's registry -> journal lock order. A visibility change
+        // must never claim cleanup or try to seal an unconfirmed remote operation.
+        let registry = state
+            .transfers
+            .inner
+            .lock()
+            .map_err(|_| AppError::internal("sftp.transferRegistry"))?;
+        state
+            .db
+            .with(|conn| set_cleanup_dismissed(conn, &registry, &id, dismissed))?;
+    }
+    let _ = app.emit("sftp://changed", ());
+    Ok(())
 }
 
 /// Caller keeps the transfer reserved until cleanup and journal changes finish.

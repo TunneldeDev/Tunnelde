@@ -19,6 +19,19 @@ collapsed groups and pages, including failures with a `clear` action. Running, p
 hidden and recovery-only tasks are retained. Clearing uses at most four concurrent source
 actions and waits for completion; one failed action does not stop the remaining records.
 
+For a transfer stuck in **Needs attention**, **Retry cleanup** checks the original
+destination. **Force remove task** asks for confirmation and moves that pending
+cleanup into **Removed tasks** even while offline. This stops the status-bar
+reminder and excludes the entry from plugin task snapshots and bulk clearing.
+Expand the group to inspect recovery paths, retry cleanup or restore reminders.
+
+The journal stores `cleanupDismissed` separately from the transfer outcome. Older
+records default to visible. The operation requires an inactive transfer awaiting
+cleanup and preserves the original source, completed files, backups and outstanding
+receipts. Temporary files can remain at the destination. Reconnecting can retry
+the original cleanup under its normal ownership and identity checks. Successful
+cleanup retires the record.
+
 ## Wrap asynchronous work
 
 ```ts

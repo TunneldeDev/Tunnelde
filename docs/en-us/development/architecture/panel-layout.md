@@ -396,6 +396,12 @@ resolved from the current task in the coordinator; a missing remote never become
 a local path. Inspect explicitly reveals the main file workspace through the
 registered document's native show gateway, without expanding generic window IPC.
 
+The originating task window acquires its interaction before opening the removal
+confirmation. Native checks that same interaction at admission and claim. The
+coordinator resolves the current transfer ticket for dismissal and restoration.
+Changing visibility retires earlier tickets. The journal rechecks the pending
+state under the transfer registry lock before updating the local display flag.
+
 Acquire the exact native consent token **before** mounting a reconnect prompt.
 Native verifies that token at action admission and again at claim. Sequential
 missing-endpoint prompts retain one guard; each effect has its own native fence,

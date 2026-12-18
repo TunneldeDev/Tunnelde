@@ -46,6 +46,9 @@ pub(super) fn write(
         identity(record, update)?;
     }
     let mut task = record.task();
+    // Acknowledgements replace settlement and error, but the user's display
+    // preference belongs to this receipt for its entire lifetime.
+    task.cleanup_dismissed = prior.as_ref().is_some_and(|row| row.cleanup_dismissed);
     let previous = update
         .filter(|previous| previous.retained_settlement == task.retained_settlement)
         .or_else(|| {

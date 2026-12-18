@@ -24,6 +24,8 @@ export interface TransferTaskController {
   pause: () => void | Promise<unknown>;
   cancel: () => void | Promise<unknown>;
   clear: () => void | Promise<unknown>;
+  dismissCleanup: (interaction?: string) => Promise<void>;
+  restoreCleanup: () => Promise<void>;
   setSpeedLimit: (kib: number) => Promise<boolean>;
   location: (kind: TransferLocationKind) => LocationAction;
 }
@@ -49,6 +51,8 @@ export function useTransferCommands(id: string) {
       pause: () => useTransfers.getState().pause(id),
       cancel: () => useTransfers.getState().cancel(id),
       clear: () => useTransfers.getState().clear(id),
+      dismissCleanup: () => useTransfers.getState().setCleanupDismissed(id, true),
+      restoreCleanup: () => useTransfers.getState().setCleanupDismissed(id, false),
       setSpeedLimit: (kib: number) => useTransfers.getState().setSpeedLimit(id, kib),
     }
   );

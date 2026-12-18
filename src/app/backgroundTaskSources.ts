@@ -114,6 +114,7 @@ export function registerBackgroundTaskSources(): () => void {
                 status: ["failed", "cleanupPending"].includes(item.status)
                   ? "attention"
                   : item.status,
+                dismissed: item.status === "cleanupPending" && item.cleanupDismissed,
                 updatedAt: item.updatedAt,
                 execution: "native",
                 progress: item.retainedCreation

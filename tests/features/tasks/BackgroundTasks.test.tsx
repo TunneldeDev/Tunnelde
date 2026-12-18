@@ -74,6 +74,32 @@ it("mixes sources, hides optional tasks and does not count invisible work", () =
   expect(screen.getByText("30%")).toBeTruthy();
 });
 
+it("keeps the same decorative chevron and accessible group name in both disclosure states", () => {
+  dispose = registerBackgroundTaskSource({
+    id: "disclosure",
+    subscribe: () => () => {},
+    snapshot: () => [
+      { id: "one", title: "Offline", status: "attention", execution: "native", updatedAt: 0 },
+    ],
+  });
+  render(
+    <>
+      <SidebarContents />
+      <FloatingPanelLayer />
+    </>,
+  );
+  const heading = screen.getByRole("button", { name: "Needs attention 1" });
+  const icon = heading.querySelector('svg[aria-hidden="true"]');
+  expect(icon).toBeTruthy();
+  expect(heading.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(heading);
+  expect(heading.getAttribute("aria-expanded")).toBe("false");
+  expect(heading.querySelector("svg")).toBe(icon);
+  expect(screen.queryByRole("article")).toBeNull();
+  fireEvent.click(heading);
+  expect(screen.getByRole("article", { name: "Offline" })).toBeTruthy();
+});
+
 it("highlights active work and updates determinate, unknown, paused and failed feedback", () => {
   let changed = () => {};
   let items: BackgroundTask[] = [
