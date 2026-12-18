@@ -98,10 +98,10 @@ describe("terminal window recreation", () => {
     return { terminal: restored, decode: createTerminalOutputDecoder(parser) };
   }
 
-  it("restores colored Unicode scrollback and continues across every UTF-8/ANSI split", async () => {
-    const source = "shell\r\n\x1b[31m中文 👩‍💻\x1b[0m\r\n\x1b[38;2;12;34;56mnext\x1b[0m";
-    const all = bytes(source);
-    for (let split = 0; split <= all.length; split++) {
+  const all = bytes("shell\r\n\x1b[31m中文 👩‍💻\x1b[0m\r\n\x1b[38;2;12;34;56mnext\x1b[0m");
+  it.each(Array.from({ length: all.length + 1 }, (_, split) => split))(
+    "restores colored Unicode scrollback and continues at UTF-8/ANSI byte split %i",
+    async (split) => {
       const original = createTerminal();
       let restored: Xterm | undefined;
       const decode = createTerminalOutputDecoder();
@@ -111,15 +111,15 @@ describe("terminal window recreation", () => {
         restored = next.terminal;
         await write(original, decode(all.subarray(split)));
         await write(restored, next.decode(all.subarray(split)));
-        expect(visible(restored), `split ${split}`).toEqual(visible(original));
+        expect(visible(restored)).toEqual(visible(original));
         expect(restored.buffer.active.cursorX).toBe(original.buffer.active.cursorX);
         expect(restored.buffer.active.cursorY).toBe(original.buffer.active.cursorY);
       } finally {
         original.dispose();
         restored?.dispose();
       }
-    }
-  });
+    },
+  );
 
   it("keeps alternate screen, scroll margins, saved cursor, DEC character sets and mouse/paste modes", async () => {
     const original = createTerminal();
