@@ -194,7 +194,14 @@ pub async fn sftp_rename(
     to: String,
     overwrite: Option<bool>,
 ) -> AppResult<()> {
-    sftp::remote_rename(&app, &session_id, from, to, overwrite.unwrap_or(false)).await
+    crate::services::files::history::rename(
+        &app,
+        Some(session_id),
+        from,
+        to,
+        overwrite.unwrap_or(false),
+    )
+    .await
 }
 
 #[tauri::command]
@@ -204,7 +211,10 @@ pub async fn sftp_delete(
     path: String,
     is_dir: bool,
 ) -> AppResult<()> {
-    sftp::remote_delete(&app, &session_id, path, is_dir).await
+    {
+        let _ = is_dir;
+        crate::services::files::history::remove(&app, Some(session_id), path).await
+    }
 }
 
 #[tauri::command]
@@ -219,27 +229,29 @@ pub async fn local_rename(
     to: String,
     overwrite: Option<bool>,
 ) -> AppResult<()> {
-    let result = sftp::local_rename(from.clone(), to.clone(), overwrite.unwrap_or(false));
-    #[cfg(windows)]
-    if let Err(error) = &result {
-        // ERROR_NOT_SAME_DEVICE is an explicit OS result. A generic SFTP
-        // Failure, permission error or lost reply never authorizes this fallback.
-        let cross_volume = matches!(error, AppError::Io(error) if error.raw_os_error() == Some(windows_sys::Win32::Foundation::ERROR_NOT_SAME_DEVICE as i32));
-        let directory_merge = matches!(error, AppError::Validation(key) if key == "sftp.directoryMergeMoveUnavailable");
-        if cross_volume || directory_merge {
-            return sftp::start_local_move(app, from, to, overwrite.unwrap_or(false))?
-                .wait()
-                .await;
-        }
-    }
-    #[cfg(not(windows))]
-    let _ = app;
-    result
+    crate::services::files::history::rename(&app, None, from, to, overwrite.unwrap_or(false)).await
 }
 
 #[tauri::command]
-pub async fn local_delete(path: String, is_dir: bool) -> AppResult<()> {
-    crate::services::files::local::delete(path, is_dir).await
+pub async fn local_delete(app: AppHandle, path: String, is_dir: bool) -> AppResult<()> {
+    let _ = is_dir;
+    crate::services::files::history::remove(&app, None, path).await
+}
+
+#[tauri::command]
+pub async fn files_forget(app: AppHandle, session_id: Option<String>, id: String) -> AppResult<()> {
+    crate::services::files::history::forget(&app, session_id, id).await
+}
+#[tauri::command]
+pub async fn files_history(
+    app: AppHandle,
+    session_id: Option<String>,
+) -> AppResult<Vec<crate::services::files::history::Entry>> {
+    crate::services::files::history::list(&app, session_id).await
+}
+#[tauri::command]
+pub async fn files_undo(app: AppHandle, session_id: Option<String>, id: String) -> AppResult<()> {
+    crate::services::files::history::undo(&app, session_id, id).await
 }
 
 #[tauri::command]

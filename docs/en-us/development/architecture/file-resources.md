@@ -117,24 +117,18 @@ database without encryption. Turning it off atomically removes recovery records.
 >
 > - !check [rust-tests](../../../../src-tauri/src/db/settings/tests.rs)
 >   - !case `draft_recovery_defaults_on_and_preserves_saved_choices_after_reopen`
->
 > - !check [rust-tests](../../../../src-tauri/src/services/settings/patch_tests.rs)
 >   - !case `unrelated_preference_updates_preserve_explicit_draft_recovery_opt_out`
->
 > - !check [rust-tests](../../../../src-tauri/src/services/settings/repository_tests.rs)
 >   - !case `opting_out_clears_recovery_atomically_and_companion_failure_retains_it`
->
 > - !check [rust-tests](../../../../src-tauri/src/services/editor/recovery/tests.rs)
 >   - !case `reopens_checkpoint_after_database_exit_without_writing_original`
 >   - !case `opt_out_blocks_saves_and_stale_writers_cannot_revive_deleted_drafts`
->
 > - !check [web-tests](../../../../tests/features/settings/SettingsPage.test.tsx)
 >   - !case `offers default-on draft recovery with storage disclosure, opt-out and reset`
->
 > - !check [web-tests](../../../../tests/lib/session/lifecycle/useWindowCloseGuard.test.tsx)
 >   - !case `awaits default recovery before approving a close, and retains the window if it fails`
 >   - !case `retains drafts on cancel and repeated close then approves only an explicit discard`
->
 > - !check [web-tests](../../../../tests/store/preferences/settings.test.ts)
 >   - !case `starts with draft recovery enabled and uses it for fallback reset`
 >   - !case `preserves existing preferences when new platform defaults are loaded or another preference changes`
@@ -321,3 +315,42 @@ do not advertise complete native file-page support based on resource tests.
 >   - !case `rejects unbound and dedicated sessions before opening editor or showing main`
 >   - !case `rediscovers plugin menu authority rather than executing a supplied stale fingerprint`
 >   - !case `does not accept a forged local launch path or foreign clipboard source`
+
+## File operation undo
+
+The built-in file browser records same-source moves, renames and deletions in a
+host-owned durable undo stack. The toolbar history button restores the latest
+operation for the selected filesystem. Local history survives application restart.
+Remote history is keyed by host, address and SSH server key, so reconnecting to the
+same destination can restore it. A different server identity cannot reuse it.
+
+Deletion retains the entry under a unique `.tunnelde-undo-*` sibling name. File
+overwrite first retains the previous destination. Directory merges record each
+rename and preserve emptied source directories. Undo reverses acknowledged steps
+and stops at a conflict without replacing an existing entry. Successfully restored
+steps remain acknowledged when a later step conflicts, allowing another attempt.
+Retained files consume disk space and are never automatically expired or deleted.
+There is no fixed record-count eviction. A directory merge is limited to 10,000
+planned steps before mutation to bound preparation memory.
+
+Each step persists intent before dispatch and its acknowledgement afterwards.
+Missing replies or interrupted receipt writes retain an uncertain record and never
+automatically replay the operation. New moves/deletions on that source stop until
+manual recovery. The dialog shows the rename plan, including inverse intent for
+an uncertain undo. After checking the paths, the user can explicitly confirm
+forgetting the latest entry. Forgetting changes only the journal and never deletes
+retained files. External edits, deletion or movement can prevent restoration.
+Local undo compares the persisted filesystem object identity before moving a retained
+entry. SFTP v3 exposes no durable object ID, so remote checks compare available type,
+size and modification metadata. These checks cannot exclude a concurrent external
+path replacement. Restoration never overwrites another destination entry.
+History reads show the latest 50 entries without evicting older records. The dialog
+includes only the active step of an uncertain operation to bound response size.
+Closing a view does not cancel admitted work. Journal IO uses bounded blocking
+workers and receipts survive origin retirement. Dedicated reader channels close on
+both success and failure.
+
+This stack covers same-source browser operations. Cross-source transfers retain
+their existing recovery protocol. Frozen plugin deletion APIs retain their
+permanent-delete semantics. The private file-page broker exposes history reads to
+bound sources and undo/forget only to the current owned mutation lease.

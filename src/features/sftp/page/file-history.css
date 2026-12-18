@@ -1,0 +1,14 @@
+.file-history-list {
+  max-height: min(50vh, 420px);
+  overflow: auto;
+  padding-inline-start: 1.5rem;
+}
+.file-history-list li {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--td-border);
+  overflow-wrap: anywhere;
+}
+.file-history-list li > span {
+  display: block;
+  font-size: 0.85em;
+}

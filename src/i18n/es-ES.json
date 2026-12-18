@@ -714,6 +714,18 @@
     "testCancelled": "Prueba de conexión cancelada"
   },
   "sftp": {
+    "confirmForgetFileHistory": "Confirmar",
+    "forgetFileHistory": "Quitar la última entrada",
+    "forgetFileHistoryHint": "Confirma que quieres quitar la última entrada del historial. No se eliminará ni restaurará ningún archivo. Las rutas conservadas seguirán disponibles para la recuperación manual.",
+    "fileHistory": "Historial de operaciones de archivos",
+    "undoFileOperation": "Deshacer la última operación",
+    "fileHistoryHint": "Los archivos eliminados y los destinos sobrescritos se conservan junto a los originales hasta restaurarlos. Se deshace en orden inverso sin reemplazar rutas existentes. Las transferencias entre orígenes mantienen su recuperación actual.",
+    "fileHistoryEmpty": "No hay operaciones que deshacer.",
+    "historyUncertain": "Se desconoce el resultado. Los archivos se conservan. Revise las rutas indicadas antes de recuperarlos manualmente.",
+    "historyTooLarge": "Se necesitan más de 10.000 pasos reversibles. Divida la selección.",
+    "historyChanged": "El historial ha cambiado. Actualice e inténtelo de nuevo.",
+    "move": "Mover",
+    "historyEmpty": "No hay operaciones que deshacer.",
     "localBusy": "Las operaciones de archivos locales aún se están ejecutando. Espere a que terminen y vuelva a intentarlo.",
     "localCancelled": "La operación del archivo local se canceló antes de comenzar.",
     "localWorkerFailed": "El trabajador del archivo local se detuvo inesperadamente. Consulte el registro del software antes de volver a intentarlo.",

@@ -245,25 +245,6 @@ pub async fn remote_mkdir(app: &AppHandle, session_id: &str, path: String) -> Ap
     mutations::mkdir(app, session_id, path, mutations::Native).await
 }
 
-pub async fn remote_rename(
-    app: &AppHandle,
-    session_id: &str,
-    from: String,
-    to: String,
-    overwrite: bool,
-) -> AppResult<()> {
-    mutations::rename(app, session_id, from, to, overwrite, mutations::Native).await
-}
-
-pub async fn remote_delete(
-    app: &AppHandle,
-    session_id: &str,
-    path: String,
-    _is_dir: bool,
-) -> AppResult<()> {
-    mutations::delete(app, session_id, path, mutations::Native).await
-}
-
 pub fn local_mkdir(path: String) -> AppResult<()> {
     std::fs::create_dir(Path::new(&path))?;
     Ok(())

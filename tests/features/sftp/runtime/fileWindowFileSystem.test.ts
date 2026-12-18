@@ -29,6 +29,8 @@ it("allows exact staged reads but rejects every mutation/external effect before 
   await fs.list(remote, "/read");
   expect(invoke.mock.calls[0]![1].request.target).toEqual({ kind: "staged", id: "offer" });
   for (const action of [
+    () => fs.undo(local, "history"),
+    () => fs.forget(local, "history"),
     () => fs.mkdir(local, "/new"),
     () => fs.createFile(local, "/new"),
     () => fs.rename(remote, "/old", "/new"),
@@ -83,4 +85,26 @@ it("uses only explicitly supplied external owners and never retries a denied tra
     "retired-file-origin",
   );
   expect(invoke).toHaveBeenCalledOnce();
+});
+
+it("scopes history reads and undo/forget to the live lease", async () => {
+  const { fs, promote } = fixture();
+  await fs.history(remote);
+  expect(invoke.mock.calls[0]![1].request.operation).toEqual({
+    operation: "history",
+    source: remote,
+  });
+  promote();
+  await fs.undo(local, "latest");
+  await fs.forget(remote, "latest");
+  expect(invoke.mock.calls[1]![1].request).toEqual({
+    action: "execute",
+    target: { kind: "owned", lease },
+    operation: { operation: "undo", source: local, id: "latest" },
+  });
+  expect(invoke.mock.calls[2]![1].request.operation).toEqual({
+    operation: "forget",
+    source: remote,
+    id: "latest",
+  });
 });

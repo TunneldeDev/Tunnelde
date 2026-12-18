@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { History, Undo2 } from "lucide-react";
+import { Button, IconButton } from "@/components/ui/form/Button";
+import { Dialog } from "@/components/ui/overlay/Dialog";
+import { presentError } from "@/lib/api/errors";
+import type { FsSource } from "@/lib/api/types";
+import type { FileSystem } from "@/lib/files/fs";
+import type { FileHistoryEntry } from "@/lib/files/history";
+import "./file-history.css";
+
+export function FileHistoryButton({
+  fs,
+  source,
+  refresh,
+  disabled,
+}: {
+  fs: Pick<FileSystem, "history" | "undo" | "forget">;
+  source: FsSource;
+  refresh: () => Promise<void>;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation();
+  const [forgetRequested, setForgetRequested] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<FileHistoryEntry[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const generation = useRef(0);
+  const pending = useRef(false);
+  useEffect(
+    () => () => {
+      generation.current++;
+    },
+    [],
+  );
+  const load = async () => {
+    if (disabled || pending.current) return;
+    pending.current = true;
+    const current = ++generation.current;
+    setBusy(true);
+    setForgetRequested(false);
+    setError(null);
+    try {
+      const history = await fs.history(source);
+      if (generation.current === current) setRows(history);
+    } catch (cause) {
+      if (generation.current === current) setError(presentError(cause));
+    } finally {
+      if (generation.current === current) setBusy(false);
+      pending.current = false;
+    }
+  };
+  const undo = async (forget = false) => {
+    const head = rows[0];
+    if (disabled || !head || (!forget && head.pending) || pending.current) return;
+    pending.current = true;
+    const current = ++generation.current;
+    setBusy(true);
+    setError(null);
+    try {
+      if (forget) await fs.forget(source, head.id);
+      else await fs.undo(source, head.id);
+      setForgetRequested(false);
+    } catch (cause) {
+      if (generation.current === current) setError(presentError(cause));
+    } finally {
+      // A multi-step undo may stop at a conflict after earlier steps succeeded.
+      await refresh().catch(() => undefined);
+      try {
+        const history = await fs.history(source);
+        if (generation.current === current) setRows(history);
+      } catch (cause) {
+        if (generation.current === current) setError(presentError(cause));
+      }
+      if (generation.current === current) setBusy(false);
+      pending.current = false;
+    }
+  };
+  return (
+    <>
+      <IconButton
+        label={t("sftp.fileHistory")}
+        size="sm"
+        disabled={disabled}
+        onClick={() => {
+          setOpen(true);
+          void load();
+        }}
+      >
+        <History size={13} />
+      </IconButton>
+      <Dialog
+        open={open}
+        title={t("sftp.fileHistory")}
+        closeLabel={t("common.close")}
+        onClose={() => {
+          setOpen(false);
+          setForgetRequested(false);
+        }}
+        dismissible={!busy}
+        width={600}
+        footer={
+          <>
+            <Button disabled={busy} onClick={() => void load()}>
+              {t("sftp.refresh")}
+            </Button>
+            <Button
+              disabled={disabled || busy || !rows.length}
+              onClick={() => {
+                if (forgetRequested) void undo(true);
+                else setForgetRequested(true);
+              }}
+            >
+              {t(forgetRequested ? "sftp.confirmForgetFileHistory" : "sftp.forgetFileHistory")}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={disabled || busy || !rows.length || rows[0]?.pending}
+              leading={<Undo2 size={14} />}
+              onClick={() => void undo()}
+            >
+              {t("sftp.undoFileOperation")}
+            </Button>
+          </>
+        }
+      >
+        <p>{t("sftp.fileHistoryHint")}</p>
+        {forgetRequested && <p role="alert">{t("sftp.forgetFileHistoryHint")}</p>}
+        {error && <p role="alert">{error}</p>}
+        {busy && <p role="status">{t("common.loading")}</p>}
+        {!busy && !rows.length && <p>{t("sftp.fileHistoryEmpty")}</p>}
+        <ol className="file-history-list">
+          {rows.map((row) => (
+            <li key={row.id}>
+              <strong>{t(row.kind === "delete" ? "common.delete" : "sftp.move")}</strong>
+              <span>{row.original}</span>
+              <span>{row.current}</span>
+              {row.steps.map((step, index) => (
+                <span key={index}>
+                  {row.pending && row.undoing ? step.to : step.from} →{" "}
+                  {row.pending && row.undoing ? step.from : step.to}
+                </span>
+              ))}
+              {row.pending && <p role="status">{t("sftp.historyUncertain")}</p>}
+            </li>
+          ))}
+        </ol>
+      </Dialog>
+    </>
+  );
+}

@@ -804,6 +804,18 @@
     "testCancelled": "Connection test cancelled"
   },
   "sftp": {
+    "confirmForgetFileHistory": "Confirm",
+    "forgetFileHistory": "Forget latest entry",
+    "forgetFileHistoryHint": "Confirm removal from the undo stack. No files will be deleted or restored. Retained paths remain on disk for manual recovery.",
+    "fileHistory": "File operation history",
+    "undoFileOperation": "Undo last file operation",
+    "fileHistoryHint": "Deleted files and overwritten targets are retained beside the originals until restored. Undo works in reverse order and never replaces an existing path. Cross-source transfers keep their existing recovery behavior.",
+    "fileHistoryEmpty": "No file operations to undo.",
+    "historyUncertain": "The operation result is unknown. Files are retained. Inspect the listed paths before manual recovery.",
+    "historyTooLarge": "This directory needs more than 10,000 reversible steps. Split the operation into smaller selections.",
+    "historyChanged": "The undo stack changed. Refresh and try again.",
+    "move": "Move",
+    "historyEmpty": "No file operations to undo.",
     "localBusy": "Local file operations are still running. Wait for them to finish, then try again.",
     "localCancelled": "The local file operation was cancelled before it started.",
     "localWorkerFailed": "The local file worker stopped unexpectedly. Check the software log before retrying.",

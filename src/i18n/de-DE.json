@@ -712,6 +712,18 @@
     "testCancelled": "Verbindungstest abgebrochen"
   },
   "sftp": {
+    "confirmForgetFileHistory": "Bestätigen",
+    "forgetFileHistory": "Letzten Eintrag entfernen",
+    "forgetFileHistoryHint": "Den letzten Eintrag aus dem Rückgängig-Verlauf entfernen. Dateien werden weder gelöscht noch wiederhergestellt. Aufbewahrte Pfade bleiben zur manuellen Wiederherstellung erhalten.",
+    "fileHistory": "Dateivorgangsverlauf",
+    "undoFileOperation": "Letzten Dateivorgang rückgängig machen",
+    "fileHistoryHint": "Gelöschte Dateien und überschriebene Ziele bleiben bis zur Wiederherstellung neben den Originalen erhalten. Vorgänge werden in umgekehrter Reihenfolge rückgängig gemacht. Vorhandene Pfade werden nicht ersetzt. Übertragungen zwischen Quellen behalten ihr bisheriges Wiederherstellungsverhalten.",
+    "fileHistoryEmpty": "Keine Dateivorgänge zum Rückgängigmachen.",
+    "historyUncertain": "Das Ergebnis ist unbekannt. Dateien bleiben erhalten. Prüfen Sie die angezeigten Pfade vor der manuellen Wiederherstellung.",
+    "historyTooLarge": "Mehr als 10.000 umkehrbare Schritte erforderlich. Teilen Sie die Auswahl auf.",
+    "historyChanged": "Der Verlauf wurde geändert. Aktualisieren und erneut versuchen.",
+    "move": "Verschieben",
+    "historyEmpty": "Keine Dateivorgänge zum Rückgängigmachen.",
     "localBusy": "Lokale Dateivorgänge werden noch ausgeführt. Warten Sie, bis der Vorgang abgeschlossen ist, und versuchen Sie es dann erneut.",
     "localCancelled": "Der lokale Dateivorgang wurde abgebrochen, bevor er gestartet wurde.",
     "localWorkerFailed": "Der lokale Datei-Worker wurde unerwartet gestoppt. Überprüfen Sie das Softwareprotokoll, bevor Sie es erneut versuchen.",
