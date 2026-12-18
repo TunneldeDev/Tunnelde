@@ -560,13 +560,13 @@ describe("ConnectDialog", () => {
     expect(connect).not.toHaveBeenCalled();
   });
 
-  it("does not ask for a password for an unsupported agent record", async () => {
+  it("allows local agent authentication without a password or passphrase", async () => {
     render(<ConnectDialog host={{ ...host, authMethod: "agent" }} onClose={() => undefined} />);
     await screen.findByText("SHA256:abc");
     expect(screen.queryByLabelText("Password")).toBeNull();
     expect(screen.queryByLabelText("Key passphrase")).toBeNull();
     expect((screen.getByRole("button", { name: "Connect" }) as HTMLButtonElement).disabled).toBe(
-      true,
+      false,
     );
   });
 });

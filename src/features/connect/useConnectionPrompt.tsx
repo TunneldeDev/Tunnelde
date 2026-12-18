@@ -157,8 +157,8 @@ export function useConnectionPrompt({
     }
   };
   const setup = intent === "installKey" && !host.source;
-  const unsupported = !setup && host.authMethod === "agent";
-  const interactive = setup || (host.authMethod !== "key" && !unsupported);
+  const unsupported = !!host.source && host.authMethod === "agent";
+  const interactive = setup || (host.authMethod !== "key" && host.authMethod !== "agent");
   const hasCredentials = !interactive || password.length > 0 || saved;
   const canConnect =
     !reviewChanged &&

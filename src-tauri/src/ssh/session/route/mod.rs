@@ -95,6 +95,7 @@ pub(super) async fn open(
                 pending.target.as_mut().expect("route target"),
                 host,
                 &request,
+                snapshot,
             ),
         )
         .await

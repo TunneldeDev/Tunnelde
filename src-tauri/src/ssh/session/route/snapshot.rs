@@ -2,6 +2,7 @@
 //! resolves a later hop from mutable storage after starting network I/O.
 use super::*;
 use crate::network::{ConnectionRoute, TcpRoute};
+use crate::services::hosts::ssh_config::identities::{self, Identities};
 mod observation;
 mod review;
 pub(in crate::ssh::session) use observation::Observed;
@@ -9,6 +10,7 @@ pub(in crate::ssh::session) use observation::Observed;
 #[derive(Clone)]
 pub(super) struct Node {
     pub host: Host,
+    pub identities: Option<Identities>,
     pub key: Option<String>,
     pub incarnation: Option<uuid::Uuid>,
     pub trust_incarnation: Option<uuid::Uuid>,
@@ -61,6 +63,7 @@ fn capture_nodes(
                 crate::services::credentials::host_incarnation(conn, &host.id)?
             };
             Ok(Node {
+                identities: identities::load(conn, &host.id)?,
                 trust_incarnation: crate::services::credentials::lifecycle::trust_incarnation(
                     conn,
                     &host.host,
@@ -134,6 +137,14 @@ impl Snapshot {
             .iter()
             .map(|node| node.host.clone())
             .collect()
+    }
+
+    pub(in super::super) fn identities(&self, id: &str) -> Option<&Identities> {
+        self.nodes
+            .iter()
+            .find(|node| node.host.id == id)?
+            .identities
+            .as_ref()
     }
 
     pub(in super::super) fn contains_host(&self, id: &str) -> bool {
@@ -369,7 +380,8 @@ fn verify_nodes(conn: &rusqlite::Connection, nodes: &[Node]) -> AppResult<()> {
         }
         let key = db::known_hosts::find(conn, &node.host.host, node.host.port as i64)?
             .map(|key| key.fingerprint);
-        if key != node.key
+        if identities::load(conn, &node.host.id)? != node.identities
+            || key != node.key
             || crate::services::credentials::lifecycle::trust_incarnation(
                 conn,
                 &node.host.host,

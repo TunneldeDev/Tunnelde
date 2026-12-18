@@ -1,6 +1,7 @@
 //! Native OpenSSH config preview/import. Parsing is pure; filesystem reads are bounded.
 
 mod contract;
+pub(crate) mod identities;
 mod parser;
 mod service;
 

@@ -136,6 +136,7 @@ export function ConnectionPrompt(props: ConnectionPromptProps) {
                       {t("network.hostMissing")}
                     </p>
                   );
+                if (jump.authMethod === "agent") return null;
                 const key = jump.authMethod === "key";
                 return (
                   <Field

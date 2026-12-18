@@ -613,6 +613,10 @@ Node 以用户操作系统权限运行；清单权限保护宿主 API，**不限
 
 `hosts.sshConfig.import({ aliases, revision })` 还要求 `hosts.write`。它在一个事务中保存选中的主机和支持的 `ProxyJump` 依赖，复用匹配的主机而不修改原记录，遇到冲突或无效选择则整批拒绝。返回 `{ importedIds, skipped }`，分别记录新增 ID 和复用数量，两者都含依赖项。提交后发出与欢迎页导入相同的主机变更通知。
 
+跨配置块和包含文件按顺序累积匹配的 `IdentityFile`，采用首个匹配的 `IdentitiesOnly` 值。欢迎页预览显示这些设置，插件预览仍通过 `input.keyPath` 返回首个路径。导入只保存路径。连接按顺序尝试，跳过缺失或被拒绝的密钥。`IdentitiesOnly yes` 仅使用配置中的身份，也允许 Agent 为匹配的公钥签名。加密的 OpenSSH 文件和公钥文件可直接选择 Agent 身份，无需解密私钥。`no` 或多文件未指定该选项时，可回退到本机 SSH Agent。仅声明该选项而未指定密钥文件时，使用 RSA、ECDSA 和 Ed25519 的标准路径。`IdentityFile none` 取消默认路径，若同时指定 `IdentitiesOnly yes` 且没有其他文件，则使用密码认证，不访问 Agent。此导入器的认证路径暂不支持 Agent 证书和安全密钥签名。
+
+跳板机遵循相同策略。修改目的地址、端口、用户或认证字段会清除附加路径。重新导入的身份选择不同时报告冲突并保留已有主机。
+
 <a id="rule-openssh-import"></a>
 
 > !rule-id `openssh-import`

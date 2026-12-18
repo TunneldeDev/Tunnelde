@@ -71,6 +71,23 @@ async function openImport() {
 }
 
 describe("SSH config import", () => {
+  it("shows the ordered identity policy as an importable choice", async () => {
+    vi.mocked(api.sshConfigPreview).mockResolvedValue(
+      preview([
+        entry("production", {
+          identities: { paths: ["/primary", "/fallback"], identitiesOnly: true },
+        }),
+      ]),
+    );
+    const checkbox = await openImport();
+    expect((checkbox as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText("IdentitiesOnly yes")).toBeTruthy();
+    expect(screen.getAllByText(/^IdentityFile /).map((item) => item.textContent)).toEqual([
+      "IdentityFile /primary",
+      "IdentityFile /fallback",
+    ]);
+  });
+
   it("guides welcome users to the local config and imports the selected preview revision", async () => {
     const checkbox = await openImport();
     expect((checkbox as HTMLInputElement).checked).toBe(true);
