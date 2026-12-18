@@ -1,6 +1,6 @@
 import { api } from "@/lib/api/ipc";
 import type { PluginInfo } from "@/lib/api/types";
-import { usePluginSecurity } from "@/store/plugins/pluginSecurity";
+import { hasPluginGrant, usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { usePlugins } from "@/store/plugins";
 import { editorDocument } from "@/store/editors";
 import type { SyntaxDocumentSnapshot } from "@/features/editor/syntax/useEditorSyntax";
@@ -11,6 +11,7 @@ import { scheduleLatestSyntaxCall } from "./syntaxScheduler";
 import {
   editorSyntaxMatches,
   syntaxScalarBoundary,
+  syntaxProviders,
   parseSyntaxResult,
   SYNTAX_REQUEST_MAX_BYTES,
   SYNTAX_RESULT_MAX_BYTES,
@@ -107,12 +108,34 @@ function requestFor(target: SyntaxHighlightTarget): SyntaxProviderRequest | null
   return textBytes(JSON.stringify(request)) <= SYNTAX_REQUEST_MAX_BYTES ? request : null;
 }
 
+/** Prefer a live provider even if an earlier matching package could be started. */
+export function selectSyntaxProvider(
+  path: string,
+  items: PluginInfo[],
+  stoppingIds: string[],
+  security: ReturnType<typeof usePluginSecurity.getState>["state"],
+) {
+  if (security.restricted) return null;
+  let fallback: SyntaxProvider | null = null;
+  for (const candidate of syntaxProviders(path, items)) {
+    const plugin = items.find((item) => item.id === candidate.id);
+    if (
+      !plugin ||
+      stoppingIds.includes(plugin.id) ||
+      !plugin.permissions.includes("editor.read") ||
+      !hasPluginGrant(security, plugin)
+    )
+      continue;
+    if (plugin.status === "running") return candidate;
+    if (!fallback && usePlugins.getState().canStartAutomatically(plugin.id)) fallback = candidate;
+  }
+  return fallback;
+}
+
 function authorized(plugin: PluginInfo): boolean {
   const security = usePluginSecurity.getState().state;
   if (security.restricted) return false;
-  // Direct runner calls still require an explicit grant. The hook separately
-  // treats browser tests without a Tauri bridge as already-authorized.
-  return plugin.permissions.every((permission) => security.grants[plugin.id]?.includes(permission));
+  return hasPluginGrant(security, plugin);
 }
 
 /** Auto-highlighting starts only a previously approved editor provider. */
@@ -138,12 +161,16 @@ export async function runSyntaxHighlighting(
   const request = requestFor(target);
   if (!request) return null;
   try {
-    if (original.status !== "running") await usePlugins.getState().startOnDemand(original.id);
+    if (original.status !== "running")
+      await usePlugins.getState().startForContribution(original.id);
     if (signal.aborted) return null;
     const runningPlugin = usePlugins.getState().items.find((item) => item.id === provider.id);
     if (
       !runningPlugin ||
       runningPlugin.status !== "running" ||
+      runningPlugin.enabled === false ||
+      !authorized(runningPlugin) ||
+      usePlugins.getState().stoppingIds.includes(original.id) ||
       !samePluginAction(runningPlugin, original, { id: provider.id, command: provider.command })
     )
       return null;

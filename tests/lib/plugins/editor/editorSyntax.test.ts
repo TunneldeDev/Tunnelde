@@ -84,6 +84,34 @@ beforeEach(() => {
   });
 });
 describe("plugin syntax highlighting contracts", () => {
+  it.each(["revoked", "restricted", "disabled", "package", "command"])(
+    "does not send a document when %s changes while starting",
+    async (reason) => {
+      usePlugins.getState().resetAutomaticRecovery();
+      const pending = deferred<PluginInfo>();
+      vi.spyOn(api, "pluginStart").mockReturnValue(pending.promise);
+      usePlugins.setState({ items: [{ ...plugin, status: "stopped" }], stoppingIds: [] });
+      const operation = runSyntaxHighlighting({ provider, document }, new AbortController().signal);
+      await vi.waitFor(() => expect(api.pluginStart).toHaveBeenCalledOnce());
+      if (reason === "revoked" || reason === "restricted") {
+        usePluginSecurity.setState(({ state }) => ({
+          state: {
+            ...state,
+            grants: reason === "revoked" ? {} : state.grants,
+            restricted: reason === "restricted",
+          },
+        }));
+      }
+      pending.resolve({
+        ...plugin,
+        enabled: reason !== "disabled",
+        fingerprint: reason === "package" ? "replacement" : plugin.fingerprint,
+        commands: reason === "command" ? [] : plugin.commands,
+      });
+      expect(await operation).toBeNull();
+      expect(api.pluginRun).not.toHaveBeenCalled();
+    },
+  );
   it("selects only syntax-only commands and matches compound extensions", () => {
     expect(editorSyntaxMatches("/a/component.test.ts", ["test.ts", "ts"])).toBe(true);
     expect(editorSyntaxMatches("/a/ts", ["ts"])).toBe(true);
@@ -173,6 +201,8 @@ describe("plugin syntax highlighting contracts", () => {
 
   it("never starts, prompts or sends text without an existing grant", async () => {
     vi.spyOn(ipc, "isTauri").mockReturnValue(true);
+    usePluginSecurity.setState((state) => ({ state: { ...state.state, grants: {} } }));
+    const start = vi.spyOn(api, "pluginStart");
     usePlugins.setState({ items: [{ ...plugin, status: "stopped" }] });
     expect(
       await runSyntaxHighlighting({ provider, document }, new AbortController().signal),
@@ -183,6 +213,7 @@ describe("plugin syntax highlighting contracts", () => {
       await runSyntaxHighlighting({ provider, document }, new AbortController().signal),
     ).toBeNull();
     expect(api.pluginRun).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
   });
 
   it("discards stale, revoked, stopped and cancelled results", async () => {

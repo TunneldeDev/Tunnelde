@@ -52,12 +52,10 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       .map(([id]) => id);
     set({ busyIds, busy: busyIds[0] ?? null, startingIds, stoppingIds, commandingIds });
   };
-
   const touch = (id: string) => {
     revisions.set(id, ++revision);
     return revision;
   };
-
   const readList = async (request: () => Promise<PluginInfo[]>) => {
     const requestId = ++listRequest;
     const startedAt = revision;
@@ -157,10 +155,8 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       starting ? "start" : "stop",
       parentSignal,
     );
-
   const isAutomaticStartEligible = (info: PluginInfo | undefined) =>
     !!info && info.enabled !== false && info.runtime !== "theme";
-
   const startRequest = async (id: string, signal: AbortSignal, startedAt: number) => {
     const info = get().items.find((item) => item.id === id);
     if (info?.enabled === false) throw new Error("plugin.disabled");
@@ -210,8 +206,10 @@ export const usePlugins = create<PluginsStore>((set, get) => {
     return started;
   };
 
+  const canStartAutomatically = (id: string) =>
+    !exhaustedStarts.has(id) && !manuallyStopped.has(id);
   const startAutomatically = async (id: string): Promise<void> => {
-    if (automaticStarts.has(id) || exhaustedStarts.has(id) || manuallyStopped.has(id)) return;
+    if (automaticStarts.has(id) || !canStartAutomatically(id)) return;
     const controller = new AbortController();
     automaticStarts.set(id, controller);
     try {
@@ -250,6 +248,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       }
     } finally {
       if (automaticStarts.get(id) === controller) automaticStarts.delete(id);
+      if (exhaustedStarts.has(id)) set({ items: [...get().items] });
     }
   };
 
@@ -379,14 +378,14 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       setRestoreOnLaunch(id, !isEditorOnDemandPlugin(info));
       return changeStatus(id, (signal, startedAt) => startRequest(id, signal, startedAt), true);
     },
-
     startOnDemand: (id) => {
       manuallyStopped.delete(id);
       exhaustedStarts.delete(id);
       setRestoreOnLaunch(id, false);
       return changeStatus(id, (signal, startedAt) => startRequest(id, signal, startedAt), true);
     },
-
+    canStartAutomatically,
+    startForContribution: startAutomatically,
     startEnabled: async () => {
       const ids = selectedRuntimePlugins(
         get().items,
@@ -397,7 +396,6 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       ).map((info) => info.id);
       await Promise.all(ids.map((id) => startAutomatically(id)));
     },
-
     reconcileRuntime,
 
     resetAutomaticRecovery: () => {
@@ -472,6 +470,10 @@ export const usePlugins = create<PluginsStore>((set, get) => {
         async () => {
           try {
             const info = await api.pluginSetEnabled(id, enabled);
+            if (enabled) {
+              manuallyStopped.delete(id);
+              exhaustedStarts.delete(id);
+            }
             get().apply(info);
             updated = true;
           } catch (error) {

@@ -35,11 +35,11 @@ The permission rules remain conservative:
 | legacy editor command, no `syntax`     | `editor.read`, `editor.write` |
 | both `syntax: true` and `format: true` | `editor.read`, `editor.write` |
 
-The host chooses the first matching syntax-only provider. It does **not**
-automatically start the plugin or open a consent prompt for highlighting.
-Highlighting is invoked only when that exact provider is already running and
-its existing `editor.read` grant is present. If there is no such provider, the
-editor stays plain; the user can start or approve the plugin explicitly.
+Opening a matching document or source preview prefers a running syntax-only
+provider. If none is running, the host starts the first eligible provider with
+existing grants for all its permissions, including `editor.read`. Disabled and
+manually stopped providers are skipped. Restricted mode or missing grants leave
+the text plain. A new edit or viewport request can wake an idle provider.
 
 ## Command contract
 
@@ -103,7 +103,7 @@ and CodeMirror surface in read-only mode. Local files and SSH files are supporte
 Markdown uses highlighting in **Show source** mode. The rendered Markdown view
 keeps its existing presentation.
 
-Previews reuse an already-running, authorized syntax-only command. Each request
+Previews use the same provider selection and activation rules. Each request
 uses `mode: "inline"` with a bounded text fragment of at most 32K UTF-16 units,
 subject to the existing 128 KiB source and 256 KiB request limits. Token offsets
 are relative to that fragment. Preview document identifiers are ephemeral and

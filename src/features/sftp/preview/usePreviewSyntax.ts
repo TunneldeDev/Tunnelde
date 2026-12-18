@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SyntaxDocumentSnapshot } from "@/features/editor/syntax/useEditorSyntax";
 import type { EditorVisibleRange } from "@/features/editor/syntax/useCodeEditorSyntax";
 import { bufferedViewport } from "@/features/editor/syntax/syntaxViewport";
@@ -44,10 +44,17 @@ export function usePreviewSyntax(
   const range = visible?.documentId === document.documentId ? visible : null;
   const highlight = source?.highlight;
   const key = source?.key;
+  const lastDemand = useRef<EditorVisibleRange | null>(null);
   useEffect(() => {
-    if (!active || !highlight || !key || !range || range.to <= range.from) return;
+    if (!active || !highlight || !key || !range || range.to <= range.from) {
+      lastDemand.current = null;
+      return;
+    }
+    // A runtime retiring after idle must not wake itself on an unchanged viewport.
+    if (key.startsWith("idle:") && lastDemand.current === range) return;
     const lifetime = new AbortController();
     const timer = setTimeout(() => {
+      if (!key.startsWith("idle:")) lastDemand.current = range;
       void highlight(document, range, lifetime.signal)
         .then((tokens) => {
           if (lifetime.signal.aborted || !tokens) return;

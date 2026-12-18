@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { usePlugins } from "@/store/plugins";
 import { usePluginSecurity } from "@/store/plugins/pluginSecurity";
-import { syntaxProviders } from "@/lib/plugins/editor/syntax";
-import { runSyntaxHighlighting } from "@/lib/plugins/editor/syntaxRunner";
+import { runSyntaxHighlighting, selectSyntaxProvider } from "@/lib/plugins/editor/syntaxRunner";
 import type { PreviewFile } from "@/store/files/filePreview";
 import type { PreviewReadSource } from "./readSource";
 import type { PreviewSyntaxSource } from "./usePreviewSyntax";
@@ -15,28 +14,21 @@ function providerFor(
   }: Pick<ReturnType<typeof usePlugins.getState>, "items" | "stoppingIds"> = usePlugins.getState(),
   security = usePluginSecurity.getState().state,
 ) {
-  if (security.restricted) return null;
-  const provider = syntaxProviders(path, items).find((candidate) => {
-    const plugin = items.find((item) => item.id === candidate.id);
-    return (
-      plugin?.status === "running" &&
-      !stoppingIds.includes(plugin.id) &&
-      plugin.permissions.includes("editor.read") &&
-      plugin.permissions.every((permission) => security.grants[plugin.id]?.includes(permission))
-    );
-  });
+  const provider = selectSyntaxProvider(path, items, stoppingIds, security);
   if (!provider) return null;
   const plugin = items.find((item) => item.id === provider.id)!;
   return {
     provider,
-    key: JSON.stringify([
-      provider,
-      plugin.version,
-      plugin.runtime,
-      plugin.runtimeId,
-      plugin.fingerprint,
-      plugin.permissions,
-    ]),
+    key:
+      (plugin.status === "running" ? "" : "idle:") +
+      JSON.stringify([
+        provider,
+        plugin.version,
+        plugin.runtime,
+        plugin.runtimeId,
+        plugin.fingerprint,
+        plugin.permissions,
+      ]),
   };
 }
 

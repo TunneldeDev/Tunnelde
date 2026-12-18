@@ -82,6 +82,26 @@ it.each<PreviewFile["source"]>([{ kind: "local" }, { kind: "remote", sessionId: 
   },
 );
 
+it("starts an approved preview highlighter once and lets the idle runtime retire", async () => {
+  const stopped = { ...syntaxPlugin, status: "stopped" as const, runtimeId: undefined };
+  usePlugins.setState({ items: [stopped] });
+  const start = vi.spyOn(api, "pluginStart").mockResolvedValue(syntaxPlugin);
+  const read = readSource("const value = 1;");
+  const ui = render(
+    <TextPreview
+      file={{ path: "/sample.ts", line: 0, column: 0, source: { kind: "local" } }}
+      source={read.source}
+    />,
+  );
+  await waitFor(() =>
+    expect(ui.container.querySelector(".cm-editor-token-keyword")?.textContent).toBe("const"),
+  );
+  expect(api.pluginRun).toHaveBeenCalledOnce();
+  act(() => usePlugins.getState().apply(stopped));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+  expect(start).toHaveBeenCalledOnce();
+});
+
 it("clears colors when the existing permission grant is revoked", async () => {
   const read = readSource("const value = 1;");
   const ui = render(
