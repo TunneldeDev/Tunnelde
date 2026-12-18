@@ -229,7 +229,7 @@ async fn dial(host: &str, port: u16, url: &str) -> AppResult<Stream> {
     }
     tokio::time::timeout(Duration::from_secs(15), async {
         if url.is_empty() {
-            return Ok(Box::pin(tokio::net::TcpStream::connect((host, port)).await?) as Stream);
+            return Ok(Box::pin(connect_ssh_socket(host, port).await?) as Stream);
         }
         let url = reqwest::Url::parse(url).map_err(|_| AppError::validation("network.invalid"))?;
         if !["http", "socks5", "socks5h"].contains(&url.scheme()) {
@@ -242,8 +242,7 @@ async fn dial(host: &str, port: u16, url: &str) -> AppResult<Stream> {
             .port()
             .unwrap_or(if url.scheme() == "http" { 80 } else { 1080 });
         let mut stream =
-            tokio::net::TcpStream::connect((proxy_host.trim_matches(['[', ']']), proxy_port))
-                .await?;
+            connect_ssh_socket(proxy_host.trim_matches(['[', ']']), proxy_port).await?;
         let decode = |value: &str| -> AppResult<String> {
             percent_encoding::percent_decode_str(value)
                 .decode_utf8()
@@ -347,6 +346,14 @@ async fn dial(host: &str, port: u16, url: &str) -> AppResult<Stream> {
     })
     .await
     .map_err(|_| AppError::validation("network.timeout"))?
+}
+
+async fn connect_ssh_socket(host: &str, port: u16) -> std::io::Result<tokio::net::TcpStream> {
+    let stream = tokio::net::TcpStream::connect((host, port)).await?;
+    if let Err(error) = stream.set_nodelay(true) {
+        tracing::warn!(%error, "Could not enable TCP_NODELAY for SSH transport");
+    }
+    Ok(stream)
 }
 
 pub fn route(app: &AppHandle, host_id: &str) -> AppResult<ConnectionRoute> {
