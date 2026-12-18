@@ -1,3 +1,4 @@
+import type { FileHistoryEntry } from "@/lib/files/history";
 import type { TransferBatch } from "@/lib/api/transfers";
 import type {
   FontCatalogue,
@@ -366,6 +367,12 @@ export const api = {
   localCreateFile: (path: string) => invoke<void>("local_create_file", { path }),
   localRename: (from: string, to: string, overwrite = false) =>
     invoke<void>("local_rename", { from, to, overwrite }),
+  filesHistory: (sessionId: string | null) =>
+    invoke<FileHistoryEntry[]>("files_history", { sessionId }),
+  filesForget: (sessionId: string | null, id: string) =>
+    invoke<void>("files_forget", { sessionId, id }),
+  filesUndo: (sessionId: string | null, id: string) =>
+    invoke<void>("files_undo", { sessionId, id }),
   localDelete: (path: string, isDir: boolean) => invoke<void>("local_delete", { path, isDir }),
   sftpCreateFile: (sessionId: string, path: string) =>
     invoke<void>("sftp_create_file", { sessionId, path }),

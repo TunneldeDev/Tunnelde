@@ -1,3 +1,4 @@
+import { FileHistoryButton } from "./FileHistoryButton";
 import { IconButton } from "@/components/ui/form/Button";
 import { SearchField } from "@/components/ui/form/SearchField";
 import { Select } from "@/components/ui/form/Select";
@@ -126,6 +127,13 @@ export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: 
             >
               <ArrowUp size={13} />
             </IconButton>
+            <FileHistoryButton
+              key={keyForSource(source)}
+              fs={fs}
+              source={source}
+              refresh={() => mutations.refreshSource(source)}
+              disabled={state.busy}
+            />
             <IconButton label={t("sftp.refresh")} size="sm" onClick={() => refreshPane(id)}>
               <RotateCw size={13} />
             </IconButton>

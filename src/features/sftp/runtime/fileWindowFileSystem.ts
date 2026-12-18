@@ -50,6 +50,13 @@ export function createFileWindowPageFileSystem(
     return current.lease;
   };
   return {
+    history: (source) => client.history(target(), source),
+    async forget(source, id) {
+      await client.forget(owned(), source, id);
+    },
+    async undo(source, id) {
+      await client.undo(owned(), source, id);
+    },
     list: (source, path) => client.list(target(), source, path),
     home: (source) => client.home(target(), source),
     async mkdir(source, path) {

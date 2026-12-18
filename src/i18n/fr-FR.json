@@ -714,6 +714,18 @@
     "testCancelled": "Test de connexion annulé"
   },
   "sftp": {
+    "confirmForgetFileHistory": "Confirmer",
+    "forgetFileHistory": "Retirer la dernière entrée",
+    "forgetFileHistoryHint": "Confirmez le retrait de la dernière entrée. Aucun fichier ne sera supprimé ni restauré. Les chemins conservés restent disponibles pour une restauration manuelle.",
+    "fileHistory": "Historique des opérations sur les fichiers",
+    "undoFileOperation": "Annuler la dernière opération",
+    "fileHistoryHint": "Les fichiers supprimés et les cibles écrasées sont conservés près des originaux jusqu’à leur restauration. L’annulation suit l’ordre inverse sans remplacer les chemins existants. Les transferts entre sources conservent leur mécanisme de récupération actuel.",
+    "fileHistoryEmpty": "Aucune opération à annuler.",
+    "historyUncertain": "Le résultat est inconnu. Les fichiers sont conservés. Vérifiez les chemins affichés avant une récupération manuelle.",
+    "historyTooLarge": "Plus de 10 000 étapes réversibles sont nécessaires. Réduisez la sélection.",
+    "historyChanged": "L’historique a changé. Actualisez et réessayez.",
+    "move": "Déplacer",
+    "historyEmpty": "Aucune opération à annuler.",
     "localBusy": "Les opérations sur les fichiers locaux sont toujours en cours. Attendez qu'ils aient fini, puis réessayez.",
     "localCancelled": "L'opération sur le fichier local a été annulée avant son démarrage.",
     "localWorkerFailed": "Le gestionnaire de fichiers local s'est arrêté de manière inattendue. Vérifiez le journal du logiciel avant de réessayer.",

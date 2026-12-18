@@ -94,7 +94,7 @@ pub(crate) use listing::{
 };
 pub use listing::{
     home_dir, local_create_file, local_delete, local_list, local_mkdir, local_rename,
-    remote_create_file, remote_delete, remote_list, remote_mkdir, remote_rename,
+    remote_create_file, remote_list, remote_mkdir,
 };
 pub(crate) use model::TransferState;
 pub use model::{Listing, TransferRegistry};

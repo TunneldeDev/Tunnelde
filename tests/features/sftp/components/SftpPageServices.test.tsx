@@ -54,6 +54,9 @@ function fixture() {
       return useState(initial);
     },
     fs: {
+      history: vi.fn().mockResolvedValue([]),
+      undo: vi.fn(),
+      forget: vi.fn(),
       list,
       home: async () => "/owned",
       mkdir: effect,

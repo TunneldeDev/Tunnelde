@@ -53,6 +53,17 @@ pub(crate) enum Operation {
     Home {
         source: Source,
     },
+    History {
+        source: Source,
+    },
+    Forget {
+        source: Source,
+        id: String,
+    },
+    Undo {
+        source: Source,
+        id: String,
+    },
     Mkdir {
         source: Source,
         path: String,
@@ -91,12 +102,18 @@ pub(crate) enum Operation {
 }
 impl Operation {
     fn mutation(&self) -> bool {
-        !matches!(self, Self::List { .. } | Self::Home { .. })
+        !matches!(
+            self,
+            Self::List { .. } | Self::Home { .. } | Self::History { .. }
+        )
     }
     fn sources(&self) -> Vec<&Source> {
         match self {
             Self::List { source, .. }
             | Self::Home { source }
+            | Self::History { source }
+            | Self::Undo { source, .. }
+            | Self::Forget { source, .. }
             | Self::Mkdir { source, .. }
             | Self::CreateFile { source, .. }
             | Self::Remove { source, .. }
@@ -122,7 +139,8 @@ impl Operation {
         }
         match self {
             Self::List { path: p, .. } => p.as_deref().is_none_or(path),
-            Self::Home { .. } => true,
+            Self::Home { .. } | Self::History { .. } => true,
+            Self::Undo { id, .. } | Self::Forget { id, .. } => uuid::Uuid::parse_str(id).is_ok(),
             Self::Mkdir { path: p, .. }
             | Self::CreateFile { path: p, .. }
             | Self::Remove { path: p, .. } => path(p),

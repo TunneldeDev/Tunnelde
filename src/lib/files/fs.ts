@@ -18,6 +18,9 @@ export function sameSource(left: FsSource, right: FsSource): boolean {
  */
 export type FileSystemBackend = Pick<
   typeof api,
+  | "filesHistory"
+  | "filesUndo"
+  | "filesForget"
   | "localList"
   | "sftpList"
   | "localHome"
@@ -41,6 +44,15 @@ export type FileSystemBackend = Pick<
 /** A renderer may supply a leased backend. No fallback to global IPC is allowed. */
 export function createFileSystem(api: FileSystemBackend) {
   return {
+    history(source: FsSource) {
+      return api.filesHistory(source.kind === "local" ? null : source.sessionId);
+    },
+    forget(source: FsSource, id: string) {
+      return api.filesForget(source.kind === "local" ? null : source.sessionId, id);
+    },
+    undo(source: FsSource, id: string) {
+      return api.filesUndo(source.kind === "local" ? null : source.sessionId, id);
+    },
     list(source: FsSource, path?: string | null): Promise<Listing> {
       return source.kind === "local"
         ? api.localList(path ?? null)

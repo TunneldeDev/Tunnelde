@@ -1,3 +1,4 @@
+import type { FileHistoryEntry } from "@/lib/files/history";
 import type { TransferBatch } from "@/lib/api/transfers";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import type { FsSource, Listing } from "@/lib/api/types";
@@ -6,7 +7,8 @@ export type FileWindowTarget =
   { kind: "owned"; lease: PanelLease } | { kind: "staged"; id: string };
 export type FileWindowOperation =
   | { operation: "list"; source: FsSource; path: string | null }
-  | { operation: "home"; source: FsSource }
+  | { operation: "home" | "history"; source: FsSource }
+  | { operation: "undo" | "forget"; source: FsSource; id: string }
   | { operation: "mkdir" | "createFile"; source: FsSource; path: string }
   | { operation: "remove"; source: FsSource; path: string; isDir: boolean }
   | {
@@ -61,6 +63,12 @@ export function createFileWindowClient(identity: NativePanelIdentity) {
       execute<Listing>(target, { operation: "list", source, path: path ?? null }),
     home: (target: FileWindowTarget, source: FsSource) =>
       execute<string>(target, { operation: "home", source }),
+    history: (target: FileWindowTarget, source: FsSource) =>
+      execute<FileHistoryEntry[]>(target, { operation: "history", source }),
+    forget: (lease: PanelLease, source: FsSource, id: string) =>
+      execute<void>(owned(lease), { operation: "forget", source, id }),
+    undo: (lease: PanelLease, source: FsSource, id: string) =>
+      execute<void>(owned(lease), { operation: "undo", source, id }),
     mkdir: (lease: PanelLease, source: FsSource, path: string) =>
       execute<void>(owned(lease), { operation: "mkdir", source, path }),
     createFile: (lease: PanelLease, source: FsSource, path: string) =>

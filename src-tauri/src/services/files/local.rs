@@ -40,6 +40,7 @@ pub(crate) async fn create_file(path: String) -> AppResult<()> {
     run(&WORKERS, move || files::local_create_file(path)).await
 }
 
+#[cfg(test)]
 pub(crate) async fn delete(path: String, is_dir: bool) -> AppResult<()> {
     run(&WORKERS, move || files::local_delete(path, is_dir)).await
 }

@@ -223,27 +223,52 @@ async fn run(call: Arc<Call>, operation: Operation) -> AppResult<Value> {
                 .await?;
             Value::Null
         }
-        Operation::Remove {
-            source: Source::Remote { session_id },
-            path,
-            ..
-        } => {
-            mutations::delete(&call.app, &session_id, path, RemotePolicy(call.clone())).await?;
+        Operation::History { source } => encode(
+            crate::services::files::history::list(
+                &call.app,
+                endpoint(source, String::new()).session,
+            )
+            .await?,
+        )?,
+        Operation::Forget { source, id } => {
+            crate::services::files::history::forget(
+                &call.app,
+                endpoint(source, String::new()).session,
+                id,
+            )
+            .await?;
+            Value::Null
+        }
+        Operation::Undo { source, id } => {
+            crate::services::files::history::undo(
+                &call.app,
+                endpoint(source, String::new()).session,
+                id,
+            )
+            .await?;
+            Value::Null
+        }
+        Operation::Remove { source, path, .. } => {
+            crate::services::files::history::remove(
+                &call.app,
+                endpoint(source, String::new()).session,
+                path,
+            )
+            .await?;
             Value::Null
         }
         Operation::Rename {
-            source: Source::Remote { session_id },
+            source,
             from,
             to,
             overwrite,
         } => {
-            mutations::rename(
+            crate::services::files::history::rename(
                 &call.app,
-                &session_id,
+                endpoint(source, String::new()).session,
                 from,
                 to,
                 overwrite,
-                RemotePolicy(call.clone()),
             )
             .await?;
             Value::Null
