@@ -25,10 +25,9 @@
 .transfer-task__toggle svg {
   flex-shrink: 0;
   color: var(--td-muted);
-  transform: rotate(-90deg);
 }
-.transfer-task__toggle svg.is-expanded {
-  transform: none;
+.transfer-task__toggle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
 }
 .transfer-task__toggle span {
   overflow: hidden;

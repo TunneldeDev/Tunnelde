@@ -1,6 +1,6 @@
 import { useTaskPanelModel } from "@/lib/panels/models/taskModel";
 import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/state/viewState";
-import { ListTodo, CheckCheck } from "lucide-react";
+import { ListTodo, CheckCheck, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
@@ -142,7 +142,7 @@ function TaskGroup({
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
-        <span aria-hidden="true">{expanded ? "⌄" : "›"}</span>
+        <ChevronDown size={14} aria-hidden="true" />
         <span>{name}</span>
         <span className="background-group__count">{items.length}</span>
       </button>

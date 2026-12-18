@@ -121,7 +121,7 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          <ChevronDown size={12} className={expanded ? "is-expanded" : undefined} />
+          <ChevronDown size={14} aria-hidden="true" />
           <span>{name}</span>
         </button>
         <span className="transfer-task__state">{state}</span>
