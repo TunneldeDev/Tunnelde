@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import yaml from "js-yaml";
+import { bash } from "../../ci/development/bash.mjs";
 
 const workflow = (name) =>
   yaml.load(
@@ -35,7 +36,7 @@ test("platform summaries require both default and debugger tests to succeed", ()
     for (const selected of ["true", "false"]) {
       for (const result of ["success", "failure", "cancelled", "skipped"]) {
         for (const debuggerResult of ["success", "failure", "cancelled", "skipped"]) {
-          const run = spawnSync("bash", ["-c", step.run], {
+          const run = spawnSync(bash, ["-c", step.run], {
             env: {
               ...process.env,
               SELECTED: selected,

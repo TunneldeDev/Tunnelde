@@ -1,17 +1,19 @@
 import assert from "node:assert/strict";
 import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
+import { tmpdir } from "node:os";
 import { promisify } from "node:util";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { bash } from "../development/bash.mjs";
 
 const run = promisify(execFile);
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const checkTree = resolve(repository, "scripts/ci/repository/check-tree.sh");
 
 async function fixture() {
-  const root = await mkdtemp(resolve(process.env.TMPDIR ?? "/tmp", "tunnelde-tree-"));
+  const root = await mkdtemp(resolve(tmpdir(), "tunnelde-tree-"));
   await cp(resolve(repository, "src-tauri/vendor/russh"), resolve(root, "src-tauri/vendor/russh"), {
     recursive: true,
   });
@@ -23,7 +25,7 @@ async function fixture() {
 
 async function check(root) {
   try {
-    return await run("bash", [checkTree], {
+    return await run(bash, [checkTree], {
       cwd: root,
       env: { ...process.env, TUNNELDE_CHECK_TREE_ROOT: root },
     });
