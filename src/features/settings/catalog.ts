@@ -1,3 +1,4 @@
+import { applicationLocales, localeNames } from "@/i18n/locales";
 import { CONFIGURATION_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { Settings } from "@/lib/api/types";
 import type { ParseKeys } from "i18next";
@@ -8,7 +9,7 @@ import {
   UI_FONT_SIZE_MAX,
   UI_FONT_SIZE_MIN,
 } from "@/lib/prefs/defaults";
-import type { SettingsSection } from "@/store/navigation";
+import type { SettingsSection } from "@/store/workspace/navigation";
 
 export type SettingKey = Exclude<keyof Settings, "lastUpdateCheck" | "skippedVersion">;
 export type MessageKey = ParseKeys;
@@ -51,6 +52,7 @@ export interface SettingDefinition {
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   "general",
   "network",
+  "security",
   "appearance",
   "workspace",
   "terminal",
@@ -66,6 +68,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
 ];
 export const SECTION_LABELS: Record<SettingsSection, MessageKey> = {
   network: "network.title",
+  security: "appSecurity.title",
   general: "settings.general",
   appearance: "settings.appearance",
   workspace: "settings.workspace",
@@ -156,6 +159,7 @@ export const SETTINGS_GROUPS: Partial<Record<SettingsSection, readonly SettingsG
       label: "settings.groups.transfers",
       keys: [
         "transferOptimization",
+        "transferLinkPrompt",
         "transferCompression",
         "transferConcurrency",
         "transferChunkKib",
@@ -294,9 +298,21 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
   },
   select("language", "general", [
     choice("system", "settings.languageSystem"),
-    { value: "zh-CN", label: "简体中文", literal: true },
-    { value: "en-US", label: "English", literal: true },
+    ...applicationLocales.map((value) => ({
+      value,
+      label: localeNames[value].name,
+      literal: true as const,
+    })),
   ]),
+  select(
+    "settingsNavigationDepth",
+    "general",
+    [
+      ...["1", "2", "3"].map((value) => ({ value, label: value, literal: true as const })),
+      choice("full", "settings.navigationDepthFull"),
+    ],
+    "settings.settingsNavigationDepthHint",
+  ),
   {
     ...select(
       "titleBarStyle",
@@ -406,6 +422,15 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
   toggle("recordTerminalHistory", "terminal", "settings.recordTerminalHistoryHint"),
   toggle("filesShowHidden", "files", "settings.filesShowHiddenHint"),
   toggle("transferOptimization", "files", "settings.transferOptimizationHint"),
+  select(
+    "transferLinkPrompt",
+    "files",
+    [
+      choice("beforeCopy", "settings.transferLinkBefore"),
+      choice("duringCopy", "settings.transferLinkDuring"),
+    ],
+    "settings.transferLinkPromptHint",
+  ),
   {
     ...toggle("transferCompression", "files", "settings.transferCompressionHint"),
     dependsOn: "transferOptimization",
@@ -452,7 +477,7 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
             { label: "KiB", factor: 1 },
             { label: "MiB", factor: 1024 },
           ]
-        : [{ label: "×", factor: 1 }],
+        : undefined,
   })),
   toggle("filesFoldersFirst", "files"),
   {

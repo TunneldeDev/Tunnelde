@@ -319,6 +319,7 @@ async fn native_terminal_handoff_retains_original_ssh_and_replays_only_to_the_cu
     let (second, mut second_rx) = mpsc::unbounded_channel();
     let second_sink =
         Arc::new(move |sequence, bytes: &[u8]| second.send((sequence, bytes.to_vec())).is_ok());
+    let second_sink_ref = Arc::downgrade(&second_sink);
     endpoint
         .request(
             authorization(second_current.clone()),
@@ -338,6 +339,19 @@ async fn native_terminal_handoff_retains_original_ssh_and_replays_only_to_the_cu
             .await
             .unwrap(),
         Some(3)
+    );
+    assert!(
+        second_sink_ref.upgrade().is_none(),
+        "detached presentation sink was retained"
+    );
+    tx.send(WriterMsg::Data(b"detached output".to_vec()))
+        .await
+        .unwrap();
+    let detached = tokio::time::timeout(Duration::from_millis(100), second_rx.recv()).await;
+    assert_eq!(
+        detached.unwrap(),
+        None,
+        "detached presentation sink retained output"
     );
     endpoint
         .request(

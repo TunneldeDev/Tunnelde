@@ -2,7 +2,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, Input, Switch, Textarea } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
-import type { ConfigurationField as FieldContract } from "@/lib/extensions/contracts/configuration/schema";
+import type { LocalizedConfigurationField } from "../data/localization";
 import { parseDraft } from "../data/values";
 
 export function ConfigurationField({
@@ -11,7 +11,7 @@ export function ConfigurationField({
   disabled,
   onChange,
 }: {
-  field: FieldContract;
+  field: LocalizedConfigurationField;
   draft: string;
   disabled: boolean;
   onChange: (value: string) => void;
@@ -44,7 +44,7 @@ export function ConfigurationField({
           onChange={onChange}
           options={schema.enum.map((value) => ({
             value,
-            label: value || t("configuration.emptyValue"),
+            label: field.enumLabels?.[value] || value || t("configuration.emptyValue"),
           }))}
         />
       ) : schema.type === "array" || schema.type === "object" ? (

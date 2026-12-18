@@ -1,9 +1,9 @@
 import { create } from "zustand";
-import { useMarketplace, boundTo, newerVersion } from "@/store/marketplace";
+import { useMarketplace, boundTo, newerVersion } from "@/store/plugins/marketplace";
 import { usePlugins } from "@/store/plugins";
 import { useWorkspace } from "@/store/workspace";
-import { useNavigation } from "@/store/navigation";
-import { useDialogs } from "@/store/dialogs";
+import { useNavigation } from "@/store/workspace/navigation";
+import { useDialogs } from "@/store/ui/dialogs";
 import { api } from "@/lib/api/ipc";
 import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility";
 import { pluginListSource } from "./source";

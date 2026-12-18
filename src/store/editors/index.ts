@@ -3,7 +3,7 @@ import { create } from "zustand";
 import i18n from "@/i18n/i18n";
 import { presentError } from "@/lib/api/errors";
 import { type TextEncoding } from "@/lib/api/types";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import { readFileText } from "@/lib/files/resources/read";
 import {
@@ -35,6 +35,8 @@ import {
 export const EDITOR_DOCUMENT_MAX_BYTES = 128 * 1024;
 
 export interface EditorEntry {
+  /** Omitted by legacy file documents and checkpoints. */
+  origin?: { kind: "settings" };
   recoveryTarget?: { hostId: string; address: string };
   recovered?: boolean;
   tabId: string;
@@ -272,6 +274,7 @@ export const useEditors = create<EditorsStore>((set, get) => ({
     const current = get().entries[tabId];
     if (
       !current ||
+      current.origin?.kind === "settings" ||
       current.loading ||
       current.saving ||
       current.disconnected ||
@@ -304,6 +307,7 @@ export const useEditors = create<EditorsStore>((set, get) => ({
     const current = get().entries[tabId];
     if (
       !current ||
+      current.origin?.kind === "settings" ||
       current.loading ||
       current.saving ||
       current.disconnected ||

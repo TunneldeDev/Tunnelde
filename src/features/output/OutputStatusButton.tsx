@@ -1,9 +1,9 @@
-import { panelPresentation } from "@/store/panelPresentation";
+import { panelPresentation } from "@/store/workspace/panelPresentation";
 import { Logs } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useNavigation } from "@/store/navigation";
+import { useNavigation } from "@/store/workspace/navigation";
 import { useWorkspace } from "@/store/workspace";
-import { sidebarTabId } from "@/lib/session/sidebarDock";
+import { sidebarTabId } from "@/lib/session/workspace/sidebarDock";
 import "./output.css";
 
 export function OutputStatusButton() {

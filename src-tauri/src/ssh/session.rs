@@ -23,6 +23,7 @@ use crate::state::AppState;
 pub const DATA_EVENT: &str = "ssh://data";
 pub const CLOSED_EVENT: &str = "ssh://closed";
 
+mod authentication;
 mod cleanup;
 mod connection;
 mod identity;
@@ -417,7 +418,7 @@ pub(super) async fn handshake(
         observed: observed.clone(),
         remote_forwards: remote_forwards.clone(),
     };
-    let config = Arc::new(client::Config::default());
+    let config = client_config();
     let connected = tokio::time::timeout(
         CONNECT_TIMEOUT,
         client::connect_stream(config, stream, handler),
@@ -433,47 +434,16 @@ pub(super) async fn handshake(
     Ok((connected, observed, remote_forwards))
 }
 
-pub(super) async fn authenticate(
-    handle: &mut Handle<ClientHandler>,
-    host: &Host,
-    request: &SshConnectRequest,
-) -> AppResult<()> {
-    if host.username.trim().is_empty() {
-        return Err(AppError::Ssh("ssh.usernameRequired".into()));
-    }
+use authentication::authenticate;
 
-    let result = match host.auth_method.as_str() {
-        "agent" => return Err(AppError::Ssh("ssh.agentUnsupported".into())),
-        "key" => {
-            let path = host
-                .key_path
-                .clone()
-                .ok_or_else(|| AppError::Ssh("ssh.keyPathRequired".into()))?;
-            let key = russh::keys::load_secret_key(&path, request.passphrase.as_deref())
-                .map_err(|error| AppError::Ssh(format!("ssh.keyLoad: {error}")))?;
-            let key = PrivateKeyWithHashAlg::new(Arc::new(key), Some(HashAlg::Sha512));
-            handle
-                .authenticate_publickey(host.username.clone(), key)
-                .await
-                .map_err(map_ssh_error)?
-        }
-        _ => {
-            let password = match request.password.clone().filter(|value| !value.is_empty()) {
-                Some(password) => password,
-                None => return Err(AppError::Ssh("ssh.passwordRequired".into())),
-            };
-            handle
-                .authenticate_password(host.username.clone(), password)
-                .await
-                .map_err(map_ssh_error)?
-        }
-    };
+/// Holds the maximum 64 SFTP reads at their near-256 KiB negotiated size.
+const SSH_RECEIVE_WINDOW_SIZE: u32 = 16 * 1024 * 1024;
 
-    if result.success() {
-        Ok(())
-    } else {
-        Err(AppError::Ssh("ssh.authFailed".into()))
-    }
+fn client_config() -> Arc<client::Config> {
+    Arc::new(client::Config {
+        window_size: SSH_RECEIVE_WINDOW_SIZE,
+        ..Default::default()
+    })
 }
 
 pub fn disconnect(app: &AppHandle, session_id: &str) -> AppResult<()> {

@@ -1,10 +1,11 @@
+import type { ApplicationLocale } from "@/i18n/locales";
 import type { FontSelections } from "@/lib/fonts/types";
 import type { HostListPreferences } from "@/lib/hosts/columns";
 import type { HostSourceReference } from "@/lib/hosts/sources";
 import type { ShortcutRules } from "@/lib/keyboard/routing";
 import type { NetworkSettings } from "./network";
 import type { PerformanceDetails } from "./performance";
-export type Language = "system" | "zh-CN" | "en-US";
+export type Language = "system" | ApplicationLocale;
 export type ThemeMode = "dark" | "light" | "system";
 export type Density = "comfortable" | "compact";
 export type Accent = "blue" | "cyan" | "green" | "orange" | "violet";
@@ -39,6 +40,7 @@ export interface Settings {
   shortcutRules: ShortcutRules;
   showShortcutDetails: boolean;
   language: Language;
+  settingsNavigationDepth: "1" | "2" | "3" | "full";
   theme: ThemeMode;
   accent: Accent | string;
   colors: ColorOverrides;
@@ -108,6 +110,7 @@ export interface Settings {
   filesSortBy: FileSortBy;
   filesSortDirection: SortDirection;
   transferOptimization: boolean;
+  transferLinkPrompt: "beforeCopy" | "duringCopy";
   transferCompression: boolean;
   transferConcurrency: number;
   transferChunkKib: number;
@@ -400,7 +403,7 @@ export type TransferStatus =
 
 export interface TransferEvent {
   pluginId?: string | null;
-  phase?: "queued" | "preparing" | "verifying" | "cleaning";
+  phase?: "queued" | "preparing" | "verifying" | "cleaning" | "waitingForChoice";
   id: string;
   direction: TransferDirection;
   name: string;

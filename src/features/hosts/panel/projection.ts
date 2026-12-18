@@ -1,7 +1,7 @@
 import type { Group, Host, Settings } from "@/lib/api/types";
 import type { DisplayHostColumn } from "@/lib/hosts/columns";
-import type { OwnedHostDecoration } from "@/lib/plugins/hostList";
-import type { PluginContextCommand } from "@/lib/plugins/contextCommand";
+import type { OwnedHostDecoration } from "@/lib/plugins/hosts/hostList";
+import type { PluginContextCommand } from "@/lib/plugins/services/contextCommand";
 import type { HostPanelTarget } from "./protocol";
 
 export interface HostPanelData {

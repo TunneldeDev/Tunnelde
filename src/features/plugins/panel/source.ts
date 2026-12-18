@@ -1,4 +1,4 @@
-import { useMarketplace } from "@/store/marketplace";
+import { useMarketplace } from "@/store/plugins/marketplace";
 import { usePlugins } from "@/store/plugins";
 import { useWorkspace } from "@/store/workspace";
 import type { MarketEntry, MarketSource, PluginInfo } from "@/lib/api/types";
@@ -10,6 +10,26 @@ interface Resolved {
   source?: MarketSource;
   installed?: PluginInfo;
 }
+// Byte counts and phases belong to the detail page, not to the list's cancel action.
+function listTasks(
+  { tasks, cancelling }: ReturnType<typeof useMarketplace.getState>,
+  previous?: PluginBrowserData["tasks"],
+): PluginBrowserData["tasks"] {
+  const entries = Object.entries(tasks);
+  if (
+    previous &&
+    entries.length === Object.keys(previous).length &&
+    entries.every(([id, task]) => {
+      const old = previous[id];
+      return old?.taskId === task.taskId && old.cancelling === cancelling.includes(id);
+    })
+  )
+    return previous;
+  return Object.fromEntries(
+    entries.map(([id, task]) => [id, { taskId: task.taskId, cancelling: cancelling.includes(id) }]),
+  );
+}
+
 export function createPluginListSource() {
   let inputs: unknown[] = [],
     cached: PluginBrowserData | undefined;
@@ -20,7 +40,9 @@ export function createPluginListSource() {
   function snapshot(): PluginBrowserData {
     const m = useMarketplace.getState(),
       p = usePlugins.getState(),
-      w = useWorkspace.getState();
+      { activeId } = useWorkspace.getState();
+    const active = activeId?.startsWith("extension:") ? activeId : null;
+    const tasks = listTasks(m, cached?.tasks);
     const next = [
       m.config,
       m.catalogues,
@@ -31,11 +53,11 @@ export function createPluginListSource() {
       m.configLoading,
       p.items,
       p.busyIds,
-      m.tasks,
-      m.cancelling,
-      w.activeId,
     ];
-    if (cached && next.every((v, i) => v === inputs[i])) return cached;
+    if (cached && next.every((v, i) => v === inputs[i])) {
+      if (cached.active !== active || cached.tasks !== tasks) cached = { ...cached, active, tasks };
+      return cached;
+    }
     inputs = next;
     const live = new Set<string>();
     const register = (resolved: Resolved) => {
@@ -116,13 +138,8 @@ export function createPluginListSource() {
       configLoading: m.configLoading,
       items,
       busyIds: [...p.busyIds],
-      tasks: Object.fromEntries(
-        Object.entries(m.tasks).map(([id, task]) => [
-          id,
-          { taskId: task.taskId, cancelling: m.cancelling.includes(id) },
-        ]),
-      ),
-      active: w.activeId,
+      tasks,
+      active,
       targets: modelTargets,
     });
   }
@@ -136,8 +153,12 @@ export function createPluginListSource() {
       return entry.resolved;
     },
     subscribe(notify: () => void) {
+      // Another subscriber may have refreshed the shared cache before this callback runs.
+      let previous = snapshot();
       const changed = () => {
-        snapshot();
+        const current = snapshot();
+        if (current === previous) return;
+        previous = current;
         notify();
       };
       const stops = [

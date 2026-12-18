@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { useStorage } from "@/store/storage";
-import { useRestartPrompt } from "@/store/restartPrompt";
+import { useRestartPrompt } from "@/store/ui/restartPrompt";
 import type { StorageRestartPlan } from "@/lib/api/storage";
 const mocks = vi.hoisted(() => ({ storageStatus: vi.fn(), storageRestartPlan: vi.fn() }));
 vi.mock("@/lib/api/ipc", () => ({ api: mocks, isTauri: () => true }));

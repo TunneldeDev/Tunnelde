@@ -20,3 +20,14 @@ fn proxy_credentials_never_enter_settings_action_jobs() {
         assert!(!c.valid());
     }
 }
+
+#[test]
+fn open_json_is_a_closed_argument_free_owner_action() {
+    let command: SettingsCommand =
+        serde_json::from_value(json!({"operation":"openJson", "args":[]})).unwrap();
+    assert!(command.valid());
+    let forged: SettingsCommand =
+        serde_json::from_value(json!({"operation":"openJson", "args":["/tmp/settings.json"]}))
+            .unwrap();
+    assert!(!forged.valid());
+}

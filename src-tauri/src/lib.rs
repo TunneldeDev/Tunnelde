@@ -184,6 +184,12 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(platform::ipc_authority::guard(tauri::generate_handler![
+            vault::secure::commands::security_status,
+            vault::secure::commands::security_activity,
+            vault::secure::commands::security_open_settings,
+            vault::secure::commands::security_lock,
+            vault::secure::commands::security_command,
+            platform::panel_windows::settings_security::panel_window_security,
             #[cfg(all(feature = "debugger", debug_assertions))]
             debugger::debugger_context,
             #[cfg(all(feature = "debugger", debug_assertions))]
@@ -235,10 +241,13 @@ pub fn run() {
             mounts::plugin_mounts_action,
             plugins::shared_mounts::plugin_shared_mounts_action,
             ssh::files::durable::durable_transfer_list,
+            ssh::files::links::transfer_link_questions,
+            ssh::files::links::transfer_link_decide,
             ssh::files::remote_editor::editor_cleanup_list,
             ssh::files::remote_editor::editor_cleanup_retry,
             ssh::files::remote_editor::editor_save_cancel,
             ssh::files::durable::durable_transfer_clear,
+            ssh::files::durable::durable_transfer_set_cleanup_dismissed,
             ssh::files::durable::durable_transfer_pause,
             ssh::files::durable::durable_transfer_resume,
             ssh::files::bandwidth::transfer_set_speed_limit,
@@ -423,6 +432,9 @@ pub fn run() {
             commands::local_mkdir,
             commands::local_rename,
             commands::local_delete,
+            commands::files_history,
+            commands::files_forget,
+            commands::files_undo,
             commands::local_home,
             commands::transfer_cancel,
             commands::remote_stats,

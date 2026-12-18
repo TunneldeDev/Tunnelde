@@ -4,8 +4,11 @@
 
 [English](README.en-us.md)
 
-面向 Windows、macOS 和 Linux 的桌面 SSH 与 SFTP 工作台，由
-**quyansiyuanwang / TunneldeDev** 维护，采用 Tauri 2、Rust、React 和 TypeScript 构建。
+面向 Windows、macOS 和 Linux 的桌面 SSH 与 SFTP 工作台，采用 Tauri 2、Rust、React 和 TypeScript 构建。
+
+参照 GitHub 与 VS Code 的设计和交互习惯，使用侧栏、标签页、分栏和快速访问组织远程工作。
+通过插件扩展命令、面板、主题和文件工具，也可开启轻量模式减少渲染和采样开销。
+项目主页展示了工作台和插件市场的[功能截图](README.md#从连接到管理在一个工作区完成)。
 
 ## 安装
 
@@ -14,21 +17,19 @@
 | 平台                              | 下载格式                               | 更新方式                              |
 | --------------------------------- | -------------------------------------- | ------------------------------------- |
 | Windows 10/11 x64                 | NSIS `.exe`                            | 应用内更新                            |
-| macOS 12+，Apple Silicon 或 Intel | 对应架构的 `.dmg`                      | 当前未签名，手动使用 DMG 更新         |
+| macOS 12+，Apple Silicon 或 Intel | 对应架构的 `.dmg`                      | 已签名版本支持应用内更新，旧版本需手动升级 |
 | Linux x64                         | AppImage 或 `.deb`，需要 WebKitGTK 4.1 | AppImage 支持应用内更新，deb 手动更新 |
 
-按 **F1** 打开快速访问：`>` 列出应用和已安装插件的命令，`%` 搜索选定本地或 SSH 目录中的文件内容，
-`@ `（@ 后加空格）查找主机。**Ctrl/Cmd+P** 打开文件或已有标签页。已安装插件的命令可以直接执行，也可在
-“设置 → 快捷键”中绑定按键。本地和远端文本结果都在编辑器中定位到匹配行，保留未保存的文字；其他受支持的
-文件类型在预览中打开。搜索采用字面匹配，有范围限制，并支持取消。
-
 桌面内置的 SSH、SFTP、监控、设置和主题包**不自带，也不要求 Node**。可执行 Node 插件需要单独选择运行时；
-发现或使用系统 Node 前，应用会先请求授权。Windows 和 macOS 安装包目前没有平台代码签名。
+发现或使用系统 Node 前，应用会先请求授权。官方 macOS 发布包使用发布工作流配置的持久签名身份。
+应用内自动安装要求 `.app` 及其所在文件夹可写，例如 `/Applications` 或 `~/Applications`，并且应用需要先移出
+挂载的磁盘映像或 App Translocation 位置。早于自动更新器的旧版 macOS 构建需要先手动使用 DMG 升级一次。
+具体安装条件见[应用更新说明](docs/zh-cn/guide/updates.md)。
 
 在**设置 → 更新**选择正式版或公测版，以及 GitHub 官方源或兼容的自定义 HTTPS 更新源。所有安装的默认渠道
 均为正式版，包括公测版安装。默认每天自动检查一次，下载和安装仍由用户手动触发。Windows 和 AppImage
 使用带更新签名的完整安装包。切换到正式版不会自动将较新的公测版降级。镜像及渠道要求见
-[更新发布说明](docs/zh-cn/development/releases.md)。
+[更新发布说明](docs/zh-cn/development/release/releases.md)。
 
 ## 工作台
 
@@ -66,12 +67,12 @@
 详见[助手指南](docs/zh-cn/guide/ai-assistants.md)。可执行插件权限不等于对任意代码或 shell 命令提供操作系统沙箱。
 使用系统 Node 运行时需要明确授权。
 
-可选的 `tunnelde-agent` 用于 MCP stdio 和高级持久远端 supervisor，由独立的
-[Tunnelde-agent 仓库](https://github.com/TunneldeDev/Tunnelde-agent) 维护源码与下载，并采用独立发布周期。
-普通 SSH 和通常的远端 CLI/助手连接不需要安装它。
+插件市场和插件包由 [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) 维护，
+[Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) 提供独立插件项目模板。
 
 ## 文档
 
+- [用户指南索引](docs/zh-cn/guide/README.md) · [开发文档索引](docs/zh-cn/development/README.md)
 - [文件浏览、列布局及键盘导航](docs/zh-cn/guide/files.md)
 - [设置与配置方案](docs/zh-cn/guide/settings.md)
 - [代理、跳板机、传输及 SSHFS](docs/zh-cn/guide/network-storage.md)
@@ -79,10 +80,10 @@
 - [AI 本地与远端配置](docs/zh-cn/guide/ai-assistants.md)
 - [插件概览与兼容性](docs/zh-cn/guide/plugins.md)
 - [插件开发与安全](docs/zh-cn/development/plugins/README.md)
-- [架构与数据位置](docs/zh-cn/development/architecture.md)
-- [本地 API 与 CLI（七个稳定 v1 方法）](docs/zh-cn/development/local-api.md)
+- [架构与数据位置](docs/zh-cn/development/architecture/architecture.md)
+- [本地 API 与 CLI（七个稳定 v1 方法）](docs/zh-cn/development/automation/local-api.md)
 - [故障排查](docs/zh-cn/guide/troubleshooting.md)
-- [可选原生辅助程序](docs/zh-cn/development/native-helper.md)
+- [可选原生辅助程序](docs/zh-cn/development/tooling/native-helper.md)
 - [版本变更](CHANGELOG.md)
 
 各指南均提供对应的英文版本。
@@ -119,25 +120,19 @@ scripts/            构建、验证、打包与发布工具
 docs/               用户和开发者文档
 ```
 
-市场位于独立的 `TunneldeDev/Tunnelde-hub` 仓库。CI 验证前端、原生应用和仓库检查。
-`dev` 是受保护的默认贡献分支，`main` 为稳定发布分支，PR 标题采用 Conventional Commit 格式。
-
-`dev` 更新后运行 CI，并维护一个指向 `main` 的发布 PR，归总下一版版本号、清单和 CHANGELOG。
-普通功能 PR 无需修改版本号。公测版及正式版由不可变的 `v*` 标签发布，名称带完整版本号。
-在 Actions 运行 **Prepare Beta** 选择当前 dev 快照并分配下一个 `beta.N`；公测版本仅允许 `beta.1`–`beta.9`，
-序号用尽前应审查并晋升正式版，不重复使用公开标签。Nightly 已停止发布；开发测试使用 `pnpm build:local`，
-不会创建公开版本或消耗公测序号。
-
-自动发布 PR 使用 **Create a merge commit** 合并，保留 dev 提交历史，再为审查后的 main 源码创建标签，
-分发 Windows、Linux、Apple Silicon 和 Intel macOS 包。各渠道在安装包、签名及更新元数据验证完成前保留为
-草稿；公测版最终发布为 Pre-release，保留历史版本并且不会替换最新正式版。
-
-PR 约定见[贡献说明](CONTRIBUTING.zh-cn.md)，分支保护、自动化凭据和构建恢复见[发布指南](docs/zh-cn/development/releases.md)。
+市场位于独立的 `TunneldeDev/Tunnelde-hub` 仓库。
+贡献要求见[贡献指南](CONTRIBUTING.zh-cn.md) / [English](CONTRIBUTING.md)，发布流程见
+[发布维护说明](docs/zh-cn/development/release/releases.md)。
 `pnpm build:local` 生成未签名的本地构建，无需更新签名密钥。
+
+## 贡献者
+
+<a href="https://github.com/TunneldeDev/Tunnelde/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=TunneldeDev/Tunnelde" alt="Tunnelde 贡献者" />
+</a>
 
 ## 许可
 
 引用信息见 [CITATION.cff](CITATION.cff)。
 
 [GNU GPL version 3 only](LICENSE)，另见[第三方声明](THIRD_PARTY_NOTICES.md)。
-Copyright © 2026 quyansiyuanwang (TunneldeDev)。

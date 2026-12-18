@@ -2,13 +2,18 @@ import { create } from "zustand";
 
 import i18n from "@/i18n/i18n";
 import { captureError, notifyError } from "@/lib/api/errors";
+import { notifyPluginFailure } from "@/lib/plugins/runtime/notifications";
 import { api, isTauri } from "@/lib/api/ipc";
 import type { PluginInfo } from "@/lib/api/types";
-import { pluginFailure } from "@/lib/plugins/errors";
-import { normalizeResult } from "@/lib/plugins/pluginView";
-import { useShortcutConflicts } from "@/store/shortcutConflicts";
-import { trackStatusActivity } from "@/store/statusActivity";
-import { toast } from "@/store/toasts";
+import { isEditorOnDemandPlugin } from "@/lib/plugins/runtime/onDemand";
+import {
+  restoreOnLaunchIds,
+  selectedRuntimePlugins,
+  setRestoreOnLaunch,
+} from "@/lib/plugins/runtime/activationPersistence";
+import { normalizeResult } from "@/lib/plugins/workspace/pluginView";
+import { useShortcutConflicts } from "@/store/preferences/shortcutConflicts";
+import { trackStatusActivity } from "@/store/workspace/statusActivity";
 
 import {
   isPluginInvocationCancelled,
@@ -17,20 +22,6 @@ import {
 } from "@/lib/plugins/commands/runtime";
 
 const MAX_AUTOMATIC_START_ATTEMPTS = 3;
-
-function notifyPluginFailure(id: string, error: unknown) {
-  const plugin = usePlugins.getState().items.find((item) => item.id === id);
-  const name = plugin?.name ?? id;
-  toast(i18n.t("pluginErrors.startFailed", { name, error: pluginFailure(error) }), "error", {
-    label: i18n.t("pluginErrors.openPlugin"),
-    onClick: async () => {
-      const { useWorkspace } = await import("@/store/workspace");
-      useWorkspace
-        .getState()
-        .openPluginDetail(plugin?.sourceId ?? "local", id, name, { preview: false });
-    },
-  });
-}
 
 export const usePlugins = create<PluginsStore>((set, get) => {
   const operations = new Map<
@@ -61,12 +52,10 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       .map(([id]) => id);
     set({ busyIds, busy: busyIds[0] ?? null, startingIds, stoppingIds, commandingIds });
   };
-
   const touch = (id: string) => {
     revisions.set(id, ++revision);
     return revision;
   };
-
   const readList = async (request: () => Promise<PluginInfo[]>) => {
     const requestId = ++listRequest;
     const startedAt = revision;
@@ -151,7 +140,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
         } catch (error) {
           if (signal.aborted) return;
           if (isTauri()) {
-            const { reportPluginExecutionFailure } = await import("@/store/pluginSecurity");
+            const { reportPluginExecutionFailure } = await import("@/store/plugins/pluginSecurity");
             if (signal.aborted) return;
             reportPluginExecutionFailure(error);
           }
@@ -166,10 +155,8 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       starting ? "start" : "stop",
       parentSignal,
     );
-
   const isAutomaticStartEligible = (info: PluginInfo | undefined) =>
     !!info && info.enabled !== false && info.runtime !== "theme";
-
   const startRequest = async (id: string, signal: AbortSignal, startedAt: number) => {
     const info = get().items.find((item) => item.id === id);
     if (info?.enabled === false) throw new Error("plugin.disabled");
@@ -179,7 +166,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       : { root: id, packages: info ? [info] : [] };
     if (signal.aborted) return null;
     if (isTauri() && info) {
-      const { ensurePluginPermission } = await import("@/store/pluginSecurity");
+      const { ensurePluginPermission } = await import("@/store/plugins/pluginSecurity");
       for (const step of plan.packages) {
         if (signal.aborted || !(await ensurePluginPermission(step, signal))) return null;
       }
@@ -219,8 +206,10 @@ export const usePlugins = create<PluginsStore>((set, get) => {
     return started;
   };
 
+  const canStartAutomatically = (id: string) =>
+    !exhaustedStarts.has(id) && !manuallyStopped.has(id);
   const startAutomatically = async (id: string): Promise<void> => {
-    if (automaticStarts.has(id) || exhaustedStarts.has(id) || manuallyStopped.has(id)) return;
+    if (automaticStarts.has(id) || !canStartAutomatically(id)) return;
     const controller = new AbortController();
     automaticStarts.set(id, controller);
     try {
@@ -259,6 +248,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       }
     } finally {
       if (automaticStarts.get(id) === controller) automaticStarts.delete(id);
+      if (exhaustedStarts.has(id)) set({ items: [...get().items] });
     }
   };
 
@@ -269,6 +259,8 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       info.status === "running" ||
       operations.has(id) ||
       manuallyStopped.has(id) ||
+      isEditorOnDemandPlugin(info) ||
+      !restoreOnLaunchIds()?.includes(id) ||
       !isAutomaticStartEligible(info)
     )
       return;
@@ -356,6 +348,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
             const info = await api.pluginInstall(path);
             const previous = before.find((item) => item.id === info.id);
             get().apply(info);
+            setRestoreOnLaunch(info.id, false);
             useShortcutConflicts.getState().enqueue(previous, info, get().items);
             await readList(api.pluginsList);
             return true;
@@ -381,16 +374,28 @@ export const usePlugins = create<PluginsStore>((set, get) => {
     start: (id) => {
       manuallyStopped.delete(id);
       exhaustedStarts.delete(id);
+      const info = get().items.find((item) => item.id === id);
+      setRestoreOnLaunch(id, !isEditorOnDemandPlugin(info));
       return changeStatus(id, (signal, startedAt) => startRequest(id, signal, startedAt), true);
     },
-
+    startOnDemand: (id) => {
+      manuallyStopped.delete(id);
+      exhaustedStarts.delete(id);
+      setRestoreOnLaunch(id, false);
+      return changeStatus(id, (signal, startedAt) => startRequest(id, signal, startedAt), true);
+    },
+    canStartAutomatically,
+    startForContribution: startAutomatically,
     startEnabled: async () => {
-      const ids = get()
-        .items.filter((info) => isAutomaticStartEligible(info) && info.status !== "running")
-        .map((info) => info.id);
+      const ids = selectedRuntimePlugins(
+        get().items,
+        (info) =>
+          !isEditorOnDemandPlugin(info) &&
+          isAutomaticStartEligible(info) &&
+          info.status !== "running",
+      ).map((info) => info.id);
       await Promise.all(ids.map((id) => startAutomatically(id)));
     },
-
     reconcileRuntime,
 
     resetAutomaticRecovery: () => {
@@ -440,6 +445,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
       operate(id, async () => {
         try {
           await api.pluginUninstall(id);
+          setRestoreOnLaunch(id, false);
           touch(id);
           set((state) => ({
             items: state.items.filter((item) => item.id !== id),
@@ -464,6 +470,10 @@ export const usePlugins = create<PluginsStore>((set, get) => {
         async () => {
           try {
             const info = await api.pluginSetEnabled(id, enabled);
+            if (enabled) {
+              manuallyStopped.delete(id);
+              exhaustedStarts.delete(id);
+            }
             get().apply(info);
             updated = true;
           } catch (error) {
@@ -476,11 +486,7 @@ export const usePlugins = create<PluginsStore>((set, get) => {
         if (!wasStopped) manuallyStopped.delete(id);
         return;
       }
-      if (enabled) {
-        manuallyStopped.delete(id);
-        exhaustedStarts.delete(id);
-        await startAutomatically(id);
-      }
+      setRestoreOnLaunch(id, false);
     },
 
     execute: async (id, command, input, parentSignal) => {
@@ -492,11 +498,17 @@ export const usePlugins = create<PluginsStore>((set, get) => {
         id,
         async (_, signal) => {
           invoked = true;
+          let invocationPlugin = get().items.find((item) => item.id === id);
+          if (invocationPlugin?.status !== "running") {
+            await startRequest(id, signal, revisions.get(id) ?? revision);
+            invocationPlugin = get().items.find((item) => item.id === id);
+            setRestoreOnLaunch(id, !isEditorOnDemandPlugin(invocationPlugin));
+          }
           result = await withPluginInvocation(
             original,
             async (info, lifetime, check) => {
               if (isTauri()) {
-                const { ensurePluginPermission } = await import("@/store/pluginSecurity");
+                const { ensurePluginPermission } = await import("@/store/plugins/pluginSecurity");
                 check();
                 const allowed = await ensurePluginPermission(info, lifetime);
                 check();
@@ -524,11 +536,17 @@ export const usePlugins = create<PluginsStore>((set, get) => {
         id,
         async (_, signal) => {
           try {
+            let invocationPlugin = get().items.find((item) => item.id === id);
+            if (invocationPlugin?.status !== "running") {
+              await startRequest(id, signal, revisions.get(id) ?? revision);
+              invocationPlugin = get().items.find((item) => item.id === id);
+              setRestoreOnLaunch(id, !isEditorOnDemandPlugin(invocationPlugin));
+            }
             const result = await withPluginInvocation(
               original,
               async (info, lifetime, check) => {
                 if (isTauri()) {
-                  const { ensurePluginPermission } = await import("@/store/pluginSecurity");
+                  const { ensurePluginPermission } = await import("@/store/plugins/pluginSecurity");
                   check();
                   const allowed = await ensurePluginPermission(info, lifetime);
                   check();
@@ -556,7 +574,8 @@ export const usePlugins = create<PluginsStore>((set, get) => {
             )
               return;
             if (isTauri()) {
-              const { reportPluginExecutionFailure } = await import("@/store/pluginSecurity");
+              const { reportPluginExecutionFailure } =
+                await import("@/store/plugins/pluginSecurity");
               if (signal.aborted) return;
               reportPluginExecutionFailure(error);
             }

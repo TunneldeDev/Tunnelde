@@ -1,10 +1,10 @@
 import { create } from "zustand";
 import { useWorkspace } from "@/store/workspace";
 import { usePlugins } from "@/store/plugins";
-import { useSettings } from "@/store/settings";
-import { useHosts } from "@/store/hosts";
-import type { PanelLease, NativePanelSnapshot } from "@/lib/panels/windowProtocol";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
+import { useSettings } from "@/store/preferences/settings";
+import { useHosts } from "@/store/hosts/hosts";
+import type { PanelLease, NativePanelSnapshot } from "@/lib/panels/native/windowProtocol";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 export const useHostDetailRegistrations = create<{ entries: ReadonlyMap<string, string> }>(() => ({
   entries: new Map(),
 }));

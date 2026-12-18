@@ -10,7 +10,10 @@ fn allowed(label: &str, command: &str, registered: bool) -> bool {
         || (registered
             && matches!(
                 command,
-                "panel_window_initialize"
+                "security_status"
+                    | "security_activity"
+                    | "security_open_settings"
+                    | "panel_window_initialize"
                     | "panel_window_control"
                     | "panel_window_show"
                     | "panel_window_create"
@@ -19,6 +22,7 @@ fn allowed(label: &str, command: &str, registered: bool) -> bool {
                     | "panel_window_release_drag"
                     | "panel_window_disconnect"
                     | "panel_window_forwarding"
+                    | "panel_window_security"
                     | "panel_window_files"
                     | "panel_window_terminal"
                     | "panel_window_terminal_attach"
@@ -34,6 +38,14 @@ pub(crate) fn guard(
     move |invoke| {
         let webview = invoke.message.webview_ref();
         let command = invoke.message.command();
+        if let Some(state) = webview.app_handle().try_state::<crate::state::AppState>() {
+            if state.vault.security().is_locked() && !locked_allowed(command) {
+                invoke
+                    .resolver
+                    .reject(crate::error::AppError::validation("appSecurity.locked"));
+                return true;
+            }
+        }
         if !allowed(
             webview.label(),
             command,
@@ -46,6 +58,18 @@ pub(crate) fn guard(
         }
         handler(invoke)
     }
+}
+
+fn locked_allowed(command: &str) -> bool {
+    matches!(
+        command,
+        "security_status"
+            | "security_command"
+            | "security_activity"
+            | "security_open_settings"
+            | "main_window_ready"
+            | "diagnostics_report"
+    )
 }
 
 #[cfg(test)]

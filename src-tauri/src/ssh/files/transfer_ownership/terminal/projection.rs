@@ -34,6 +34,7 @@ pub(in crate::ssh::files) fn project(
         }
         .into();
         row.phase = None;
+        row.cleanup_dismissed = false;
         row.error = None;
         row.backup_recovery = None;
         row.artifact_recovery = None;
@@ -96,10 +97,12 @@ fn restored(task: &TransferTask) -> durable::DurableTransfer {
         total: 0,
         speed_limit_kib: 0,
         status: "running".into(),
+        cleanup_dismissed: false,
         phase: None,
         error: None,
         backup_recovery: None,
         artifact_recovery: None,
+        skipped_links: vec![],
         updated_at: crate::models::now_ms(),
     }
 }

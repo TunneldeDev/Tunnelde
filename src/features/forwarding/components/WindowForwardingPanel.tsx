@@ -1,9 +1,9 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
-import { usePanelWindows } from "@/store/panelWindows";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/native/windowViews";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { reportError } from "@/lib/diagnostics";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import type { ForwardingReadData } from "../data/readModel";
 import { ForwardingReadScope } from "../data/readScope";

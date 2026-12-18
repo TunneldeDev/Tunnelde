@@ -76,7 +76,16 @@ impl Fixture {
 }
 #[test]
 fn transfer_grammar_is_closed_bounded_and_cannot_accept_arbitrary_targets() {
+    serde_json::from_value::<ViewAction>(json!({
+        "kind":"transfer","key":"k","ticket":"t","command":{"operation":"restoreCleanup"}
+    }))
+    .unwrap()
+    .validate()
+    .unwrap();
     for value in [
+        json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"restoreCleanup","path":"/arbitrary"}}),
+        json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"dismissCleanup"}}),
+        json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"dismissCleanup","interaction":"i","path":"/arbitrary"}}),
         json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"inspect","location":"to","path":"/arbitrary"}}),
         json!({"kind":"transferPrompt","key":"k","ticket":"t","interaction":"g","handle":"p","command":{"operation":"connect","hostId":"other","credentials":{}}}),
         json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"speedLimit","kib":-1}}),
@@ -85,6 +94,7 @@ fn transfer_grammar_is_closed_bounded_and_cannot_accept_arbitrary_targets() {
         assert!(serde_json::from_value::<ViewAction>(value).is_err());
     }
     for value in [
+        json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"dismissCleanup","interaction":""}}),
         json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"speedLimit","kib":1048577}}),
         json!({"kind":"transferPrompt","key":"k","ticket":"t","interaction":"g","handle":"p","command":{"operation":"connect","password":"x".repeat(8193),"credentials":{}}}),
         json!({"kind":"transferResume","key":"k","ticket":"t","interaction":""}),
@@ -95,6 +105,38 @@ fn transfer_grammar_is_closed_bounded_and_cannot_accept_arbitrary_targets() {
             .is_err());
     }
 }
+#[test]
+fn dismissing_pending_cleanup_requires_the_original_live_interaction() {
+    let mut f = Fixture::new();
+    let request = |interaction: &str| {
+        serde_json::from_value::<ViewAction>(json!({
+            "kind":"transfer","key":"k","ticket":"t",
+            "command":{"operation":"dismissCleanup","interaction":interaction}
+        }))
+        .unwrap()
+    };
+    assert!(f
+        .registry
+        .request_action("source", &f.source, &f.lease, request("fake"), f.now)
+        .is_err());
+    let guard = f
+        .registry
+        .begin_interaction("source", &f.source, &f.lease)
+        .unwrap();
+    f.registry
+        .request_action("source", &f.source, &f.lease, request(&guard), f.now)
+        .unwrap();
+    f.registry
+        .end_interaction("source", &f.source, &f.lease, &guard)
+        .unwrap();
+    assert!(f
+        .registry
+        .claim_actions(MAIN, &f.main, f.now)
+        .unwrap()
+        .is_empty());
+    assert!(f.can_return());
+}
+
 #[test]
 fn transfer_consent_is_checked_on_admission_and_claim_not_just_in_react() {
     let mut f = Fixture::new();

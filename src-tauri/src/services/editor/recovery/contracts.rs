@@ -8,6 +8,7 @@ pub(super) const MAX_DRAFTS: usize = 40;
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum Source {
     Local,
+    Settings,
     Remote {
         #[serde(rename = "hostId")]
         host_id: String,
@@ -58,6 +59,7 @@ fn format_pending(draft: &Draft) -> bool {
 
 pub(super) fn validate(drafts: &[Draft]) -> crate::error::AppResult<()> {
     let mut ids = std::collections::HashSet::new();
+    let mut settings_seen = false;
     let valid = drafts.len() <= MAX_DRAFTS
         && drafts.iter().all(|draft| {
             uuid::Uuid::parse_str(&draft.id).is_ok()
@@ -71,6 +73,18 @@ pub(super) fn validate(drafts: &[Draft]) -> crate::error::AppResult<()> {
                 && draft.encoding.is_some() == draft.bom.is_some()
                 && draft.baseline_encoding.is_some() == draft.baseline_bom.is_some()
                 && match &draft.source {
+                    Source::Settings => {
+                        let unique = !settings_seen;
+                        settings_seen = true;
+                        unique
+                            && draft.path == "tunnelde://settings/settings.json"
+                            && draft.encoding.is_none_or(|e| e == TextEncoding::Utf8)
+                            && !draft.bom.unwrap_or(false)
+                            && draft
+                                .baseline_encoding
+                                .is_none_or(|e| e == TextEncoding::Utf8)
+                            && !draft.baseline_bom.unwrap_or(false)
+                    }
                     Source::Local => std::path::Path::new(&draft.path).is_absolute(),
                     Source::Remote { host_id, address } => {
                         draft.path.starts_with('/')

@@ -1,9 +1,9 @@
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import type { TerminalWindowCommand } from "./terminalWindowModel";
 import { terminalDisplaySession } from "./terminalWindowPublication";
 import { useWorkspace } from "@/store/workspace";
-import { useSettings } from "@/store/settings";
-import { useSsh } from "@/store/ssh";
+import { useSettings } from "@/store/preferences/settings";
+import { useSsh } from "@/store/session/ssh";
 import { api } from "@/lib/api/ipc";
 import { MONO_FONT_OPTIONS } from "@/lib/prefs/defaults";
 import type { MonoFont } from "@/lib/api/types";

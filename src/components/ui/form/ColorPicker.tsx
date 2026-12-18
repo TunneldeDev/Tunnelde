@@ -29,7 +29,7 @@ export interface ColorPickerProps {
 }
 const NO_PRESETS: ColorPreset[] = [];
 const resolveColor = (value: string, presets: ColorPreset[]) =>
-  normalizeHex(value) ?? presets.find((preset) => preset.value === value)?.color ?? "#2f6fed";
+  normalizeHex(value) ?? presets.find((preset) => preset.value === value)?.color ?? "#9fb5cc";
 
 /** Explicit Apply/Cancel keeps pointer previews out of the persistence queue. */
 export function ColorPicker(props: ColorPickerProps) {

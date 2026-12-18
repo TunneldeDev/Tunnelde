@@ -39,6 +39,9 @@ impl PluginManifest {
         if let Some(configuration) = &self.configuration {
             configuration.validate()?;
         }
+        if let Some(localization) = &self.localization {
+            localization.validate(self.configuration.as_ref())?;
+        }
         if let Some(schema) = &self.host_fields {
             schema.validate()?;
             if !self

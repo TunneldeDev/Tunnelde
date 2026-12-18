@@ -1,5 +1,5 @@
 import { WindowTaskProvider } from "./WindowTaskProvider";
-import { useRemoteTaskModel } from "@/lib/panels/taskModel";
+import { useRemoteTaskModel } from "@/lib/panels/models/taskModel";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";

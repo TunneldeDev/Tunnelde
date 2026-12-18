@@ -9,7 +9,11 @@ impl Ownership {
         request: &ViewAction,
     ) -> Result<(), &'static str> {
         match request {
-            ViewAction::TransferResume { interaction, .. }
+            ViewAction::Transfer {
+                command: TransferControl::DismissCleanup { interaction },
+                ..
+            }
+            | ViewAction::TransferResume { interaction, .. }
             | ViewAction::TransferPrompt { interaction, .. } => {
                 self.require_interaction(window, document, lease, interaction)
             }

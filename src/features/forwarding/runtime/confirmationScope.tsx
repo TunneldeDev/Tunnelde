@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
-import { useDialogs, type ConfirmOptions } from "@/store/dialogs";
-import { usePanelWindows } from "@/store/panelWindows";
+import { useDialogs, type ConfirmOptions } from "@/store/ui/dialogs";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 
 /** Internal UI service only. An original interaction is not a provider origin
  * or a reusable approval. Never serialize this service or its continuation. */

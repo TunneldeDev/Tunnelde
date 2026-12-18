@@ -7,9 +7,9 @@ import {
   dispatchShortcuts,
   scopedShortcutCandidates,
 } from "@/lib/keyboard/routing";
-import { usePanelViewState } from "@/lib/panels/viewState";
-import { useWindowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
+import { useWindowViews, type WindowViewRecord } from "@/lib/panels/native/windowViews";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import { createFileIconResolver } from "@/lib/files/icons";
 import { previewKind, matchesPreview } from "@/lib/files/preview";
 import { sameSource } from "@/lib/files/dnd";
@@ -17,10 +17,10 @@ import { nativeEvents } from "@/lib/events/native";
 import { domainEvents } from "@/lib/events/domain";
 import type { FileViewPreferences } from "@/lib/files/view";
 import type { FilePaneOptions } from "@/store/workspace";
-import type { MountedFileAction } from "@/lib/plugins/mountFileMenu";
+import type { MountedFileAction } from "@/lib/plugins/files/mountFileMenu";
 import type { SshSession } from "@/lib/api/types";
-import { useDialogs } from "@/store/dialogs";
-import { toast } from "@/store/toasts";
+import { useDialogs } from "@/store/ui/dialogs";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import type { FileWindowModel, FileWindowCommand } from "./fileWindowModel";
 import type { FilePageServices } from "./filePageServices";

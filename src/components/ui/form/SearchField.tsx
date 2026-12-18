@@ -171,7 +171,6 @@ export interface SearchFieldProps extends Omit<
   filterQuery?: string;
   onFilterChange?: (value: string) => void;
   completionNavigation?: boolean;
-  completionValuesOnEmpty?: boolean;
 }
 
 /** One focus ring around icon, input and presets; native input semantics stay intact. */
@@ -191,7 +190,6 @@ export function SearchField({
   filterQuery,
   onFilterChange,
   completionNavigation = false,
-  completionValuesOnEmpty = false,
   className,
   inputClassName,
   inputRef,
@@ -247,23 +245,7 @@ export function SearchField({
             syntax: `${exclusion}@${field.key}:`,
             label: field.label,
           }))
-      : !token.value && focused
-        ? completionFields.flatMap((field) =>
-            completionValuesOnEmpty && field.key !== "tag" && field.values?.length
-              ? field.values.map((option) => ({
-                  key: `${field.key}:${option.value}`,
-                  syntax: `@${field.key}:${/[,\s"\\]/.test(option.value) ? JSON.stringify(option.value) : option.value} `,
-                  label: option.label,
-                }))
-              : [
-                  {
-                    key: field.key,
-                    syntax: `@${field.key}:`,
-                    label: field.label,
-                  },
-                ],
-          )
-        : [];
+      : [];
   const showSuggestions =
     focused && !composing && !props.disabled && !props.readOnly && suggestions.length > 0;
   const chooseSuggestion = (syntax: string) => {

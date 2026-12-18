@@ -1,3 +1,4 @@
+import type { TransferBatch } from "@/lib/api/transfers";
 import { presentError } from "@/lib/api/errors";
 import type { FsSource } from "@/lib/api/types";
 import { isIpcError } from "@/lib/api/types";
@@ -10,7 +11,7 @@ import {
   type PasteClip,
 } from "@/lib/files/dnd";
 import { runBackgroundTask } from "@/lib/tasks/background";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { useEffect } from "react";
 
 import { LOCAL_SOURCE } from "@/lib/files/fs";
@@ -65,9 +66,10 @@ export function useSftpTransferActions({
     onDone?: () => void,
     overwrite = false,
     isRelevant?: () => boolean,
+    batch?: TransferBatch,
   ) => {
     try {
-      const transferId = await fs.transfer(from, fromPath, to, toPath, move, overwrite);
+      const transferId = await fs.transfer(from, fromPath, to, toPath, move, overwrite, batch);
       if (onDone && isRelevant) watchCutCompletion(transferId, onDone, isRelevant);
     } catch (error) {
       toast(presentError(error), "error");
@@ -173,7 +175,8 @@ export function useSftpTransferActions({
     );
     if (action.kind === "noop") return;
     void approveTargets(target.source, directory, action.ops, (overwrite) => {
-      if (action.kind === "copy" || action.kind === "move") {
+      const batch = { id: crypto.randomUUID(), count: action.ops.length };
+      if (action.kind === "move") {
         void runBatch(
           other(id),
           directory,
@@ -186,7 +189,17 @@ export function useSftpTransferActions({
         );
       } else
         for (const op of action.ops)
-          void startTransfer(source, op.from, target.source, op.to, false, undefined, overwrite);
+          void startTransfer(
+            source,
+            op.from,
+            target.source,
+            op.to,
+            false,
+            undefined,
+            overwrite,
+            undefined,
+            batch,
+          );
     });
   };
 
@@ -217,6 +230,7 @@ export function useSftpTransferActions({
     }
     const snapshot = clip;
     void approveTargets(target, directory, action.ops, (overwrite) => {
+      const batch = { id: crypto.randomUUID(), count: action.ops.length };
       let remaining: PasteClip | null = snapshot;
       const done =
         snapshot.action === "cut"
@@ -228,11 +242,11 @@ export function useSftpTransferActions({
               services.setClip(remaining);
             }
           : undefined;
-      if (action.kind === "move" || action.kind === "copy") {
+      if (action.kind === "move") {
         void runBatch(
           id,
           directory,
-          action.kind === "move" ? fs.rename : fs.copy,
+          fs.rename,
           action.source,
           action.ops,
           overwrite,
@@ -244,19 +258,25 @@ export function useSftpTransferActions({
       } else
         for (const op of action.ops)
           void startTransfer(
-            action.from,
+            action.kind === "copy" ? action.source : action.from,
             op.from,
-            action.to,
+            action.kind === "copy" ? target : action.to,
             op.to,
-            action.move,
+            action.kind === "copy" ? false : action.move,
             done ? () => done(op.from) : undefined,
             overwrite,
             done ? () => remaining !== null && services.getState().clip === remaining : undefined,
+            batch,
           );
     });
   };
 
-  const handleDrop = (id: PaneId, directory: string, payload: DragPayload) => {
+  const handleDrop = (
+    id: PaneId,
+    directory: string,
+    payload: DragPayload,
+    externalTargetValid?: () => boolean,
+  ) => {
     const model = panesRef.current[id];
     if (model.state.busy || !model.state.listing) return;
     const target = model.source;
@@ -265,11 +285,29 @@ export function useSftpTransferActions({
       return;
     }
     void approveTargets(target, directory, action.ops, (overwrite) => {
-      if (action.kind === "move" || action.kind === "copy") {
+      const batch = { id: crypto.randomUUID(), count: action.ops.length };
+      if (externalTargetValid) {
+        if (!externalTargetValid()) {
+          toast(t("error.panelUnavailable"), "error");
+          return;
+        }
+        for (const op of action.ops)
+          void startTransfer(
+            payload.source,
+            op.from,
+            target,
+            op.to,
+            false,
+            undefined,
+            overwrite,
+            undefined,
+            batch,
+          );
+      } else if (action.kind === "move") {
         void runBatch(
           id,
           directory,
-          action.kind === "move" ? fs.rename : fs.copy,
+          fs.rename,
           action.source,
           action.ops,
           overwrite,
@@ -281,13 +319,15 @@ export function useSftpTransferActions({
       } else
         for (const op of action.ops)
           void startTransfer(
-            action.from,
+            action.kind === "copy" ? action.source : action.from,
             op.from,
-            action.to,
+            action.kind === "copy" ? target : action.to,
             op.to,
-            action.move,
+            action.kind === "copy" ? false : action.move,
             undefined,
             overwrite,
+            undefined,
+            batch,
           );
     });
   };
@@ -308,6 +348,16 @@ export function useSftpTransferActions({
       const rowPath = element?.closest<HTMLElement>("[data-path]")?.dataset.path;
       const row = listing.entries.find((entry) => entry.path === rowPath);
       const directory = row?.isDir ? row.path : listing.path;
+      const targetValid = () => {
+        const current = panesRef.current[id];
+        return (
+          page.isConnected &&
+          page.getClientRects().length > 0 &&
+          !current.state.busy &&
+          sameSource(model.source, current.source) &&
+          current.state.listing?.path === model.state.listing?.path
+        );
+      };
       void Promise.all(
         paths.map(async (path) => {
           const listing = await fs.list(LOCAL_SOURCE, parentOf(path));
@@ -317,12 +367,11 @@ export function useSftpTransferActions({
         }),
       )
         .then((items) => {
-          const current = panesRef.current[id];
-          if (
-            sameSource(model.source, current.source) &&
-            current.state.listing?.path === model.state.listing?.path
-          )
-            handleDrop(id, directory, { source: LOCAL_SOURCE, paneId: "external", items });
+          if (!targetValid()) {
+            toast(t("error.panelUnavailable"), "error");
+            return;
+          }
+          handleDrop(id, directory, { source: LOCAL_SOURCE, items }, targetValid);
         })
         .catch((error: unknown) => toast(presentError(error), "error"));
     };

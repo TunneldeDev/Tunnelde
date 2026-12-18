@@ -1,10 +1,10 @@
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
 import type { Host, SshSession } from "@/lib/api/types";
-import type { PluginChatDialog } from "@/lib/plugins/chatDialog";
-import { chatSessionTitle, type PluginChatBlock } from "@/lib/plugins/pluginChat";
-import { type ConfirmOptions } from "@/store/dialogs";
-import "@/styles/pluginChat.css";
+import type { PluginChatDialog } from "@/lib/plugins/services/chatDialog";
+import { chatSessionTitle, type PluginChatBlock } from "@/lib/plugins/services/pluginChat";
+import { type ConfirmOptions } from "@/store/ui/dialogs";
+import "@/features/plugins/chat/pluginChat.css";
 import { ArrowDown, ChevronDown, History, Plus, Settings2 } from "lucide-react";
 import { PluginChatApprovalDetail } from "./PluginChatApprovalDetail";
 import { PluginChatComposer } from "./PluginChatComposer";

@@ -1,9 +1,9 @@
 import { lazy, Suspense, useCallback, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
 import type { FilePreviewRenderer } from "@/lib/api/types";
-import type { PreviewFile } from "@/store/filePreview";
+import type { PreviewFile } from "@/store/files/filePreview";
 import { fileName } from "@/store/editors";
 import { MediaPreview } from "./MediaPreview";
 import type { PreviewSyntaxSource } from "./usePreviewSyntax";

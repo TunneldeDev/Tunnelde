@@ -1,5 +1,5 @@
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import type { ForwardingAuthority } from "@/lib/extensions/forwarding/authority";
 import type { ForwardingActions } from "./actions";
 import type { ForwardInfo } from "../model/contract";

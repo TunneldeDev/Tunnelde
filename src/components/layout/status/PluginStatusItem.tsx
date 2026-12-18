@@ -12,9 +12,9 @@ import {
   Plug,
 } from "lucide-react";
 import i18n from "@/i18n/i18n";
-import type { PluginStatusBarItem } from "@/lib/plugins/statusBar";
+import type { PluginStatusBarItem } from "@/lib/plugins/workspace/statusBar";
 import { presentError } from "@/lib/api/errors";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 const icons = {
   activity: Activity,

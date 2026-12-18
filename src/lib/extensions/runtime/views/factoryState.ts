@@ -1,7 +1,7 @@
-import { PanelStateLossRequired, type PanelCaptureOptions } from "@/lib/panels/stateLoss";
+import { PanelStateLossRequired, type PanelCaptureOptions } from "@/lib/panels/state/stateLoss";
 import { useLayoutEffect, useRef, useState } from "react";
-import { usePanelViewController } from "@/lib/panels/viewState";
-import { awaitPanelWork } from "@/lib/panels/viewCapture";
+import { usePanelViewController } from "@/lib/panels/state/viewState";
+import { awaitPanelWork } from "@/lib/panels/state/viewCapture";
 import type { MountedFrontendView } from "./frontend";
 
 const KEY = "plugin.factory";

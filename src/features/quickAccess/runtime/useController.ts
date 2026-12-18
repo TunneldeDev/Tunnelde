@@ -1,17 +1,17 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHosts } from "@/store/hosts";
+import { useHosts } from "@/store/hosts/hosts";
 import { usePlugins } from "@/store/plugins";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
 import { useQuickAccess } from "@/store/quickAccess";
-import { useSearchRoots, type SearchRoot } from "@/store/searchRoots";
+import { useSearchRoots, type SearchRoot } from "@/store/files/searchRoots";
 import { useEditors } from "@/store/editors";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import { shortcutCommands } from "@/lib/keyboard/registry";
 import { api } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { searchPathKey } from "@/lib/files/searchPaths";
 import { quickAccessQuery } from "../data/query";
 import { quickAccessRoots } from "../data/roots";
@@ -94,8 +94,8 @@ export function useQuickAccessController(initialQuery: string) {
     ],
   );
   const filtered = useMemo(
-    () => filterQuickAccessResults(commands.items, parsedQuery, mode, hosts, definitions),
-    [commands, parsedQuery, mode, hosts, definitions],
+    () => filterQuickAccessResults(commands.items, parsedQuery, mode),
+    [commands, parsedQuery, mode],
   );
   const current = Math.min(index, Math.max(0, filtered.length - 1));
   const offset = Math.floor(current / QUICK_ACCESS_PAGE_SIZE) * QUICK_ACCESS_PAGE_SIZE;

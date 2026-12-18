@@ -4,8 +4,13 @@
 
 [简体中文](README.zh-cn.md)
 
-A desktop SSH and SFTP workbench for Windows, macOS and Linux, maintained by
-**quyansiyuanwang / TunneldeDev**. Built with Tauri 2, Rust, React and TypeScript.
+A desktop SSH and SFTP workbench for Windows, macOS and Linux, built with Tauri 2,
+Rust, React and TypeScript.
+
+Drawing on GitHub and VS Code design and interaction patterns, Tunnelde brings sidebars,
+tabs, splits and Quick Access to remote work. Extend commands, panels, themes and file
+tools with plugins, and use lightweight mode to reduce rendering and sampling overhead.
+See the [feature screenshots](README.md#从连接到管理在一个工作区完成) on the project home page.
 
 ## Install
 
@@ -14,26 +19,23 @@ Download a desktop installer from [GitHub Releases](https://github.com/TunneldeD
 | Platform                          | Downloads                                  | Updates                                         |
 | --------------------------------- | ------------------------------------------ | ----------------------------------------------- |
 | Windows 10/11 x64                 | NSIS `.exe`                                | In-app updater                                  |
-| macOS 12+, Apple Silicon or Intel | Matching `.dmg`                            | Manual DMG updates while builds remain unsigned |
+| macOS 12+, Apple Silicon or Intel | Matching `.dmg`                            | In-app updater for signed releases; manual upgrade for older builds |
 | Linux x64                         | AppImage or `.deb`, WebKitGTK 4.1 required | In-app AppImage updates; manual deb updates     |
-
-Press **F1** for Quick Access: `>` lists application and installed plugin commands,
-`%` searches file contents in the selected local/SSH directory, and `@ ` (with a space) finds hosts.
-**Ctrl/Cmd+P** opens files and existing tabs. Installed plugin commands can be run
-directly here and assigned keys in Settings → Keyboard Shortcuts.
-Local and remote text results open the editor at the matching line, preserving unsaved
-text. Other supported file types open a preview. Search is literal, bounded, and cancellable.
 
 The desktop application does **not** bundle or require Node for SSH, SFTP, monitoring,
 settings or theme packs. Executable Node plugins require a separately selected runtime;
-Tunnelde asks before discovering or using your system Node. Windows and macOS packages
-are currently unsigned.
+Tunnelde asks before discovering or using your system Node. Official macOS release packages
+use the persistent signing identity configured by the release workflow. Automatic installation
+requires the `.app` and its containing folder to be writable, such as `/Applications` or
+`~/Applications`, and the app must be outside a mounted disk image or App Translocation
+location. Older macOS builds that predate the automatic updater need one manual DMG upgrade.
+See [application updates](docs/en-us/guide/updates.md) for the installation conditions.
 
 Update controls live in **Settings → Updates**: choose **Stable** or **Public beta (Beta)**, and the official **GitHub** source or a compatible **custom HTTPS source**.
 The update channel defaults to Stable, including on Beta installations.
 Automatic checks default to once daily; downloading and installing remain manual.
 Windows and AppImage use signed full-package updates. Switching to Stable never
-automatically downgrades a newer beta. See [update channels and mirrors](docs/en-us/development/releases.md#in-app-channels-sources-and-ota).
+automatically downgrades a newer beta. See [update channels and mirrors](docs/en-us/development/release/releases.md#in-app-channels-sources-and-ota).
 
 ## Workbench
 
@@ -96,26 +98,25 @@ see the [assistant guide](docs/en-us/guide/ai-assistants.md) for details. Execut
 are not an operating-system sandbox for arbitrary code or shell commands. Using a system
 Node runtime requires explicit consent.
 
-The optional `tunnelde-agent` helper is for MCP stdio and advanced persistent remote
-supervisors. Its source and downloads are maintained in the independent
-[Tunnelde-agent repository](https://github.com/TunneldeDev/Tunnelde-agent), with a separate release cycle.
-Ordinary SSH and the normal remote CLI/assistant connection flow do not need it.
+The marketplace and plugin packages are maintained in [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub).
+The [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) provides a starting point for independent plugins.
 
 ## Documentation
 
 - File browser, column layouts and keyboard navigation: [English](docs/en-us/guide/files.md) · [简体中文](docs/zh-cn/guide/files.md)
-
 - Settings and profiles: [English](docs/en-us/guide/settings.md) · [简体中文](docs/zh-cn/guide/settings.md)
 - Proxies, jump hosts, transfers and SSHFS: [English](docs/en-us/guide/network-storage.md) · [简体中文](docs/zh-cn/guide/network-storage.md)
 - Keyboard and mouse shortcuts: [English](docs/en-us/guide/shortcuts.md) · [简体中文](docs/zh-cn/guide/shortcuts.md)
 - AI local/remote setup: [English](docs/en-us/guide/ai-assistants.md) · [简体中文](docs/zh-cn/guide/ai-assistants.md)
 - Plugin overview and compatibility: [English](docs/en-us/guide/plugins.md) · [简体中文](docs/zh-cn/guide/plugins.md)
 - Plugin development and security: [English](docs/en-us/development/plugins/README.md) · [简体中文](docs/zh-cn/development/plugins/README.md)
-- Architecture and data locations: [English](docs/en-us/development/architecture.md) · [简体中文](docs/zh-cn/development/architecture.md)
-- Local API and CLI (seven stable v1 methods): [English](docs/en-us/development/local-api.md) · [简体中文](docs/zh-cn/development/local-api.md)
+- Architecture and data locations: [English](docs/en-us/development/architecture/architecture.md) · [简体中文](docs/zh-cn/development/architecture/architecture.md)
+- Local API and CLI (seven stable v1 methods): [English](docs/en-us/development/automation/local-api.md) · [简体中文](docs/zh-cn/development/automation/local-api.md)
 - Troubleshooting: [English](docs/en-us/guide/troubleshooting.md) · [简体中文](docs/zh-cn/guide/troubleshooting.md)
-- [Optional native helper](docs/en-us/development/native-helper.md)
+- [Optional native helper](docs/en-us/development/tooling/native-helper.md)
 - [Changes by release](CHANGELOG.md)
+
+Browse the complete [user guide](docs/en-us/guide/README.md) or [development documentation](docs/en-us/development/README.md).
 
 ## Development
 
@@ -148,31 +149,18 @@ docs/               User and developer documentation
 ```
 
 The marketplace lives in the independent `TunneldeDev/tunnelde-hub` repository.
-CI validates web, native application and repository checks. `dev` is the protected default branch
-and contribution target; `main` contains stable releases. Use a Conventional Commit PR title.
-
-Each `dev` update runs CI and updates one release PR targeting `main`. That PR contains the next
-version, synchronized manifests and a summarized changelog. Ordinary PRs need no version edits.
-Beta and stable packages publish from immutable `v*` tags, with full version titles. Run
-**Prepare Beta** in Actions to select the current dev snapshot and allocate the next `beta.N`.
-Public Beta versions are limited to `beta.1`–`beta.9`; review and promote the stable
-release before that sequence is exhausted. Published tags are immutable.
-Nightly publication is disabled. Use `pnpm build:local` for development testing;
-local builds do not create public releases or consume Beta sequence numbers.
-
-Use **Create a merge commit** for the generated release PR. Merging tags the exact reviewed main
-source and dispatches publication for Windows, Linux, Apple Silicon and Intel macOS. Every channel
-stages a draft until all installers, signatures and update metadata pass verification. Beta
-versions publish as prereleases, preserve historical releases and never replace the latest stable.
-
-See [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md) for PR conventions and Release operations in
-[English](docs/en-us/development/releases.md) or [简体中文](docs/zh-cn/development/releases.md) for branch protection,
-automation credentials and build recovery.
+Use [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md) for contribution
+requirements and [release operations](docs/en-us/development/release/releases.md) for publishing.
 `pnpm build:local` creates an unsigned local build without requiring an updater signing key.
+
+## Contributors
+
+<a href="https://github.com/TunneldeDev/Tunnelde/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=TunneldeDev/Tunnelde" alt="Tunnelde contributors" />
+</a>
 
 ## License
 
 Citation metadata is available in [CITATION.cff](CITATION.cff).
 
 [GNU GPL version 3 only](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md).
-Copyright © 2026 quyansiyuanwang (TunneldeDev).

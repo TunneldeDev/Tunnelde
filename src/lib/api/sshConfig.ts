@@ -1,6 +1,12 @@
 import type { Host } from "./types";
-import type { SshConfigEntry, SshConfigIssue } from "../extensions/contracts/hosts/sshConfig";
-export type { SshConfigEntry, SshConfigIssue } from "../extensions/contracts/hosts/sshConfig";
+import type {
+  SshConfigEntry as SharedEntry,
+  SshConfigIssue,
+} from "../extensions/contracts/hosts/sshConfig";
+export type { SshConfigIssue };
+export interface SshConfigEntry extends SharedEntry {
+  identities?: { paths: string[]; identitiesOnly: boolean };
+}
 
 export interface SshConfigPreview {
   path: string;

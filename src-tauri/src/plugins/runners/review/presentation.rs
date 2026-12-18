@@ -28,8 +28,8 @@ fn width(character: char) -> usize {
     }
 }
 
-pub(super) fn field(chinese: bool, labels: (&str, &str), value: &str, limit: usize) -> String {
-    let label = if chinese { labels.1 } else { labels.0 };
+pub(super) fn field(locale: &str, label: &'static str, value: &str, limit: usize) -> String {
+    let label = crate::platform::locale::text(locale, label);
     let value = visible(value, limit);
     if label.chars().map(width).sum::<usize>() + 2 + value.chars().map(width).sum::<usize>() <= 72 {
         return format!("{label}: {value}");
@@ -48,22 +48,17 @@ pub(super) fn field(chinese: bool, labels: (&str, &str), value: &str, limit: usi
     format!("{label}:\n{wrapped}")
 }
 
-pub(super) fn record(chinese: bool, id: &str, record: &Record) -> String {
+pub(super) fn record(locale: &str, id: &str, record: &Record) -> String {
     [
-        field(chinese, ("Plugin", "插件"), id, 64),
-        field(chinese, ("Task", "任务"), &record.runner_id, 80),
-        field(
-            chinese,
-            ("Directory", "目录"),
-            &record.deployment.directory,
-            4096,
-        ),
+        field(locale, "Plugin", id, 64),
+        field(locale, "Task", &record.runner_id, 80),
+        field(locale, "Directory", &record.deployment.directory, 4096),
     ]
     .join("\n")
 }
 
 pub(super) fn review(
-    chinese: bool,
+    locale: &str,
     id: &str,
     record: &Record,
     actual: &SessionIdentity,
@@ -71,23 +66,18 @@ pub(super) fn review(
     fingerprint: &str,
 ) -> String {
     let mut parts = vec![
-        self::record(chinese, id, record),
-        field(chinese, ("Destination", "目标"), &actual.address, 512),
-        field(chinese, ("Server key", "主机密钥"), &actual.server_key, 128),
+        self::record(locale, id, record),
+        field(locale, "Destination", &actual.address, 512),
+        field(locale, "Server key", &actual.server_key, 128),
         field(
-            chinese,
-            ("Original package", "原插件包"),
+            locale,
+            "Original package",
             &record.deployment.fingerprint,
             128,
         ),
     ];
     if matches!(kind, Kind::Control) {
-        parts.push(field(
-            chinese,
-            ("Current package", "当前插件包"),
-            fingerprint,
-            128,
-        ));
+        parts.push(field(locale, "Current package", fingerprint, 128));
     }
     parts.join("\n")
 }

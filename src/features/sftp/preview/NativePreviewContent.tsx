@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
 import { usePreviewPublication } from "./windowPublication";
 import { useLayoutEffect, useState } from "react";
-import { createWindowProviderOwner } from "@/lib/panels/windowProviderOwner";
-import { usePanelWindows } from "@/store/panelWindows";
-import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
+import { createWindowProviderOwner } from "@/lib/panels/native/windowProviderOwner";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/native/windowViews";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import type { PreviewWindowData } from "./windowModel";
 import { WindowPreview } from "./WindowPreview";
 

@@ -1,14 +1,26 @@
-import { ChevronDown, Gauge, Pause, Play, RefreshCw, Trash2, X } from "lucide-react";
+import {
+  ArchiveRestore,
+  MessageCircle,
+  ChevronDown,
+  Gauge,
+  Pause,
+  Play,
+  RefreshCw,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconButton } from "@/components/ui/form/Button";
+import { ConfirmDialog } from "@/components/ui/overlay/ConfirmDialog";
 import { durationParts, transferProgress } from "@/lib/files/transferProgress";
 import { transferNeedsReview } from "@/lib/files/transferRecovery";
 import { cn, formatBytes } from "@/lib/text/format";
-import { presentError } from "@/lib/api/errors";
-import type { TransferItem } from "@/store/transfers";
-import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/viewState";
-import { toast } from "@/store/toasts";
+import { presentError, translateError } from "@/lib/api/errors";
+import type { TransferItem } from "@/store/files/transfers";
+import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/state/viewState";
+import { usePanelInteraction, type PanelInteractionRelease } from "@/lib/panels/state/interaction";
+import { toast } from "@/store/ui/toasts";
 import { useTransferCommands } from "./transferTaskController";
 import { TransferSpeedLimit } from "./TransferSpeedLimit";
 import { TransferLocation } from "./TransferLocation";
@@ -39,6 +51,12 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
     (v): v is boolean => typeof v === "boolean",
   );
   const [acting, setActing] = useState(false);
+  const acquire = usePanelInteraction();
+  const [confirmation, setConfirmation] = useState<{
+    name: string;
+    release: PanelInteractionRelease;
+  } | null>(null);
+  const dismissButton = useRef<HTMLButtonElement>(null);
   const pendingAction = useRef(false);
   const perform = (action: () => void | Promise<unknown>) => {
     if (pendingAction.current) return;
@@ -54,14 +72,16 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
   };
   const progress = transferProgress(item, Math.max(now, item.updatedAt));
   const actions = useTransferCommands(item.id);
-  const busy = acting || item.clearing || item.cancelling || item.pausing;
+  const blocked = item.clearing || item.changingVisibility || item.cancelling || item.pausing;
+  const busy = acting || blocked;
   const pending = item.status === "cleanupPending";
   const name = item.retainedCreation
     ? t("sftp.retainedCreationTask", { name: item.name })
     : item.name;
   const running = item.status === "running";
   const reviewRequired = (item.status === "failed" || pending) && transferNeedsReview(item.error);
-  const waiting = item.phase === "queued" || item.phase === "preparing";
+  const waiting =
+    item.phase === "queued" || item.phase === "preparing" || item.phase === "waitingForChoice";
   const showRecoveryPaths = reviewRequired && !item.backupRecovery && !item.artifactRecovery;
   const state = item.clearing
     ? t("sftp.cleaningTransfer")
@@ -76,15 +96,17 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
               ? t("sftp.cancelling")
               : item.phase === "queued"
                 ? t("sftp.queuedTransfer")
-                : item.phase === "preparing"
-                  ? t("sftp.preparingTransfer")
-                  : item.phase === "cleaning"
-                    ? t("sftp.cleaningTransfer")
-                    : item.phase === "verifying"
-                      ? t("sftp.verifyingTransfer")
-                      : progress.percent === null
-                        ? t("sftp.preparingTransfer")
-                        : `${Math.floor(progress.percent)}%`
+                : item.phase === "waitingForChoice"
+                  ? t("sftp.linkWaiting")
+                  : item.phase === "preparing"
+                    ? t("sftp.preparingTransfer")
+                    : item.phase === "cleaning"
+                      ? t("sftp.cleaningTransfer")
+                      : item.phase === "verifying"
+                        ? t("sftp.verifyingTransfer")
+                        : progress.percent === null
+                          ? t("sftp.preparingTransfer")
+                          : `${Math.floor(progress.percent)}%`
           : t(
               item.status === "done"
                 ? "sftp.done"
@@ -118,11 +140,22 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          <ChevronDown size={12} className={expanded ? "is-expanded" : undefined} />
+          <ChevronDown size={14} aria-hidden="true" />
           <span>{name}</span>
         </button>
         <span className="transfer-task__state">{state}</span>
         <span className="transfer__actions">
+          {item.phase === "waitingForChoice" && (
+            <IconButton
+              label={t("sftp.linkReview")}
+              size="sm"
+              onClick={() => {
+                perform(() => actions.reviewLinks?.());
+              }}
+            >
+              <MessageCircle size={12} />
+            </IconButton>
+          )}
           {running ? (
             <>
               <IconButton
@@ -180,6 +213,35 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
               >
                 {pending ? <RefreshCw size={13} /> : <Trash2 size={13} />}
               </IconButton>
+              {pending &&
+                (item.cleanupDismissed ? (
+                  <IconButton
+                    label={t("sftp.restoreCleanup")}
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => perform(actions.restoreCleanup)}
+                  >
+                    <ArchiveRestore size={13} />
+                  </IconButton>
+                ) : (
+                  <IconButton
+                    label={t("sftp.dismissCleanup")}
+                    size="sm"
+                    danger
+                    ref={dismissButton}
+                    disabled={blocked || !!confirmation}
+                    aria-disabled={acting || undefined}
+                    onClick={() =>
+                      perform(async () => {
+                        // Keep the trigger focused until the dialog captures it.
+                        const release = await acquire();
+                        setConfirmation({ name, release });
+                      })
+                    }
+                  >
+                    <Trash2 size={13} />
+                  </IconButton>
+                ))}
             </>
           )}
         </span>
@@ -202,6 +264,11 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
               {formatBytes(progress.transferred)}
               {progress.total !== null ? ` / ${formatBytes(progress.total)}` : ""}
             </span>
+            {!!item.skippedLinks?.length && (
+              <span title={item.skippedLinks.join("\n")}>
+                {t("sftp.linkSkippedCount", { count: item.skippedLinks.length })}
+              </span>
+            )}
             {running && !waiting ? (
               <span>
                 {progress.speed === null
@@ -221,14 +288,14 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
           </div>
         </>
       ) : null}
-      {pending && !item.backupRecovery && !item.artifactRecovery ? (
+      {pending && !item.cleanupDismissed && !item.backupRecovery && !item.artifactRecovery ? (
         <p className="transfer-task__notice">{t("sftp.cleanupPendingHint")}</p>
       ) : null}
       {item.error ? (
         <p className="transfer-task__error">
           {item.retainedCreation && item.error === "sftp.transferArtifactUnrecognized"
             ? t("sftp.retainedCreationChanged")
-            : presentError({ code: "ssh", message: item.error })}
+            : translateError({ code: "ssh", message: item.error })}
         </p>
       ) : null}
       {item.backupRecovery ? (
@@ -290,6 +357,26 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
           ) : null}
         </div>
       ) : null}
+      {confirmation && (
+        <ConfirmDialog
+          title={t("sftp.dismissCleanup")}
+          body={t("sftp.dismissCleanupHint", { name: confirmation.name })}
+          confirmLabel={t("sftp.dismissCleanupConfirm")}
+          danger
+          focusCancel
+          onConfirm={() => actions.dismissCleanup(confirmation.release.id)}
+          onClose={() => {
+            setConfirmation(null);
+            void confirmation
+              .release()
+              .catch((cause: unknown) => toast(presentError(cause), "error"));
+            window.setTimeout(() => {
+              const trigger = dismissButton.current;
+              if (trigger?.isConnected && !trigger.disabled) trigger.focus({ preventScroll: true });
+            });
+          }}
+        />
+      )}
     </article>
   );
 }

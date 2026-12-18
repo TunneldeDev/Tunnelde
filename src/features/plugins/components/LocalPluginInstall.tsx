@@ -7,7 +7,7 @@ import { api, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility";
 import { usePlugins } from "@/store/plugins";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 const MAX_FRONTEND_BYTES = 32 * 1024 * 1024;
 

@@ -14,19 +14,19 @@ import {
   type DeclarativeViewOwnerLease,
 } from "@/lib/plugins/views/ownerRegistry";
 import type { DeclarativePluginView as RenderedView } from "@/lib/plugins/views/declarative";
-import { useBackgroundGuard } from "@/lib/session/viewState";
-import { usePanelViewStateBridge } from "@/lib/panels/viewState";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
+import { usePanelViewStateBridge } from "@/lib/panels/state/viewState";
 import { copyText } from "@/lib/session/clipboard";
-import { reportPluginExecutionFailure } from "@/store/pluginSecurity";
+import { reportPluginExecutionFailure } from "@/store/plugins/pluginSecurity";
 import { PluginRestrictedAction } from "../../components/PluginSecuritySection";
 import { PluginChat } from "../../chat/components/PluginChat";
 import { PluginMounts } from "../../mounts/components/PluginMounts";
 import { SharedMounts } from "../../mounts/components/SharedMounts";
 import { useMainDeclarativeSecretDraft } from "../../runtime/declarativeSecretDrafts";
-import "@/styles/pluginTools.css";
+import "@/features/plugins/pluginTools.css";
 import { usePlugins } from "@/store/plugins";
 import { PluginComponentView } from "./PluginComponentView";
-import { useNavigation } from "@/store/navigation";
+import { useNavigation } from "@/store/workspace/navigation";
 import { useWorkspace } from "@/store/workspace";
 
 interface PluginViewPageProps {

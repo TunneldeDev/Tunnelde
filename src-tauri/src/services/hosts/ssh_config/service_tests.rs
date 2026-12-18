@@ -279,3 +279,54 @@ fn nested_single_jump_chain_is_flattened_and_invalid_selection_is_atomic() {
     })
     .unwrap();
 }
+
+#[test]
+fn imported_identity_policy_survives_cosmetics_and_tracks_every_path() {
+    use crate::services::hosts::ssh_config::identities;
+    let config =
+        "Host app\n User deploy\n IdentitiesOnly yes\n IdentityFile first\n IdentityFile second\n";
+    let fixture = Fixture::new(config);
+    let db = db::Database::in_memory().unwrap();
+    db.with(|conn| {
+        let source = fixture.discover();
+        let page = page_at(conn, &source, 0, None)?;
+        assert!(serde_json::to_value(page)?["entries"][0]
+            .get("identities")
+            .is_none());
+        let host = import_at(conn, &source, &aliases(&["app"]), || Ok(()))?
+            .imported
+            .remove(0);
+        assert_eq!(host.key_path.as_deref(), Some("first"));
+        let profile = identities::load(conn, &host.id)?.unwrap();
+        assert!(profile.identities_only);
+        assert_eq!(profile.paths, ["first", "second"]);
+        let repeat = import_at(conn, &source, &aliases(&["app"]), || Ok(()))?;
+        assert_eq!(repeat.skipped, 1);
+        for updated in [
+            config.replace("second", "third"),
+            config.replace("yes", "no"),
+        ] {
+            fixture.write(&updated);
+            let preview = preview_at(conn, &fixture.discover())?;
+            assert!(preview.entries[0]
+                .issues
+                .iter()
+                .any(|i| i.code == IssueCode::ExistingConflict));
+        }
+        let mut input = source.preview.entries[0]
+            .input
+            .clone()
+            .unwrap()
+            .into_host_input();
+        input.note = Some("keep".into());
+        db::hosts::update_host(conn, &host.id, &input.validate()?)?;
+        assert_eq!(identities::load(conn, &host.id)?, Some(profile.clone()));
+        db::hosts::set_key_auth(conn, &host.id, "replacement")?;
+        assert!(identities::load(conn, &host.id)?.is_none());
+        identities::save(conn, &host.id, &profile)?;
+        db::hosts::delete_host(conn, &host.id)?;
+        assert!(identities::load(conn, &host.id)?.is_none());
+        Ok(())
+    })
+    .unwrap();
+}

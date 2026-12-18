@@ -12,16 +12,16 @@ import type { PreferenceSurfaceServices } from "../components/PreferenceSurfaceV
 import {
   createWindowProviderSource,
   type WindowProviderOwner,
-} from "@/lib/panels/windowProviderSource";
-import { createWindowProviderOwner } from "@/lib/panels/windowProviderOwner";
-import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import { usePanelWindows } from "@/store/panelWindows";
+} from "@/lib/panels/native/windowProviderSource";
+import { createWindowProviderOwner } from "@/lib/panels/native/windowProviderOwner";
+import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/native/windowViews";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { openScopedFrontendView } from "@/lib/extensions/runtime/views/frontend";
 import { createResourceScope } from "@/lib/extensions/resourceScope";
 import { guardPreferencesProvider } from "@/lib/extensions/preferences/provider";
 import type { FrontendViewProps } from "@/lib/extensions/uiSdk";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
 import { useFactorySelection } from "@/lib/extensions/runtime/views/useFactorySelection";
 import { reportError } from "@/lib/diagnostics";
 import { presentError } from "@/lib/api/errors";

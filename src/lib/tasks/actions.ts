@@ -4,9 +4,11 @@ import { useBackgroundTasks, backgroundSourceToken, runBackgroundTaskAction } fr
 export const isFinishedTask = (task: BackgroundTask) =>
   task.status === "done" || task.status === "cancelled";
 
+export const isListedTask = (task: BackgroundTask) => task.visible !== false && !task.dismissed;
+
 /** A source may require recovery before its record can safely be dismissed. */
 export const canClearBackgroundTask = (task: BackgroundTask) =>
-  task.visible !== false &&
+  isListedTask(task) &&
   !["running", "paused"].includes(task.status) &&
   !!task.actions?.some((action) => action.id === "clear" && !action.disabled);
 

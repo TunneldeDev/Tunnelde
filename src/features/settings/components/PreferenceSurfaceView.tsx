@@ -7,7 +7,7 @@ import {
   type ComponentType,
 } from "react";
 import { createPortal } from "react-dom";
-import { PanelViewStateGroup } from "@/lib/panels/viewState";
+import { PanelViewStateGroup } from "@/lib/panels/state/viewState";
 import { createPersistentSurface } from "@/lib/extensions/persistentSurface";
 import type { FrontendPreferenceField } from "@/lib/extensions/contracts/preferences/provider";
 import type { Settings } from "@/lib/api/types";

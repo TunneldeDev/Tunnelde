@@ -1,7 +1,8 @@
 /** Private native IPC. These drafts convey text, never a reusable SSH session. */
 import type { TextEncoding } from "@/lib/api/types";
 
-export type DraftSource = { kind: "local" } | { kind: "remote"; hostId: string; address: string };
+export type DraftSource =
+  { kind: "local" } | { kind: "settings" } | { kind: "remote"; hostId: string; address: string };
 export interface EditorDraft {
   id: string;
   path: string;

@@ -1,7 +1,7 @@
-import { loadHabitDetails } from "@/store/habitDetails";
+import { loadHabitDetails } from "@/store/habits/habitDetails";
 import { HabitsSettingsView } from "./components/HabitsSettingsView";
-import { resetHabits, useHabits } from "@/store/habits";
-import { useNavigation } from "@/store/navigation";
+import { resetHabits, useHabits } from "@/store/habits/habits";
+import { useNavigation } from "@/store/workspace/navigation";
 export function HabitsSettings() {
   return (
     <HabitsSettingsView

@@ -1,5 +1,5 @@
 import { presentError } from "@/lib/api/errors";
-import { toast, useToasts } from "@/store/toasts";
+import { toast, useToasts } from "@/store/ui/toasts";
 
 // The ordered writer rejects its waiters with the same failure object. Only
 // that failure's currently visible recovery notice is shared; unrelated tasks

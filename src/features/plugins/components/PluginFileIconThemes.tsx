@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/form/Button";
 import { FileTypeIcon } from "@/components/ui/display/FileTypeIcon";
 import { installedIconThemes } from "@/lib/files/icons";
 import type { PluginInfo } from "@/lib/api/types";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { usePlugins } from "@/store/plugins";
 
 export function PluginFileIconThemes({

@@ -33,7 +33,87 @@ fn older_transfer_records_do_not_require_backup_recovery_details() {
     assert!(row.artifact_recovery.is_none());
     assert!(row.move_recovery.is_none());
     assert!(row.directory_move_manifest.is_none());
+    assert!(!row.cleanup_dismissed);
     assert_eq!(row.speed_limit_kib, 0);
+}
+
+#[test]
+fn dismissal_survives_offline_cleanup_without_releasing_an_unconfirmed_request() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    conn.execute_batch("CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at INTEGER NOT NULL);
+        INSERT INTO settings VALUES('transfer-artifact:job:path','owned staging',1);
+        INSERT INTO settings VALUES('transfer-backup:job:path','previous file',1);").unwrap();
+    let registry = crate::ssh::files::TransferRegistry::default();
+    let mut row = move_intent();
+    row.status = "cleanupPending".into();
+    row.error = Some("sftp.transferTimedOut".into());
+    row.artifact_recovery = Some("/dest/.part".into());
+    write_row(&conn, &row).unwrap();
+    let change =
+        |dismissed| set_cleanup_dismissed(&conn, &registry.inner.lock().unwrap(), "job", dismissed);
+    let reservation = registry.reserve_cleanup("job").unwrap();
+    let request = registry.observation("job").unwrap().begin().unwrap();
+    assert_eq!(change(true).unwrap_err().to_string(), "sftp.transferBusy");
+    drop(reservation);
+    assert!(registry.reserve_cleanup("job").is_err());
+    change(true).unwrap();
+    change(true).unwrap();
+    let mut pending = read_row(&conn, "job").unwrap();
+    assert!(pending.cleanup_dismissed);
+    assert_eq!(pending.status, "cleanupPending");
+    assert_eq!(pending.move_recovery, row.move_recovery);
+    assert_eq!(pending.artifact_recovery, row.artifact_recovery);
+    assert_eq!(pending.error, row.error);
+    assert_eq!(pending.updated_at, row.updated_at);
+    record_cleanup_failure(
+        &mut pending,
+        Some(AppError::validation("sftp.reconnectRequired")),
+    );
+    write_row(&conn, &pending).unwrap();
+    assert!(read_row(&conn, "job").unwrap().cleanup_dismissed);
+    change(false).unwrap();
+    assert!(!read_row(&conn, "job").unwrap().cleanup_dismissed);
+    let count: u32 = conn
+        .query_row(
+            "SELECT count(*) FROM settings WHERE value IN ('owned staging','previous file')",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 2);
+    assert!(registry.reserve_cleanup("job").is_err());
+    request.acknowledge();
+    assert!(registry.reserve_cleanup("job").is_ok());
+}
+
+#[test]
+fn only_pending_cleanup_and_retired_plugin_work_can_be_dismissed() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    conn.execute_batch("CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at INTEGER NOT NULL)").unwrap();
+    let registry = crate::ssh::files::TransferState::default();
+    let mut row = move_intent();
+    assert!(set_cleanup_dismissed(&conn, &registry, "missing", true).is_err());
+    for status in [
+        "running",
+        "cancelling",
+        "cancelled",
+        "done",
+        "paused",
+        "failed",
+    ] {
+        row.status = status.into();
+        write_row(&conn, &row).unwrap();
+        assert!(set_cleanup_dismissed(&conn, &registry, "job", true).is_err());
+        assert!(!read_row(&conn, "job").unwrap().cleanup_dismissed);
+    }
+    row.status = "running".into();
+    row.plugin_id = Some("uploader".into());
+    write_row(&conn, &row).unwrap();
+    set_cleanup_dismissed(&conn, &registry, "job", true).unwrap();
+    let retired = read_row(&conn, "job").unwrap();
+    assert!(retired.cleanup_dismissed);
+    assert_eq!(retired.status, "cleanupPending");
+    assert!(retired.require_user_control().is_err());
 }
 
 fn move_intent() -> DurableTransfer {

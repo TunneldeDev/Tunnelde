@@ -14,11 +14,11 @@ import { LOCAL_SOURCE, sourceKey } from "@/lib/files/fs";
 import { fileViewPreferenceKey } from "@/lib/files/preferences";
 import { createGroupedFileViewSelector, type FileViewPreferences } from "@/lib/files/view";
 
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 
-import { beginFilePaneDrag } from "@/lib/session/filePaneDrag";
-import { usePointerDrag } from "@/lib/session/usePointerDrag";
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { beginFilePaneDrag } from "@/lib/session/drag/filePaneDrag";
+import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import {
   EMPTY,
   NO_ENTRIES,
@@ -29,6 +29,7 @@ import {
   type PaneModel,
   type PaneState,
 } from "./model";
+import { scrollVirtualListToKey } from "./virtualList";
 
 export type SftpPageModelProps = SftpPageProps & { services: FilePageServices };
 
@@ -264,6 +265,7 @@ export function useSftpPageModel({
         (element) =>
           wanted ? element.dataset.path === wanted : element.classList.contains("is-creating"),
       );
+      if (!row && wanted && scrollVirtualListToKey(body, `entry:${wanted}`)) return;
       if (row && typeof row.scrollIntoView === "function") {
         row.scrollIntoView({ block: "nearest", inline: "nearest" });
       }

@@ -112,6 +112,7 @@ impl Record {
             total: 0,
             speed_limit_kib: 0,
             status: "cleanupPending".into(),
+            cleanup_dismissed: false,
             phase: None,
             error: Some(
                 match self.settlement {
@@ -122,6 +123,7 @@ impl Record {
             ),
             backup_recovery: None,
             artifact_recovery: Some(self.directory.clone()),
+            skipped_links: vec![],
             updated_at: self.updated_at,
         }
     }

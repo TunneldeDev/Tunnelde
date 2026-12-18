@@ -15,10 +15,10 @@ import type {
 } from "@/lib/api/types";
 import { createEventBus } from "./bus";
 
-import type { StatusBarSnapshot } from "@/lib/plugins/statusBar";
-import type { TabBarSnapshot } from "@/lib/plugins/tabBar";
-import type { HostDecorationSnapshot } from "@/lib/plugins/hostList";
-import type { FileHighlightSnapshot } from "@/lib/plugins/fileHighlights";
+import type { StatusBarSnapshot } from "@/lib/plugins/workspace/statusBar";
+import type { TabBarSnapshot } from "@/lib/plugins/workspace/tabBar";
+import type { HostDecorationSnapshot } from "@/lib/plugins/hosts/hostList";
+import type { FileHighlightSnapshot } from "@/lib/plugins/files/fileHighlights";
 import type { HostColumnsSnapshot } from "@/lib/hosts/columns";
 import type { FrontendActivation } from "@/lib/plugins/activation/contracts";
 
@@ -49,6 +49,8 @@ export interface NativeEvents {
   "plugin://state": PluginInfo;
   "sftp://transfer": TransferEvent;
   "sftp://changed": null;
+  "sftp://link-choice": null;
+  "sftp://link-review": null;
   "editor://cleanup-changed": null;
   "plugin://domain-changed": { domain: string; sessionId?: string | null; hostId?: string | null };
   "plugin://workspace-request": {

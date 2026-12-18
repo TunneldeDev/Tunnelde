@@ -1,22 +1,23 @@
-import { useTaskPanelModel } from "@/lib/panels/taskModel";
-import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/viewState";
-import { ListTodo, CheckCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useTaskPanelModel } from "@/lib/panels/models/taskModel";
+import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/state/viewState";
+import { ListTodo, CheckCheck, ChevronDown } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { PanelHeader, useWorkbenchPanel } from "@/components/layout/panels/WorkbenchPanel";
-import { togglePanelAt } from "@/lib/panels/controller";
+import { togglePanelAt } from "@/lib/panels/presentation/controller";
 import { cn } from "@/lib/text/format";
 import {
   useBackgroundTasks,
   isFinishedTask,
+  isListedTask,
   canClearBackgroundTask,
   type BackgroundTaskEntry,
 } from "@/lib/tasks/background";
 import { useBackgroundTaskPanel } from "@/store/backgroundTaskPanel";
 import { taskPresentation } from "./presentation";
 import { BackgroundTaskRow } from "./BackgroundTaskRow";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import { BackgroundTasksSurface } from "./components/BackgroundTasksSurface";
 import "./backgroundTasks.css";
@@ -25,7 +26,7 @@ export function BackgroundTaskStatusButton({ floating = false }: { floating?: bo
   const { t } = useTranslation();
   const open = useBackgroundTaskPanel((s) => s.open);
   const items = useBackgroundTasks((s) => s.items);
-  const visible = items.filter((item) => item.visible !== false);
+  const visible = items.filter(isListedTask);
   const running = visible.filter((item) => item.status === "running");
   const paused = visible.filter((item) => item.status === "paused");
   const attention = visible.filter((item) => item.status === "attention").length;
@@ -113,12 +114,14 @@ function TaskGroup({
   stateKey,
   items,
   now,
+  headingRef,
   defaultOpen = true,
 }: {
   name: string;
   stateKey: string;
   items: BackgroundTaskEntry[];
   now: number;
+  headingRef?: Ref<HTMLButtonElement>;
   defaultOpen?: boolean;
 }) {
   const { t } = useTranslation();
@@ -137,12 +140,13 @@ function TaskGroup({
   return (
     <section className="background-group">
       <button
+        ref={headingRef}
         className="background-group__heading"
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
-        <span aria-hidden="true">{expanded ? "⌄" : "›"}</span>
+        <ChevronDown size={14} aria-hidden="true" />
         <span>{name}</span>
         <span className="background-group__count">{items.length}</span>
       </button>
@@ -175,13 +179,29 @@ export function DockedBackgroundTasks() {
   const { t } = useTranslation();
   const model = useTaskPanelModel();
   const allItems = model.items;
-  const items = allItems.filter((item) => item.visible !== false);
+  const items = allItems.filter(isListedTask);
+  const dismissed = allItems.filter((item) => item.visible !== false && item.dismissed);
   const scope = useWorkbenchPanel();
   const visible = scope?.visible ?? true;
   const embedded = scope?.location !== "floating";
   const [now, setNow] = useState(Date.now);
   const [clearing, setClearing] = useState(false);
   const clearingRef = useRef(false);
+  const attentionHeading = useRef<HTMLButtonElement>(null);
+  const dismissedHeading = useRef<HTMLButtonElement>(null);
+  const focused = useRef<HTMLElement | null>(null);
+  const previousCount = useRef(dismissed.length);
+  useLayoutEffect(() => {
+    const before = previousCount.current;
+    previousCount.current = dismissed.length;
+    // Moving a row unmounts both its controls and its confirmation dialog.
+    // Follow it only when the user lost focus as a result.
+    if (!focused.current || focused.current.isConnected) return;
+    focused.current = null;
+    if (before === dismissed.length || !visible || document.activeElement !== document.body) return;
+    const destination = dismissed.length > before ? dismissedHeading : attentionHeading;
+    destination.current?.focus();
+  }, [allItems, dismissed.length, visible]);
   const running = items.some((item) => item.status === "running");
   useEffect(() => {
     if (!running || !visible) return;
@@ -231,8 +251,14 @@ export function DockedBackgroundTasks() {
           </Button>
         </div>
         <BackgroundTasksSurface entries={allItems} embedded={embedded} visible={visible}>
-          <div className="background-panel__body" data-panel-scroll="tasks.body">
-            {!items.length ? (
+          <div
+            className="background-panel__body"
+            data-panel-scroll="tasks.body"
+            onFocusCapture={(event) => {
+              focused.current = event.target;
+            }}
+          >
+            {!items.length && !dismissed.length ? (
               <p className="background-panel__empty">{t("tasks.empty")}</p>
             ) : (
               <>
@@ -244,6 +270,7 @@ export function DockedBackgroundTasks() {
                 />
                 <TaskGroup
                   stateKey="tasks.attention"
+                  headingRef={attentionHeading}
                   name={t("tasks.attention")}
                   items={attention}
                   now={now}
@@ -255,6 +282,16 @@ export function DockedBackgroundTasks() {
                   now={now}
                   defaultOpen={false}
                 />
+                {dismissed.length > 0 && (
+                  <TaskGroup
+                    stateKey="tasks.dismissed"
+                    headingRef={dismissedHeading}
+                    name={t("tasks.dismissed")}
+                    items={dismissed}
+                    now={now}
+                    defaultOpen={false}
+                  />
+                )}
               </>
             )}
           </div>

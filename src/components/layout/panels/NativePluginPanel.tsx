@@ -6,7 +6,7 @@ import {
   openScopedLegacyView,
 } from "@/lib/extensions/runtime/views/frontend";
 import { createResourceScope, ResourceScopeClosed } from "@/lib/extensions/resourceScope";
-import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
+import { useWindowViews, windowViews, type WindowViewRecord } from "@/lib/panels/native/windowViews";
 import { reportError } from "@/lib/diagnostics";
 
 function ScopedPluginPanel({ record, visible }: { record: WindowViewRecord; visible: boolean }) {

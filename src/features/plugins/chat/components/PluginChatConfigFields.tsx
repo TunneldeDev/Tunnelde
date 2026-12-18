@@ -6,7 +6,7 @@ import { FolderOpen, Plus, Trash2 } from "lucide-react";
 
 import { isTauri } from "@/lib/api/ipc";
 
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 
 import type { SshSession } from "@/lib/api/types";
 

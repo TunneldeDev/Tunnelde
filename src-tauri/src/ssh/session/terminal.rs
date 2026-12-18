@@ -111,7 +111,15 @@ pub(super) async fn pump_terminal(
             incoming = reader.wait(), if closed_deadline.is_none() && output.can_read() => {
                 match incoming {
                     Some(ChannelMsg::Data { data }) | Some(ChannelMsg::ExtendedData { data, .. }) => output.try_receive(&data, &mut |sequence, bytes| {
-                        if let Some(sink) = &presentation { sink(sequence, bytes) } else { deliver(sequence, bytes) }
+                        let accepted = if let Some(sink) = presentation.as_ref() {
+                            sink(sequence, bytes)
+                        } else {
+                            deliver(sequence, bytes)
+                        };
+                        if !accepted && presentation.is_some() {
+                            presentation = None;
+                        }
+                        accepted
                     }),
                     Some(ChannelMsg::Close) | None => {
                         if output.attached() { break; }
@@ -150,11 +158,26 @@ pub(super) async fn pump_terminal(
                                         Err(AppError::validation("ssh.sessionBusy"))
                                     } else {
                                         presentation = Some(sink);
-                                        output.try_attach(&mut |sequence, bytes| presentation.as_ref().unwrap()(sequence, bytes));
+                                        let mut sink_failed = false;
+                                        output.try_attach(&mut |sequence, bytes| {
+                                            let accepted = presentation
+                                                .as_ref()
+                                                .is_some_and(|sink| sink(sequence, bytes));
+                                            if !accepted {
+                                                sink_failed = true;
+                                            }
+                                            accepted
+                                        });
+                                        if sink_failed {
+                                            presentation = None;
+                                        }
                                         Ok(None)
                                     }
                                 }
-                                Operation::Detach => Ok(Some(output.detach())),
+                                Operation::Detach => {
+                                    presentation = None;
+                                    Ok(Some(output.detach()))
+                                }
                                 Operation::Write(_) | Operation::Resize { .. } if closed_deadline.is_some() => Err(AppError::validation("ssh.sessionMissing")),
                                 Operation::Write(bytes) => {
                                     let writer = &writer;
@@ -182,6 +205,7 @@ pub(super) async fn pump_terminal(
                         let _ = reply.send(result);
                     }
                     Some(WriterMsg::Detach(reply)) => {
+                        presentation = None;
                         let _ = reply.send(output.detach());
                     }
                     Some(WriterMsg::Data(bytes)) => {

@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 
 import { IconButton } from "@/components/ui/form/Button";
 import { cn } from "@/lib/text/format";
-import { toast as notify, useToasts, type Toast } from "@/store/toasts";
+import { toast as notify, useToasts, type Toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import { reportError } from "@/lib/diagnostics";
 import { CopyDiagnosticDetails } from "./DiagnosticNotice";

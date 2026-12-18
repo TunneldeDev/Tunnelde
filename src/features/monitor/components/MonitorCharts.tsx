@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { formatBytes, formatPercent } from "@/lib/text/format";
-import { summarize, type MonitorSample } from "@/store/monitorHistory";
+import { summarize, type MonitorSample } from "@/store/monitor/monitorHistory";
 import { MonitorChart } from "../MonitorChart";
 
 interface MetricProps {

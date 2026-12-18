@@ -76,6 +76,7 @@ test("immutable source reads retry transient GitHub server errors only", async (
 });
 
 test("stable and beta transforms update all desktop version files, are idempotent, and reject missing metadata", () => {
+  assert.equal(VERSION_PATHS.includes("CITATION.cff"), false);
   for (const version of ["0.26.2", "0.26.2-beta.1", "0.26.2-beta.2"]) {
     const updated = versionContents(versionFiles, version);
     for (const path of VERSION_PATHS) assert.ok(updated[path].includes(version), path);
@@ -223,7 +224,7 @@ test("migration waits for main metadata, and an identical source creates no rele
 
 test("non-product-only changes do not create a stable promotion", async () => {
   for (const filename of [
-    "docs/en-us/development/releases.md",
+    "docs/en-us/development/release/releases.md",
     "scripts/release/publishing/releases.mjs",
     ".github/workflows/ci.yml",
     "src-tauri/src/mounts/negotiation/tests.rs",
@@ -253,6 +254,20 @@ test("refuses to discard main changes outside generated metadata", async () => {
   await assert.rejects(planDevelopment(f), /merge main into dev/);
   f.github.rest.git.getTree = async () => ({ data: { tree: [], truncated: true } });
   await assert.rejects(planDevelopment(f), /truncated/);
+});
+
+test("allows non-versioned release metadata to differ from the promoted dev source", async () => {
+  for (const path of ["CITATION.cff", ".release-please-manifest.json"]) {
+    const f = fixture();
+    f.files[SOURCE_PATH] = JSON.stringify({ ...marker, baseSha: baseline });
+    f.github.rest.git.getTree = async ({ tree_sha }) => ({
+      data: {
+        truncated: false,
+        tree: [{ type: "blob", mode: "100644", path, sha: tree_sha }],
+      },
+    });
+    assert.equal((await planDevelopment(f)).version, "0.26.2", path);
+  }
 });
 
 test("hotfix protection permits main changes already incorporated into dev", async () => {

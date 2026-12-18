@@ -4,17 +4,18 @@ import { EditorView } from "@codemirror/view";
 import { invoke } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { App } from "@/App";
-import { SatelliteApp } from "@/app/SatelliteApp";
+import { SatelliteApp } from "@/app/windows/SatelliteApp";
 import { bootstrap } from "@/app/bootstrap";
-import { useHosts } from "@/store/hosts";
-import { useSettings } from "@/store/settings";
-import { useNavigation, type SettingsSection } from "@/store/navigation";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSettings } from "@/store/preferences/settings";
+import { useNavigation, type SettingsSection } from "@/store/workspace/navigation";
 import { useWorkspace } from "@/store/workspace";
 import { useEditors } from "@/store/editors";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import { api } from "@/lib/api/ipc";
-import { mainPanelWindowClient } from "@/app/panelWindows";
-import { movePanelToWindow } from "@/lib/panels/windowMoves";
+import { reportError } from "@/lib/diagnostics";
+import { mainPanelWindowClient } from "@/app/windows/panelWindows";
+import { movePanelToWindow } from "@/lib/panels/native/windowMoves";
 import { canonicalWorkspacePanelId } from "@/features/editor/runtime/editorWindowRegistration";
 import type { Host } from "@/lib/api/types";
 import type { DebugParameters } from "./contracts";
@@ -318,13 +319,11 @@ export function DebugSatelliteEntry() {
     let stop: (() => void) | undefined;
     void listen<{ id: string; panelId: string }>("debugger://return", async ({ payload }) => {
       if (disposed) return;
-      let error: string | undefined;
       try {
         await movePanelToWindow(payload.panelId, "main");
       } catch (cause) {
-        error = message(cause);
+        reportError("debugger", "window.return", cause, "error");
       }
-      if (error) console.error("debugger window return:", error);
     }).then((unlisten) => {
       if (disposed) unlisten();
       else stop = unlisten;

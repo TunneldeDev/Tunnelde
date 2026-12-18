@@ -6,6 +6,135 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.13.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.12.0...v2.13.0) - 2026-12-18
+
+### 更新概览 | Highlights
+
+- **plugins:** localize manifest configuration contributions
+- **settings:** add configurable navigation depth
+- **i18n:** expand application and native language support
+- **security:** add unified credential vault and optional app protection
+- **editor:** enable unsaved draft recovery by default
+
+<details open>
+<summary>详细变更 | Details (92)</summary>
+
+### 新增 | New
+
+- **plugins:** localize manifest configuration contributions ([#686](https://github.com/TunneldeDev/Tunnelde/pull/686)) @quyansiyuanwang
+- **settings:** add configurable navigation depth ([#687](https://github.com/TunneldeDev/Tunnelde/pull/687)) @quyansiyuanwang
+- **i18n:** expand application and native language support ([#690](https://github.com/TunneldeDev/Tunnelde/pull/690)) @quyansiyuanwang
+- **security:** add unified credential vault and optional app protection ([#691](https://github.com/TunneldeDev/Tunnelde/pull/691)) @quyansiyuanwang
+- **editor:** enable unsaved draft recovery by default ([#696](https://github.com/TunneldeDev/Tunnelde/pull/696)) @quyansiyuanwang
+- **brand:** align the desktop icon and default palette with the silver tunnel mark ([#770](https://github.com/TunneldeDev/Tunnelde/pull/770)) @quyansiyuanwang
+- **files:** add undoable move and delete history ([#775](https://github.com/TunneldeDev/Tunnelde/pull/775)) @quyansiyuanwang
+
+### 改进 | Improved
+
+- group repository files by responsibility ([#689](https://github.com/TunneldeDev/Tunnelde/pull/689)) @quyansiyuanwang
+- **settings:** group virtual JSON preferences by namespace ([#697](https://github.com/TunneldeDev/Tunnelde/pull/697)) @quyansiyuanwang
+- **ci:** remove incidental policy and implementation assertions ([#699](https://github.com/TunneldeDev/Tunnelde/pull/699)) @quyansiyuanwang
+- load application catalogues on demand ([#718](https://github.com/TunneldeDev/Tunnelde/pull/718)) @quyansiyuanwang
+- virtualize SFTP rows and coalesce terminal resize work ([#713](https://github.com/TunneldeDev/Tunnelde/pull/713)) @quyansiyuanwang
+- defer plugin runtimes and workspace views ([#736](https://github.com/TunneldeDev/Tunnelde/pull/736)) @quyansiyuanwang
+- **ci:** parallelize platform checks and remove redundant CI work ([#737](https://github.com/TunneldeDev/Tunnelde/pull/737)) @quyansiyuanwang
+- **monitor:** reuse locale collation when sorting processes ([#755](https://github.com/TunneldeDev/Tunnelde/pull/755)) @quyansiyuanwang
+- **editor:** reuse source offsets across selection updates and edit echoes ([#756](https://github.com/TunneldeDev/Tunnelde/pull/756)) @quyansiyuanwang
+- **settings:** index shortcut conflicts by normalized binding ([#757](https://github.com/TunneldeDev/Tunnelde/pull/757)) @quyansiyuanwang
+- **plugins:** suppress unchanged marketplace list publications ([#758](https://github.com/TunneldeDev/Tunnelde/pull/758)) @quyansiyuanwang
+- **output:** defer plain-text formatting until logs are copied ([#759](https://github.com/TunneldeDev/Tunnelde/pull/759)) @quyansiyuanwang
+- **hosts:** limit keyboard navigation updates to changed rows ([#760](https://github.com/TunneldeDev/Tunnelde/pull/760)) @quyansiyuanwang
+- **quick-access:** filter results without rescanning the host inventory ([#761](https://github.com/TunneldeDev/Tunnelde/pull/761)) @quyansiyuanwang
+- **ssh:** widen transfer receive window ([#776](https://github.com/TunneldeDev/Tunnelde/pull/776)) @quyansiyuanwang
+
+### 修复 | Fix
+
+- **settings:** restore plugin security heading spacing ([#683](https://github.com/TunneldeDev/Tunnelde/pull/683)) @quyansiyuanwang
+- **settings:** reveal plugin sidebar navigation destinations ([#685](https://github.com/TunneldeDev/Tunnelde/pull/685)) @quyansiyuanwang
+- **settings:** edit JSON in the application editor ([#688](https://github.com/TunneldeDev/Tunnelde/pull/688)) @quyansiyuanwang
+- **quick-access:** constrain command palette search row ([#693](https://github.com/TunneldeDev/Tunnelde/pull/693)) @quyansiyuanwang
+- **settings:** operate application security in the current window ([#694](https://github.com/TunneldeDev/Tunnelde/pull/694)) @quyansiyuanwang
+- **settings:** omit units for unitless numeric counts ([#695](https://github.com/TunneldeDev/Tunnelde/pull/695)) @quyansiyuanwang
+- **release:** keep citation metadata version-neutral ([#700](https://github.com/TunneldeDev/Tunnelde/pull/700)) @quyansiyuanwang
+- **release:** allow citation metadata during promotion ([#701](https://github.com/TunneldeDev/Tunnelde/pull/701)) @quyansiyuanwang
+- clarify hook lifecycle dependencies ([#704](https://github.com/TunneldeDev/Tunnelde/pull/704)) @quyansiyuanwang
+- allow safe environment templates ([#706](https://github.com/TunneldeDev/Tunnelde/pull/706)) @quyansiyuanwang
+- **diagnostics:** preserve error stacks and SSH session context ([#720](https://github.com/TunneldeDev/Tunnelde/pull/720)) @quyansiyuanwang
+- **search:** wait for filter prefix before showing completions ([#725](https://github.com/TunneldeDev/Tunnelde/pull/725)) @quyansiyuanwang
+- **deps:** bump @fontsource/fira-code from 5.3.0 to 5.3.1 ([#732](https://github.com/TunneldeDev/Tunnelde/pull/732)) @quyansiyuanwang
+- **deps:** bump the rust-runtime group in /src-tauri with 2 updates ([#726](https://github.com/TunneldeDev/Tunnelde/pull/726)) @quyansiyuanwang
+- **deps:** bump ml-kem from 0.3.4 to 0.3.7 in /src-tauri ([#729](https://github.com/TunneldeDev/Tunnelde/pull/729)) @quyansiyuanwang
+- **deps:** bump zip from 9.8.2 to 9.9.0 in /src-tauri ([#728](https://github.com/TunneldeDev/Tunnelde/pull/728)) @quyansiyuanwang
+- **deps:** bump env\_logger from 0.11.12 to 0.11.13 in /src-tauri ([#727](https://github.com/TunneldeDev/Tunnelde/pull/727)) @quyansiyuanwang
+- **deps:** bump typescript-eslint from 8.74.0 to 8.75.0 in the tooling group ([#731](https://github.com/TunneldeDev/Tunnelde/pull/731)) @quyansiyuanwang
+- **deps:** bump hyper from 1.13.0 to 1.13.1 in /src-tauri ([#730](https://github.com/TunneldeDev/Tunnelde/pull/730)) @quyansiyuanwang
+- **deps:** bump @xterm/addon-fit from 0.12.0-beta.334 to 0.12.0-beta.336 ([#733](https://github.com/TunneldeDev/Tunnelde/pull/733)) @quyansiyuanwang
+- **deps:** bump @codemirror/view from 6.44.2 to 6.44.3 ([#734](https://github.com/TunneldeDev/Tunnelde/pull/734)) @quyansiyuanwang
+- **deps:** bump lucide-react from 1.87.0 to 1.90.0 ([#735](https://github.com/TunneldeDev/Tunnelde/pull/735)) @quyansiyuanwang
+- **security:** improve security settings and locked startup ([#739](https://github.com/TunneldeDev/Tunnelde/pull/739)) @quyansiyuanwang
+- **files:** support stable symlink transfers ([#743](https://github.com/TunneldeDev/Tunnelde/pull/743)) @quyansiyuanwang
+- **settings:** contain long theme names ([#741](https://github.com/TunneldeDev/Tunnelde/pull/741)) @quyansiyuanwang
+- **plugins:** unify plugin row action styles ([#742](https://github.com/TunneldeDev/Tunnelde/pull/742)) @quyansiyuanwang
+- **files:** copy native file drops through transfer queue ([#740](https://github.com/TunneldeDev/Tunnelde/pull/740)) @quyansiyuanwang
+- **themes:** keep normalized plugin themes selected ([#745](https://github.com/TunneldeDev/Tunnelde/pull/745)) @quyansiyuanwang
+- **files:** preserve browser scroll after preview ([#746](https://github.com/TunneldeDev/Tunnelde/pull/746)) @quyansiyuanwang
+- **security:** release Windows staging writer before key migration ([#751](https://github.com/TunneldeDev/Tunnelde/pull/751)) @quyansiyuanwang
+- **security:** clarify TOTP password requirement ([#748](https://github.com/TunneldeDev/Tunnelde/pull/748)) @quyansiyuanwang
+- **workspace:** replace host preview with SSH terminal ([#749](https://github.com/TunneldeDev/Tunnelde/pull/749)) @quyansiyuanwang
+- **plugins:** keep marketplace rows stable when opening details ([#750](https://github.com/TunneldeDev/Tunnelde/pull/750)) @quyansiyuanwang
+- **ci:** isolate draft and ready PR runs ([#753](https://github.com/TunneldeDev/Tunnelde/pull/753)) @quyansiyuanwang
+- **sftp:** bound virtual file rows during restore, hiding and rename ([#754](https://github.com/TunneldeDev/Tunnelde/pull/754)) @quyansiyuanwang
+- **hosts:** include discovered hosts in search empty state ([#762](https://github.com/TunneldeDev/Tunnelde/pull/762)) @quyansiyuanwang
+- **hosts:** release the last clicked row when it unmounts ([#763](https://github.com/TunneldeDev/Tunnelde/pull/763)) @quyansiyuanwang
+- **ci:** compare local documentation links using Git path separators ([#764](https://github.com/TunneldeDev/Tunnelde/pull/764)) @quyansiyuanwang
+- **ui:** fit select popups and long labels within the viewport ([#765](https://github.com/TunneldeDev/Tunnelde/pull/765)) @quyansiyuanwang
+- **processes:** wait for a live session before acquiring a sampler ([#766](https://github.com/TunneldeDev/Tunnelde/pull/766)) @quyansiyuanwang
+- **history:** release change listeners when the session ends ([#767](https://github.com/TunneldeDev/Tunnelde/pull/767)) @quyansiyuanwang
+- **monitor:** show the ended session state when disconnected ([#768](https://github.com/TunneldeDev/Tunnelde/pull/768)) @quyansiyuanwang
+- **mounts:** keep legacy group controls inside narrow panels ([#769](https://github.com/TunneldeDev/Tunnelde/pull/769)) @quyansiyuanwang
+- **tasks:** align disclosures and dismiss stalled cleanup tasks ([#771](https://github.com/TunneldeDev/Tunnelde/pull/771)) @quyansiyuanwang
+- **plugins:** prevent Windows frontend call stack overflow ([#772](https://github.com/TunneldeDev/Tunnelde/pull/772)) @quyansiyuanwang
+- **plugins:** activate syntax providers when files need highlighting ([#773](https://github.com/TunneldeDev/Tunnelde/pull/773)) @quyansiyuanwang
+- **ssh:** apply imported identity configuration ([#774](https://github.com/TunneldeDev/Tunnelde/pull/774)) @quyansiyuanwang
+
+### 文档 | Docs
+
+- keep development guidance project-neutral ([#684](https://github.com/TunneldeDev/Tunnelde/pull/684)) @quyansiyuanwang
+- update macOS installation guidance ([#703](https://github.com/TunneldeDev/Tunnelde/pull/703)) @quyansiyuanwang
+- keep policy out of user readmes ([#712](https://github.com/TunneldeDev/Tunnelde/pull/712)) @quyansiyuanwang
+- explain generated index refresh ([#710](https://github.com/TunneldeDev/Tunnelde/pull/710)) @quyansiyuanwang
+- record CI frontend artifact assessment ([#722](https://github.com/TunneldeDev/Tunnelde/pull/722)) @quyansiyuanwang
+- document local artifact cleanup ([#723](https://github.com/TunneldeDev/Tunnelde/pull/723)) @quyansiyuanwang
+- **agents:** expand the project development workflow ([#738](https://github.com/TunneldeDev/Tunnelde/pull/738)) @quyansiyuanwang
+- refresh project overview and guides ([#744](https://github.com/TunneldeDev/Tunnelde/pull/744)) @quyansiyuanwang
+
+### 构建 | Build
+
+- limit public package runs to dispatch ([#708](https://github.com/TunneldeDev/Tunnelde/pull/708)) @quyansiyuanwang
+- declare supported toolchain versions ([#711](https://github.com/TunneldeDev/Tunnelde/pull/711)) @quyansiyuanwang
+- select platform checks by changed paths ([#714](https://github.com/TunneldeDev/Tunnelde/pull/714)) @quyansiyuanwang
+- isolate canvas rendering noise ([#705](https://github.com/TunneldeDev/Tunnelde/pull/705)) @quyansiyuanwang
+- cancel stale pull request acceptance runs ([#709](https://github.com/TunneldeDev/Tunnelde/pull/709)) @quyansiyuanwang
+- add a complete web check entry point ([#717](https://github.com/TunneldeDev/Tunnelde/pull/717)) @quyansiyuanwang
+- update pull request labeler action ([#719](https://github.com/TunneldeDev/Tunnelde/pull/719)) @quyansiyuanwang
+- remove duplicate Rust test selection ([#707](https://github.com/TunneldeDev/Tunnelde/pull/707)) @quyansiyuanwang
+- centralize shared QA Node tests ([#716](https://github.com/TunneldeDev/Tunnelde/pull/716)) @quyansiyuanwang
+- separate post-merge smoke verification ([#715](https://github.com/TunneldeDev/Tunnelde/pull/715)) @quyansiyuanwang
+- add manual labeler workflow verification ([#721](https://github.com/TunneldeDev/Tunnelde/pull/721)) @quyansiyuanwang
+- probe pull request target runner startup ([#724](https://github.com/TunneldeDev/Tunnelde/pull/724)) @quyansiyuanwang
+- skip detailed checks for draft pull requests ([#752](https://github.com/TunneldeDev/Tunnelde/pull/752)) @quyansiyuanwang
+
+### 其他 | Other
+
+- **repository:** remove tracked scratch plan ([#698](https://github.com/TunneldeDev/Tunnelde/pull/698)) @quyansiyuanwang
+- **release:** remove obsolete release-please manifest ([#702](https://github.com/TunneldeDev/Tunnelde/pull/702)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.12.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.11.1...v2.12.0) - 2026-12-12
 
 ### 更新概览 | Highlights

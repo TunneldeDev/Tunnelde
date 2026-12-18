@@ -91,9 +91,11 @@ pub(super) async fn open(
         tokio::time::timeout(
             CONNECT_TIMEOUT,
             authenticate(
+                app,
                 pending.target.as_mut().expect("route target"),
                 host,
                 &request,
+                snapshot,
             ),
         )
         .await

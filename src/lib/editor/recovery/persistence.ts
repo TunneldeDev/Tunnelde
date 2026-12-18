@@ -1,7 +1,7 @@
 import { api } from "@/lib/api/ipc";
 import { isIpcError } from "@/lib/api/types";
 import { editorHasPendingChanges, useEditors, type EditorEntry } from "@/store/editors";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
 import type { EditorDraft } from "./contracts";
 import { reportDraftRecoveryFailure } from "./notifications";
@@ -31,9 +31,12 @@ function drafts(entries: Record<string, EditorEntry>): EditorDraft[] {
       {
         id: entry.documentId,
         path: entry.path,
-        source: entry.recoveryTarget
-          ? { kind: "remote" as const, ...entry.recoveryTarget }
-          : { kind: "local" as const },
+        source:
+          entry.origin?.kind === "settings"
+            ? { kind: "settings" as const }
+            : entry.recoveryTarget
+              ? { kind: "remote" as const, ...entry.recoveryTarget }
+              : { kind: "local" as const },
         baseline: entry.baseline,
         content: entry.content,
         encoding: entry.encoding,
@@ -160,7 +163,7 @@ export async function startDraftRecovery(
       needsRevision = true;
       failure = undefined;
     }
-    // Wait for opt-in to be durably confirmed before writing file contents.
+    // Wait for the enabled preference to be durably confirmed before writing file contents.
     if (enabled && !state.saving) schedule();
     else clearTimeout(timer);
   });

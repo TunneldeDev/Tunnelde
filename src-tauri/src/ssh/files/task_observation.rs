@@ -67,6 +67,22 @@ impl TransferRegistry {
             .ok_or_else(|| AppError::validation("sftp.transferBusy"))
     }
 
+    pub(super) fn continue_after_choice(&self, id: &str) -> AppResult<()> {
+        let mut state = self
+            .inner
+            .lock()
+            .map_err(|_| AppError::internal("sftp.transferRegistry"))?;
+        let task = state
+            .active
+            .get_mut(id)
+            .ok_or_else(|| AppError::validation("sftp.transferBusy"))?;
+        if task.cleanup_started {
+            return Err(AppError::validation("sftp.transferBusy"));
+        }
+        task.observation = task.observation.successor()?;
+        Ok(())
+    }
+
     /// A cleanup epoch can start only after the original epoch is atomically
     /// sealed. Old queued clones then cannot mutate artifacts during cleanup.
     pub(super) fn begin_cleanup(

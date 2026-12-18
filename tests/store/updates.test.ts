@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReleaseHistory, Settings, UpdateState } from "@/lib/api/types";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
 import { matchingUpdateState, useUpdates } from "@/store/updates";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
-import { useNavigation } from "@/store/navigation";
-import type * as ToastModule from "@/store/toasts";
+import { useNavigation } from "@/store/workspace/navigation";
+import type * as ToastModule from "@/store/ui/toasts";
 
 const mock = vi.hoisted(() => ({
   installUpdate: vi.fn(),
@@ -16,7 +16,7 @@ const mock = vi.hoisted(() => ({
   updateHistory: vi.fn(),
 }));
 vi.mock("@/lib/api/ipc", () => ({ isTauri: () => true, api: mock }));
-vi.mock("@/store/toasts", async (original) => ({
+vi.mock("@/store/ui/toasts", async (original) => ({
   ...(await original<typeof ToastModule>()),
   toast: mock.toast,
 }));
@@ -171,6 +171,7 @@ describe("update operation state", () => {
   });
 
   it("ignores duplicate install and check calls while an install is pending", async () => {
+    useSettings.setState({ settings: { ...settings, editorDraftRecovery: false } });
     let resolve!: () => void;
     mock.installUpdate.mockReturnValueOnce(
       new Promise<void>((done) => {
@@ -188,14 +189,15 @@ describe("update operation state", () => {
   });
 
   it("unlocks and reports failed installations", async () => {
+    useSettings.setState({ settings: { ...settings, editorDraftRecovery: false } });
     mock.installUpdate.mockRejectedValueOnce(new Error("download failed"));
     await useUpdates.getState().install();
     expect(mock.toast).toHaveBeenCalledWith("download failed", "error");
     expect(useUpdates.getState().busy).toBe(false);
   });
 
-  it("retains the application and unlocks installation when opted-in recovery is unavailable", async () => {
-    useSettings.setState({ settings: { ...settings, editorDraftRecovery: true } });
+  it("retains the application and unlocks installation when default recovery is unavailable", async () => {
+    expect(useSettings.getState().settings.editorDraftRecovery).toBe(true);
     await useUpdates.getState().install();
     expect(mock.installUpdate).not.toHaveBeenCalled();
     expect(mock.toast).toHaveBeenCalledOnce();

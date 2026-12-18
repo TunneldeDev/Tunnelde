@@ -1,4 +1,4 @@
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PluginFilePreview } from "@/lib/api/types";
 import type {
@@ -13,7 +13,7 @@ import {
   useFilePreview,
   type PreviewFile,
   type PreviewPresentation,
-} from "@/store/filePreview";
+} from "@/store/files/filePreview";
 
 /** Rendering belongs to one target activation and one provider/retry attempt. */
 export function usePreviewSession(

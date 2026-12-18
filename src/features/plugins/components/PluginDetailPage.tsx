@@ -1,17 +1,17 @@
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Package, Palette, Play, Power, Square, Trash2, ExternalLink } from "lucide-react";
+import { Package, Palette, Power, Trash2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/form/Button";
 import { EmptyState, StatusDot } from "@/components/ui/display/Misc";
-import { useMarketplace, boundTo, newerVersion } from "@/store/marketplace";
+import { useMarketplace, boundTo, newerVersion } from "@/store/plugins/marketplace";
 import { usePlugins } from "@/store/plugins";
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs } from "@/store/ui/dialogs";
 import { useWorkspace } from "@/store/workspace";
 import type { MarketEntry, MarketSource, PluginView } from "@/lib/api/types";
-import { useNavigation } from "@/store/navigation";
-import { pluginSidebarId } from "@/lib/plugins/sidebars";
+import { useNavigation } from "@/store/workspace/navigation";
+import { pluginSidebarId } from "@/lib/plugins/workspace/sidebars";
 import i18n from "@/i18n/i18n";
 import { PluginPermissionList } from "./PluginPermissionList";
 import { PluginError } from "../views/components/PluginError";
@@ -20,9 +20,10 @@ import { PluginFileIconThemes } from "./PluginFileIconThemes";
 import { PluginMarkdown } from "../views/components/PluginMarkdown";
 import { PluginRestrictedAction } from "./PluginSecuritySection";
 import { PluginCommandResult } from "../commands/components/PluginCommandResult";
-import { pluginTags, togglePluginTag } from "@/lib/plugins/discovery";
-import { openPluginAction } from "@/lib/plugins/actions";
+import { pluginTags, togglePluginTag } from "@/lib/plugins/runtime/discovery";
+import { openPluginAction } from "@/lib/plugins/runtime/actions";
 import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility";
+import { pluginActionVariants } from "./pluginActionVariants";
 
 export function requestMarketInstall(
   entry: MarketEntry,
@@ -58,18 +59,15 @@ export function requestMarketInstall(
 
 export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; pluginId: string }) {
   const { t } = useTranslation();
-  const { catalogues, config, loading, tasks, cancelling, taskErrors, load, cancel } =
+  const { catalogues, config, ready, loading, tasks, cancelling, taskErrors, load, cancel } =
     useMarketplace();
   const items = usePlugins((s) => s.items),
     busy = usePlugins((s) => s.busyIds.includes(pluginId));
-  const commanding = usePlugins((s) => s.commandingIds.includes(pluginId));
-  const starting = usePlugins((s) => s.startingIds.includes(pluginId));
   const output = usePlugins((s) => s.outputs[pluginId]);
   const loadPlugins = usePlugins((s) => s.load);
   useEffect(() => {
-    void load();
     void loadPlugins();
-  }, [load, loadPlugins]);
+  }, [loadPlugins]);
   const installed = items.find((p) => p.id === pluginId);
   const source =
     sourceId === "local" && installed
@@ -77,6 +75,10 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
       : config.sources.find((candidate) => candidate.id === sourceId);
   const catalogue =
     source && catalogues[source.id]?.source.url === source.url ? catalogues[source.id] : undefined;
+  const needsCatalogue = !ready || (!!source?.enabled && !catalogue);
+  useEffect(() => {
+    if (needsCatalogue) void load();
+  }, [needsCatalogue, source?.id, source?.url, load]);
   const entry = catalogue?.entries.find((e) => e.id === pluginId);
   const own = installed && (sourceId === "local" || (!!source && boundTo(installed, source)));
   const info = sourceId === "local" ? installed : (entry ?? (own ? installed : null));
@@ -107,6 +109,12 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
     }
   };
   const compatible = supportsManifestVersion(entry?.apiVersion);
+  const installAction = !installed ? !!(entry && source) : canUpdate && !!entry && !!source;
+  const variants = pluginActionVariants({
+    installAvailable: installAction && !busy && !task && !!source?.enabled && compatible,
+    toggleAvailable: own && !busy && !task,
+    enabled,
+  });
   return (
     <div className="page plugin-detail">
       <header className="plugin-detail__head">
@@ -143,7 +151,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
       <div className="plugin-detail__actions">
         {!installed && entry && source ? (
           <Button
-            variant="primary"
+            variant={variants.install}
             disabled={busy || !!task || !source.enabled || !compatible}
             onClick={() => requestMarketInstall(entry, source, false)}
           >
@@ -155,7 +163,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
         ) : null}
         {canUpdate && entry && source ? (
           <Button
-            variant="primary"
+            variant={variants.install}
             disabled={busy || !!task || !source.enabled || !compatible}
             onClick={() => requestMarketInstall(entry, source, true)}
           >
@@ -164,20 +172,8 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
         ) : null}
         {own ? (
           <>
-            {!themeOnly && enabled ? (
-              <Button
-                disabled={(busy && !starting && !commanding) || !!task}
-                leading={running || starting ? <Square size={13} /> : <Play size={13} />}
-                onClick={() =>
-                  void (running || starting
-                    ? usePlugins.getState().stop(pluginId)
-                    : usePlugins.getState().start(pluginId))
-                }
-              >
-                {t(starting ? "common.cancel" : running ? "plugins.stop" : "plugins.start")}
-              </Button>
-            ) : null}
             <Button
+              variant={variants.toggle}
               disabled={busy || !!task}
               leading={<Power size={13} />}
               onClick={() => void usePlugins.getState().setEnabled(pluginId, !enabled)}
@@ -205,25 +201,21 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
                   tone={
                     !enabled
                       ? "idle"
-                      : starting
-                        ? "idle"
-                        : running
-                          ? "ok"
-                          : installed.status === "failed"
-                            ? "error"
-                            : "idle"
+                      : running
+                        ? "ok"
+                        : installed.status === "failed"
+                          ? "error"
+                          : "idle"
                   }
                 />
                 {t(
                   !enabled
                     ? "plugins.disabled"
-                    : starting
-                      ? "plugins.starting"
-                      : running
-                        ? "plugins.running"
-                        : installed.status === "failed"
-                          ? "plugins.failed"
-                          : "plugins.stopped",
+                    : running
+                      ? "plugins.running"
+                      : installed.status === "failed"
+                        ? "plugins.failed"
+                        : "plugins.stopped",
                 )}
               </span>
             ) : null}
@@ -390,7 +382,7 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
           {installed.commands.map((command) => (
             <Button
               key={command.id}
-              disabled={!enabled || !running || busy}
+              disabled={!enabled || busy}
               onClick={() =>
                 void (command.hostMenu
                   ? openPluginAction({ id: pluginId, command: command.id })

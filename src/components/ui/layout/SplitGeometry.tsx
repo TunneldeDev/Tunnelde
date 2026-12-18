@@ -15,8 +15,8 @@ import {
   type ResizeParticipant,
 } from "@/lib/layout/intersections";
 import type { SplitDirection } from "@/lib/layout/types";
-import { usePointerDrag } from "@/lib/session/usePointerDrag";
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import "./splitGeometry.css";
 
 export type SplitResizeBatch = (ratios: Record<string, number>) => void;

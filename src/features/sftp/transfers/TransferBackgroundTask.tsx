@@ -1,11 +1,11 @@
-import { useTaskPanelModel } from "@/lib/panels/taskModel";
+import { useTaskPanelModel } from "@/lib/panels/models/taskModel";
 import { WindowTransferTask } from "./WindowTransferTask";
 import { useState } from "react";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
 import type { TaskViewProps } from "@/features/tasks/presentation";
-import { useHosts } from "@/store/hosts";
-import { useSsh } from "@/store/ssh";
-import { useTransfers, type TransferItem } from "@/store/transfers";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSsh } from "@/store/session/ssh";
+import { useTransfers, type TransferItem } from "@/store/files/transfers";
 import { TransferTask } from "./TransferTask";
 
 /** Transfer-only recovery and detail controls stay owned by the transfer feature. */

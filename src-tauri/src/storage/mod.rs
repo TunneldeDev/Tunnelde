@@ -202,11 +202,10 @@ pub async fn storage_pick(app: AppHandle) -> AppResult<Option<String>> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     app.dialog()
         .file()
-        .set_title(if app.state::<AppState>().locale().starts_with("zh") {
-            "选择存储文件夹"
-        } else {
-            "Choose storage folder"
-        })
+        .set_title(crate::platform::locale::text(
+            &app.state::<AppState>().locale(),
+            "Choose storage folder",
+        ))
         .pick_folder(move |path| {
             let _ = tx.send(path);
         });

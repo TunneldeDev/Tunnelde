@@ -1,3 +1,5 @@
+import type { FileHistoryEntry } from "@/lib/files/history";
+import type { TransferBatch } from "@/lib/api/transfers";
 import type {
   FontCatalogue,
   FontImport,
@@ -155,7 +157,8 @@ export const api = {
   saveHabits: (values: Record<string, string>) => invoke<void>("habits_save", { values }),
   resetWindowHabits: () => invoke<void>("habits_reset_windows"),
   settings: () => invoke<Settings>("settings_get"),
-  updateSettings: (patch: SettingsPatch) => invoke<Settings>("settings_update", { patch }),
+  updateSettings: (patch: SettingsPatch, expected?: Record<string, unknown>) =>
+    invoke<Settings>("settings_update", { patch, ...(expected === undefined ? {} : { expected }) }),
   resetSettings: () => invoke<Settings>("settings_reset"),
   settingsProfiles: () => invoke<SettingsProfile[]>("settings_profiles_list"),
   settingsProfilesSnapshot: () => invoke<SettingsProfilesSnapshot>("settings_profiles_snapshot"),
@@ -364,6 +367,12 @@ export const api = {
   localCreateFile: (path: string) => invoke<void>("local_create_file", { path }),
   localRename: (from: string, to: string, overwrite = false) =>
     invoke<void>("local_rename", { from, to, overwrite }),
+  filesHistory: (sessionId: string | null) =>
+    invoke<FileHistoryEntry[]>("files_history", { sessionId }),
+  filesForget: (sessionId: string | null, id: string) =>
+    invoke<void>("files_forget", { sessionId, id }),
+  filesUndo: (sessionId: string | null, id: string) =>
+    invoke<void>("files_undo", { sessionId, id }),
   localDelete: (path: string, isDir: boolean) => invoke<void>("local_delete", { path, isDir }),
   sftpCreateFile: (sessionId: string, path: string) =>
     invoke<void>("sftp_create_file", { sessionId, path }),
@@ -422,6 +431,7 @@ export const api = {
     toPath: string,
     removeSource: boolean,
     overwrite = false,
+    batch?: TransferBatch,
   ) =>
     invoke<string>("fs_transfer", {
       fromSession,
@@ -430,6 +440,7 @@ export const api = {
       toPath,
       removeSource,
       overwrite,
+      batch,
     }),
   transferCancel: (transferId: string) => invoke<void>("transfer_cancel", { transferId }),
 

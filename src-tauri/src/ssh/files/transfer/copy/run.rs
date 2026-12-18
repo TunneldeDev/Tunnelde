@@ -100,7 +100,6 @@ pub(crate) async fn run(
         Ok(observation) => observation,
         Err(error) => return Outcome::from_result(Err(error), 0, cancel),
     };
-    let scan_concurrency = config.max_concurrent_reads;
     let from_sftp = match &from.session {
         Some(session_id) => match interruptible(
             Some(cancel),
@@ -223,7 +222,7 @@ pub(crate) async fn run(
     }
     let measured = interruptible(
         Some(cancel),
-        scan::measure(from, from_sftp.as_ref(), scan_concurrency),
+        links::measure(app, id, from, from_sftp.as_ref(), cancel),
     )
     .await;
     let total = match measured {
@@ -274,7 +273,8 @@ pub(crate) async fn run(
         let _ = durable::Journal::upsert(app, row);
     }
     let result = async {
-        if !resuming && from.session == to.session {
+        let root_link = links::read_link(from, from_sftp.as_ref()).await?;
+        if !resuming && root_link.is_none() && from.session == to.session {
             match from_sftp.as_ref() {
                 Some(sftp) => {
                     interruptible(
@@ -305,6 +305,7 @@ pub(crate) async fn run(
         } else {
             None
         };
+        links::mark_started(app, id)?;
         copy_entry(
             from,
             to,

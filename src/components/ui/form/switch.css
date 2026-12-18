@@ -34,7 +34,7 @@
 
 .td-switch.is-on .td-switch__thumb {
   transform: translateX(calc(var(--td-switch-width, 32px) - var(--td-switch-height, 18px)));
-  background: var(--td-switch-thumb-active, #fff);
+  background: var(--td-switch-thumb-active, var(--td-accent-foreground, #fff));
 }
 
 .td-switch:disabled {

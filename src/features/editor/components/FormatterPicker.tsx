@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Dialog } from "@/components/ui/overlay/Dialog";
-import { runEditorPlugin, useFormatting } from "@/lib/plugins/formatting";
+import { runEditorPlugin, useFormatting } from "@/lib/plugins/editor/formatting";
 
 export function FormatterPicker() {
   const { t } = useTranslation();

@@ -49,13 +49,13 @@ fn hostname_port_identity_and_auth_defaults_are_known() {
             hostname: Some("example.test".into()),
             user: Some("alice".into()),
             port: Some("2200".into()),
-            identity_file: Some("~/.ssh/id_%r".into()),
+            identity_files: vec!["~/.ssh/id_%r".into()],
             ..Values::default()
         },
         ..Template::default()
     };
     let mut issues = Vec::new();
-    let input = finalize("alias", &template, "fallback", home, &mut issues).unwrap();
+    let (input, _) = finalize("alias", &template, "fallback", home, &mut issues).unwrap();
     assert_eq!(input.host, "example.test");
     assert_eq!(input.port, 2200);
     assert_eq!(input.username, "alice");
@@ -265,4 +265,62 @@ fn source_byte_limit_and_missing_default_config_are_reported() {
     assert!(!discover(&f.0).unwrap().preview.found);
     fs::write(f.0.join(".ssh/config"), vec![b' '; MAX_BYTES as usize + 1]).unwrap();
     assert!(discover(&f.0).is_err());
+}
+
+#[test]
+fn identity_files_accumulate_across_includes_and_first_identities_only_wins() {
+    let f = Fixture::new("Include keys.conf\nHost app\n User alice\n IdentitiesOnly no\n IdentityFile none\n IdentityFile ~/.ssh/%n_%r\n IdentityFile ~/.ssh/app_alice\n");
+    f.file(
+        "keys.conf",
+        "Host *\n IDENTITIESONLY YeS\n IdentityFile ~/.ssh/first\n",
+    );
+    let entry = f.entries().remove(0);
+    assert!(entry.issues.is_empty(), "{:?}", entry.issues);
+    let profile = entry.identities.unwrap();
+    assert!(profile.identities_only);
+    assert_eq!(
+        profile.paths,
+        [
+            format!("{}/.ssh/first", f.0.display()),
+            format!("{}/.ssh/app_alice", f.0.display())
+        ]
+    );
+    assert_eq!(
+        entry.input.unwrap().key_path.as_ref(),
+        profile.paths.first()
+    );
+}
+
+#[test]
+fn identity_defaults_none_and_invalid_secondary_options_are_explicit() {
+    let f = Fixture::new("Host app\n User alice\n IdentitiesOnly no\n");
+    let entry = f.entries().remove(0);
+    let profile = entry.identities.unwrap();
+    assert!(!profile.identities_only);
+    assert!(profile.paths.iter().any(|p| p.ends_with("id_ed25519")));
+    let f = Fixture::new("Host app\n User alice\n IdentitiesOnly no\n IdentityFile none\n");
+    assert_eq!(f.entries()[0].input.as_ref().unwrap().auth_method, "agent");
+    let f = Fixture::new("Host app\n User alice\n IdentitiesOnly yes\n IdentityFile none\n");
+    let entry = f.entries().remove(0);
+    assert!(entry.issues.is_empty());
+    assert_eq!(entry.input.unwrap().auth_method, "password");
+    assert!(entry.identities.unwrap().paths.is_empty());
+    for directive in [
+        "IdentitiesOnly maybe",
+        "IdentityFile %x",
+        &format!("IdentityFile {}", "x".repeat(1025)),
+    ] {
+        let f = Fixture::new(&format!(
+            "Host app\n User alice\n IdentityFile first\n {directive}\n"
+        ));
+        assert!(!f.entries()[0].issues.is_empty(), "{directive}");
+    }
+    let mut options = "Host app\n User alice\n".to_owned();
+    for n in 0..=super::super::identities::LIMIT {
+        options.push_str(&format!(" IdentityFile key-{n}\n"));
+    }
+    assert!(Fixture::new(&options).entries()[0]
+        .issues
+        .iter()
+        .any(|i| i.code == IssueCode::TooLarge));
 }
