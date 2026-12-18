@@ -14,6 +14,7 @@ fn prompt_revision_excludes_cosmetics_but_covers_every_connection_input() {
             let node = |host| Node {
                 incarnation: None,
                 trust_incarnation: None,
+                identities: None,
                 host,
                 key: Some("SHA256:original".into()),
             };
@@ -76,12 +77,14 @@ fn prompt_revision_preserves_order_and_all_jump_trust_baselines() {
         Node {
             incarnation: None,
             trust_incarnation: None,
+            identities: None,
             host: host("jump"),
             key: Some("jump-key".into()),
         },
         Node {
             incarnation: None,
             trust_incarnation: None,
+            identities: None,
             host: host("target"),
             key: Some("target-key".into()),
         },

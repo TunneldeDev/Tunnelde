@@ -308,6 +308,7 @@ fn dynamic_preflight_reuses_destination_and_source_scope_checks() {
             let node = Node {
                 incarnation: None,
                 trust_incarnation: None,
+                identities: None,
                 host: dynamic.clone(),
                 key: None,
             };
@@ -331,6 +332,7 @@ fn dynamic_preflight_reuses_destination_and_source_scope_checks() {
             let saved = Node {
                 incarnation: None,
                 trust_incarnation: None,
+                identities: None,
                 host: host(conn, "saved"),
                 key: None,
             };
@@ -342,3 +344,37 @@ fn dynamic_preflight_reuses_destination_and_source_scope_checks() {
 }
 
 mod authority;
+
+#[test]
+fn changed_jump_identity_policy_invalidates_snapshot_and_review() {
+    Database::in_memory()
+        .unwrap()
+        .with(|conn| {
+            let jump = host(conn, "jump");
+            let target = host(conn, "target");
+            let route = ConnectionRoute {
+                proxy: "direct".into(),
+                jump_hosts: vec![jump.id.clone()],
+            };
+            let original = capture_nodes(conn, &target, &route)?;
+            identities::save(
+                conn,
+                &jump.id,
+                &Identities {
+                    paths: vec!["first".into(), "second".into()],
+                    identities_only: true,
+                },
+            )?;
+            assert_eq!(
+                verify_nodes(conn, &original).unwrap_err().to_string(),
+                "ssh.connectionChanged"
+            );
+            let latest = capture_nodes(conn, &target, &route)?;
+            assert_ne!(
+                review::revision(&original, &route, |_| {}),
+                review::revision(&latest, &route, |_| {})
+            );
+            Ok(())
+        })
+        .unwrap();
+}

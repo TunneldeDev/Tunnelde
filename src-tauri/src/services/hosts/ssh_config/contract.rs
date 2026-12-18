@@ -75,6 +75,8 @@ impl EntryInput {
 pub struct Entry {
     pub alias: String,
     pub input: Option<EntryInput>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) identities: Option<super::identities::Identities>,
     pub jump_aliases: Vec<String>,
     pub issues: Vec<Issue>,
     pub existing_id: Option<String>,
@@ -109,6 +111,8 @@ impl PreviewPage {
         let mut bytes = 0;
         let mut entries = Vec::new();
         for mut entry in preview.entries.into_iter().skip(offset).take(16) {
+            // The frozen plugin preview exposes only the primary host path.
+            entry.identities = None;
             entry.issues.truncate(8);
             entry.issues.iter_mut().for_each(limit_detail);
             // Token expansion can produce very large identity paths. These

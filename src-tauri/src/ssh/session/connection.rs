@@ -97,6 +97,7 @@ pub(super) async fn connect_captured(
             pending.target.as_mut().expect("route target"),
             &host,
             &authentication,
+            snapshot,
         ),
     )
     .await

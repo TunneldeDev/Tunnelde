@@ -18,13 +18,32 @@ pub(super) fn apply_option(values: &mut Values, keyword: &str, value: &str) {
         "port" => {
             values.port.get_or_insert_with(|| value.to_owned());
         }
-        "identityfile" if values.identity_file.is_none() => {
-            values.identity_file = Some(value.to_owned())
+        "identityfile" => {
+            if values.identity_files.iter().any(|path| path == value) {
+                return;
+            }
+            if values.identity_files.len() >= super::super::identities::LIMIT {
+                if !values.identity_overflow {
+                    values
+                        .issues
+                        .push(Issue::new(IssueCode::TooLarge, "IdentityFile"));
+                    values.identity_overflow = true;
+                }
+            } else {
+                values.identity_files.push(value.to_owned());
+            }
         }
-        "identityfile" => values.issues.push(Issue::new(
-            IssueCode::UnsupportedOption,
-            "IdentityFile (multiple)",
-        )),
+        "identitiesonly" => {
+            if value.eq_ignore_ascii_case("yes") || value.eq_ignore_ascii_case("no") {
+                values
+                    .identities_only
+                    .get_or_insert(value.eq_ignore_ascii_case("yes"));
+            } else {
+                values
+                    .issues
+                    .push(Issue::new(IssueCode::InvalidValue, "IdentitiesOnly"));
+            }
+        }
         "proxyjump" => {
             values.proxy_jump.get_or_insert_with(|| value.to_owned());
         }
@@ -56,7 +75,6 @@ pub(super) fn apply_option(values: &mut Values, keyword: &str, value: &str) {
         | "gssapiauthentication"
         | "hostbasedauthentication"
         | "pubkeyauthentication"
-        | "identitiesonly"
         | "addkeystoagent"
         | "securitykeyprovider"
         | "certificatefile"
@@ -148,7 +166,6 @@ fn changes_meaning(keyword: &str, value: &str) -> bool {
         | "hostbasedacceptedalgorithms"
         | "hostbasedkeytypes"
         | "casignaturealgorithms"
-        | "identitiesonly"
         | "addkeystoagent"
         | "certificatefile"
         | "securitykeyprovider"

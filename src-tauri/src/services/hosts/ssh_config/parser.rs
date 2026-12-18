@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
 
 use super::contract::{Entry, EntryInput, Issue, IssueCode, Preview};
+use super::identities::Identities;
 use crate::error::{AppError, AppResult};
 
 mod options;
@@ -38,7 +39,9 @@ pub(super) struct Values {
     pub(super) hostname: Option<String>,
     pub(super) user: Option<String>,
     pub(super) port: Option<String>,
-    pub(super) identity_file: Option<String>,
+    identity_files: Vec<String>,
+    identity_overflow: bool,
+    identities_only: Option<bool>,
     pub(super) proxy_jump: Option<String>,
     pub(super) proxy_command: Option<String>,
     pub(super) issues: Vec<Issue>,
@@ -328,7 +331,7 @@ fn finalize(
     fallback_user: &str,
     home: &Path,
     issues: &mut Vec<Issue>,
-) -> Option<EntryInput> {
+) -> Option<(EntryInput, Option<Identities>)> {
     let home_text = home.to_string_lossy();
     let raw_hostname = template
         .values
@@ -359,16 +362,11 @@ fn finalize(
         issues.push(Issue::new(IssueCode::InvalidValue, "HostName"));
         return None;
     }
-    if template
-        .values
-        .identity_file
-        .as_deref()
-        .is_some_and(|value| {
-            value.contains("${")
-                || value.starts_with('~') && value != "~" && !value.starts_with("~/")
-                || unsupported_tokens(value, "dhnrp%")
-        })
-    {
+    if template.values.identity_files.iter().any(|value| {
+        value.contains("${")
+            || value.starts_with('~') && value != "~" && !value.starts_with("~/")
+            || unsupported_tokens(value, "dhnrp%")
+    }) {
         issues.push(Issue::new(
             IssueCode::UnsupportedOption,
             "IdentityFile expansion",
@@ -381,28 +379,57 @@ fn finalize(
             "connection token expansion",
         ));
     }
-    let identity = template
-        .values
-        .identity_file
-        .as_deref()
-        .and_then(|value| identity_path(value, home, &hostname, alias, &user, port));
-    let (auth_method, key_path) = match identity {
-        Some(path) => ("key".to_owned(), Some(path)),
-        None => ("agent".to_owned(), None),
-    };
-    Some(EntryInput {
-        name: alias.to_owned(),
-        group_id: None,
-        host: hostname,
-        port,
-        username: user,
-        auth_method,
-        key_path,
-        favorite: false,
-        color: None,
-        tags: Vec::new(),
-        note: None,
-    })
+    let values = &template.values;
+    let mut paths = Vec::new();
+    for value in &values.identity_files {
+        if let Some(path) = identity_path(value, home, &hostname, alias, &user, port) {
+            if path.trim() != path
+                || path.is_empty()
+                || path.contains('\0')
+                || path.chars().count() > 1024
+            {
+                issues.push(Issue::new(IssueCode::InvalidValue, "IdentityFile"));
+                return None;
+            }
+            if !paths.contains(&path) {
+                paths.push(path);
+            }
+        }
+    }
+    if values.identity_files.is_empty() && values.identities_only.is_some() {
+        for name in ["id_rsa", "id_ecdsa", "id_ed25519"] {
+            paths.push(home.join(".ssh").join(name).to_string_lossy().into_owned());
+        }
+    }
+    let key_path = paths.first().cloned();
+    let auth_method = if key_path.is_some() {
+        "key"
+    } else if values.identities_only == Some(true) {
+        "password"
+    } else {
+        "agent"
+    }
+    .to_owned();
+    let identities = (values.identities_only.is_some() || paths.len() > 1).then_some(Identities {
+        paths,
+        identities_only: values.identities_only.unwrap_or(false),
+    });
+    Some((
+        EntryInput {
+            name: alias.to_owned(),
+            group_id: None,
+            host: hostname,
+            port,
+            username: user,
+            auth_method,
+            key_path,
+            favorite: false,
+            color: None,
+            tags: Vec::new(),
+            note: None,
+        },
+        identities,
+    ))
 }
 
 pub(super) fn discover(home: &Path) -> AppResult<Discovered> {
@@ -449,7 +476,9 @@ pub(super) fn discover(home: &Path) -> AppResult<Discovered> {
         {
             issues.push(Issue::new(IssueCode::UnsupportedOption, "ProxyCommand"));
         }
-        let input = finalize(&alias, &template, &fallback_user, home, &mut issues);
+        let (input, identities) = finalize(&alias, &template, &fallback_user, home, &mut issues)
+            .map(|(input, identities)| (Some(input), identities))
+            .unwrap_or_default();
         let jumps = match template
             .values
             .proxy_jump
@@ -466,6 +495,7 @@ pub(super) fn discover(home: &Path) -> AppResult<Discovered> {
         entries.push(Entry {
             alias,
             input,
+            identities,
             jump_aliases: jumps,
             issues,
             existing_id: None,

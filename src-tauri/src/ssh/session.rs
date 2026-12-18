@@ -23,6 +23,7 @@ use crate::state::AppState;
 pub const DATA_EVENT: &str = "ssh://data";
 pub const CLOSED_EVENT: &str = "ssh://closed";
 
+mod authentication;
 mod cleanup;
 mod connection;
 mod identity;
@@ -433,73 +434,7 @@ pub(super) async fn handshake(
     Ok((connected, observed, remote_forwards))
 }
 
-pub(super) async fn authenticate(
-    app: &AppHandle,
-    handle: &mut Handle<ClientHandler>,
-    host: &Host,
-    request: &SshConnectRequest,
-) -> AppResult<()> {
-    if host.username.trim().is_empty() {
-        return Err(AppError::Ssh("ssh.usernameRequired".into()));
-    }
-
-    let result = match host.auth_method.as_str() {
-        "agent" => return Err(AppError::Ssh("ssh.agentUnsupported".into())),
-        "key" => {
-            let path = host
-                .key_path
-                .clone()
-                .ok_or_else(|| AppError::Ssh("ssh.keyPathRequired".into()))?;
-            let app = app.clone();
-            let passphrase = request.passphrase.clone().map(zeroize::Zeroizing::new);
-            let key = crate::services::credentials::inspect(move || {
-                let state = app.state::<AppState>();
-                let path = std::path::Path::new(&path)
-                    .canonicalize()
-                    .map_err(|error| AppError::Ssh(format!("ssh.keyLoad: {error}")))?;
-                let managed = state
-                    .storage
-                    .dir(crate::storage::layout::Category::Keys)
-                    .canonicalize()
-                    .is_ok_and(|root| path.starts_with(root));
-                let passphrase = passphrase.as_ref().map(|value| value.as_str());
-                if managed {
-                    crate::vault::secure::private_keys::load(
-                        state.vault.security(),
-                        &path,
-                        passphrase,
-                    )
-                } else {
-                    russh::keys::load_secret_key(&path, passphrase)
-                        .map_err(|error| AppError::Ssh(format!("ssh.keyLoad: {error}")))
-                }
-            })
-            .await?;
-            crate::services::operations::WorkLifetime::check()?;
-            let key = PrivateKeyWithHashAlg::new(Arc::new(key), Some(HashAlg::Sha512));
-            handle
-                .authenticate_publickey(host.username.clone(), key)
-                .await
-                .map_err(map_ssh_error)?
-        }
-        _ => {
-            let password = match request.password.clone().filter(|value| !value.is_empty()) {
-                Some(password) => password,
-                None => return Err(AppError::Ssh("ssh.passwordRequired".into())),
-            };
-            handle
-                .authenticate_password(host.username.clone(), password)
-                .await
-                .map_err(map_ssh_error)?
-        }
-    };
-
-    if result.success() {
-        Ok(())
-    } else {
-        Err(AppError::Ssh("ssh.authFailed".into()))
-    }
-}
+use authentication::authenticate;
 
 pub fn disconnect(app: &AppHandle, session_id: &str) -> AppResult<()> {
     let _ = begin_disconnect(app, session_id);

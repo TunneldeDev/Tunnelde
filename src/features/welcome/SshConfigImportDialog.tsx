@@ -147,6 +147,14 @@ export function SshConfigImportDialog({ onClose }: { onClose: () => void }) {
                         {entry.input.username}@{entry.input.host}:{entry.input.port ?? 22}
                       </span>
                     ) : null}
+                    {entry.identities ? (
+                      <>
+                        <code>IdentitiesOnly {entry.identities.identitiesOnly ? "yes" : "no"}</code>
+                        {entry.identities.paths.map((path) => (
+                          <code key={path}>IdentityFile {path}</code>
+                        ))}
+                      </>
+                    ) : null}
                     {entry.existingId ? <span>{t("sshImport.existing")}</span> : null}
                     {entry.jumpAliases.length ? (
                       <span>{t("sshImport.via", { names: entry.jumpAliases.join(" → ") })}</span>

@@ -838,6 +838,10 @@ Start with `{}`. The response is `{ found, revision, entries, total, nextOffset,
 
 `hosts.sshConfig.import({ aliases, revision })` also requires `hosts.write`. It atomically saves the selected aliases and any supported `ProxyJump` dependencies, reuses matching saved hosts without editing them, and rejects conflicting or invalid selections. It returns `{ importedIds, skipped }`, including dependencies in both the created and reused counts, and publishes the same host invalidation as the welcome page.
 
+Matching `IdentityFile` directives accumulate in source order across blocks and includes. The first matching `IdentitiesOnly` value wins. The welcome preview shows these settings, while plugin previews retain the primary `input.keyPath`. Import stores paths only. A connection tries the files in order, skipping missing or rejected keys. With `IdentitiesOnly yes` it uses only the configured identities, including matching public keys signed by the agent. Encrypted OpenSSH files and public-key files can select an agent identity without decrypting the private key. With `no` or multiple files and no explicit policy it can fall back to the local SSH agent. Without an explicit file, an explicit policy selects the standard RSA, ECDSA and Ed25519 paths. `IdentityFile none` suppresses default files. Combining it with `IdentitiesOnly yes` and no other file selects password authentication without consulting the agent. Agent certificates and security-key signing are outside the supported authentication paths.
+
+The same policy applies to jump hosts. Editing the destination, user or authentication fields clears the additional paths. A different selection on reimport produces a conflict, preserving the saved host.
+
 <a id="rule-openssh-import"></a>
 
 > !rule-id `openssh-import`
@@ -846,6 +850,7 @@ Start with `{}`. The response is `{ found, revision, entries, total, nextOffset,
 >
 > - !check [rust-tests](../../../../src-tauri/src/services/hosts/ssh_config/service_tests.rs)
 >   - !case `production_discovery_imports_jump_dependencies_and_repeats_without_overwrite`
+>   - !case `imported_identity_policy_survives_cosmetics_and_tracks_every_path`
 >   - !case `source_revision_change_and_cancelled_admission_never_publish`
 >   - !case `route_failure_rolls_back_hosts_and_credential_rows`
 >   - !case `preview_blocks_unknown_jumps_cycles_conflicts_and_invalid_manual_host_fields`
