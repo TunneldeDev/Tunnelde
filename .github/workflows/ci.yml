@@ -17,6 +17,9 @@ permissions:
 
 env:
   SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  CI_RUST_SUITE: default
 
 jobs:
   draft-check:
@@ -25,14 +28,13 @@ jobs:
     outputs:
       run_checks: ${{ steps.check.outputs.run_checks }}
     steps:
-      - name: Skip CI for draft pull requests
+      - name: Skip detailed checks for draft pull requests
         id: check
         env:
           IS_DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
         run: |
           if [ "$IS_DRAFT" = true ]; then
             echo "run_checks=false" >> "$GITHUB_OUTPUT"
-            echo "Draft pull request detected. Skipping CI checks."
           else
             echo "run_checks=true" >> "$GITHUB_OUTPUT"
           fi
@@ -42,16 +44,19 @@ jobs:
     needs: draft-check
     if: needs.draft-check.outputs.run_checks == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
-      web: ${{ steps.filter.outputs.web }}
-      native: ${{ steps.filter.outputs.native }}
+      web: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.web }}
+      native: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.native }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      # Only PRs need path selection. The API works without checking out the repository.
       - uses: dorny/paths-filter@v3
+        if: github.event_name == 'pull_request'
         id: filter
         with:
+          token: ${{ github.token }}
           filters: |
             web:
               - '.agents/**'
@@ -74,79 +79,100 @@ jobs:
               - '.github/**'
 
   web:
-    name: Web checks
+    name: Static checks, browser QA and build
     needs: changes
     runs-on: ubuntu-24.04
-    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.web == 'true')
+    if: needs.changes.outputs.web == 'true'
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10.17.1
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node
       - name: Install layout test browsers
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Run complete web checks
-        run: pnpm check:full
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Run static and QA checks
+        run: pnpm check:static
+      - name: Check release and build frontend
+        run: pnpm check:extra
+
+  web-tests:
+    name: Frontend tests (${{ matrix.shard }})
+    needs: changes
+    runs-on: ubuntu-24.04
+    if: needs.changes.outputs.web == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/2", "2/2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node
+      - name: Run frontend test shard
+        run: pnpm exec vitest run --shard=${{ matrix.shard }}
 
   rust:
-    name: Rust checks
+    name: Rust tests and contracts
     needs: changes
     runs-on: ubuntu-22.04
-    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.native == 'true')
+    if: needs.changes.outputs.native == 'true'
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10.17.1
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Setup Rust
-        uses: ./.github/actions/setup-rust
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node
+      - uses: ./.github/actions/setup-rust
         with:
           components: clippy, rustfmt
 
-      - name: Cache Rust build
+      # The default job on each host owns the shared dependency archive.
+      - &dependencies
+        name: Restore Rust dependencies
         id: rust-cache
         timeout-minutes: 3
         continue-on-error: true
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' }}
-
-      - name: Discard incomplete Rust cache
+          shared-key: ci-test
+          save-if: ${{ env.CI_RUST_SUITE == 'default' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main') }}
+      - &reset-dependencies
+        name: Discard incomplete Rust cache
         if: steps.rust-cache.outcome == 'failure'
         run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
 
-      - name: Install Linux build dependencies
+      # rust-cache disables incremental compilation and prunes incremental files in its post step.
+      - &incremental-key
+        name: Enable incremental compilation
+        id: incremental-key
+        shell: bash
+        env:
+          LOCK_HASH: ${{ hashFiles('src-tauri/Cargo.lock') }}
+        run: |
+          echo "CARGO_INCREMENTAL=1" >> "$GITHUB_ENV"
+          compiler=$(rustc -vV | awk '/^commit-hash:/ {print $2}')
+          test -n "$compiler" && test -n "$LOCK_HASH" || exit 1
+          profile="dev$CARGO_PROFILE_DEV_DEBUG-test$CARGO_PROFILE_TEST_DEBUG"
+          echo "prefix=incremental-v1-$RUNNER_OS-$RUNNER_ARCH-$compiler-$profile-$CI_RUST_SUITE-$LOCK_HASH-" >> "$GITHUB_OUTPUT"
+          echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - &incremental
+        name: Restore incremental compilation
+        id: incremental
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: src-tauri/target/debug/incremental
+          key: ${{ steps.incremental-key.outputs.prefix }}${{ steps.incremental-key.outputs.day }}
+          restore-keys: ${{ steps.incremental-key.outputs.prefix }}
+      - &reset-incremental
+        name: Discard incomplete incremental files
+        if: steps.incremental.outcome == 'failure' || !steps.incremental.outputs.cache-matched-key
+        run: node scripts/ci/build/reset-rust-cache.mjs src-tauri incremental
+
+      - &linux-dependencies
+        name: Install Linux build dependencies
         timeout-minutes: 14
         run: sudo "$(command -v node)" scripts/ci/linux/install-dependencies.mjs
-
-      - name: Build frontend
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build
+      # Cargo tests use Tauri's devUrl. Keep one production build even for native-only PRs.
+      - name: Build frontend for native-only changes
+        if: needs.changes.outputs.web == 'false'
+        run: pnpm build
 
       - name: Format
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
@@ -159,11 +185,6 @@ jobs:
 
       - name: Check glib security floor
         run: node scripts/ci/dependencies/check-glib-security.mjs
-
-      - name: Check opt-in debugger adapter
-        run: |
-          cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets --features debugger -- -D warnings
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
 
       - name: Test SSH channel close patch
         run: |
@@ -460,202 +481,115 @@ jobs:
             echo 'FUSE device unavailable on this runner; real SSHFS mount test skipped.'
           fi
 
-  platform-debugger:
-    name: Debugger (${{ matrix.platform }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: macOS
-            runner: macos-15-intel
-          - platform: Windows
-            runner: windows-latest
-    needs: changes
-    runs-on: ${{ matrix.runner }}
-    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.native == 'true')
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.17.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: ./.github/actions/setup-rust
-      - uses: Swatinem/rust-cache@v2
-        id: rust-cache
+      - &save-incremental
+        name: Save incremental compilation before dependency cleanup
+        if: success() && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main') && steps.incremental.outputs.cache-hit != 'true'
         timeout-minutes: 3
         continue-on-error: true
+        uses: actions/cache/save@v4
         with:
-          workspaces: src-tauri
-          key: platform-debugger
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' }}
-      - name: Discard incomplete Rust cache
-        if: steps.rust-cache.outcome == 'failure'
-        run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - name: Test opt-in debugger adapter
+          path: src-tauri/target/debug/incremental
+          key: ${{ steps.incremental-key.outputs.prefix }}${{ steps.incremental-key.outputs.day }}
+
+  rust-debugger:
+    name: Linux debugger
+    needs: changes
+    runs-on: ubuntu-22.04
+    if: needs.changes.outputs.native == 'true'
+    env:
+      CI_RUST_SUITE: debugger
+    steps:
+      - uses: actions/checkout@v4
+      - &node-only
+        uses: ./.github/actions/setup-node
+        with:
+          dependencies: "false"
+      - uses: ./.github/actions/setup-rust
+        with:
+          components: clippy
+      - *dependencies
+      - *reset-dependencies
+      - *incremental-key
+      - *incremental
+      - *reset-incremental
+      - *linux-dependencies
+      - name: Check opt-in debugger adapter
         run: |
+          cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets --features debugger -- -D warnings
           cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
+      - *save-incremental
 
   macos-app-check:
-    name: macOS application check checks
+    name: macOS (${{ matrix.suite }})
     needs: changes
-    runs-on: macos-15-intel
-    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.native == 'true')
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.17.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: ./.github/actions/setup-rust
-      - uses: Swatinem/rust-cache@v2
-        id: rust-cache
-        timeout-minutes: 3
-        continue-on-error: true
-        with:
-          workspaces: src-tauri
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' }}
-      - name: Discard incomplete Rust cache
-        if: steps.rust-cache.outcome == 'failure'
-        run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - name: Compile macOS library tests once
-        timeout-minutes: 30
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib --no-run --message-format=json > "$RUNNER_TEMP/platform-tests.json"
-      - name: Compile macOS CLI tests
-        timeout-minutes: 30
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli --no-run
-      - name: Test macOS platform behavior
-        timeout-minutes: 15
-        run: |
-          node scripts/ci/build/run-platform-tests.mjs run "$RUNNER_TEMP/platform-tests.json" vault:: services::credentials:: plugins::api::domains::storage::secrets:: services::operations:: plugins::security:: plugins::host_fields:: services::hosts::read:: network:: plugins::tasks::preparation plugins::tasks::remote plugins::api::domains::connections::execution update:: ssh::session ssh::keys:: ssh::diagnostics ssh::forward services::forwarding::start services::forwarding::groups services::forwarding::connections services::hosts::transfer platform::window::close platform::application_actions plugins::runners::management::browser plugins::runners::transport::channel mounts::negotiation services::files::read ssh::monitor ssh::processes services::files::local plugins::files::content platform::regular_file preview:: plugins::api::domains::files::text logs::read automation::domains::logging automation::domains::hosts automation::domains::forwarding automation::runtime services::settings automation::domains::preferences settings_profiles local_editor mac_mount_device_reports_existing_filesystem_and_rejects_missing_path platform::file_ops local_move move_verification backup_cleanup_preserves local_transfer_commit_preserves transfer_artifact_ interrupted_move ssh::files::native_save storage::tests storage::ownership:: db::startup_tests
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli
-
-      - name: Test persistent macOS signing and Keychain access across builds
-        run: node --test scripts/release/tests/macos-signing.test.mjs
-
-      - name: Test immutable credential bindings in isolated macOS keychain
-        timeout-minutes: 3
-        run: TUNNELDE_TEST_APP_KEYRING=1 node scripts/ci/build/run-platform-tests.mjs ignored "$RUNNER_TEMP/platform-tests.json" services::credentials::native::tests::system::immutable_bindings_survive_restart_and_cleanup_preserves_other_services
-
-      - name: Preserve isolated macOS binding child diagnostics on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-binding-keyring-macos-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/tunnelde-native-bindings-*/child.log
-          if-no-files-found: ignore
-
-  windows-app-check:
-    name: Windows application check checks
-    needs: changes
-    runs-on: windows-latest
-    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.native == 'true')
-    defaults:
+    runs-on: macos-latest
+    if: needs.changes.outputs.native == 'true'
+    strategy: &platform-strategy
+      fail-fast: false
+      matrix:
+        suite: [default, cli, debugger]
+    env: &platform-env
+      CI_RUST_SUITE: ${{ matrix.suite }}
+    defaults: &platform-defaults
       run:
         shell: bash
-    steps:
+    steps: &platform-steps
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.17.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
+      - *node-only
       - uses: ./.github/actions/setup-rust
-      - uses: Swatinem/rust-cache@v2
-        id: rust-cache
-        timeout-minutes: 3
-        continue-on-error: true
-        with:
-          workspaces: src-tauri
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' }}
-      - name: Discard incomplete Rust cache
-        if: steps.rust-cache.outcome == 'failure'
-        run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - name: Test Windows file operations and guarded backup cleanup
+      - *dependencies
+      - *reset-dependencies
+      - *incremental-key
+      - *incremental
+      - *reset-incremental
+      - name: Test opt-in debugger adapter
+        if: matrix.suite == 'debugger'
+        timeout-minutes: 30
         run: |
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib vault::
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib services::credentials::
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::api::domains::storage::secrets::
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib services::operations::
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::security::
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::host_fields::
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib services::hosts::read::
-          TUNNELDE_TEST_APP_KEYRING=1 cargo test --locked --manifest-path src-tauri/Cargo.toml --lib vault::tests::system::application_credentials_are_isolated_and_survive_process_reconstruction -- --ignored --exact
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib network::
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::tasks::preparation
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::tasks::remote
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::api::domains::connections::execution
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli
-          cargo test --manifest-path src-tauri/Cargo.toml --lib ssh::session
-          cargo test --manifest-path src-tauri/Cargo.toml --lib ssh::keys::
-          cargo test --manifest-path src-tauri/Cargo.toml --lib ssh::diagnostics
-          cargo test --manifest-path src-tauri/Cargo.toml --lib ssh::forward
-          cargo test --manifest-path src-tauri/Cargo.toml --lib services::forwarding::start
-          cargo test --manifest-path src-tauri/Cargo.toml --lib services::forwarding::groups
-          cargo test --manifest-path src-tauri/Cargo.toml --lib services::forwarding::connections
-          cargo test --manifest-path src-tauri/Cargo.toml --lib services::hosts::transfer
-          cargo test --manifest-path src-tauri/Cargo.toml --lib platform::window::close
-          cargo test --manifest-path src-tauri/Cargo.toml --lib platform::application_actions
-          cargo test --manifest-path src-tauri/Cargo.toml --lib plugins::runners::management::browser
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib plugins::runners::transport::channel
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib mounts::negotiation
-          cargo test --manifest-path src-tauri/Cargo.toml --lib services::files::read
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib ssh::monitor
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib ssh::processes
-          cargo test --manifest-path src-tauri/Cargo.toml --lib services::files::local
-          cargo test --manifest-path src-tauri/Cargo.toml --lib plugins::files::content
-          cargo test --manifest-path src-tauri/Cargo.toml --lib platform::regular_file
-          cargo test --manifest-path src-tauri/Cargo.toml --lib preview::
-          cargo test --manifest-path src-tauri/Cargo.toml --lib plugins::api::domains::files::text
-          cargo test --manifest-path src-tauri/Cargo.toml --lib logs::read
-          cargo test --manifest-path src-tauri/Cargo.toml --lib automation::domains::logging
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib automation::domains::hosts
-          cargo test --manifest-path src-tauri/Cargo.toml --lib automation::domains::forwarding
-          cargo test --manifest-path src-tauri/Cargo.toml --lib automation::runtime
-          cargo test --manifest-path src-tauri/Cargo.toml --lib services::settings
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib automation::domains::preferences
-          cargo test --manifest-path src-tauri/Cargo.toml --lib settings_profiles
-          cargo test --manifest-path src-tauri/Cargo.toml --lib local_editor
-          cargo test --manifest-path src-tauri/Cargo.toml --lib platform::file_ops
-          cargo test --manifest-path src-tauri/Cargo.toml --lib local_move
-          cargo test --manifest-path src-tauri/Cargo.toml --lib local_directory_move
-          cargo test --manifest-path src-tauri/Cargo.toml --lib move_verification
-          cargo test --manifest-path src-tauri/Cargo.toml --lib platform::guarded_file
-          cargo test --manifest-path src-tauri/Cargo.toml --lib guarded_backup
-          cargo test --manifest-path src-tauri/Cargo.toml --lib owned_backup_recovery
-          cargo test --manifest-path src-tauri/Cargo.toml --lib interrupted_move
-          cargo test --manifest-path src-tauri/Cargo.toml --lib ssh::files::native_save
-          cargo test --manifest-path src-tauri/Cargo.toml --lib storage::tests
-          cargo test --manifest-path src-tauri/Cargo.toml --lib storage::ownership::
-          cargo test --manifest-path src-tauri/Cargo.toml --lib db::startup_tests
-
-      - name: Test immutable credential bindings in isolated Windows keyring
+          cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
+      - name: Test CLI
+        if: matrix.suite == 'cli'
+        timeout-minutes: 30
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli
+      - name: Compile platform library tests once
+        if: matrix.suite == 'default'
+        timeout-minutes: 30
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/platform-tests.json"
+      - name: Test platform behavior
+        if: matrix.suite == 'default'
+        timeout-minutes: 15
+        run: node scripts/ci/build/run-platform-tests.mjs platform "$RUNNER_TEMP/platform-tests.json"
+      - name: Test persistent macOS signing and Keychain access across builds
+        if: matrix.suite == 'default' && runner.os == 'macOS'
+        timeout-minutes: 2
+        # Web runs the signing configuration tests. Only this fixture needs a Mac.
+        run: python3 scripts/release/tests/macos-signing-fixture.py
+      - name: Test isolated Windows application credentials
+        if: matrix.suite == 'default' && runner.os == 'Windows'
         timeout-minutes: 3
-        run: TUNNELDE_TEST_APP_KEYRING=1 cargo test --locked --manifest-path src-tauri/Cargo.toml --lib services::credentials::native::tests::system::immutable_bindings_survive_restart_and_cleanup_preserves_other_services -- --ignored --exact
-
+        run: TUNNELDE_TEST_APP_KEYRING=1 node scripts/ci/build/run-platform-tests.mjs ignored "$RUNNER_TEMP/platform-tests.json" vault::tests::system::application_credentials_are_isolated_and_survive_process_reconstruction
+      - name: Test immutable credential bindings in isolated native keyring
+        if: matrix.suite == 'default'
+        timeout-minutes: 3
+        run: TUNNELDE_TEST_APP_KEYRING=1 node scripts/ci/build/run-platform-tests.mjs ignored "$RUNNER_TEMP/platform-tests.json" services::credentials::native::tests::system::immutable_bindings_survive_restart_and_cleanup_preserves_other_services
       - name: Preserve isolated binding child diagnostics on failure
-        if: failure()
+        if: failure() && matrix.suite == 'default'
         uses: actions/upload-artifact@v4
         with:
-          name: native-binding-keyring-${{ github.run_attempt }}
+          name: native-binding-keyring-${{ runner.os }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/tunnelde-native-bindings-*/child.log
           if-no-files-found: ignore
+      - *save-incremental
+
+  windows-app-check:
+    name: Windows (${{ matrix.suite }})
+    needs: changes
+    runs-on: windows-latest
+    if: needs.changes.outputs.native == 'true'
+    strategy: *platform-strategy
+    env: *platform-env
+    defaults: *platform-defaults
+    steps: *platform-steps
 
   hygiene:
     name: Repository hygiene
@@ -670,54 +604,71 @@ jobs:
 
   required-web:
     name: Web
-    needs: [draft-check, changes, web]
+    needs: [draft-check, changes, web, web-tests]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require web checks when selected
         env:
+          RUN_CHECKS: ${{ needs.draft-check.outputs.run_checks }}
+          CHANGES: ${{ needs.changes.result }}
           SELECTED: ${{ needs.changes.outputs.web }}
           RESULT: ${{ needs.web.result }}
-        run: |
-          if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi
+          SECONDARY: ${{ needs.web-tests.result }}
+        run: &require-both |
+          if [ "$RUN_CHECKS" = false ]; then exit 0; fi
+          test "$RUN_CHECKS" = true
+          test "$CHANGES" = success
+          if [ "$SELECTED" = false ]; then exit 0; fi
+          test "$SELECTED" = true
+          test "$RESULT" = success
+          test "$SECONDARY" = success
 
   required-rust:
     name: Rust
-    needs: [draft-check, changes, rust]
+    needs: [draft-check, changes, rust, rust-debugger]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require Rust checks when selected
         env:
+          RUN_CHECKS: ${{ needs.draft-check.outputs.run_checks }}
+          CHANGES: ${{ needs.changes.result }}
           SELECTED: ${{ needs.changes.outputs.native }}
           RESULT: ${{ needs.rust.result }}
-        run: |
-          if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi
+          SECONDARY: ${{ needs.rust-debugger.result }}
+        run: *require-both
 
   required-macos:
     name: macOS application check
-    needs: [draft-check, changes, macos-app-check, platform-debugger]
+    needs: [draft-check, changes, macos-app-check]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require macOS checks when selected
         env:
+          RUN_CHECKS: ${{ needs.draft-check.outputs.run_checks }}
+          CHANGES: ${{ needs.changes.result }}
           SELECTED: ${{ needs.changes.outputs.native }}
           RESULT: ${{ needs.macos-app-check.result }}
-          DEBUGGER_RESULT: ${{ needs.platform-debugger.result }}
-        run: |
-          if [ "$SELECTED" = true ] && { [ "$RESULT" != success ] || [ "$DEBUGGER_RESULT" != success ]; }; then exit 1; fi
+        run: &require-platform |
+          if [ "$RUN_CHECKS" = false ]; then exit 0; fi
+          test "$RUN_CHECKS" = true
+          test "$CHANGES" = success
+          if [ "$SELECTED" = false ]; then exit 0; fi
+          test "$SELECTED" = true
+          test "$RESULT" = success
 
   required-windows:
     name: Windows application check
-    needs: [draft-check, changes, windows-app-check, platform-debugger]
+    needs: [draft-check, changes, windows-app-check]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require Windows checks when selected
         env:
+          RUN_CHECKS: ${{ needs.draft-check.outputs.run_checks }}
+          CHANGES: ${{ needs.changes.result }}
           SELECTED: ${{ needs.changes.outputs.native }}
           RESULT: ${{ needs.windows-app-check.result }}
-          DEBUGGER_RESULT: ${{ needs.platform-debugger.result }}
-        run: |
-          if [ "$SELECTED" = true ] && { [ "$RESULT" != success ] || [ "$DEBUGGER_RESULT" != success ]; }; then exit 1; fi
+        run: *require-platform

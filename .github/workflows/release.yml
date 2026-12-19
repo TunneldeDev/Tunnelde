@@ -182,16 +182,8 @@ jobs:
           path: .release-tools
           persist-credentials: false
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10.17.1
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
+      - name: Setup Node and frontend dependencies
+        uses: ./.release-tools/.github/actions/setup-node
 
       - name: Install Linux build dependencies
         if: matrix.platform == 'ubuntu-22.04'
@@ -201,7 +193,7 @@ jobs:
       - name: Setup Rust
         uses: ./.release-tools/.github/actions/setup-rust
         with:
-          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.target || '' }}
 
       - name: Cache Rust build
         if: inputs.use_rust_cache
@@ -218,9 +210,6 @@ jobs:
       - name: Discard incomplete Rust cache
         if: steps.rust-cache.outcome == 'failure'
         run: node .release-tools/scripts/ci/build/reset-rust-cache.mjs src-tauri
-
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
 
       - name: Import persistent macOS publisher certificate
         if: startsWith(matrix.platform, 'macos')
