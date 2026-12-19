@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startHabits, resetHabits, restoreWorkspaceHabits, useHabits } from "@/store/habits/habits";
 import { panelPresentation } from "@/store/workspace/panelPresentation";
 import { habitStorage } from "@/lib/habits/storage";
+import { saveActivityVisibility } from "@/lib/habits/activityBar";
 import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
@@ -38,6 +39,20 @@ afterEach(() => {
   stop = undefined;
 });
 describe("durable user habits", () => {
+  it("preserves hidden plugin icons before discovery and resets them with panel habits", async () => {
+    const key = "tunnelde.panels.hiddenActivityItems";
+    const view = "plugin:formatter:chat";
+    api.habits.mockResolvedValue({ [key]: JSON.stringify([view]) });
+    stop = await startHabits();
+    saveActivityVisibility("hosts", false);
+    await vi.waitFor(() =>
+      expect(api.saveHabits.mock.lastCall?.[0][key]).toBe(JSON.stringify([view, "hosts"])),
+    );
+    await resetHabits(["panels"]);
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(api.saveHabits.mock.lastCall?.[0][key]).toBeUndefined();
+  });
+
   it("restores the native snapshot over an outdated cache, including pre-created panels", async () => {
     const panel = panelPresentation("tasks");
     localStorage.setItem("tunnelde.panels.tasks.bounds", "old");

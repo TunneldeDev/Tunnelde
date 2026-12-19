@@ -191,6 +191,9 @@
     "workspace": "Espace de travail"
   },
   "sidebar": {
+    "manageIcons": "Gérer les icônes de la barre latérale",
+    "restoreIcons": "Rétablir les icônes par défaut",
+    "saveIconsFailed": "Impossible d’enregistrer la visibilité des icônes de la barre latérale. Vérifiez le stockage local et réessayez.",
     "search": "Rechercher des hôtes",
     "favorites": "Favoris",
     "hosts": "Hôtes",
@@ -3268,7 +3271,7 @@
     },
     "panels": {
       "title": "Position et état du panneau",
-      "hint": "Réinitialisez la géométrie flottante, l'épinglage, la visibilité, le placement de la barre latérale et la disposition de l'espace de travail flottant. Les tâches en arrière-plan se trouvent par défaut en bas à droite."
+      "hint": "Réinitialisez la géométrie des fenêtres flottantes, l’épinglage, la visibilité des panneaux, les icônes et la position de la barre latérale ainsi que la disposition flottante de l’espace de travail. Les tâches en arrière-plan se trouvent par défaut en bas à droite."
     },
     "typography": {
       "title": "Polices et tailles de police",
@@ -3306,6 +3309,7 @@
       "paths": "Chemins de fichiers",
       "tabs": "Onglets",
       "navigation": "Sélection de la barre latérale",
+      "hiddenActivityItems": "Icônes masquées de la barre latérale",
       "floating": "Panneaux flottants de l'espace de travail",
       "presentation": "Présentation",
       "bounds": "Position et taille",

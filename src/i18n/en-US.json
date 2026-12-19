@@ -283,6 +283,9 @@
     "workspace": "Workspace"
   },
   "sidebar": {
+    "manageIcons": "Manage sidebar icons",
+    "restoreIcons": "Restore default icons",
+    "saveIconsFailed": "Could not save sidebar icon visibility. Check local storage and try again.",
     "search": "Search hosts",
     "favorites": "Favorites",
     "hosts": "Hosts",
@@ -3345,7 +3348,7 @@
     },
     "panels": {
       "title": "Panel position and state",
-      "hint": "Reset floating geometry, pinning, visibility, sidebar placement and floating workspace layout. Background tasks default to the bottom right."
+      "hint": "Reset floating geometry, pinning, panel visibility, sidebar icons and placement, and floating workspace layout. Background tasks default to the bottom right."
     },
     "typography": {
       "title": "Fonts and font sizes",
@@ -3383,6 +3386,7 @@
       "paths": "File paths",
       "tabs": "Tabs",
       "navigation": "Sidebar selection",
+      "hiddenActivityItems": "Hidden sidebar icons",
       "floating": "Workspace floating panels",
       "presentation": "Presentation",
       "bounds": "Position and size",

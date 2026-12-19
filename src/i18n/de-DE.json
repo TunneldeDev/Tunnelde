@@ -191,6 +191,9 @@
     "workspace": "Arbeitsbereich"
   },
   "sidebar": {
+    "manageIcons": "Symbole der Seitenleiste verwalten",
+    "restoreIcons": "Standardsymbole wiederherstellen",
+    "saveIconsFailed": "Die Sichtbarkeit der Seitenleistensymbole konnte nicht gespeichert werden. Prüfen Sie den lokalen Speicher und versuchen Sie es erneut.",
     "search": "Hosts suchen",
     "favorites": "Favoriten",
     "hosts": "Hosts",
@@ -3253,7 +3256,7 @@
     },
     "panels": {
       "title": "Panel-Position und -Status",
-      "hint": "Schwebende Geometrie, Fixierung, Sichtbarkeit, Seitenleistenplatzierung und schwebendes Arbeitsbereichslayout zurücksetzen. Hintergrundaufgaben werden standardmäßig unten rechts angezeigt."
+      "hint": "Position und Größe schwebender Fenster, Fixierung, Sichtbarkeit der Panels, Symbole und Position der Seitenleiste sowie das schwebende Arbeitsbereichslayout zurücksetzen. Hintergrundaufgaben werden standardmäßig unten rechts angezeigt."
     },
     "typography": {
       "title": "Schriftarten und Schriftgrößen",
@@ -3291,6 +3294,7 @@
       "paths": "Dateipfade",
       "tabs": "Registerkarten",
       "navigation": "Seitenleistenauswahl",
+      "hiddenActivityItems": "Ausgeblendete Seitenleistensymbole",
       "floating": "Schwebende Bedienfelder im Arbeitsbereich",
       "presentation": "Präsentation",
       "bounds": "Position und Größe",

@@ -191,6 +191,9 @@
     "workspace": "Espaço de trabalho"
   },
   "sidebar": {
+    "manageIcons": "Gerenciar ícones da barra lateral",
+    "restoreIcons": "Restaurar ícones padrão",
+    "saveIconsFailed": "Não foi possível salvar a visibilidade dos ícones da barra lateral. Verifique o armazenamento local e tente novamente.",
     "search": "Pesquisar hosts",
     "favorites": "Favoritos",
     "hosts": "Hosts",
@@ -3268,7 +3271,7 @@
     },
     "panels": {
       "title": "Posição e estado do painel",
-      "hint": "Redefinir geometria flutuante, fixação, visibilidade, posicionamento na barra lateral e layout do espaço de trabalho flutuante. Tarefas em segundo plano são padrão no canto inferior direito."
+      "hint": "Redefina a posição e o tamanho das janelas flutuantes, a fixação e a visibilidade dos painéis, os ícones e a posição da barra lateral e o layout flutuante do espaço de trabalho. As tarefas em segundo plano ficam no canto inferior direito por padrão."
     },
     "typography": {
       "title": "Fontes e tamanhos de fonte",
@@ -3306,6 +3309,7 @@
       "paths": "Caminhos de arquivo",
       "tabs": "Guias",
       "navigation": "Seleção da barra lateral",
+      "hiddenActivityItems": "Ícones ocultos da barra lateral",
       "floating": "Painéis flutuantes do espaço de trabalho",
       "presentation": "Apresentação",
       "bounds": "Posição e tamanho",

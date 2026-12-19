@@ -191,6 +191,9 @@
     "workspace": "工作區"
   },
   "sidebar": {
+    "manageIcons": "管理側邊欄圖示",
+    "restoreIcons": "還原預設圖示",
+    "saveIconsFailed": "無法儲存側邊欄圖示的顯示設定。請檢查本機儲存空間後再試一次。",
     "search": "搜尋主機",
     "favorites": "收藏夾",
     "hosts": "主機",
@@ -3253,7 +3256,7 @@
     },
     "panels": {
       "title": "面板位置與狀態",
-      "hint": "重設浮動幾何、固定、可見、側邊欄位置和浮動工作區佈局。後台任務預設位於右下角。"
+      "hint": "重設浮動視窗的位置、大小、固定與顯示狀態、側邊欄圖示與位置，以及工作區浮動配置。背景工作預設位於右下角。"
     },
     "typography": {
       "title": "字體和字體大小",
@@ -3291,6 +3294,7 @@
       "paths": "檔案路徑",
       "tabs": "選項卡",
       "navigation": "側邊欄選擇",
+      "hiddenActivityItems": "已隱藏的側邊欄圖示",
       "floating": "工作區浮動面板",
       "presentation": "演示",
       "bounds": "位置與尺寸",

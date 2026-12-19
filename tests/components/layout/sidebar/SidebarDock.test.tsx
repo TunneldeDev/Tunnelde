@@ -15,6 +15,7 @@ import i18n from "@/i18n/i18n";
 import { SidebarArea, SidebarContents } from "@/components/layout/sidebar/SidebarDock";
 import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
 import { ActivityBar } from "@/components/layout/sidebar/ActivityBar";
+import { ContextMenuHost } from "@/components/ui/overlay/ContextMenu";
 import { PaneLayout } from "@/components/layout/panes/PaneLayout";
 import { WorkspaceContents } from "@/components/layout/panes/TabContent";
 import { useNavigation, type SidebarView } from "@/store/workspace/navigation";
@@ -69,6 +70,7 @@ function Shell() {
   return (
     <>
       <ActivityBar />
+      <ContextMenuHost />
       <SidebarArea />
       <SidebarContents />
       <PaneLayout />
@@ -292,6 +294,13 @@ describe("sidebar panel docking", () => {
     act(() => useWorkspace.getState().splitTab(id, "column", "after", "pane-1"));
     expect(input.closest('[data-docked="true"]')).toBeTruthy();
     expect(useWorkspace.getState().tabs.find((tab) => tab.id === id)?.title).toBe("AI assistant");
+    const docked = useWorkspace.getState();
+    fireEvent.contextMenu(screen.getByRole("button", { name: "AI assistant" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "AI assistant" }));
+    expect(useWorkspace.getState()).toBe(docked);
+    expect(screen.getByRole("textbox", { name: `${view} search` })).toBe(input);
+    fireEvent.contextMenu(screen.getByRole("navigation", { name: "Workspace" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Restore default icons" }));
     const records = workspaceRecords();
     act(() => useWorkspace.getState().hydrate(records));
     expect(useWorkspace.getState().tabs.some((tab) => tab.id === id)).toBe(true);
