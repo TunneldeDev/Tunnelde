@@ -38,25 +38,3 @@ plugin contract from the development index before extending discovery or an API 
 
 Frontend tests mirror their production owner under `tests`. Node gate and acceptance tests
 stay with their scripts. Rust tests follow the owning module's existing organization.
-
-## Maintain development rules and evidence
-
-Use the Markdown field format when changing a documented rule.
-[Markdown fields](../../../../scripts/contracts/development/README.md)
-
-1. Update the requirement in its English and Chinese development sources, including the
-   stable anchor and matching `!rule-id` definitions when the rule has an explicit definition.
-2. Maintain declared `!check` and exact active `!case` bindings once in the English definition.
-   The Chinese definition uses `!evidence` to link to the English definition. Verify that the
-   registered runner actually selects the check and blocks the appropriate CI job.
-3. When recording manual acceptance, keep `!manual-reason` and `!manual-acceptance` together
-   in English. Explain what requires human or external evidence and the observable criterion
-   for accepting it. Documentation-only rules are supported, and evidence fields are optional.
-4. Inspect the enforcing assertion against a representative violation. A useful regression
-   test should detect the documented broken behavior through the responsible boundary.
-5. Run `pnpm generate`, `pnpm check:dev-rules`, the enforcing tests, and the applicable checks
-   in the verification reference. Ordinary explanatory sections enter the index automatically.
-
-Review the meaning of both language versions and the strength of the assertions. Generated
-section digests establish source consistency. Keep temporary plans, screenshots, and handoff
-notes in `.tmp/` as described in the development conventions.

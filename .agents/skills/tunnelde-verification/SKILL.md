@@ -1,9 +1,14 @@
+---
+name: tunnelde-verification
+description: Choose and run Tunnelde checks for a diff, investigate failures, and record what native or external acceptance remains.
+---
+
 # Select verification and acceptance evidence
 
-Read the affected contract first, then choose the relevant checks below. Inspect the command
-sources when commands or platform prerequisites change. [Package scripts](../../../../package.json),
-[required CI](../../../../.github/workflows/ci.yml),
-[registered evidence runners](../../../../scripts/contracts/development/runners.json)
+Use the [contract map](../tunnelde-development/references/contracts.md) to identify the affected contract first, then choose the relevant checks below. Inspect the command
+sources when commands or platform prerequisites change. [Package scripts](../../../package.json),
+[required CI](../../../.github/workflows/ci.yml),
+[registered evidence runners](../../../scripts/contracts/development/runners.json)
 
 ## Prepare the environment
 
@@ -40,8 +45,8 @@ For native code, use the existing CI commands as applicable.
 
 ```sh
 cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
-cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path src-tauri/Cargo.toml
 ```
 
 Select ignored tests and their prerequisites from the affected contract and CI step. Some
@@ -49,7 +54,7 @@ require SDK consumers, a selected helper build, an isolated credential store, or
 The registered runner describes which tests constitute declared rule evidence.
 
 For debugger boundary changes, also check the feature-enabled adapter and production exclusion.
-[Debugger contract](../../../../docs/en-us/development/tooling/debugger.md)
+[Debugger contract](../../../docs/en-us/development/tooling/debugger.md)
 
 ```sh
 cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets --features debugger -- -D warnings
@@ -66,15 +71,15 @@ the production bundle according to the debugger contract.
   were exercised. Include the viewport, theme, and locale where they affect the result.
 - For native window movement, follow the panel acceptance procedure. Capture the build
   identity, platform, scale factors, ownership, and move/drag trace IDs.
-  [Panel acceptance](../../../../docs/en-us/development/acceptance/native-panel-acceptance.md)
+  [Panel acceptance](../../../docs/en-us/development/acceptance/native-panel-acceptance.md)
 - For real SSH, FUSE, transfers, or helper continuity, use the affected domain's live-service
   procedure and record session/resource ownership and recovery results. Identify the fixture
   or real endpoint used in each run.
 - For packaging or upgrades, follow the platform acceptance and release procedures. Preserve
   the installed build and artifact identities with the observed upgrade result.
-  [Installer acceptance](../../../../docs/en-us/development/acceptance/installer-acceptance.md),
-  [Linux upgrade acceptance](../../../../docs/en-us/development/acceptance/linux-upgrade-acceptance.md),
-  [release operations](../../../../docs/en-us/development/release/releases.md)
+  [Installer acceptance](../../../docs/en-us/development/acceptance/installer-acceptance.md),
+  [Linux upgrade acceptance](../../../docs/en-us/development/acceptance/linux-upgrade-acceptance.md),
+  [release operations](../../../docs/en-us/development/release/releases.md)
 
 ## Diagnose and report failures
 
