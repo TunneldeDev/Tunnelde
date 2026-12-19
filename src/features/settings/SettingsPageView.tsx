@@ -226,6 +226,15 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                 ]
                   .join(" ")
                   .toLocaleLowerCase();
+                const showClients = !modifiedRequested && (!filtering
+                  ? section === "network"
+                  : matchesSearch(search, [
+                      "ssh vnc telnet rdp serial putty tigervnc remmina mstsc",
+                      ...applicationLocales.flatMap((language) => {
+                        const translate = i18n.getFixedT(language);
+                        return [translate("connectionClients.title"), translate("connectionMethods.serial")];
+                      }),
+                    ].join(" ").toLocaleLowerCase(), { section: "network", id: "connectionClients", is: [] }));
                 const showStorage =
                   !modifiedRequested &&
                   (!filtering
@@ -324,6 +333,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                           {t("settings.resultCount", {
                             count:
                               visible.length +
+                              Number(showClients) +
                               Number(showStorage) +
                               Number(showHabits) +
                               Number(showSecurity) +
@@ -338,6 +348,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                     {SETTINGS_SECTIONS.filter(
                       (item) =>
                         visible.some((definition) => definition.section === item) ||
+                        (item === "network" && showClients) ||
                         (item === "advanced" && showStorage) ||
                         (item === "habits" && showHabits) ||
                         (item === "security" && showSecurity) ||
@@ -482,6 +493,11 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                                 ),
                               })
                             : null}
+                          {item === "network" && showClients ? (
+                            <div id={settingsId + "-network-connection-clients"} className="settings-anchor" data-settings-group="connection-clients">
+                              {services.renderSpecial("connectionClients")}
+                            </div>
+                          ) : null}
                           {item === "advanced" && showStorage ? (
                             <details
                               id={`${settingsId}-storage`}
@@ -543,7 +559,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         ((!filtering && section === "plugins") ||
                           (filtering && configurationCount > 0)),
                     })}
-                    {filtering && visible.length === 0 && !showStorage && !configurationCount ? (
+                    {filtering && visible.length === 0 && !showClients && !showStorage && !configurationCount ? (
                       <div className="settings-empty">
                         <Search size={24} aria-hidden="true" />
                         <p>{t("common.noResults")}</p>

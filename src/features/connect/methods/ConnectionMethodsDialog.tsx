@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Field, Input } from "@/components/ui/form/Field";
+import { SwitchRow } from "@/components/ui/form/Switch";
 import { Select } from "@/components/ui/form/Select";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import {
@@ -21,7 +22,7 @@ import { toast } from "@/store/ui/toasts";
 import { defaultPorts, validHost, validPort } from "./validation";
 import "./methods.css";
 
-type Method = "ssh" | ExternalMethod;
+type Method = ExternalMethod;
 const methods: Method[] = ["ssh", "vnc", "telnet", "rdp", "serial"];
 
 function MethodPicker({
@@ -70,6 +71,8 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
   const hosts = useHosts((state) => state.hosts).filter((h) => (h.protocol ?? "ssh") === "ssh");
   const id = useId();
   const [method, setMethod] = useState<Method>("ssh");
+  const [externalSsh, setExternalSsh] = useState(false);
+  const internal = method === "ssh" && !externalSsh;
   const [hostId, setHostId] = useState("");
   const [host, setHost] = useState("");
   const [ports, setPorts] = useState(defaultPorts);
@@ -85,7 +88,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
   useBackgroundGuard(true);
 
   useEffect(() => {
-    if (method === "ssh") return;
+    if (internal) return;
     let active = true;
     void connectionClient(method).then(
       (result) => {
@@ -98,7 +101,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
     return () => {
       active = false;
     };
-  }, [method, refresh]);
+  }, [internal, method, refresh]);
 
   const clearError = () => {
     setError("");
@@ -111,9 +114,9 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
     setDevice("");
   };
   const sshHost = hosts.find((item) => item.id === hostId);
-  const loading = method !== "ssh" && !client && !discoveryError;
+  const loading = !internal && !client && !discoveryError;
   const canStart =
-    method === "ssh"
+    internal
       ? true
       : client?.installed &&
         (method !== "serial" ||
@@ -121,7 +124,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
 
   const submit = async () => {
     if (pending || !canStart) return;
-    if (method === "ssh") {
+    if (internal) {
       if (sshHost) useDialogs.getState().openConnect(sshHost);
       else useDialogs.getState().openHost();
       return;
@@ -161,7 +164,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
   };
 
   const problem =
-    discoveryError || error || (client && !client.installed ? t("connectionMethods.missing") : "");
+    discoveryError || error || (client && !client.installed ? t(client.selected ? "connectionMethods.invalidExecutable" : "connectionMethods.missing") : "");
   return (
     <Dialog
       open
@@ -173,7 +176,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          {method !== "ssh" && (
+          {!internal && (
             <Button
               className="connection-methods__refresh"
               leading={<RefreshCw size={13} />}
@@ -190,7 +193,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
             {t("common.cancel")}
           </Button>
           <Button variant="primary" type="submit" form={id} disabled={pending || !canStart}>
-            {method === "ssh"
+            {internal
               ? sshHost
                 ? t("connect.connect")
                 : t("welcome.newHost")
@@ -219,7 +222,18 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
             setMethod(next);
           }}
         />
-        {method === "ssh" ? (
+        {method === "ssh" && (
+          <SwitchRow
+            label={t("connectionClients.externalSsh")}
+            checked={externalSsh}
+            disabled={pending}
+            onChange={(value) => {
+              resetClient();
+              setExternalSsh(value);
+            }}
+          />
+        )}
+        {internal ? (
           <Field label={t("connectionMethods.sshHost")} htmlFor={id + "-ssh"}>
             <Select
               id={id + "-ssh"}
@@ -322,7 +336,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
             {loading && <p role="status">{t("common.loading")}</p>}
             {client && (
               <p className="dialog-text" role="status">
-                {t("connectionMethods.external", { client: client.name })}
+                {t("connectionMethods.external", { client: client.selected ? client.path : client.name })}
               </p>
             )}
             {problem && (

@@ -5,19 +5,20 @@
 Open **Connection methods** on Welcome or from the command palette (F1).
 Use the arrow keys to change methods. Selecting a method does not start a connection.
 
-**SSH** uses Tunnelde's built-in terminal. Select a saved SSH host and choose
-**Connect** for the usual host key and sign-in prompts, or choose **New host**.
+**SSH** uses Tunnelde's built-in terminal by default. Select a saved SSH host and choose
+**Connect** for the usual host key and sign-in prompts, or choose **New host**. To open a one-time endpoint in the selected external client, explicitly enable **Use an external SSH client**. The external client handles its own sign-in. Saved hosts continue to use Tunnelde's reviewed connection flow.
 Existing hosts, shortcuts, SSH routes and SFTP still work as before.
 
 ## External clients
 
-Install the client for your platform in its standard location. Click **Refresh**
-after installation. The desktop app looks only in the locations below.
+Open **Settings → Network → External connection clients** to see the detected status and path for all five methods. Choose a trusted executable with the native file picker, restore automatic detection, or detect again. Choices are saved per method on this computer and are not included in host exports or portable settings.
+
+**Install client** first shows the client, source and operation in a native confirmation. Windows uses the exact WinGet package for PuTTY or TigerVNC. macOS uses Homebrew for PuTTY when available. Linux opens a visible terminal for the configured apt or dnf system repository and sudo prompt. Built-in clients and systems without a supported package manager show an official installation or support page after confirmation. No installer runs before you confirm. Follow package-manager prompts, then detect the clients again. The app looks only in these locations:
 
 | Method | Windows | macOS | Linux |
 | --- | --- | --- | --- |
 | VNC | TigerVNC Viewer in `Program Files\TigerVNC\vncviewer.exe` | Built-in Screen Sharing | TigerVNC Viewer in `/usr/bin/xtigervncviewer` or `/usr/bin/vncviewer` |
-| TELNET and serial | PuTTY in `Program Files\PuTTY\putty.exe` | GUI PuTTY in `/opt/homebrew/bin/putty` or `/usr/local/bin/putty` | GUI PuTTY in `/usr/bin/putty` |
+| SSH, TELNET and serial | PuTTY in `Program Files\PuTTY\putty.exe` | GUI PuTTY in `/opt/homebrew/bin/putty` or `/usr/local/bin/putty` | GUI PuTTY in `/usr/bin/putty` |
 | RDP | Remote Desktop Connection (`mstsc.exe` in the system directory) | `/Applications/Windows App.app` with RDP URL support | `/usr/bin/remmina` with the RDP plugin |
 
 For a network connection, enter an ASCII DNS name, IPv4 address or bare IPv6

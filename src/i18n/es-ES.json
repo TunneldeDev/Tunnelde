@@ -657,7 +657,8 @@
     "scanFailed": "No se pudieron listar los puertos serie. Comprueba el acceso al dispositivo y actualiza.",
     "missing": "Cliente no encontrado. Instálalo en la ubicación predeterminada y actualiza.",
     "failed": "No se pudo abrir el cliente. Comprueba la instalación y los permisos y vuelve a intentarlo.",
-    "busy": "Hay un cliente iniciándose. Espera y vuelve a intentarlo."
+    "busy": "Hay un cliente iniciándose. Espera y vuelve a intentarlo.",
+    "invalidExecutable": "El ejecutable seleccionado no existe o no se puede ejecutar. Vuelve a elegirlo o restaura la detección automática."
   },
   "connect": {
     "connecting": "Conectando…",
@@ -3514,5 +3515,29 @@
     "retiredDevicePending": "Todavía hay una clave de desbloqueo anterior en el almacén de credenciales del sistema.",
     "retryDeviceCleanup": "Reintentar eliminación de clave",
     "failed": "No se pudo completar la acción de seguridad."
+  },
+  "connectionClients": {
+    "title": "Clientes de conexión externos",
+    "description": "Elige clientes para conexiones SSH, VNC, TELNET, RDP y serie. Las rutas se guardan en este equipo.",
+    "protocol": "Método de conexión",
+    "methods": {
+      "ssh": "SSH",
+      "vnc": "VNC",
+      "telnet": "TELNET",
+      "rdp": "RDP"
+    },
+    "detected": "{{client}} detectado",
+    "invalid": "El ejecutable {{client}} seleccionado no existe o no se puede ejecutar. Vuelve a elegirlo o restaura la detección automática.",
+    "missing": "No se encontró {{client}}.",
+    "guideSource": "Instrucciones de instalación o soporte: {{source}}",
+    "installSource": "Instala con {{source}} después de confirmar el cliente, el origen y la operación.",
+    "detect": "Detectar de nuevo",
+    "choose": "Elegir y usar ejecutable",
+    "automatic": "Usar detección automática",
+    "install": "Instalar cliente…",
+    "installing": "Iniciando instalación…",
+    "externalSsh": "Usar un cliente SSH externo para esta conexión",
+    "checking": "Comprobando cliente…",
+    "started": "Se inició la instalación. Sigue las indicaciones y vuelve a detectar."
   }
 }

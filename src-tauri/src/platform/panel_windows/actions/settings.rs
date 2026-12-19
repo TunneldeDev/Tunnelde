@@ -126,6 +126,8 @@ pub(crate) enum SettingsOperation {
     SecurityRevoke,
     #[serde(rename = "security_dismissRecovery")]
     SecurityDismissRecovery,
+    #[serde(rename = "connectionClient")]
+    ConnectionClient,
     #[serde(rename = "node_load")]
     NodeLoad,
     #[serde(rename = "node_check")]
@@ -163,6 +165,12 @@ pub(crate) enum SettingsOperation {
 }
 impl SettingsCommand {
     pub fn valid(&self) -> bool {
+        if matches!(self.operation, SettingsOperation::ConnectionClient) {
+            use crate::platform::connection_clients::{ClientAction, Method};
+            return matches!(self.args.as_slice(), [method, action]
+                if serde_json::from_value::<Method>(method.clone()).is_ok()
+                && serde_json::from_value::<ClientAction>(action.clone()).is_ok());
+        }
         if matches!(self.operation, SettingsOperation::ProfileReviewHosts) {
             return matches!(self.args.as_slice(), [Value::String(token)] if uuid::Uuid::parse_str(token).is_ok());
         }

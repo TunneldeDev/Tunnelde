@@ -1,3 +1,4 @@
+import type { connectionClientSettings } from "@/lib/api/connections/clients";
 import type { HabitCategory, HabitDetail } from "@/lib/habits/types";
 import type { ProxyProfile } from "@/lib/api/network";
 import type { ReleaseHistory, SettingsPatch } from "@/lib/api/types";
@@ -23,6 +24,7 @@ type Methods<S, K extends keyof S, P extends string> = {
 };
 /** Closed first-party owner effects, not arbitrary application IPC or store RPC. */
 export type SettingsCalls = {
+  connectionClient: Method<typeof connectionClientSettings>;
   habitsDetails: { args: [HabitCategory]; result: HabitDetail[] };
   habitsReset: { args: [HabitCategory[]]; result: void };
   preference: { args: [SettingsPatch]; result: boolean };

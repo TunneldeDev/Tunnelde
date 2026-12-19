@@ -150,7 +150,7 @@ describe("document-local production settings renderer boundary", () => {
     for (const section of ["network", "shortcuts", "updates", "about", "advanced"] as const) {
       owner.data.section = section;
       view.rerender(<SettingsPageView services={owner.services} />);
-      for (const kind of section === "advanced" ? ["storage", "logs"] : [section])
+      for (const kind of section === "advanced" ? ["storage", "logs"] : section === "network" ? ["network", "connectionClients"] : [section])
         expect(screen.getByTestId(`special-${kind}`)).toBeTruthy();
     }
     owner.data.section = "editor";

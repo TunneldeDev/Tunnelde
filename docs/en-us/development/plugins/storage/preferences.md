@@ -20,6 +20,11 @@ detached `values`, and the current platform's `defaults` in these same groups.
 Group names and public fields are explicitly mapped; internal storage is not the
 wire contract. Do not derive public types from the application's `Settings` type.
 
+External client executable paths are machine-local settings stored in dedicated
+SQLite keys. They are excluded from portable preferences, settings JSON, host exports,
+Profiles and plugin APIs. The closed connection-client settings action uses the native
+file chooser and installer confirmation through the main Settings owner.
+
 Provider selection, update-check timestamps, skipped releases, credentials and
 storage migration are excluded. Network profiles contain proxy identities and
 usernames but never passwords; this API grants no keychain access. Schema bounds

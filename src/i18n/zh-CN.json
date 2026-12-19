@@ -747,7 +747,8 @@
     "scanFailed": "无法列出串口。请检查设备访问权限后刷新。",
     "missing": "未找到客户端。请安装到默认位置后刷新。",
     "failed": "无法打开客户端。请检查安装和权限后重试。",
-    "busy": "客户端正在启动，请稍后重试。"
+    "busy": "客户端正在启动，请稍后重试。",
+    "invalidExecutable": "可执行文件无效或已不可用。请在设置中重新选择，或恢复自动检测。"
   },
   "connect": {
     "connecting": "正在连接…",
@@ -3499,5 +3500,29 @@
     "resize": "调整{{name}}大小 · 方向键调整宽高 · Escape 取消拖动",
     "moved": "已移动{{name}}",
     "saveError": "无法保存监控布局，请检查本地存储后重试。"
+  },
+  "connectionClients": {
+    "title": "外部连接客户端",
+    "description": "为 SSH、VNC、TELNET、RDP 和串口连接选择客户端。程序路径保存在本机。",
+    "protocol": "连接方式",
+    "methods": {
+      "ssh": "SSH",
+      "vnc": "VNC",
+      "telnet": "TELNET",
+      "rdp": "RDP"
+    },
+    "detected": "已检测到 {{client}}",
+    "invalid": "所选 {{client}} 可执行文件已失效或无法运行。请重新选择，或恢复自动检测。",
+    "missing": "未检测到 {{client}}。",
+    "guideSource": "安装或支持说明: {{source}}",
+    "installSource": "确认客户端、来源和操作后，通过 {{source}} 安装。",
+    "detect": "重新检测",
+    "choose": "选择并使用可执行文件",
+    "automatic": "使用自动检测",
+    "install": "安装客户端…",
+    "installing": "正在启动安装…",
+    "externalSsh": "本次连接使用外部 SSH 客户端",
+    "checking": "正在检测客户端…",
+    "started": "已发起安装。请按包管理器提示操作，然后重新检测。"
   }
 }

@@ -747,7 +747,8 @@
     "scanFailed": "Could not list serial ports. Check device access and refresh.",
     "missing": "Client not found. Install it in the default location and refresh.",
     "failed": "Could not open the client. Check its installation and permissions, then retry.",
-    "busy": "A client is starting. Wait and retry."
+    "busy": "A client is starting. Wait and retry.",
+    "invalidExecutable": "The selected executable is invalid or unavailable. Choose another in Settings or restore automatic detection."
   },
   "connect": {
     "connecting": "Connecting…",
@@ -3499,5 +3500,29 @@
     "resize": "Resize {{name}} · arrow keys adjust width and height · Escape cancels dragging",
     "moved": "{{name}} moved",
     "saveError": "Could not save the monitor layout. Check local storage and try again."
+  },
+  "connectionClients": {
+    "title": "External connection clients",
+    "description": "Choose clients for SSH, VNC, TELNET, RDP and serial. Executable paths are saved on this computer.",
+    "protocol": "Protocol",
+    "methods": {
+      "ssh": "SSH",
+      "vnc": "VNC",
+      "telnet": "TELNET",
+      "rdp": "RDP"
+    },
+    "detected": "Detected {{client}}",
+    "invalid": "Selected {{client}} executable is unavailable. Choose it again or restore automatic detection.",
+    "missing": "{{client}} was not detected.",
+    "guideSource": "Installation or support instructions: {{source}}",
+    "installSource": "Confirm the client, source and operation before installing with {{source}}.",
+    "detect": "Detect again",
+    "choose": "Choose and use executable",
+    "automatic": "Use automatic detection",
+    "install": "Install client…",
+    "installing": "Starting installation…",
+    "externalSsh": "Use an external SSH client for this connection",
+    "checking": "Checking client…",
+    "started": "Installation started. Follow package manager prompts, then detect again."
   }
 }

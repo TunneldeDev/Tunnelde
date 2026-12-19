@@ -1,5 +1,6 @@
 import { SecuritySettings } from "@/features/security/SecuritySettings";
 import { ReleaseHistoryPanel } from "../components/ReleaseHistoryPanel";
+import { ConnectionClientsView } from "../components/ConnectionClientsView";
 import { HabitsSettingsView } from "../components/HabitsSettingsView";
 import {
   createContext,
@@ -449,7 +450,10 @@ function composition(
     children?: React.ReactNode;
   }) {
     const data = useData();
+    const live = useContext(LiveSettings);
     switch (section) {
+      case "connectionClients":
+        return <ConnectionClientsView live={live} run={method("connectionClient")} useBusyGuard={useSettingsBusyGuard} />;
       case "security":
         return <SecuritySettings services={adapter.security} useBusyGuard={useSettingsBusyGuard} />;
       case "habits":

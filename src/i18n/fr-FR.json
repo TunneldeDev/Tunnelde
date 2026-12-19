@@ -657,7 +657,8 @@
     "scanFailed": "Impossible de lister les ports série. Vérifiez les droits d’accès et actualisez la liste.",
     "missing": "Client introuvable. Installez-le à l’emplacement par défaut et actualisez.",
     "failed": "Impossible d’ouvrir le client. Vérifiez l’installation et les autorisations, puis réessayez.",
-    "busy": "Un client démarre. Patientez et réessayez."
+    "busy": "Un client démarre. Patientez et réessayez.",
+    "invalidExecutable": "L’exécutable sélectionné est introuvable ou ne peut pas être lancé. Sélectionnez-le à nouveau ou rétablissez la détection automatique."
   },
   "connect": {
     "connecting": "Connexion…",
@@ -3514,5 +3515,29 @@
     "retiredDevicePending": "Une ancienne clé de déverrouillage est encore présente dans le magasin d’identifiants du système.",
     "retryDeviceCleanup": "Réessayer la suppression de la clé",
     "failed": "L’action de sécurité n’a pas pu être terminée."
+  },
+  "connectionClients": {
+    "title": "Clients de connexion externes",
+    "description": "Choisissez les clients pour SSH, VNC, TELNET, RDP et les connexions série. Les chemins sont enregistrés sur cet ordinateur.",
+    "protocol": "Méthode de connexion",
+    "methods": {
+      "ssh": "SSH",
+      "vnc": "VNC",
+      "telnet": "TELNET",
+      "rdp": "RDP"
+    },
+    "detected": "{{client}} détecté",
+    "invalid": "L’exécutable {{client}} sélectionné est introuvable ou ne peut pas être lancé. Sélectionnez-le à nouveau ou rétablissez la détection automatique.",
+    "missing": "{{client}} est introuvable.",
+    "guideSource": "Instructions d’installation ou d’assistance: {{source}}",
+    "installSource": "Installez via {{source}} après avoir confirmé le client, la source et l’opération.",
+    "detect": "Détecter à nouveau",
+    "choose": "Choisir et utiliser un exécutable",
+    "automatic": "Utiliser la détection automatique",
+    "install": "Installer le client…",
+    "installing": "Démarrage de l’installation…",
+    "externalSsh": "Utiliser un client SSH externe pour cette connexion",
+    "checking": "Vérification du client…",
+    "started": "Installation démarrée. Suivez les instructions, puis relancez la détection."
   }
 }

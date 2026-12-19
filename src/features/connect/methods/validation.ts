@@ -1,4 +1,4 @@
-export const defaultPorts = { vnc: "5900", telnet: "23", rdp: "3389" };
+export const defaultPorts = { ssh: "22", vnc: "5900", telnet: "23", rdp: "3389" };
 
 export function validHost(host: string) {
   if (!host || host.length > 253 || /[^a-zA-Z0-9.:-]/.test(host)) return false;
