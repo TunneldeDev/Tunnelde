@@ -14,7 +14,7 @@ export interface ServerRow {
   busy: "connecting" | "disconnecting" | null;
 }
 
-export function serverAddress({ host }: ServerRow) {
+export function serverAddress({ host }: Pick<ServerRow, "host">) {
   const address =
     host.host.includes(":") && !host.host.startsWith("[") ? `[${host.host}]` : host.host;
   return `${host.username ? host.username + "@" : ""}${address}:${host.port}`;
@@ -69,9 +69,14 @@ export function serverRows(
     });
 }
 
-function checkHost({ host, revision }: ServerRow) {
+export function checkHost({ host, revision }: ServerRow) {
   const current = hostPanelSource.snapshot().hostTargets[host.id];
-  if (host.source || !current || current.revision !== revision)
+  if (
+    host.source ||
+    (host.protocol ?? "ssh") !== "ssh" ||
+    !current ||
+    current.revision !== revision
+  )
     throw new Error("ssh.connectionChanged");
 }
 

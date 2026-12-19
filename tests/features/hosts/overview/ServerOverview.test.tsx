@@ -1,4 +1,5 @@
 import "@/i18n/i18n";
+import type * as TauriCore from "@tauri-apps/api/core";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HostTree } from "@/components/layout/hosts/HostTree";
@@ -6,6 +7,7 @@ import { HostPanelDialogs } from "@/features/hosts/panel/HostPanelDialogs";
 import { executeHostPanelCommand, useHostPanelDialogs } from "@/features/hosts/panel/execute";
 import { ServerOverview } from "@/features/hosts/overview/ServerOverview";
 import { api } from "@/lib/api/ipc";
+import type { CommandOutcome } from "@/lib/api/connections/batch";
 import type { Host, SshSession } from "@/lib/api/types";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSsh } from "@/store/session/ssh";
@@ -13,6 +15,12 @@ import { useWorkspace } from "@/store/workspace";
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/diagnosticInvoke", () => ({ diagnosticInvoke: invoke }));
+vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof TauriCore>()),
+  Channel: class {
+    constructor(public onmessage: (message: unknown) => void) {}
+  },
+}));
 
 function host(id: string): Host {
   return {
@@ -117,6 +125,7 @@ it("selects only available visible saved hosts and clears selection on a new fil
       host("a"),
       host("b"),
       host("c"),
+      { ...host("rdp"), protocol: "rdp" },
       {
         ...host("d"),
         source: { pluginName: "Discovered", pluginId: "p", id: "s", entryId: "d", label: "source" },
@@ -133,6 +142,7 @@ it("selects only available visible saved hosts and clears selection on a new fil
   expect(check("a").disabled).toBe(true);
   expect(check("c").disabled).toBe(true);
   expect(screen.queryByText("Server d")).toBeNull();
+  expect(screen.queryByText("Server rdp")).toBeNull();
   fireEvent.click(button("Select visible"));
   expect(screen.getByText("1 selected")).toBeTruthy();
   expect(button("Connect (0)").disabled).toBe(true);
@@ -267,6 +277,193 @@ it("limits concurrency to four and can stop queued hosts while admitted operatio
   expect(openTerminal).toHaveBeenCalledTimes(5);
 });
 
+it("reviews each selected command target and attributes SSH output to its host", async () => {
+  invoke.mockImplementation(async (command, args) => {
+    if (command === "connection_review_prepare")
+      return {
+        review: { hostId: args.displayed.id, revision: `review-${args.displayed.id}` },
+        jumpHosts: [],
+      };
+    if (command === "ssh_batch_execute") {
+      const stdout = `output from ${args.review.hostId}`;
+      args.output.onmessage({ stdout, stderr: "", truncated: false });
+      return {
+        output: { stdout, stderr: "", truncated: false },
+        exitCode: 0,
+        signal: null,
+        stopped: false,
+      };
+    }
+    throw new Error(command);
+  });
+
+  render(<ServerOverview onClose={vi.fn()} />);
+  fireEvent.click(check("a"));
+  fireEvent.click(check("b"));
+  fireEvent.click(button("Batch command (2)"));
+
+  expect(screen.getByText("Targets (2)")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Server a" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Server b" })).toBeTruthy();
+  expect(screen.queryByText("Server c")).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: "Shell command" }), {
+    target: { value: "hostname" },
+  });
+  fireEvent.click(button("Review targets (2)"));
+  await screen.findByRole("button", { name: "Confirm and run (2)" });
+
+  expect(
+    invoke.mock.calls
+      .filter(([command]) => command === "connection_review_prepare")
+      .map(([, args]) => args.displayed.id),
+  ).toEqual(["a", "b"]);
+  await act(async () => {
+    fireEvent.click(button("Confirm and run (2)"));
+  });
+  await screen.findByText("output from a");
+  await screen.findByText("output from b");
+
+  expect(
+    within(screen.getByRole("region", { name: "Server a" })).getByText("output from a"),
+  ).toBeTruthy();
+  expect(
+    within(screen.getByRole("region", { name: "Server b" })).getByText("output from b"),
+  ).toBeTruthy();
+  expect(
+    invoke.mock.calls
+      .filter(([command]) => command === "ssh_batch_execute")
+      .map(([, args]) => args.review.hostId)
+      .sort(),
+  ).toEqual(["a", "b"]);
+});
+
+it("requires a fresh review to retry a failed command and preserves successful output", async () => {
+  let retried = false;
+  invoke.mockImplementation(async (command, args) => {
+    if (command === "connection_review_prepare")
+      return {
+        review: { hostId: args.displayed.id, revision: `review-${args.displayed.id}` },
+        jumpHosts: [],
+      };
+    if (command === "ssh_batch_execute") {
+      if (args.review.hostId === "b" && !retried) {
+        retried = true;
+        throw new Error("ssh.hostKeyUntrusted");
+      }
+      return {
+        output: { stdout: `output ${args.review.hostId}`, stderr: "", truncated: false },
+        exitCode: 0,
+        signal: null,
+        stopped: false,
+      };
+    }
+    throw new Error(command);
+  });
+  render(<ServerOverview onClose={vi.fn()} />);
+  fireEvent.click(check("a"));
+  fireEvent.click(check("b"));
+  fireEvent.click(button("Batch command (2)"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Shell command" }), {
+    target: { value: "hostname" },
+  });
+  fireEvent.click(button("Review targets (2)"));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirm and run (2)" }));
+  await screen.findByText("Processed 2 / 2 · Failed 1");
+  expect(screen.getByText("output a")).toBeTruthy();
+
+  fireEvent.click(button("Retry failed or stopped (1)"));
+  await screen.findByRole("button", { name: "Confirm and run (1)" });
+  expect(invoke.mock.calls.filter(([command]) => command === "ssh_batch_execute")).toHaveLength(2);
+  fireEvent.click(button("Confirm and run (1)"));
+  await screen.findByText("Processed 2 / 2 · Failed 0");
+
+  expect(screen.getByText("output a")).toBeTruthy();
+  expect(screen.getByText("output b")).toBeTruthy();
+  expect(
+    invoke.mock.calls
+      .filter(([command]) => command === "connection_review_prepare")
+      .map(([, args]) => args.displayed.id),
+  ).toEqual(["a", "b", "b"]);
+});
+
+it("rejects a changed command host at confirmation while other selected hosts continue", async () => {
+  invoke.mockImplementation(async (command, args) => {
+    if (command === "connection_review_prepare")
+      return { review: { hostId: args.displayed.id, revision: "review" }, jumpHosts: [] };
+    if (command === "ssh_batch_execute")
+      return {
+        output: { stdout: `output ${args.review.hostId}`, stderr: "", truncated: false },
+        exitCode: 0,
+        signal: null,
+        stopped: false,
+      };
+    throw new Error(command);
+  });
+  render(<ServerOverview onClose={vi.fn()} />);
+  fireEvent.click(check("a"));
+  fireEvent.click(check("b"));
+  fireEvent.click(button("Batch command (2)"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Shell command" }), {
+    target: { value: "hostname" },
+  });
+  fireEvent.click(button("Review targets (2)"));
+  await screen.findByRole("button", { name: "Confirm and run (2)" });
+  act(() => useHosts.setState({ hosts: [{ ...host("a"), protocol: "rdp" }, host("b")] }));
+  fireEvent.click(button("Confirm and run (2)"));
+  await screen.findByText("Processed 2 / 2 · Failed 1");
+  expect(
+    invoke.mock.calls
+      .filter(([command]) => command === "ssh_batch_execute")
+      .map(([, args]) => args.review.hostId),
+  ).toEqual(["b"]);
+});
+
+it("recovers a failed stop in the owning host row while retaining other results", async () => {
+  const active = new Map<string, { hostId: string; finish: (value: CommandOutcome) => void }>();
+  let stops = 0;
+  invoke.mockImplementation(async (command, args) => {
+    if (command === "connection_review_prepare")
+      return { review: { hostId: args.displayed.id, revision: "review" }, jumpHosts: [] };
+    if (command === "ssh_batch_execute")
+      return new Promise<CommandOutcome>((finish) => {
+        active.set(args.id, { hostId: args.review.hostId, finish });
+      });
+    if (command === "ssh_batch_stop") {
+      stops += 1;
+      if (stops === 1) throw new Error("ssh.sessionBusy");
+      const target = active.get(args.id)!;
+      target.finish({
+        output: { stdout: `partial ${target.hostId}`, stderr: "", truncated: false },
+        stopped: true,
+        exitCode: null,
+        signal: null,
+      });
+      return;
+    }
+    throw new Error(command);
+  });
+  render(<ServerOverview onClose={vi.fn()} />);
+  fireEvent.click(check("a"));
+  fireEvent.click(check("b"));
+  fireEvent.click(button("Batch command (2)"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Shell command" }), {
+    target: { value: "sleep 300" },
+  });
+  fireEvent.click(button("Review targets (2)"));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirm and run (2)" }));
+  await waitFor(() => expect(active.size).toBe(2));
+  fireEvent.click(button("Stop batch"));
+  const first = within(screen.getByRole("region", { name: "Server a" }));
+  fireEvent.click(await first.findByRole("button", { name: "Retry" }));
+  await screen.findByText("Processed 2 / 2 · Failed 0");
+  expect(stops).toBe(3);
+  expect(first.getByText("partial a")).toBeTruthy();
+  expect(
+    within(screen.getByRole("region", { name: "Server b" })).getByText("partial b"),
+  ).toBeTruthy();
+  expect(button("Retry failed or stopped (2)")).toBeTruthy();
+});
+
 it("samples one matching SSH session per visible server and skips stale and dedicated connections", async () => {
   useSsh.setState({
     sessions: [
@@ -286,9 +483,7 @@ it("samples one matching SSH session per visible server and skips stale and dedi
     sampledAt: Date.now(),
   } as Awaited<ReturnType<typeof api.remoteStats>>);
   const view = render(<ServerOverview onClose={vi.fn()} />);
-  await waitFor(() =>
-    expect(api.remoteStats).toHaveBeenCalledExactlyOnceWith("overview-sample-a"),
-  );
+  await waitFor(() => expect(api.remoteStats).toHaveBeenCalledExactlyOnceWith("overview-sample-a"));
   expect(await screen.findByText(/0.50.*0.70.*0.90/)).toBeTruthy();
   expect(api.remoteStats).toHaveBeenCalledExactlyOnceWith("overview-sample-a");
   view.unmount();

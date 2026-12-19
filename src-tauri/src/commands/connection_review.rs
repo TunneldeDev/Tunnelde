@@ -6,8 +6,44 @@ use crate::{
     ssh::{self, session::review, HostKeyInfo, SessionInfo, SshConnectRequest},
     state::AppState,
 };
+use ssh::session::batch;
 use std::collections::HashMap;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindow};
+
+fn require_main_window(window: &WebviewWindow) -> AppResult<()> {
+    if window.label() == "main" {
+        Ok(())
+    } else {
+        Err(crate::error::AppError::validation("invalid window"))
+    }
+}
+
+#[tauri::command]
+pub(crate) async fn ssh_batch_execute(
+    app: AppHandle,
+    window: WebviewWindow,
+    id: uuid::Uuid,
+    review: review::Review,
+    command: String,
+    output: tauri::ipc::Channel<batch::Output>,
+) -> AppResult<batch::Outcome> {
+    require_main_window(&window)?;
+    batch::execute(&app, id, review, command, |snapshot| {
+        output.send(snapshot).is_ok()
+    })
+    .await
+}
+
+#[tauri::command]
+pub(crate) fn ssh_batch_stop(
+    app: AppHandle,
+    window: WebviewWindow,
+    id: uuid::Uuid,
+) -> AppResult<()> {
+    require_main_window(&window)?;
+    batch::stop(&app.state::<AppState>().ssh, id);
+    Ok(())
+}
 
 #[tauri::command]
 pub(crate) async fn connection_review_prepare(

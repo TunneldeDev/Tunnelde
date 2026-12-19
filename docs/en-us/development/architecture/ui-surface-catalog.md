@@ -320,6 +320,8 @@ Open Server overview from the host list view menu. Both docked and detached pane
 
 At most four hosts run concurrently. Stop skips queued hosts. A changed host or replaced session fails its own item. Dedicated forwarding, mount and proxy sessions stay open. New trust decisions or missing credentials require opening the individual connection. Returning to the overview selects unfinished and failed items for another review.
 
+The Batch command action opens a command editor with the selected saved SSH hosts visible. Review shows the exact command and independently prepared host destinations and jump routes. Confirmation runs one noninteractive native SSH command per ready host. Each host keeps its own stdout, stderr, exit status, cancellation and error. Non-SSH, stale or untrusted targets fail individually. At most four commands run concurrently. Stop skips queued hosts and requests termination of active channels. Failed and stopped hosts require fresh connection review and confirmation before retry. Remote processes may outlive a closed SSH channel.
+
 ## Network connection test timings
 
 Settings → Network & proxies → Test connection: `features/settings/components/NetworkConnectionTestView.tsx`.

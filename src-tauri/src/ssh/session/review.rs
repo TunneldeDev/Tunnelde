@@ -255,6 +255,25 @@ impl Target {
         }
     }
 
+    /// One non-interactive channel, without a published session, PTY or shell.
+    pub(super) async fn command_route(&self, app: &AppHandle) -> AppResult<PendingRoute> {
+        let request = SshConnectRequest {
+            host_id: self.host_id().into(),
+            password: None,
+            passphrase: None,
+            jump_credentials: HashMap::new(),
+            background: true,
+            purpose: None,
+            cols: types::default_cols(),
+            rows: types::default_rows(),
+        };
+        Ok(
+            connection::authenticated_route(app, &request, false, None, &self.0)
+                .await?
+                .0,
+        )
+    }
+
     pub(crate) async fn connect(
         &self,
         app: AppHandle,
