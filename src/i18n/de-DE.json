@@ -207,6 +207,15 @@
     "clearSearch": "Hostsuche löschen"
   },
   "host": {
+    "protocol": "Protokoll",
+    "invalidProtocol": "Protokoll für diese Aktion nicht unterstützt.",
+    "serialBaud": "Baudrate",
+    "dataBits": "Datenbits",
+    "stopBits": "Stoppbits",
+    "parity": "Parität",
+    "flowControl": "Flusssteuerung",
+    "odd": "Ungerade",
+    "even": "Gerade",
     "name": "Name",
     "address": "Host",
     "port": "Port",

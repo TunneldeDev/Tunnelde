@@ -98,6 +98,13 @@ fn apply_host<P: native::Platform>(
 pub(crate) async fn host_editor_save(app: AppHandle, edit: HostEdit) -> AppResult<HostSaved> {
     edit.credential.validate()?;
     let draft = edit.input.validate()?;
+    if draft.protocol != "ssh"
+        && (!edit.route.jump_hosts.is_empty()
+            || !edit.route.proxy.is_empty()
+            || !matches!(&edit.credential, CredentialChange::Keep))
+    {
+        return Err(crate::error::AppError::validation("host.invalidProtocol"));
+    }
     let cleanup_app = app.clone();
     let result = checked(move |job| {
         let state = app.state::<AppState>();

@@ -14,6 +14,7 @@ pub(crate) fn host_deleted(conn: &Connection, id: &str) -> AppResult<()> {
 
 pub(crate) fn host_changed(conn: &Connection, previous: &Host, next: &Host) -> AppResult<()> {
     if previous.id != next.id
+        || previous.protocol != next.protocol
         || previous.host != next.host
         || previous.port != next.port
         || previous.username != next.username

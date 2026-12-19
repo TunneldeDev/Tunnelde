@@ -67,7 +67,7 @@ function MethodPicker({
 
 export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const hosts = useHosts((state) => state.hosts);
+  const hosts = useHosts((state) => state.hosts).filter((h) => (h.protocol ?? "ssh") === "ssh");
   const id = useId();
   const [method, setMethod] = useState<Method>("ssh");
   const [hostId, setHostId] = useState("");

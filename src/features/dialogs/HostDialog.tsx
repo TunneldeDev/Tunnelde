@@ -26,7 +26,8 @@ import { api } from "@/lib/api/ipc";
 
 import { captureError, notifyError, presentError } from "@/lib/api/errors";
 
-import type { AuthMethod, Host } from "@/lib/api/types";
+import { HostProtocolFields, defaultSerial } from "./HostProtocolFields";
+import type { AuthMethod, Host, HostProtocol, SerialOptions } from "@/lib/api/types";
 
 import { useHosts } from "@/store/hosts/hosts";
 
@@ -42,6 +43,7 @@ import { useSettings } from "@/store/preferences/settings";
 
 export interface HostFormState {
   name: string;
+  protocol: HostProtocol;
   host: string;
   port: string;
   username: string;
@@ -49,6 +51,9 @@ export interface HostFormState {
   groupId: string;
   keyPath: string;
   keyContent: string;
+  serialDevice: string;
+  baudRate: string;
+  serialOptions: SerialOptions;
   favorite: boolean;
   tags: string[];
   note: string;
@@ -57,6 +62,7 @@ export interface HostFormState {
 
 export const EMPTY: HostFormState = {
   name: "",
+  protocol: "ssh",
   host: "",
   port: "22",
   username: "",
@@ -64,6 +70,9 @@ export const EMPTY: HostFormState = {
   groupId: "",
   keyPath: "",
   keyContent: "",
+  serialDevice: "",
+  baudRate: "115200",
+  serialOptions: defaultSerial,
   favorite: false,
   tags: [],
   note: "",
@@ -73,13 +82,17 @@ export const EMPTY: HostFormState = {
 export function fromHost(host: Host): HostFormState {
   return {
     name: host.name,
-    host: host.host,
+    protocol: host.protocol ?? "ssh",
+    host: host.protocol === "serial" ? "" : host.host,
     port: String(host.port),
     username: host.username,
     authMethod: host.authMethod,
     groupId: host.groupId ?? "",
     keyPath: host.keyPath ?? "",
     keyContent: "",
+    serialDevice: host.serialDevice ?? "",
+    serialOptions: host.serialOptions ?? defaultSerial,
+    baudRate: String(host.baudRate ?? 115200),
     favorite: host.favorite,
     tags: host.tags,
     note: host.note ?? "",
@@ -106,7 +119,9 @@ export function HostDialog({
     host ? fromHost(host) : { ...EMPTY, groupId: groupId ?? "" },
   );
   const [route, setRoute] = useState<ConnectionRoute>({ proxy: "", jumpHosts: [] });
-  const [routeLoading, setRouteLoading] = useState(Boolean(host && !host.source));
+  const [routeLoading, setRouteLoading] = useState(
+    Boolean(host && !host.source && (host.protocol ?? "ssh") === "ssh"),
+  );
   const [routeError, setRouteError] = useState("");
   const [keySource, setKeySource] = useState<"file" | "content">("file");
   const [errors, setErrors] = useState<{
@@ -127,7 +142,7 @@ export function HostDialog({
   const existingTags = useHosts((state) => state.hosts);
 
   useEffect(() => {
-    if (!host || host.source) return;
+    if (!host || host.source || (host.protocol ?? "ssh") !== "ssh") return;
     let active = true;
     void api
       .credentialStatus(host.id)
@@ -149,7 +164,7 @@ export function HostDialog({
   }, [host]);
 
   useEffect(() => {
-    if (!host || host.source) return;
+    if (!host || host.source || (host.protocol ?? "ssh") !== "ssh") return;
     let active = true;
     api
       .connectionRoute(host.id)
@@ -180,14 +195,18 @@ export function HostDialog({
     if (!form.name.trim()) {
       nextErrors.name = t("error.required");
     }
-    if (!form.host.trim()) {
+    if (!(form.protocol === "serial" ? form.serialDevice.trim() : form.host.trim())) {
       nextErrors.host = t("error.required");
     }
-    const port = Number(form.port);
-    if (!/^\d+$/.test(form.port.trim()) || !Number.isInteger(port) || port < 1 || port > 65535) {
+    const port = form.protocol === "serial" ? 1 : Number(form.port);
+    if (
+      form.protocol !== "serial" &&
+      (!/^\d+$/.test(form.port.trim()) || !Number.isInteger(port) || port < 1 || port > 65535)
+    ) {
       nextErrors.port = t("error.invalidPort");
     }
     if (
+      form.protocol === "ssh" &&
       form.authMethod === "key" &&
       !(keySource === "file" ? form.keyPath.trim() : form.keyContent.trim())
     )
@@ -199,8 +218,14 @@ export function HostDialog({
 
     pendingSave.current = true;
     setSaving(true);
-    let keyPath = form.authMethod === "key" ? form.keyPath.trim() || null : null;
-    if (form.authMethod === "key" && keySource === "content" && form.keyContent.trim()) {
+    let keyPath =
+      form.protocol === "ssh" && form.authMethod === "key" ? form.keyPath.trim() || null : null;
+    if (
+      form.protocol === "ssh" &&
+      form.authMethod === "key" &&
+      keySource === "content" &&
+      form.keyContent.trim()
+    ) {
       try {
         keyPath = await api.keyImport(form.keyContent);
       } catch (error) {
@@ -213,12 +238,16 @@ export function HostDialog({
 
     const input = {
       name: form.name.trim(),
-      host: form.host.trim(),
+      host: form.protocol === "serial" ? form.serialDevice.trim() : form.host.trim(),
       port,
-      username: form.username.trim(),
-      authMethod: form.authMethod,
+      protocol: form.protocol,
+      username: form.protocol === "ssh" ? form.username.trim() : "",
+      authMethod: form.protocol === "ssh" ? form.authMethod : "agent",
       groupId: form.groupId || null,
-      keyPath,
+      keyPath: form.protocol === "ssh" ? keyPath : null,
+      serialDevice: form.protocol === "serial" ? form.serialDevice.trim() : null,
+      baudRate: form.protocol === "serial" ? Number(form.baudRate) : null,
+      serialOptions: form.protocol === "serial" ? form.serialOptions : null,
       favorite: form.favorite,
       tags: tagInput.current?.getValue() ?? form.tags,
       note: form.note.trim() || null,
@@ -229,13 +258,18 @@ export function HostDialog({
       const result = await saveHostEditor({
         id: persistedHost.current?.id ?? null,
         input,
-        route,
+        route: form.protocol === "ssh" ? route : { proxy: "", jumpHosts: [] },
         credential:
-          password.length > 0 && form.authMethod !== "key" && form.authMethod !== "agent"
-            ? { action: "save", password }
-            : removePassword
-              ? { action: "forget" }
-              : { action: "keep" },
+          form.protocol !== "ssh"
+            ? { action: "keep" }
+            : form.protocol === "ssh" &&
+                password.length > 0 &&
+                form.authMethod !== "key" &&
+                form.authMethod !== "agent"
+              ? { action: "save", password }
+              : removePassword
+                ? { action: "forget" }
+                : { action: "keep" },
       });
       const saved = result.host;
       persistedHost.current = saved;
@@ -265,7 +299,7 @@ export function HostDialog({
       }
       closeLabel={t("common.close")}
       onClose={onClose}
-      width={460}
+      width={540}
       dismissible={!saving}
       footer={
         <>
@@ -301,56 +335,50 @@ export function HostDialog({
           />
         </Field>
 
-        <div className="form-row">
-          <Field
-            label={t("host.address")}
-            error={errors.host}
-            htmlFor="host-address"
-            className="grow"
-          >
-            <Input
-              id="host-address"
-              value={form.host}
-              placeholder={t("host.addressPlaceholder")}
-              spellCheck={false}
-              onChange={(event) => set("host", event.target.value)}
-            />
-          </Field>
-          <Field label={t("host.port")} error={errors.port} htmlFor="host-port" className="port">
-            <Input
-              id="host-port"
-              inputMode="numeric"
-              value={form.port}
-              onChange={(event) => set("port", event.target.value.replace(/[^\d]/g, ""))}
-            />
-          </Field>
-        </div>
+        <HostProtocolFields
+          form={form}
+          set={set}
+          errors={errors}
+          changeProtocol={(protocol, port) => {
+            setForm((current) => ({ ...current, protocol, port }));
+            if (protocol !== "ssh") {
+              setPassword("");
+              setRemovePassword(false);
+              setCredentialError(null);
+            }
+            setErrors({});
+            setCredentialError(null);
+            setRouteError("");
+          }}
+        />
+        {form.protocol === "ssh" && (
+          <div className="form-row">
+            <Field label={t("host.username")} htmlFor="host-user" className="grow">
+              <Input
+                id="host-user"
+                value={form.username}
+                placeholder={t("host.usernamePlaceholder")}
+                spellCheck={false}
+                onChange={(event) => set("username", event.target.value)}
+              />
+            </Field>
+            <Field label={t("host.authMethod")} htmlFor="host-auth" className="grow">
+              <Select
+                id="host-auth"
+                label={t("host.authMethod")}
+                value={form.authMethod}
+                options={AUTH_METHODS.map((method) => ({
+                  value: method,
+                  label: t(AUTH_LABELS[method]),
+                }))}
+                onChange={(value) => set("authMethod", value as AuthMethod)}
+              />
+            </Field>
+          </div>
+        )}
 
-        <div className="form-row">
-          <Field label={t("host.username")} htmlFor="host-user" className="grow">
-            <Input
-              id="host-user"
-              value={form.username}
-              placeholder={t("host.usernamePlaceholder")}
-              spellCheck={false}
-              onChange={(event) => set("username", event.target.value)}
-            />
-          </Field>
-          <Field label={t("host.authMethod")} htmlFor="host-auth" className="grow">
-            <Select
-              id="host-auth"
-              label={t("host.authMethod")}
-              value={form.authMethod}
-              options={AUTH_METHODS.map((method) => ({
-                value: method,
-                label: t(AUTH_LABELS[method]),
-              }))}
-              onChange={(value) => set("authMethod", value as AuthMethod)}
-            />
-          </Field>
-        </div>
-
-        {form.authMethod === "password" || form.authMethod === "keyboardInteractive" ? (
+        {form.protocol === "ssh" &&
+        (form.authMethod === "password" || form.authMethod === "keyboardInteractive") ? (
           <Field
             label={t("connect.password")}
             htmlFor="host-password"
@@ -418,7 +446,7 @@ export function HostDialog({
           </Field>
         </div>
 
-        {form.authMethod === "key" ? (
+        {form.protocol === "ssh" && form.authMethod === "key" ? (
           <>
             <Field label={t("host.keySource")} error={errors.key}>
               <Segmented
@@ -475,14 +503,16 @@ export function HostDialog({
         ) : null}
 
         {credentialError &&
-        form.authMethod !== "password" &&
-        form.authMethod !== "keyboardInteractive" ? (
+        (form.protocol !== "ssh" ||
+          (form.authMethod !== "password" && form.authMethod !== "keyboardInteractive")) ? (
           <p className="td-field__error" role="alert">
             {credentialError}
           </p>
         ) : null}
 
-        <ConnectionRouteEditor hostId={host?.id} value={route} onChange={setRoute} />
+        {form.protocol === "ssh" && (
+          <ConnectionRouteEditor hostId={host?.id} value={route} onChange={setRoute} />
+        )}
         {routeError ? (
           <p role="alert" className="td-field__error">
             {routeError}

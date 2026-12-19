@@ -29,13 +29,24 @@ pub(crate) struct HostRecord {
     group_id: Option<String>,
     host: String,
     port: u16,
+    #[serde(default = "default_protocol")]
+    protocol: String,
     username: String,
     auth_method: String,
+    #[serde(default)]
+    serial_device: Option<String>,
+    #[serde(default)]
+    baud_rate: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    serial_options: Option<crate::models::SerialOptions>,
     favorite: bool,
     color: Option<String>,
     tags: Vec<String>,
     note: Option<String>,
     route: ConnectionRoute,
+}
+fn default_protocol() -> String {
+    "ssh".into()
 }
 impl HostRecord {
     fn input(&self, group_id: Option<String>) -> HostInput {
@@ -44,9 +55,13 @@ impl HostRecord {
             group_id,
             host: self.host.clone(),
             port: Some(self.port),
+            protocol: Some(self.protocol.clone()),
             username: Some(self.username.clone()),
             auth_method: Some(self.auth_method.clone()),
             key_path: None,
+            serial_device: self.serial_device.clone(),
+            baud_rate: self.baud_rate,
+            serial_options: self.serial_options.clone(),
             favorite: self.favorite,
             color: self.color.clone(),
             tags: self.tags.clone(),
@@ -177,8 +192,12 @@ pub(crate) fn export_at_with_proxy_verifiers(
             group_id: host.group_id,
             host: host.host,
             port: host.port,
+            protocol: host.protocol,
             username: host.username,
             auth_method: host.auth_method,
+            serial_device: host.serial_device,
+            baud_rate: host.baud_rate,
+            serial_options: host.serial_options,
             favorite: host.favorite,
             color: host.color,
             tags: host.tags,
@@ -349,6 +368,7 @@ pub(crate) fn preview_at(conn: &Connection, document: Document) -> AppResult<Pre
                         .trim_end_matches('.')
                         .eq_ignore_ascii_case(host.host.trim().trim_end_matches('.'))
                         && h.port == host.port
+                        && h.protocol == host.protocol
                         && h.username == host.username.trim())
             }),
             dependency: !document.roots.contains(&host.id),

@@ -421,3 +421,7 @@ action shows the main unlock screen, and failures appear beside the action.
 > !manual-acceptance In an isolated native profile, operate security controls in docked and detached Settings, enable protection with save confirmation, lock every window and use Open main window to reach the visible main unlock screen. Verify native authentication ownership, narrow layouts and light/dark themes.
 
 2026-12-14: Defer inactive workspace page initialization and load heavy page bundles on demand; start editor-only Node plugins for commands and reclaim them after 30 seconds idle; persist activation restoration; expose installed-plugin enable/disable controls in marketplace rows and remove separate runtime buttons.
+
+### Saved host protocols
+
+HostDialog selects SSH, RDP, VNC, Telnet or serial. Only SSH exposes keys, credentials and routes. Serial discovery can be refreshed and the native client validates the selected device again before handoff. Host search accepts `@protocol:rdp` and other protocol IDs. Older entries default to SSH.

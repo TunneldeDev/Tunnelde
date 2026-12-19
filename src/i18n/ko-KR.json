@@ -207,6 +207,15 @@
     "clearSearch": "호스트 검색 지우기"
   },
   "host": {
+    "protocol": "프로토콜",
+    "invalidProtocol": "이 작업에서 지원하지 않는 프로토콜입니다.",
+    "serialBaud": "전송 속도",
+    "dataBits": "데이터 비트",
+    "stopBits": "정지 비트",
+    "parity": "패리티",
+    "flowControl": "흐름 제어",
+    "odd": "홀수",
+    "even": "짝수",
     "name": "이름",
     "address": "호스트",
     "port": "포트",

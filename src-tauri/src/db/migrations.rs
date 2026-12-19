@@ -97,4 +97,10 @@ CREATE TABLE host_plugin_fields (
     include_str!("../services/credentials/bindings/schema.sql"),
     include_str!("../services/mounts/schema.sql"),
     include_str!("../vault/secure/schema.sql"),
+    r#"
+ALTER TABLE hosts ADD COLUMN protocol TEXT NOT NULL DEFAULT 'ssh';
+ALTER TABLE hosts ADD COLUMN serial_device TEXT;
+ALTER TABLE hosts ADD COLUMN baud_rate INTEGER;
+ALTER TABLE hosts ADD COLUMN serial_options TEXT;
+"#,
 ];

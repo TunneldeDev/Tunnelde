@@ -91,7 +91,12 @@ export function ConnectionRouteEditor({
                 options={[
                   { value: "", label: t("network.chooseHost") },
                   ...hosts
-                    .filter((h) => h.id !== hostId && !value.jumpHosts.includes(h.id))
+                    .filter(
+                      (h) =>
+                        (h.protocol ?? "ssh") === "ssh" &&
+                        h.id !== hostId &&
+                        !value.jumpHosts.includes(h.id),
+                    )
                     .map((h) => ({
                       value: h.id,
                       label: `${h.name} · ${h.username}@${h.host}:${h.port}`,
