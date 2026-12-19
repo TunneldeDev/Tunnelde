@@ -23,6 +23,13 @@ export const HOST_SEARCH_FIELDS = [
   field("host"),
   field("user"),
   field("port"),
+  field("protocol", "host.protocol", {
+    ssh: "SSH",
+    vnc: "VNC",
+    telnet: "Telnet",
+    rdp: "RDP",
+    serial: "connectionMethods.serial",
+  }),
   field("source", "hostSources.source"),
   field("plugin"),
 ];

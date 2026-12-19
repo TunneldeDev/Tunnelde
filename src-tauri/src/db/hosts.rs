@@ -13,9 +13,26 @@ fn map_host(row: &rusqlite::Row<'_>) -> rusqlite::Result<Host> {
         name: row.get("name")?,
         host: row.get("host")?,
         port: port.clamp(1, 65535) as u16,
+        protocol: row
+            .get::<_, Option<String>>("protocol")?
+            .unwrap_or_else(|| "ssh".into()),
         username: row.get("username")?,
         auth_method: row.get("auth_method")?,
         key_path: row.get("key_path")?,
+        serial_device: row.get("serial_device")?,
+        baud_rate: row.get("baud_rate")?,
+        serial_options: row
+            .get::<_, Option<String>>("serial_options")?
+            .map(|json| {
+                serde_json::from_str(&json).map_err(|e| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        row.as_ref().column_index("serial_options").unwrap_or(0),
+                        rusqlite::types::Type::Text,
+                        Box::new(e),
+                    )
+                })
+            })
+            .transpose()?,
         favorite: favorite != 0,
         color: row.get("color")?,
         tags: serde_json::from_str(&tags).unwrap_or_default(),
@@ -65,9 +82,9 @@ pub fn create_host(conn: &Connection, draft: &HostDraft) -> AppResult<Host> {
         let ts = now_ms();
         conn.execute(
             "INSERT INTO hosts
-         (id, group_id, name, host, port, username, auth_method, key_path, favorite, color, tags,
+         (id, group_id, name, host, port, protocol, username, auth_method, key_path, serial_device, baud_rate, serial_options, favorite, color, tags,
           note, last_used_at, created_at, updated_at, sort_order)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, NULL, ?13, ?13,
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, ?17, ?17,
                  (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM hosts))",
             params![
                 id,
@@ -75,9 +92,12 @@ pub fn create_host(conn: &Connection, draft: &HostDraft) -> AppResult<Host> {
                 draft.name,
                 draft.host,
                 draft.port as i64,
+                draft.protocol,
                 draft.username,
                 draft.auth_method,
                 draft.key_path,
+                draft.serial_device,
+                draft.baud_rate, draft.serial_options.as_ref().map(serde_json::to_string).transpose()?,
                 draft.favorite as i64,
                 draft.color,
                 serde_json::to_string(&draft.tags)?,
@@ -95,8 +115,8 @@ pub fn update_host(conn: &Connection, id: &str, draft: &HostDraft) -> AppResult<
         let previous = find_host(conn, id)?;
         let changed = conn.execute(
             "UPDATE hosts SET
-            group_id = ?2, name = ?3, host = ?4, port = ?5, username = ?6, auth_method = ?7,
-            key_path = ?8, favorite = ?9, color = ?10, tags = ?11, note = ?12, updated_at = ?13
+            group_id = ?2, name = ?3, host = ?4, port = ?5, protocol = ?6, username = ?7, auth_method = ?8,
+            key_path = ?9, serial_device = ?10, baud_rate = ?11, serial_options = ?12, favorite = ?13, color = ?14, tags = ?15, note = ?16, updated_at = ?17
          WHERE id = ?1",
             params![
                 id,
@@ -104,9 +124,12 @@ pub fn update_host(conn: &Connection, id: &str, draft: &HostDraft) -> AppResult<
                 draft.name,
                 draft.host,
                 draft.port as i64,
+                draft.protocol,
                 draft.username,
                 draft.auth_method,
                 draft.key_path,
+                draft.serial_device,
+                draft.baud_rate, draft.serial_options.as_ref().map(serde_json::to_string).transpose()?,
                 draft.favorite as i64,
                 draft.color,
                 serde_json::to_string(&draft.tags)?,

@@ -1,10 +1,11 @@
+import type { SerialOptions } from "@/lib/api/types";
 import { diagnosticInvoke } from "@/lib/api/diagnosticInvoke";
 
 export type NetworkMethod = "vnc" | "telnet" | "rdp";
 export type ExternalMethod = NetworkMethod | "serial";
 export type ExternalConnection =
   | { method: NetworkMethod; host: string; port: number }
-  | { method: "serial"; device: string; baud: number };
+  | { method: "serial"; device: string; baud: number; options?: SerialOptions };
 
 export interface ConnectionClient {
   name: string;

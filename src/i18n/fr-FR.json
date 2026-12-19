@@ -207,6 +207,15 @@
     "clearSearch": "Effacer la recherche d'hôte"
   },
   "host": {
+    "protocol": "Protocole",
+    "invalidProtocol": "Protocole incompatible avec cette action.",
+    "serialBaud": "Débit en bauds",
+    "dataBits": "Bits de données",
+    "stopBits": "Bits d’arrêt",
+    "parity": "Parité",
+    "flowControl": "Contrôle de flux",
+    "odd": "Impaire",
+    "even": "Paire",
     "name": "Nom",
     "address": "Hôte",
     "port": "Port",

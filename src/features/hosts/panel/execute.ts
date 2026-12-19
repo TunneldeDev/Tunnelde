@@ -18,7 +18,10 @@ import i18n from "@/i18n/i18n";
 
 // Main owns credentials, import/export and modal drafts independently of the
 // movable host list. Satellite actions deliberately reveal the main dialog.
-export const useHostPanelDialogs = create(() => ({ sshImport: false, serverOverview: false }));
+export const useHostPanelDialogs = create(() => ({
+  sshImport: false,
+  serverOverview: false,
+}));
 export function resolveHostTarget(target: HostPanelTarget) {
   const data = hostPanelSource.snapshot();
   if (!target || data.hostTargets[target.id]?.revision !== target.revision)
@@ -67,6 +70,7 @@ export async function executeHostPanelCommand(
       const columns = [
         "name",
         "address",
+        "protocol",
         "user",
         "port",
         "group",
@@ -181,6 +185,9 @@ export async function executeHostPanelCommand(
     }
   }
   let host = resolveHostTarget(command.host);
+  const external = (host.protocol ?? "ssh") !== "ssh";
+  if (external && ["sftp", "monitor", "copySsh", "installKey"].includes(command.operation))
+    return false;
   const mutable = () => {
     host = resolveHostTarget(command.host);
     if (host.source) throw new Error("pluginView.hostChanged");
@@ -243,9 +250,13 @@ export async function executeHostPanelCommand(
             name: host.source ? host.name : `${host.name} ${i18n.t("common.duplicate")}`,
             host: host.host,
             port: host.port,
+            protocol: host.protocol ?? "ssh",
             username: host.username,
             authMethod: host.authMethod,
             keyPath: host.keyPath,
+            serialDevice: host.serialDevice ?? null,
+            baudRate: host.baudRate ?? null,
+            serialOptions: host.serialOptions ?? null,
             groupId: host.groupId,
             color: host.color,
             tags: host.tags,
@@ -309,12 +320,14 @@ export async function executeHostPanelCommand(
       const mode = useSettings.getState().settings.hostActivation;
       if (mode === "details") useWorkspace.getState().openHost(host, { preview: true });
       else if (mode === "edit") useDialogs.getState().openHost(host);
-      else if (useSettings.getState().settings.hostDirectConnect) void connectHostDirectly(host);
+      else if (external || useSettings.getState().settings.hostDirectConnect)
+        void connectHostDirectly(host);
       else useDialogs.getState().openConnect(host, "terminal");
       break;
     }
     case "connect":
-      if (useSettings.getState().settings.hostDirectConnect) void connectHostDirectly(host);
+      if (external || useSettings.getState().settings.hostDirectConnect)
+        void connectHostDirectly(host);
       else useDialogs.getState().openConnect(host, "terminal");
       break;
     case "processes":

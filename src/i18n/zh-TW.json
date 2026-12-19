@@ -207,6 +207,15 @@
     "clearSearch": "清除主機搜索"
   },
   "host": {
+    "protocol": "通訊協定",
+    "invalidProtocol": "此操作不支援此主機通訊協定。",
+    "serialBaud": "鮑率",
+    "dataBits": "資料位元",
+    "stopBits": "停止位元",
+    "parity": "同位檢查",
+    "flowControl": "流量控制",
+    "odd": "奇同位",
+    "even": "偶同位",
     "name": "名稱",
     "address": "主機",
     "port": "端口",

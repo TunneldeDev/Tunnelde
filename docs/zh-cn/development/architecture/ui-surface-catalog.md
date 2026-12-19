@@ -279,3 +279,7 @@ Windows/Linux 和最终安装包仍需独立验收。具体公共规范见 [公�
 > !evidence [English checks and manual acceptance](../../../en-us/development/architecture/ui-surface-catalog.md#rule-settings-security-window)
 
 2026-12-14：延迟初始化未激活的工作区页面并按需加载大型页面代码；编辑器型 Node 插件按调用启动并在空闲 30 秒后回收；持久化运行恢复选择；市场条目直接提供已安装插件启用／禁用操作并移除单独运行按钮。
+
+### 保存的主机协议
+
+主机编辑器可选择 SSH、RDP、VNC、Telnet 或串口。只有 SSH 显示密钥、凭据和连接路由。可刷新串口设备列表，启动前由原生端再次检查设备。主机搜索支持 `@protocol:rdp` 等协议筛选，旧主机默认为 SSH。

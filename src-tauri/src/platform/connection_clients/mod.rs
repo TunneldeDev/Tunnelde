@@ -22,10 +22,24 @@ pub(crate) enum Method {
 #[derive(Deserialize)]
 #[serde(tag = "method", rename_all = "lowercase", deny_unknown_fields)]
 pub(crate) enum Request {
-    Vnc { host: String, port: u16 },
-    Telnet { host: String, port: u16 },
-    Rdp { host: String, port: u16 },
-    Serial { device: String, baud: u32 },
+    Vnc {
+        host: String,
+        port: u16,
+    },
+    Telnet {
+        host: String,
+        port: u16,
+    },
+    Rdp {
+        host: String,
+        port: u16,
+    },
+    Serial {
+        device: String,
+        baud: u32,
+        #[serde(default)]
+        options: Option<crate::models::SerialOptions>,
+    },
 }
 
 #[derive(Serialize)]
@@ -36,11 +50,18 @@ pub(crate) struct ClientInfo {
     rates: &'static [u32],
 }
 
-const RATES: &[u32] = &[1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400];
+pub(crate) const RATES: &[u32] = &[1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400];
 const FAILED: &str = "connectionMethods.failed";
 const DEVICE: &str = "connectionMethods.deviceChanged";
 
-fn host_argument(host: &str) -> AppResult<String> {
+pub(crate) fn valid_device(device: &str) -> bool {
+    ports::com_number(device).is_some()
+        || device
+            .strip_prefix("/dev/")
+            .is_some_and(|n| ports::serial_name(n, true) || ports::serial_name(n, false))
+}
+
+pub(crate) fn host_argument(host: &str) -> AppResult<String> {
     let invalid = || AppError::validation("connectionMethods.invalidHost");
     if host.is_empty() || host.len() > 253 {
         return Err(invalid());
@@ -77,7 +98,11 @@ fn prepare(
         Request::Vnc { host, port } => (Method::Vnc, host, port),
         Request::Telnet { host, port } => (Method::Telnet, host, port),
         Request::Rdp { host, port } => (Method::Rdp, host, port),
-        Request::Serial { device, baud } => {
+        Request::Serial {
+            device,
+            baud,
+            options,
+        } => {
             if !RATES.contains(&baud) || device.len() > 255 || !devices()?.contains(&device) {
                 return Err(AppError::validation(DEVICE));
             }
@@ -87,7 +112,7 @@ fn prepare(
                     "-serial".into(),
                     device,
                     "-sercfg".into(),
-                    format!("{baud},8,n,1,N"),
+                    options.unwrap_or_default().config(baud)?,
                 ],
             ));
         }

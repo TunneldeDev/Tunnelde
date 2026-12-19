@@ -299,6 +299,15 @@
     "clearSearch": "Clear host search"
   },
   "host": {
+    "protocol": "Protocol",
+    "invalidProtocol": "Unsupported host protocol for this operation.",
+    "serialBaud": "Baud rate",
+    "dataBits": "Data bits",
+    "stopBits": "Stop bits",
+    "parity": "Parity",
+    "flowControl": "Flow control",
+    "odd": "Odd",
+    "even": "Even",
     "name": "Name",
     "address": "Host",
     "port": "Port",

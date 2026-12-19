@@ -160,6 +160,7 @@ function HostTreeView() {
       ...builtinHostColumns(hosts, groups, {
         name: t("host.name"),
         address: t("host.address"),
+        protocol: t("host.protocol"),
         user: t("host.username"),
         port: t("host.port"),
         group: t("host.group"),

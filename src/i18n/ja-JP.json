@@ -207,6 +207,15 @@
     "clearSearch": "ホスト検索のクリア"
   },
   "host": {
+    "protocol": "プロトコル",
+    "invalidProtocol": "この操作ではこのプロトコルを使用できません。",
+    "serialBaud": "ボーレート",
+    "dataBits": "データビット",
+    "stopBits": "ストップビット",
+    "parity": "パリティ",
+    "flowControl": "フロー制御",
+    "odd": "奇数",
+    "even": "偶数",
     "name": "名前",
     "address": "ホスト",
     "port": "ポート",

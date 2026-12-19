@@ -21,14 +21,12 @@ pub(super) fn list() -> AppResult<Vec<String>> {
     Ok(numbers.into_iter().map(|n| format!("COM{n}")).collect())
 }
 
-#[cfg(any(windows, test))]
 pub(super) fn com_number(name: &str) -> Option<u16> {
     let suffix = name.strip_prefix("COM")?;
     let n = suffix.parse::<u16>().ok()?;
     (n > 0 && suffix == n.to_string()).then_some(n)
 }
 
-#[cfg(any(unix, test))]
 pub(super) fn serial_name(name: &str, mac: bool) -> bool {
     if mac {
         return name.strip_prefix("cu.").is_some_and(|suffix| {

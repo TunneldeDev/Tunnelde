@@ -47,3 +47,17 @@ describe("host search", () => {
     expect(parseHostQuery(completeHostTag("", tag)).tags).toEqual([tag]);
   });
 });
+
+it("isolates protocols including legacy SSH entries", () => {
+  expect(matchesHostQuery(host, parseHostQuery("@protocol:ssh"))).toBe(true);
+  expect(matchesHostQuery(host, parseHostQuery("@protocol:rdp"))).toBe(false);
+  for (const protocol of ["vnc", "rdp", "telnet", "serial"] as const) {
+    expect(
+      matchesHostQuery(
+        { ...host, protocol },
+        parseHostQuery("@protocol:" + protocol + " @tag:PublicNet"),
+      ),
+    ).toBe(true);
+    expect(matchesHostQuery({ ...host, protocol }, parseHostQuery("@protocol:ssh"))).toBe(false);
+  }
+});

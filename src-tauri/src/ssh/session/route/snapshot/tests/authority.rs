@@ -257,6 +257,7 @@ fn observed_key_approval_updates_only_original_endpoint_aliases_without_os_reads
                     name: "Alias".into(),
                     host: target.host.clone(),
                     port: Some(target.port),
+                    protocol: None,
                     username: Some(target.username.clone()),
                     ..serde_json::from_value(serde_json::json!({
                         "name":"unused", "host":"unused", "username":"unused"
@@ -368,4 +369,18 @@ fn forwarding_rule_revision_and_host_are_checked_inside_the_observed_trust_write
         assert_eq!(db::known_hosts::find(conn, &target.host, target.port as i64)?.unwrap().fingerprint, info.fingerprint);
         Ok(())
     }).unwrap();
+}
+
+#[test]
+fn rejects_non_ssh_targets_before_transport() {
+    Database::in_memory()
+        .unwrap()
+        .with(|conn| {
+            let initial = snapshot(conn, &crate::settings::Settings::default());
+            let mut host = initial.target().clone();
+            host.protocol = "rdp".into();
+            assert!(capture_nodes(conn, &host, &initial.route).is_err());
+            Ok(())
+        })
+        .unwrap();
 }
