@@ -1,0 +1,24 @@
+{
+  "id": "quick-commands",
+  "name": "Quick Commands",
+  "version": "1.0.0",
+  "description": "Edit named shell commands and insert or run them in an explicitly selected SSH terminal.",
+  "author": "TunneldeDev",
+  "readme": "README.md",
+  "apiVersion": 1,
+  "runtime": "frontend",
+  "frontend": {
+    "entry": "ui/index.mjs",
+    "sdk": "^0.1.0"
+  },
+  "permissions": ["ui.trusted", "sessions.read", "workspace.read", "ssh.exec"],
+  "views": [
+    {
+      "id": "main",
+      "title": "Quick Commands",
+      "kind": "component",
+      "location": "sidebar",
+      "styles": ["index.css"]
+    }
+  ]
+}
