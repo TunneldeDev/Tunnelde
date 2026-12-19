@@ -1,0 +1,256 @@
+import "@/i18n/i18n";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { HostTree } from "@/components/layout/hosts/HostTree";
+import { HostPanelDialogs } from "@/features/hosts/panel/HostPanelDialogs";
+import { executeHostPanelCommand, useHostPanelDialogs } from "@/features/hosts/panel/execute";
+import { ServerOverview } from "@/features/hosts/overview/ServerOverview";
+import { api } from "@/lib/api/ipc";
+import type { Host, SshSession } from "@/lib/api/types";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSsh } from "@/store/session/ssh";
+import { useWorkspace } from "@/store/workspace";
+
+const invoke = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api/diagnosticInvoke", () => ({ diagnosticInvoke: invoke }));
+
+function host(id: string): Host {
+  return {
+    id,
+    name: `Server ${id}`,
+    host: `${id}.example.invalid`,
+    port: 22,
+    username: "ops",
+    groupId: null,
+    authMethod: "key",
+    keyPath: null,
+    favorite: false,
+    color: null,
+    tags: [id === "b" ? "prod" : "lab"],
+    note: null,
+    sortOrder: 0,
+    lastUsedAt: null,
+    createdAt: 1,
+    updatedAt: 1,
+  };
+}
+
+function session(hostId: string, id = hostId): SshSession {
+  return {
+    id,
+    hostId,
+    title: hostId,
+    address: `ops@${hostId}.example.invalid:22`,
+    cols: 120,
+    rows: 32,
+    connectedAt: 10,
+  };
+}
+
+const button = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
+const check = (id: string) =>
+  screen.getByRole("checkbox", { name: new RegExp(`Server ${id}`) }) as HTMLInputElement;
+const initialHosts = useHosts.getState();
+const initialSsh = useSsh.getState();
+const initialWorkspace = useWorkspace.getState();
+const openTerminal = vi.fn();
+
+beforeEach(() => {
+  useHosts.setState({ hosts: ["a", "b", "c"].map(host) });
+  useWorkspace.setState({ openTerminal, closeSession: vi.fn() });
+  vi.spyOn(api, "markHostUsed").mockResolvedValue(undefined);
+  vi.spyOn(api, "sshDisconnect").mockResolvedValue(undefined);
+  invoke.mockImplementation(async (command, args) => {
+    if (command === "connection_review_prepare")
+      return { review: { hostId: args.displayed.id, revision: "review" }, jumpHosts: [] };
+    if (command === "connection_review_connect") {
+      if (args.request.hostId === "b") throw new Error("ssh.hostKeyUntrusted");
+      return session(args.request.hostId);
+    }
+    throw new Error(command);
+  });
+});
+afterEach(() => {
+  useHostPanelDialogs.setState({ serverOverview: false });
+  useHosts.setState(initialHosts);
+  useSsh.setState(initialSsh);
+  useWorkspace.setState(initialWorkspace);
+});
+
+it("opens from the built-in host view menu and stays with the main window after removing the host panel", async () => {
+  const view = render(
+    <>
+      <HostPanelDialogs />
+      <HostTree />
+    </>,
+  );
+  fireEvent.click(button("Host view and columns"));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Server overview" }));
+  view.rerender(<HostPanelDialogs />);
+  expect(screen.getByRole("dialog", { name: "Server overview" })).toBeTruthy();
+  const showMain = vi.fn();
+  await expect(executeHostPanelCommand({ operation: "serverOverview" }, showMain)).rejects.toThrow(
+    "dialog.busy",
+  );
+  expect(showMain).not.toHaveBeenCalled();
+  fireEvent.click(button("Close"));
+  await act(() => executeHostPanelCommand({ operation: "serverOverview" }, showMain));
+  expect(showMain).toHaveBeenCalledTimes(1);
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+});
+
+it("selects only available visible saved hosts and clears selection on a new filter", () => {
+  useHosts.setState({
+    hosts: [
+      host("a"),
+      host("b"),
+      host("c"),
+      {
+        ...host("d"),
+        source: { pluginName: "Discovered", pluginId: "p", id: "s", entryId: "d", label: "source" },
+      },
+    ],
+  });
+  useSsh.setState({
+    sessions: [session("a"), session("b")],
+    connectingHostIds: ["c"],
+    disconnectingSessionIds: ["a"],
+  });
+  render(<ServerOverview onClose={vi.fn()} />);
+  expect(screen.getByText("Saved hosts 3 · Connected 2")).toBeTruthy();
+  expect(check("a").disabled).toBe(true);
+  expect(check("c").disabled).toBe(true);
+  expect(screen.queryByText("Server d")).toBeNull();
+  fireEvent.click(button("Select visible"));
+  expect(screen.getByText("1 selected")).toBeTruthy();
+  expect(button("Connect (0)").disabled).toBe(true);
+  const search = screen.getByRole("combobox", { name: "Search hosts" });
+  fireEvent.change(search, { target: { value: "@tag:lab" } });
+  expect(screen.getByText("0 selected")).toBeTruthy();
+  expect(button("Select visible").disabled).toBe(true);
+  fireEvent.change(search, { target: { value: "@tag:prod" } });
+  fireEvent.click(button("Select visible"));
+  expect(check("b").checked).toBe(true);
+  fireEvent.click(button("Clear selection"));
+  expect(check("b").checked).toBe(false);
+  fireEvent.change(search, { target: { value: "no-match" } });
+  expect(screen.getByText("No matches")).toBeTruthy();
+});
+
+it("requires confirmation, uses reviewed connections and keeps failed hosts selected for a new review", async () => {
+  useSsh.setState({ sessions: [session("c")] });
+  render(<ServerOverview onClose={vi.fn()} />);
+  fireEvent.click(check("a"));
+  fireEvent.click(check("b"));
+  fireEvent.click(check("c"));
+  expect(button("Disconnect (1)").disabled).toBe(false);
+  fireEvent.click(button("Connect (2)"));
+  expect(screen.queryByText("Server c")).toBeNull();
+  expect(screen.getByText(/Only trusted host keys/)).toBeTruthy();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(invoke).not.toHaveBeenCalled();
+  expect(screen.getByText("3 selected")).toBeTruthy();
+  fireEvent.click(button("Connect (2)"));
+  fireEvent.click(button("Confirm connect (2)"));
+  await screen.findByText("Processed 2 / 2 · Failed 1");
+  expect(screen.getByText("Trust this host key first")).toBeTruthy();
+  expect(screen.getByText("Succeeded")).toBeTruthy();
+  expect(openTerminal).toHaveBeenCalledExactlyOnceWith(session("a"));
+  expect(invoke.mock.calls.map(([command]) => command)).toEqual([
+    "connection_review_prepare",
+    "connection_review_prepare",
+    "connection_review_connect",
+    "connection_review_connect",
+  ]);
+  expect(invoke).toHaveBeenCalledWith("connection_review_connect", {
+    review: { hostId: "a", revision: "review" },
+    request: { hostId: "a", cols: 120, rows: 32 },
+  });
+  fireEvent.click(button("Back to overview"));
+  expect(check("a").checked).toBe(false);
+  expect(check("b").checked).toBe(true);
+  expect(check("c").checked).toBe(false);
+  expect(screen.getByText("Saved hosts 3 · Connected 2")).toBeTruthy();
+});
+
+it("closes only reviewed ordinary sessions, reports partial failure, and continues with the next session", async () => {
+  const dedicated = ["mounts", "forwarding", "proxy"].map((purpose) => ({
+    ...session("c", purpose),
+    purpose,
+  }));
+  useSsh.setState({
+    sessions: [
+      session("a"),
+      { ...session("a", "extra"), terminal: false },
+      session("b"),
+      ...dedicated,
+    ],
+  });
+  vi.mocked(api.sshDisconnect).mockRejectedValueOnce(new Error("ssh.sessionBusy"));
+  render(<ServerOverview onClose={vi.fn()} />);
+  expect(within(check("c").closest("label")!).getByText("Disconnected")).toBeTruthy();
+  fireEvent.click(button("Select visible"));
+  fireEvent.click(button("Disconnect (2)"));
+  expect(screen.getByText(/Save your work first/)).toBeTruthy();
+  expect(screen.getByText("2 active sessions")).toBeTruthy();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(api.sshDisconnect).not.toHaveBeenCalled();
+  fireEvent.click(button("Disconnect (2)"));
+  act(() => useSsh.getState().acceptSession(session("a", "later")));
+  fireEvent.click(button("Confirm disconnect (2)"));
+  await screen.findByText("Processed 2 / 2 · Failed 1");
+  expect(screen.getByText("Closed 1 / 2 · The session is busy")).toBeTruthy();
+  expect(vi.mocked(api.sshDisconnect).mock.calls.flat().sort()).toEqual(["a", "b", "extra"]);
+  expect(useSsh.getState().sessions.map((item) => item.id)).toEqual([
+    "a",
+    "mounts",
+    "forwarding",
+    "proxy",
+    "later",
+  ]);
+});
+
+it("refuses stale host incarnations and replacement sessions at confirmation", async () => {
+  useSsh.setState({ sessions: [session("a"), session("b")] });
+  render(<ServerOverview onClose={vi.fn()} />);
+  fireEvent.click(button("Select visible"));
+  fireEvent.click(button("Disconnect (2)"));
+  act(() => {
+    useHosts.setState({ hosts: [host("b")] });
+    useHosts.setState({ hosts: [host("a"), host("b")] });
+    useSsh.setState({ sessions: [session("a"), { ...session("b"), connectedAt: 99 }] });
+  });
+  fireEvent.click(button("Confirm disconnect (2)"));
+  await screen.findByText("Processed 2 / 2 · Failed 2");
+  expect(screen.getByText("Session is gone")).toBeTruthy();
+  expect(api.sshDisconnect).not.toHaveBeenCalled();
+});
+
+it("limits concurrency to four and can stop queued hosts while admitted operations finish", async () => {
+  const hosts = ["1", "2", "3", "4", "5", "6"].map(host);
+  useHosts.setState({ hosts });
+  const release: Array<() => void> = [];
+  invoke.mockImplementation(async (command, args) => {
+    if (command === "connection_review_prepare")
+      return { review: { hostId: args.displayed.id, revision: "review" }, jumpHosts: [] };
+    await new Promise<void>((resolve) => release.push(resolve));
+    return session(args.request.hostId);
+  });
+  const close = vi.fn();
+  render(<ServerOverview onClose={close} />);
+  fireEvent.click(button("Select visible"));
+  fireEvent.click(button("Connect (6)"));
+  fireEvent.click(button("Confirm connect (6)"));
+  await waitFor(() => expect(release).toHaveLength(4));
+  expect(screen.getAllByText("Queued")).toHaveLength(2);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(close).not.toHaveBeenCalled();
+  await act(async () => release[0]!());
+  expect(release).toHaveLength(5);
+  fireEvent.click(button("Stop queued hosts"));
+  await act(async () => release.slice(1).forEach((done) => done()));
+  expect(release).toHaveLength(5);
+  expect(screen.getAllByText("Succeeded")).toHaveLength(5);
+  expect(screen.getByText("Stopped")).toBeTruthy();
+  expect(openTerminal).toHaveBeenCalledTimes(5);
+});

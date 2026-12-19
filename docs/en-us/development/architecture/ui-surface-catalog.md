@@ -270,6 +270,12 @@ Task entry points determine presentation: the activity bar toggles the sidebar p
 
 Monitoring dashboard: keep each resource’s chart, current reading and hardware details in one card. Columns follow the panel container, not the window: below 640px use one column, otherwise a 12-column grid. Card bodies scroll independently; long device names, addresses and unavailable readings must not cause overflow. Normal mode shows business data; Edit layout reveals ordering, full/half width, reset and corner resize controls. Earlier/later buttons and arrow keys supplement drag ordering. Resize previews once per frame, saves on release and rolls back on Escape or interruption. Store a versioned layout per host and clear it with panel habits. Layout changes retain sampling, chart DOM and history.
 
+## Server overview
+
+Open Server overview from the host list view menu. Both docked and detached panels open the same main-window dialog. It shows saved hosts, groups, addresses and ordinary SSH sessions. Filtering clears the selection. A batch requires a second review of its destinations or the individual sessions to close.
+
+At most four hosts run concurrently. Stop skips queued hosts. A changed host or replaced session fails its own item. Dedicated forwarding, mount and proxy sessions stay open. New trust decisions or missing credentials require opening the individual connection. Returning to the overview selects unfinished and failed items for another review.
+
 ## Network connection test timings
 
 Settings → Network & proxies → Test connection: `features/settings/components/NetworkConnectionTestView.tsx`.

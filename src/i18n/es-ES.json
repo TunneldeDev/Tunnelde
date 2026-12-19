@@ -2984,6 +2984,25 @@
     "imported_other": "Hosts {{count}} importados",
     "imported_many": "Hosts {{count}} importados"
   },
+  "serverOverview": {
+    "title": "Vista de servidores",
+    "summary": "Hosts guardados {{total}} · Conectados {{connected}}",
+    "scope": "Solo se cuentan las sesiones SSH normales. Las sesiones dedicadas a reenvíos, montajes y proxies permanecen abiertas.",
+    "disconnected": "Desconectado",
+    "confirmConnect": "Confirmar conexión",
+    "confirmDisconnect": "Confirmar desconexión",
+    "connectWarning": "¿Abrir una terminal por cada host de la lista con la autenticación configurada y las credenciales guardadas disponibles? Solo se aceptan claves de host de confianza.",
+    "disconnectWarning": "¿Cerrar las sesiones SSH de la lista? Se cerrarán sus pestañas y podrían interrumpirse los comandos y las transferencias de archivos en curso. Guarda primero tu trabajo.",
+    "recover": "Conéctate por separado para revisar la clave del host o indicar las credenciales que faltan.",
+    "queued": "En cola",
+    "running": "En curso",
+    "stopped": "Detenido",
+    "success": "Correcto",
+    "progress": "Procesados {{done}} / {{total}} · Fallos {{failed}}",
+    "closed": "Sesiones cerradas {{closed}} / {{total}}",
+    "stop": "Detener hosts en cola",
+    "back": "Volver a la vista general"
+  },
   "connections": {
     "search": "Buscar sesiones…",
     "selected_one": "{{count}} seleccionado",

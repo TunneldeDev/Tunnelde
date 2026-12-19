@@ -2973,6 +2973,25 @@
     "imported_one": "進口{{count}}主機",
     "imported_other": "進口{{count}}主機"
   },
+  "serverOverview": {
+    "title": "伺服器總覽",
+    "summary": "已儲存主機 {{total}} · 已連線 {{connected}}",
+    "scope": "僅統計一般 SSH 工作階段。轉送、掛載和代理專用的工作階段會保持連線。",
+    "disconnected": "未連線",
+    "confirmConnect": "確認連線",
+    "confirmDisconnect": "確認中斷連線",
+    "connectWarning": "使用各主機設定的驗證方式和已儲存的認證資料，為清單中的每台主機開啟一個終端機？僅接受受信任的主機金鑰。",
+    "disconnectWarning": "中斷列出的 SSH 工作階段？相關分頁將關閉，執行中的命令和檔案傳輸可能中斷。請先儲存工作。",
+    "recover": "請個別連線至主機以核對主機金鑰或補齊認證資料。",
+    "queued": "排隊中",
+    "running": "進行中",
+    "stopped": "已停止",
+    "success": "成功",
+    "progress": "已處理 {{done}} / {{total}} · 失敗 {{failed}}",
+    "closed": "已中斷 {{closed}} / {{total}}",
+    "stop": "停止佇列中的主機",
+    "back": "返回總覽"
+  },
   "connections": {
     "search": "搜尋會話...",
     "selected_one": "{{count}} 已選擇",

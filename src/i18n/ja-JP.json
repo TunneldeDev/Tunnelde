@@ -2973,6 +2973,25 @@
     "imported_one": "ホスト{{count}}インポート済み",
     "imported_other": "インポートされた{{count}}ホスト"
   },
+  "serverOverview": {
+    "title": "サーバー一覧",
+    "summary": "保存済みホスト {{total}} · 接続中 {{connected}}",
+    "scope": "通常の SSH セッションのみを集計します。転送、マウント、プロキシ専用のセッションは維持されます。",
+    "disconnected": "未接続",
+    "confirmConnect": "接続を確定",
+    "confirmDisconnect": "切断を確定",
+    "connectWarning": "各ホストに設定された認証方法と保存済みの認証情報を使い、一覧のホストごとにターミナルを 1 つ開きますか？信頼済みのホスト鍵のみを受け入れます。",
+    "disconnectWarning": "一覧の SSH セッションを切断しますか？関連するタブが閉じ、実行中のコマンドやファイル転送が中断される可能性があります。先に作業内容を保存してください。",
+    "recover": "ホスト鍵の確認や不足している認証情報の入力は、個別に接続して行ってください。",
+    "queued": "待機中",
+    "running": "処理中",
+    "stopped": "停止済み",
+    "success": "成功",
+    "progress": "処理済み {{done}} / {{total}} · 失敗 {{failed}}",
+    "closed": "切断済み {{closed}} / {{total}}",
+    "stop": "待機中のホストを停止",
+    "back": "一覧に戻る"
+  },
   "connections": {
     "search": "検索セッション...",
     "selected_one": "{{count}} が選択されました",
