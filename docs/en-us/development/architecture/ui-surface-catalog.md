@@ -69,6 +69,8 @@ the file save flow before confirmation.
 | Search/menus/dialogs/notices: `components/ui/`, `components/layout/HostSearch.tsx`                                                                                                                | Shared controls, focus, disabled state, continuous corners and portal overlays                                                                             | Keyboard/touch/Escape ordering; help avoids scroll clipping; notifications expand/copy the same diagnostic                                                                                                                                                                                                                                                                                  |
 | Select: `components/ui/form/Select.tsx` | Trigger, listbox and optional footer action | Constrain long labels to the viewport and keep the highlighted option in view above or below the trigger |
 
+The marketplace lists installed plugins first, including disabled ones. It matches both plugin ID and source before pagination and keeps catalogue order within each group. Installing or removing a plugin updates integrated and floating lists.
+
 Marketplace search declares its fields and finite values once. The same declaration drives parsing, the field menu, value completion and value-only highlighting. Dynamic high-cardinality tags remain manually enterable through `@tag:` or selectable from a result card.
 
 ## Settings navigation depth
