@@ -100,6 +100,15 @@ fn adaptive_codec_handles_plain_compressed_and_unhelpful_data() {
     }
 }
 
+#[tokio::test]
+async fn raw_large_transfer_request_limit_bounds_shared_in_flight_work() {
+    let (client, mut peer) = duplex(1024);
+    peer.write_all(MAGIC).await.unwrap();
+    let session = Session::new(client).await.unwrap().with_request_limit(16);
+    assert_eq!(session.slots.available_permits(), 16);
+    drop(session);
+}
+
 #[test]
 fn codec_rejects_truncated_trailing_and_excessive_output() {
     let (packed, compressed) = encode(vec![b'a'; 262144]).unwrap();

@@ -187,17 +187,18 @@ pub(crate) async fn copy_directory_batch(
     let channels = meter.data_channels.clone();
     let observation = meter.observation.clone();
     let metadata = meter.metadata.clone();
-    let archives = Arc::new(archive::Batcher::new(observation.clone()));
     let app = meter.app;
     let id = meter.id;
     let name = meter.name;
     let total = meter.total;
     let base = meter.transferred;
     let mut settings = meter.settings.clone();
-    let concurrency = match settings.transfer_concurrency {
-        0 => 4,
-        value => usize::from(value).clamp(1, 8),
-    };
+    let concurrency = archive::directory_concurrency(
+        settings.transfer_concurrency,
+        paths.len(),
+        durable_id.is_some(),
+    );
+    let archives = Arc::new(archive::Batcher::new(observation.clone(), concurrency));
     // Share the existing per-task packet budget across files, instead of
     // multiplying segment parallelism by directory parallelism.
     settings.transfer_requests = match settings.transfer_requests {
