@@ -86,7 +86,7 @@ async fn sealed_transfer_epoch_rejects_queued_mutations_without_breaking_readonl
 
 #[tokio::test]
 async fn original_worker_observes_late_mkdir_write_and_archive_replies_after_caller_loss() {
-    for op in ["mkdir_private", "write", "archive_write"] {
+    for op in ["mkdir_private", "write", "archive_write", "reuse"] {
         let (session, mut peer, observation) = observed().await;
         let captured = session.clone();
         let task = tokio::spawn(async move {
@@ -96,6 +96,10 @@ async fn original_worker_observes_late_mkdir_write_and_archive_replies_after_cal
                     .await
                     .map(|_| ()),
                 "write" => captured.write("1", 0, vec![7; 19]).await,
+                "reuse" => captured
+                    .reuse("1", "/old", 0, 65536, &"b".repeat(64))
+                    .await
+                    .map(|_| ()),
                 _ => {
                     captured
                         .write_archive(
@@ -115,7 +119,12 @@ async fn original_worker_observes_late_mkdir_write_and_archive_replies_after_cal
         assert!(!observation.settled());
         task.abort();
         assert!(task.await.unwrap_err().is_cancelled());
-        reply(&mut peer, &request["id"], json!({"size":0})).await;
+        let body = if op == "reuse" {
+            json!({"size":0,"reused":true})
+        } else {
+            json!({"size":0})
+        };
+        reply(&mut peer, &request["id"], body).await;
         settled(&observation).await;
     }
 }
@@ -237,6 +246,7 @@ async fn malformed_or_lost_original_mutation_replies_never_acknowledge_ownership
     for malformed in [
         None,
         Some(json!({"size":1})),
+        Some(json!({"size":0,"reused":true})),
         Some(json!({"size":0,"handle":"unexpected"})),
         Some(json!({"size":0,"length":0})),
         Some(json!({"size":0,"compressed":true})),
@@ -286,4 +296,55 @@ async fn cancelled_unsent_work_and_readonly_failures_do_not_reserve_mutations() 
     .await;
     assert!(reading.await.unwrap().is_err());
     assert!(observation.settled());
+}
+
+#[tokio::test]
+async fn reuse_requires_an_explicit_original_confirmation_before_retrying() {
+    for matched in [Some(false), Some(true), None] {
+        let (session, mut peer, observation) = observed().await;
+        let task = tokio::spawn(async move {
+            session
+                .reuse("1", "/basis", 0, 65536, &"b".repeat(64))
+                .await
+        });
+        let request = receive(&mut peer).await;
+        assert_eq!(request["op"], "reuse");
+        assert_eq!(request["size"], 0);
+        assert!(!observation.settled());
+        let body = match matched {
+            Some(value) => json!({"size":0,"reused":value}),
+            None => json!({"size":0}),
+        };
+        reply(&mut peer, &request["id"], body).await;
+        assert_eq!(task.await.unwrap().ok(), matched);
+        assert_eq!(observation.settled(), matched.is_some());
+    }
+}
+
+#[tokio::test]
+async fn lost_reuse_reply_stays_unsettled_and_malformed_digests_are_rejected() {
+    let (session, mut peer, observation) = observed().await;
+    let task =
+        tokio::spawn(async move { session.reuse("1", "/old", 0, 65536, &"b".repeat(64)).await });
+    let request = receive(&mut peer).await;
+    assert_eq!(request["op"], "reuse");
+    drop(peer);
+    assert!(task.await.unwrap().is_err());
+    assert!(!observation.settled());
+
+    for invalid in [
+        json!({"size":31}),
+        json!({"size":32, "reused":true}),
+        json!({"size":32, "compressed":true}),
+    ] {
+        let (session, mut peer, observation) = observed().await;
+        let task = tokio::spawn(async move { session.digest("1", 2, 65536).await });
+        let request = receive(&mut peer).await;
+        assert_eq!(request["op"], "digest");
+        assert_eq!(request["size"], 0);
+        assert!(request.get("digest").is_none());
+        reply(&mut peer, &request["id"], invalid).await;
+        assert!(task.await.unwrap().is_err());
+        assert!(observation.settled());
+    }
 }

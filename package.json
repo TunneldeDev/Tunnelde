@@ -1,6 +1,6 @@
 {
   "name": "tunnelde",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "private": true,
   "engines": {
     "node": ">=24"
@@ -30,8 +30,10 @@
     "check:generated-files": "node scripts/ci/development/check-generated-files.mjs",
     "check:dev-rules": "node scripts/contracts/development/generate-sections.mjs --check && node scripts/ci/development/check-dev-rules.mjs",
     "check:repository-locales": "node scripts/ci/repository/check-repository-locales.mjs",
-    "check": "pnpm check:dev-rules && pnpm check:layout && pnpm docs:check && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci && pnpm test",
-    "check:full": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build",
+    "check:static": "pnpm check:dev-rules && pnpm check:layout && pnpm docs:check && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci",
+    "check:extra": "pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build",
+    "check": "pnpm check:static && pnpm test",
+    "check:full": "pnpm check && pnpm check:extra",
     "release:prepare": "node scripts/release/release.mjs",
     "release:notes": "node scripts/release/changelog.mjs notes",
     "version:check": "node scripts/release/version.mjs check",

@@ -26,7 +26,7 @@ pub(super) struct Header {
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Envelope {
+pub(crate) struct Envelope {
     header: Header,
     ciphertext: String,
 }
@@ -45,13 +45,22 @@ fn key(password: &str, salt: &[u8]) -> AppResult<Zeroizing<[u8; 32]>> {
     Ok(key)
 }
 pub(super) fn encrypt(bytes: &[u8], password: &str) -> AppResult<Vec<u8>> {
+    encrypt_for(FORMAT, bytes, password)
+}
+
+// The authenticated format separates settings backups from host exports.
+pub(crate) fn encrypt_for(
+    format: &'static str,
+    bytes: &[u8],
+    password: &str,
+) -> AppResult<Vec<u8>> {
     if bytes.len() > FILE_LIMIT {
         return Err(invalid());
     }
     let salt: [u8; 16] = rand::rng().random();
     let nonce: [u8; 24] = rand::rng().random();
     let header = Header {
-        format: FORMAT.into(),
+        format: format.into(),
         version: 1,
         kdf: "argon2id".into(),
         memory_kib: 65536,
@@ -82,12 +91,16 @@ pub(super) fn encrypt(bytes: &[u8], password: &str) -> AppResult<Vec<u8>> {
     Ok(output)
 }
 pub(super) fn parse(bytes: &[u8]) -> AppResult<Envelope> {
+    parse_for(FORMAT, bytes)
+}
+
+pub(crate) fn parse_for(format: &'static str, bytes: &[u8]) -> AppResult<Envelope> {
     if bytes.len() > FILE_LIMIT {
         return Err(invalid());
     }
     let envelope: Envelope = serde_json::from_slice(bytes).map_err(|_| invalid())?;
     let h = &envelope.header;
-    if h.format != FORMAT
+    if h.format != format
         || h.version != 1
         || h.kdf != "argon2id"
         || h.cipher != "xchacha20-poly1305"
@@ -105,7 +118,7 @@ pub(super) fn parse(bytes: &[u8]) -> AppResult<Envelope> {
     }
     Ok(envelope)
 }
-pub(super) fn decrypt(envelope: &Envelope, password: &str) -> AppResult<Zeroizing<Vec<u8>>> {
+pub(crate) fn decrypt(envelope: &Envelope, password: &str) -> AppResult<Zeroizing<Vec<u8>>> {
     let salt = STANDARD
         .decode(&envelope.header.salt)
         .map_err(|_| invalid())?;

@@ -7,6 +7,7 @@ use super::{
 use crate::{
     error::AppResult,
     services::operations::WorkLifetime,
+    settings_profiles::backup,
     vault::secure::commands::{self, Request},
 };
 use serde_json::Value;
@@ -81,13 +82,7 @@ impl Drop for Effect {
     }
 }
 
-#[tauri::command]
-pub(crate) async fn panel_window_security(
-    window: WebviewWindow,
-    document: String,
-    lease: Lease,
-    request: Request,
-) -> AppResult<Value> {
+fn begin(window: &WebviewWindow, document: String, lease: Lease) -> AppResult<Arc<Effect>> {
     let app = window.app_handle().clone();
     let security_generation = app
         .state::<crate::state::AppState>()
@@ -106,6 +101,33 @@ pub(crate) async fn panel_window_security(
         security_generation,
     });
     native::changed(&app);
+    Ok(effect)
+}
+
+#[tauri::command]
+pub(crate) async fn panel_window_backup(
+    window: WebviewWindow,
+    document: String,
+    lease: Lease,
+    request: backup::Request,
+) -> AppResult<backup::Reply> {
+    let effect = begin(&window, document, lease)?;
+    WorkLifetime::new(effect.clone())
+        .scope(backup::execute(effect.app.clone(), request, move || {
+            effect.admit()
+        }))
+        .await
+}
+
+#[tauri::command]
+pub(crate) async fn panel_window_security(
+    window: WebviewWindow,
+    document: String,
+    lease: Lease,
+    request: Request,
+) -> AppResult<Value> {
+    let effect = begin(&window, document, lease)?;
+    let app = effect.app.clone();
     // The actual blocking worker owns the fence, including lost IPC replies.
     // An admitted authentication/migration settles through its engine boundary.
     WorkLifetime::new(effect.clone())

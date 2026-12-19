@@ -6,6 +6,8 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "host_create",
         "ssh_connect",
         "ssh_disconnect",
+        "connection_client",
+        "connection_launch",
         "forwarding_save",
         "forwarding_stop",
         "forwarding_group_save",
@@ -23,6 +25,7 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "fonts_remove",
         "fonts_select",
         "settings_update",
+        "settings_backup",
         "habits_get",
         "habits_windows",
         "habits_save",
@@ -46,6 +49,7 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "panel_window_disconnect",
         "panel_window_forwarding",
         "panel_window_security",
+        "panel_window_backup",
         "panel_window_files",
         "panel_window_terminal",
         "panel_window_terminal_attach",
@@ -74,8 +78,12 @@ fn locked_workspace_admits_unlock_and_rejects_product_commands() {
     assert!(locked_allowed("security_command"));
     assert!(locked_allowed("security_status"));
     assert!(!locked_allowed("ssh_connect"));
+    assert!(!locked_allowed("connection_client"));
+    assert!(!locked_allowed("connection_launch"));
     assert!(!locked_allowed("panel_window_files"));
     assert!(!locked_allowed("panel_window_security"));
+    assert!(!locked_allowed("panel_window_backup"));
+    assert!(!locked_allowed("settings_backup"));
     assert!(!allowed("satellite", "security_lock", true));
     assert!(!allowed("satellite", "security_command", true));
     assert!(allowed("satellite", "security_status", true));

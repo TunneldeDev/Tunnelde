@@ -46,6 +46,7 @@ export const PORTABLE_SETTING_KEYS = [
   "terminalScrollSensitivity",
   "terminalSmoothScrolling",
   "terminalScrollOnInput",
+  "terminalCommandSuggestions",
   "terminalCopyOnSelect",
   "terminalApplicationClipboard",
   "terminalRightClick",

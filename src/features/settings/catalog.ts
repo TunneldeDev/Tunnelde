@@ -147,6 +147,11 @@ export const SETTINGS_GROUPS: Partial<Record<SettingsSection, readonly SettingsG
       ],
     },
     {
+      id: "input",
+      label: "settings.groups.input",
+      keys: ["terminalCommandSuggestions"],
+    },
+    {
       id: "clipboard",
       label: "settings.groups.clipboard",
       keys: ["terminalCopyOnSelect", "terminalApplicationClipboard", "terminalRightClick"],
@@ -401,6 +406,7 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
   numeric("terminalScrollSensitivity", "terminal", 1, 5),
   toggle("terminalSmoothScrolling", "terminal", "settings.terminalSmoothScrollingHint"),
   toggle("terminalScrollOnInput", "terminal", "settings.terminalScrollOnInputHint"),
+  toggle("terminalCommandSuggestions", "terminal", "settings.terminalCommandSuggestionsHint"),
   toggle("terminalCopyOnSelect", "terminal"),
   toggle("terminalApplicationClipboard", "terminal", "settings.terminalApplicationClipboardHint"),
   select(

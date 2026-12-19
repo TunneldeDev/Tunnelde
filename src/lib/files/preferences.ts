@@ -34,6 +34,7 @@ export function readFileViewPreferences(
         ? { filesColumns: normalizeFileColumns(view.filesColumns) }
         : {}),
       ...(Object.keys(widths).length ? { filesColumnWidths: widths } : {}),
+      ...(view.filesTreeOpen === true ? { filesTreeOpen: true } : {}),
       ...(view.filesLayout === "details" || view.filesLayout === "columns"
         ? { filesLayout: view.filesLayout }
         : defaults.filesLayout

@@ -190,6 +190,7 @@ pub fn run() {
             vault::secure::commands::security_lock,
             vault::secure::commands::security_command,
             platform::panel_windows::settings_security::panel_window_security,
+            platform::panel_windows::settings_security::panel_window_backup,
             #[cfg(all(feature = "debugger", debug_assertions))]
             debugger::debugger_context,
             #[cfg(all(feature = "debugger", debug_assertions))]
@@ -215,6 +216,8 @@ pub fn run() {
             services::forwarding::start::commands::forwarding_start_cancel,
             services::forwarding::start::commands::forwarding_start_release_ui,
             window::main_window_ready,
+            platform::connection_clients::connection_client,
+            platform::connection_clients::connection_launch,
             platform::panel_windows::plugin_views::gateway::panel_window_plugin_view,
             plugins::chat_dialog::plugin_chat_connect_reply,
             plugins::chat_dialog::plugin_chat_dialog_reply,
@@ -344,6 +347,7 @@ pub fn run() {
             settings_profiles::settings_profile_delete,
             settings_profiles::settings_file_import,
             settings_profiles::settings_file_export,
+            settings_profiles::backup::settings_backup,
             commands::set_locale,
             commands::hosts_snapshot,
             commands::ssh_config_preview,

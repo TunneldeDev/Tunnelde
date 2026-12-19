@@ -7,9 +7,19 @@ use std::io::{Cursor, Read};
 use std::sync::Mutex;
 use tokio::sync::{oneshot, OnceCell};
 
-pub(super) const MAX_FILE: u64 = 64 * 1024;
+// Eight full files plus USTAR headers and Python's 10 KiB record padding fit in 1 MiB.
+pub(super) const MAX_FILE: u64 = 120 * 1024;
 const MAX_FILES: usize = 8;
 const MAX_ARCHIVE: usize = 1024 * 1024;
+
+pub(super) fn directory_concurrency(configured: u16, files: usize, durable: bool) -> usize {
+    match configured {
+        0 if durable && files >= MAX_FILES => MAX_FILES,
+        0 => 4,
+        value => usize::from(value).clamp(1, MAX_FILES),
+    }
+    .min(files.max(1))
+}
 
 #[derive(serde::Serialize)]
 pub(super) struct Entry {
@@ -51,6 +61,7 @@ async fn connect(
 
 #[derive(Default)]
 pub(super) struct Batcher {
+    width: usize,
     pending: Mutex<Vec<Job>>,
     ready: tokio::sync::Notify,
     channels: OnceCell<Option<Channels>>,
@@ -117,7 +128,7 @@ pub(super) fn unpack(bytes: Vec<u8>, lengths: &[u64]) -> AppResult<Vec<Vec<u8>>>
     Ok(files)
 }
 
-async fn local_file(path: &str, write: bool) -> AppResult<tokio::fs::File> {
+pub(super) async fn local_file(path: &str, write: bool) -> AppResult<tokio::fs::File> {
     let path = path.to_owned();
     let file = tokio::task::spawn_blocking(move || -> AppResult<std::fs::File> {
         #[cfg(windows)]
@@ -175,8 +186,12 @@ async fn read_local(path: &str, length: u64) -> AppResult<Vec<u8>> {
 }
 
 impl Batcher {
-    pub(super) fn new(observation: native_save::runtime::MutationObservation) -> Self {
+    pub(super) fn new(
+        observation: native_save::runtime::MutationObservation,
+        concurrency: usize,
+    ) -> Self {
         Self {
+            width: concurrency.clamp(1, MAX_FILES),
             observation,
             ..Self::default()
         }
@@ -195,16 +210,20 @@ impl Batcher {
         cancel: &AtomicBool,
         compression: bool,
     ) -> AppResult<bool> {
-        if length > MAX_FILE || self.limited.load(Ordering::Relaxed) {
+        if self.width < 2 || length > MAX_FILE || self.limited.load(Ordering::Relaxed) {
             return Ok(false);
         }
         for endpoint in [source, target] {
-            if serde_json::to_vec(&Entry {
-                path: endpoint.path.clone(),
-                length,
-            })?
-            .len()
-                > 1600
+            if endpoint.session.is_none() {
+                continue;
+            }
+            if !endpoint.path.starts_with('/')
+                || serde_json::to_vec(&Entry {
+                    path: endpoint.path.clone(),
+                    length,
+                })?
+                .len()
+                    > 1600
             {
                 return Ok(false);
             }
@@ -225,7 +244,7 @@ impl Batcher {
                 length,
                 reply,
             });
-            pending.len() >= MAX_FILES
+            pending.len() >= self.width
         };
         if full {
             self.ready.notify_waiters();
@@ -235,7 +254,7 @@ impl Batcher {
         if !full {
             tokio::select! {
                 _ = &mut ready => {},
-                _ = tokio::time::sleep(std::time::Duration::from_millis(2)) => {},
+                _ = tokio::time::sleep(std::time::Duration::from_millis(10)) => {},
             }
         }
         let jobs: Vec<_> = {

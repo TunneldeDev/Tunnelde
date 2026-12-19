@@ -16,7 +16,6 @@ export function useSftpPageMutations(
 ) {
   const {
     bodies,
-    cache,
     clip,
     confirm,
     copyText,
@@ -24,6 +23,7 @@ export function useSftpPageMutations(
     fileMenuCommands,
     fs,
     instanceId,
+    invalidate,
     load,
     mutations,
     nativeDropRef,
@@ -33,7 +33,6 @@ export function useSftpPageMutations(
     panesRef,
     patch,
     preferencesFor,
-    preloader,
     requested,
     reveal,
     revealMountedFile,
@@ -79,8 +78,7 @@ export function useSftpPageMutations(
   } = useSftpTransferActions({
     fs,
     watchCutCompletion,
-    preloader,
-    cache,
+    invalidate,
     services,
     instanceId,
     visiblePaneIds,

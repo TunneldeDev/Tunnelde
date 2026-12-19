@@ -82,6 +82,8 @@ pub(crate) enum SettingsOperation {
     ProfileApply,
     #[serde(rename = "profile_importFile")]
     ProfileImportFile,
+    #[serde(rename = "profile_reviewHosts")]
+    ProfileReviewHosts,
     #[serde(rename = "profile_exportFile")]
     ProfileExportFile,
     #[serde(rename = "network_setDefaultProxy")]
@@ -161,6 +163,9 @@ pub(crate) enum SettingsOperation {
 }
 impl SettingsCommand {
     pub fn valid(&self) -> bool {
+        if matches!(self.operation, SettingsOperation::ProfileReviewHosts) {
+            return matches!(self.args.as_slice(), [Value::String(token)] if uuid::Uuid::parse_str(token).is_ok());
+        }
         if matches!(self.operation, SettingsOperation::OpenJson) && !self.args.is_empty() {
             return false;
         }

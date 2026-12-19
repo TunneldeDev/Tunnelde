@@ -140,6 +140,26 @@
   width: 232px;
 }
 
+.context-menu[aria-label] {
+  width: 280px;
+}
+
+.td-menu__heading {
+  padding: 5px 8px;
+  color: var(--td-muted);
+  font-size: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.context-menu[aria-label] .td-menu__item {
+  height: auto;
+  min-height: 28px;
+  padding-block: 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .td-toasts {
   position: fixed;
   right: 14px;

@@ -2,7 +2,7 @@ import type { FileEntry } from "@/lib/api/types";
 import { typeSelect } from "@/lib/files/typeSelect";
 import { pathForNavigation } from "@/lib/files/navigation";
 import type { useSftpPageModel } from "./useSftpPageModel";
-import type { PaneId } from "./model";
+import { revealDirectory, type PaneId } from "./model";
 
 export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>) {
   const {
@@ -136,6 +136,9 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
         : [...state.history.slice(0, state.historyIndex + 1), listing.path];
     patch(id, {
       listing,
+      tree: panesRef.current[id].view.filesTreeOpen
+        ? revealDirectory(state.tree, panesRef.current[id].source, listing.path)
+        : undefined,
       ancestors: state.ancestors.slice(0, index),
       selectedPaths: [],
       cursor: null,

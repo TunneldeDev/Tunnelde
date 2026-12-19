@@ -41,6 +41,7 @@ export function runWorkbenchCommand(id: string, openPalette?: () => void): boole
   } else if (id === "page.settings" || id === "page.welcome" || id === "page.about")
     workspace.openPage(id.slice(5) as "settings" | "welcome" | "about");
   else if (id === "host.new") useDialogs.getState().openHost();
+  else if (id === "connection.methods") useDialogs.getState().openConnectionMethods();
   else if (id === "sidebar.toggle") useNavigation.getState().toggleSidebar();
   else if (id === "sidebar.knownHosts") useNavigation.getState().showSidebar("knownHosts");
   else if (id === "sidebar.forwarding") useNavigation.getState().showSidebar("forwarding");

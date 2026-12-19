@@ -1,4 +1,5 @@
 import type { SecurityRequest } from "@/features/security/api";
+import type { BackupRequest } from "@/lib/api/backup";
 import type { SettingsWindowCommand } from "./protocol";
 import type { SettingsCall, SettingsOperation, SettingsCalls } from "./protocol";
 import type { SettingsProjection } from "./model";
@@ -97,6 +98,12 @@ export function createSettingsWindowAdapter(
     return current.lease;
   };
   return {
+    backup: async (request: BackupRequest) => {
+      const lease = securityLease();
+      const result = await client.security.backup(lease, request);
+      if (securityLease() !== lease) throw new Error("panel.window.staleOwner");
+      return result;
+    },
     security: {
       request: async <T = void>(request: SecurityRequest) => {
         const lease = securityLease();

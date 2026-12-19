@@ -15,6 +15,7 @@ import {
   Eye,
   FilePlus,
   FolderPlus,
+  FolderTree,
   GripVertical,
   PanelRightOpen,
   RotateCw,
@@ -215,10 +216,17 @@ export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: 
                     filesSortDirection: defaults.filesSortDirection,
                     filesGroupBy: "none",
                     filesLayout: "details",
+                    filesTreeOpen: false,
                     filesColumns: [...FILE_COLUMNS],
                     filesColumnWidths: {},
                   },
-                  { filter: "", filterKind: "all", filterOpen: false, collapsedGroups: [] },
+                  {
+                    filter: "",
+                    filterKind: "all",
+                    filterOpen: false,
+                    collapsedGroups: [],
+                    tree: undefined,
+                  },
                 );
               }}
             />
@@ -238,25 +246,53 @@ export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: 
         </div>
       </header>
 
-      <FilePathBar
-        list={fs.list}
-        captureKey={`file:${id}`}
-        preserveDraftOnBlur={services.preserveDraftOnBlur}
-        key={keyForSource(source)}
-        source={source}
-        path={state.listing?.path ?? ""}
-        draft={draft}
-        editing={state.pathEditing}
-        busy={state.busy}
-        view={view}
-        history={state.history}
-        onDraft={(value) => patch(id, { draft: value })}
-        onEditing={(editing) =>
-          patch(id, { pathEditing: editing, ...(!editing ? { draft: null } : {}) })
-        }
-        onFinishEditing={() => bodies.current[id]?.focus({ preventScroll: true })}
-        onNavigate={(path) => navigate(id, path)}
-      />
+      <div className="sftp-pane__location">
+        <IconButton
+          label={t("sftp.directoryTree")}
+          size="sm"
+          active={!!view.filesTreeOpen}
+          aria-expanded={!!view.filesTreeOpen}
+          disabled={!state.listing}
+          data-panel-focus={`file:${id}:tree-toggle`}
+          onClick={(event) => {
+            const button = event.currentTarget;
+            updateView(
+              id,
+              { filesTreeOpen: !view.filesTreeOpen },
+              {
+                tree: undefined,
+                revealedPaths: state.revealedPaths,
+              },
+            );
+            if (!view.filesTreeOpen)
+              requestAnimationFrame(() => {
+                if (button.ownerDocument.activeElement === button)
+                  button.closest(".sftp-pane")?.querySelector<HTMLElement>(".sftp-tree")?.focus();
+              });
+          }}
+        >
+          <FolderTree size={14} />
+        </IconButton>
+        <FilePathBar
+          list={fs.list}
+          captureKey={`file:${id}`}
+          preserveDraftOnBlur={services.preserveDraftOnBlur}
+          key={keyForSource(source)}
+          source={source}
+          path={state.listing?.path ?? ""}
+          draft={draft}
+          editing={state.pathEditing}
+          busy={state.busy}
+          view={view}
+          history={state.history}
+          onDraft={(value) => patch(id, { draft: value })}
+          onEditing={(editing) =>
+            patch(id, { pathEditing: editing, ...(!editing ? { draft: null } : {}) })
+          }
+          onFinishEditing={() => bodies.current[id]?.focus({ preventScroll: true })}
+          onNavigate={(path) => navigate(id, path)}
+        />
+      </div>
 
       {state.filterOpen ? (
         <div

@@ -69,7 +69,20 @@ the file save flow before confirmation.
 | Search/menus/dialogs/notices: `components/ui/`, `components/layout/HostSearch.tsx`                                                                                                                | Shared controls, focus, disabled state, continuous corners and portal overlays                                                                             | Keyboard/touch/Escape ordering; help avoids scroll clipping; notifications expand/copy the same diagnostic                                                                                                                                                                                                                                                                                  |
 | Select: `components/ui/form/Select.tsx` | Trigger, listbox and optional footer action | Constrain long labels to the viewport and keep the highlighted option in view above or below the trigger |
 
+The marketplace lists installed plugins first, including disabled ones. It matches both plugin ID and source before pagination and keeps catalogue order within each group. Installing or removing a plugin updates integrated and floating lists.
+
 Marketplace search declares its fields and finite values once. The same declaration drives parsing, the field menu, value completion and value-only highlighting. Dynamic high-cardinality tags remain manually enterable through `@tag:` or selectable from a result card.
+
+## Connection methods
+
+Welcome and the command palette open `features/connect/methods/ConnectionMethodsDialog.tsx`
+in the main window. Arrow keys move through the method radio group. SSH opens the saved
+host prompt or host editor. The other methods show a host and port or detected serial
+device and baud rate, the required client and a visible TELNET warning where applicable.
+Choices and footer actions wrap. Fields stack in narrow dialogs. Refresh repeats discovery
+and clears device selection. Loading, missing client, no devices, invalid input and
+startup failure have distinct states. Launch disables dismissal until the handoff settles.
+The client owns the external window and disconnect action.
 
 ## Settings navigation depth
 
@@ -181,6 +194,18 @@ replacement preserves the saved depth and activation preserves the current depth
 >   - !case `renders the complete production metadata and injected sections, routing all effects explicitly`
 >   - !case `preserves discovery-host restrictions and offers an explicit saved copy`
 
+## Manual backup
+
+The cloud action in the Settings profile toolbar opens `features/settings/profiles/BackupDialog.tsx`
+in both main and detached Settings. Choose applied settings or all saved host configuration,
+then WebDAV or S3. The two-column form stacks in narrow dialogs and footer actions wrap.
+Keep credentials and the passphrase in the current dialog and private native IPC only.
+Review reads one object and displays its timestamp and scope-specific differences or counts.
+Missing objects require passphrase confirmation. Overwrites and settings replacement require
+explicit confirmation. Host restore continues in the main host import preview with no commit
+until selection and conflict review. Pending work locks controls and shows progress. Inline
+warnings distinguish stale data, unavailable validators, decryption failure and uncertain writes.
+
 ## Change and acceptance record
 
 2026-12-11: replaced the fixed Ready indicator with a shared request-activity lifecycle for startup,
@@ -221,9 +246,21 @@ performed; do not imply unperformed cross-platform acceptance.
 >
 > !manual-acceptance Inspect the marketplace search at wide and narrow widths in light and dark themes; confirm qualifier highlighting stays aligned with the caret, completion remains keyboard usable, and no dynamic tag values appear in the filter menu or suggestions.
 
+## Activity bar icons
+
+Right-click the activity bar or press Shift+F10 on a button to choose which built-in views, plugin views, Quick Access and Settings icons appear. Hiding an icon leaves its panel, tab and sessions intact. If all icons are hidden, the remaining menu button can restore any of them. Restore icons also clears preferences for absent plugins.
+
 ## Usage habit management
 
 Settings → Usage habits: `features/settings/components/HabitsSettingsView.tsx`. Content fills the Settings body; use the section heading, save status, descriptive category checkbox cards and a footer action toolbar. Wrap actions at narrow widths and scroll tall content. Keep errors and reset consequences visible; explicitly review selected categories before resetting. Background tasks default to the bottom right; status entry opens reset this anchor, while other presentations retain user geometry. See [User habits](user-habits.md) for category, upgrade retention and reset rules.
+
+## File panel directory tree
+
+The tree button beside each path bar toggles a directory tree alongside details or columns.
+At pane widths up to 520 px it sits above the list. Expand with the chevron, Space or Right,
+collapse with Left, and click a name or press Enter to navigate. Up, Down, Home and End move
+focus. Escape returns to the file list. Loading, empty folders and errors with retry appear
+under the affected row. The tree follows the current path independently of list filters.
 
 ## 2026-11-27 acceptance fix conventions
 
@@ -268,6 +305,12 @@ Task entry points determine presentation: the activity bar toggles the sidebar p
 
 Monitoring dashboard: keep each resource’s chart, current reading and hardware details in one card. Columns follow the panel container, not the window: below 640px use one column, otherwise a 12-column grid. Card bodies scroll independently; long device names, addresses and unavailable readings must not cause overflow. Normal mode shows business data; Edit layout reveals ordering, full/half width, reset and corner resize controls. Earlier/later buttons and arrow keys supplement drag ordering. Resize previews once per frame, saves on release and rolls back on Escape or interruption. Store a versioned layout per host and clear it with panel habits. Layout changes retain sampling, chart DOM and history.
 
+## Server overview
+
+Open Server overview from the host list view menu. Both docked and detached panels open the same main-window dialog. It shows saved hosts, groups, addresses and ordinary SSH sessions. Filtering clears the selection. A batch requires a second review of its destinations or the individual sessions to close.
+
+At most four hosts run concurrently. Stop skips queued hosts. A changed host or replaced session fails its own item. Dedicated forwarding, mount and proxy sessions stay open. New trust decisions or missing credentials require opening the individual connection. Returning to the overview selects unfinished and failed items for another review.
+
 ## Network connection test timings
 
 Settings → Network & proxies → Test connection: `features/settings/components/NetworkConnectionTestView.tsx`.
@@ -288,6 +331,15 @@ Copy path uses the same editable spelling as the path field: remote Windows Open
 Floating windows and splitters share pointer ownership: preview at most once per frame, synchronously apply release coordinates, then commit once without depending on a prior move or animation frame. A final WebView move reporting the primary button released completes the gesture. Escape, blur, pointer cancellation, capture interruption, hiding and unmounting still cancel and roll back. Resizing preserves content and connections without remounting.
 
 System monitoring selects native remote collectors for Linux, Windows and macOS. Unknown or first-interval CPU/network/disk values render as unavailable with chart gaps; a failed core collector preserves the last successful dashboard and shows an error. Windows load average remains unavailable.
+
+## Terminal command suggestions
+
+Settings → Terminal → Input has an opt-in switch for command suggestions. At recognized prompts
+the active terminal shows a built-in command or subcommand beside the cursor after matching
+keyboard input has been echoed. Plain Tab inserts the displayed suffix without submitting the
+line. The shell handles Tab when the switch is off or no suggestion is visible. The matcher
+does not read history, scan remote directories or retain input. Editing, composition, selection,
+alternate screens, resizing and moving a session dismiss suggestions.
 
 ## Terminal panel resize
 

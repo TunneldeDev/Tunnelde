@@ -1,6 +1,13 @@
 import { Input } from "@/components/ui/form/Field";
 import type { FileEntry } from "@/lib/api/types";
-import { currentDragSource, hasDragPayload, readDragPayload, sameSource } from "@/lib/files/dnd";
+import {
+  currentDragSource,
+  hasDragPayload,
+  readDragPayload,
+  sameSource,
+  sourceKey,
+} from "@/lib/files/dnd";
+import { DirectoryTree } from "./DirectoryTree";
 import { visibleFiles, type FileColumn } from "@/lib/files/view";
 import { isTextTarget } from "@/lib/keyboard/registry";
 import { fileHighlightSource } from "@/lib/plugins/files/fileHighlights";
@@ -177,31 +184,8 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
       </button>
     );
 
-  return (
-    <section
-      key={id}
-      className={cn("sftp-pane", active === id && "is-active")}
-      data-pane={id}
-      style={
-        {
-          "--sftp-columns": grid,
-          "--sftp-group-height": `${SFTP_GROUP_HEIGHT}px`,
-          "--sftp-min-width": minimum,
-          "--sftp-row-height": `${SFTP_ROW_HEIGHT}px`,
-          "--sftp-icon-column": columnIndex("name"),
-          "--sftp-name-column": columnIndex("name") + 1,
-          "--sftp-type-column": columnIndex("type") || "auto",
-          "--sftp-size-column": columnIndex("size") || "auto",
-          "--sftp-modified-column": columnIndex("modified") || "auto",
-        } as React.CSSProperties
-      }
-      data-hide-type={!columns.includes("type") || undefined}
-      data-hide-size={!columns.includes("size") || undefined}
-      data-hide-modified={!columns.includes("modified") || undefined}
-      onMouseDown={() => setActive(id)}
-      onFocusCapture={() => setActive(id)}
-    >
-      <SftpPaneToolbar id={id} model={pageModel} selection={selection} mutations={mutations} />
+  function renderBrowser() {
+    return (
       <FileBrowserSurface
         paneId={`${instanceId}:${id}`}
         tabId={tabId}
@@ -480,6 +464,50 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
           </div>
         </div>
       </FileBrowserSurface>
+    );
+  }
+
+  return (
+    <section
+      key={id}
+      className={cn("sftp-pane", active === id && "is-active")}
+      data-pane={id}
+      style={
+        {
+          "--sftp-columns": grid,
+          "--sftp-group-height": `${SFTP_GROUP_HEIGHT}px`,
+          "--sftp-min-width": minimum,
+          "--sftp-row-height": `${SFTP_ROW_HEIGHT}px`,
+          "--sftp-icon-column": columnIndex("name"),
+          "--sftp-name-column": columnIndex("name") + 1,
+          "--sftp-type-column": columnIndex("type") || "auto",
+          "--sftp-size-column": columnIndex("size") || "auto",
+          "--sftp-modified-column": columnIndex("modified") || "auto",
+        } as React.CSSProperties
+      }
+      data-hide-type={!columns.includes("type") || undefined}
+      data-hide-size={!columns.includes("size") || undefined}
+      data-hide-modified={!columns.includes("modified") || undefined}
+      onMouseDown={() => setActive(id)}
+      onFocusCapture={() => setActive(id)}
+    >
+      <SftpPaneToolbar id={id} model={pageModel} selection={selection} mutations={mutations} />
+      <div className="sftp-pane__content">
+        {view.filesTreeOpen && state.listing?.path ? (
+          <DirectoryTree
+            key={sourceKey(source)}
+            id={id}
+            pane={model}
+            listing={state.listing}
+            collator={collator}
+            readBranch={pageModel.readBranch}
+            patch={patch}
+            navigate={(path) => navigate(id, path)}
+            exit={() => bodiesRef.current[id]?.focus({ preventScroll: true })}
+          />
+        ) : null}
+        <div className="sftp-pane__listing">{renderBrowser()}</div>
+      </div>
       <footer className="sftp-pane__foot">
         <span className="sftp-pane__status" role="status" aria-live="polite" aria-atomic="true">
           {state.busy

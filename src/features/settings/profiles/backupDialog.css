@@ -1,0 +1,75 @@
+.backup-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.backup-body p {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--td-muted);
+}
+.backup-grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.backup-grid .td-field,
+.backup-grid .td-select {
+  min-width: 0;
+  width: 100%;
+}
+.backup-wide {
+  grid-column: 1 / -1;
+}
+.backup-url {
+  font-family: var(--td-mono);
+}
+.backup-dialog .td-dialog__foot,
+.backup-progress {
+  flex-wrap: wrap;
+}
+.backup-dialog .td-btn {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 32px;
+}
+.backup-confirm {
+  display: grid;
+  gap: 10px;
+}
+.backup-confirm .td-btn {
+  justify-self: start;
+}
+.backup-progress {
+  margin-inline-end: auto;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.backup-progress,
+.backup-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.backup-warning {
+  border-inline-start: 3px solid var(--td-red);
+  padding: 8px;
+  color: var(--td-red);
+  background: color-mix(in srgb, var(--td-red) 7%, transparent);
+}
+.backup-warning svg {
+  flex-shrink: 0;
+}
+.backup-progress progress {
+  width: 60px;
+  accent-color: var(--td-accent);
+}
+@container (max-width: 410px) {
+  .backup-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

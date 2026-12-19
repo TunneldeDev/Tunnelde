@@ -15,6 +15,7 @@ const MAX_FILE_BYTES: usize = 512_000;
 const MAX_PROFILES: usize = 32;
 
 pub(crate) mod activation;
+pub(crate) mod backup;
 pub(crate) mod content;
 pub(crate) mod files;
 mod native;
@@ -71,6 +72,7 @@ const PORTABLE_KEYS: &[&str] = &[
     "terminalScrollSensitivity",
     "terminalSmoothScrolling",
     "terminalScrollOnInput",
+    "terminalCommandSuggestions",
     "terminalCopyOnSelect",
     "terminalApplicationClipboard",
     "terminalRightClick",

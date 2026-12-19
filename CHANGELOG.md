@@ -6,6 +6,47 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.14.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.13.0...v2.14.0) - 2026-12-19
+
+### 更新概览 | Highlights
+
+- **terminal:** offer optional command previews and Tab completion
+- **hosts:** add a server overview with reviewed batch connections
+- **sidebar:** manage visible activity bar icons from the context menu
+- **files:** add a lazy directory tree to each file pane
+- **connections:** add external connection methods
+
+<details open>
+<summary>详细变更 | Details (10)</summary>
+
+### 新增 | New
+
+- **terminal:** offer optional command previews and Tab completion ([#780](https://github.com/TunneldeDev/Tunnelde/pull/780)) @quyansiyuanwang
+- **hosts:** add a server overview with reviewed batch connections ([#781](https://github.com/TunneldeDev/Tunnelde/pull/781)) @quyansiyuanwang
+- **sidebar:** manage visible activity bar icons from the context menu ([#782](https://github.com/TunneldeDev/Tunnelde/pull/782)) @quyansiyuanwang
+- **files:** add a lazy directory tree to each file pane ([#783](https://github.com/TunneldeDev/Tunnelde/pull/783)) @quyansiyuanwang
+- **connections:** add external connection methods ([#784](https://github.com/TunneldeDev/Tunnelde/pull/784)) @quyansiyuanwang
+- **settings:** back up settings and hosts to WebDAV and S3 ([#785](https://github.com/TunneldeDev/Tunnelde/pull/785)) @quyansiyuanwang
+
+### 改进 | Improved
+
+- **ssh:** optimize large transfer channels ([#777](https://github.com/TunneldeDev/Tunnelde/pull/777)) @quyansiyuanwang
+
+### 修复 | Fix
+
+- **plugins:** show installed marketplace plugins first ([#778](https://github.com/TunneldeDev/Tunnelde/pull/778)) @quyansiyuanwang
+
+### 构建 | Build
+
+- **rust:** retry stable toolchain setup across build workflows ([#779](https://github.com/TunneldeDev/Tunnelde/pull/779)) @quyansiyuanwang
+- parallelize checks and cache Rust incremental builds ([#787](https://github.com/TunneldeDev/Tunnelde/pull/787)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.13.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.12.0...v2.13.0) - 2026-12-18
 
 ### 更新概览 | Highlights

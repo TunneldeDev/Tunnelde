@@ -81,6 +81,7 @@ fn independent_schema_covers_exactly_the_public_projection() {
         "editorDraftRecovery",
         // Available through settings.get/update; frozen preferences v1 omits it.
         "disconnectOnPanelClose",
+        "terminalCommandSuggestions",
         "transferLinkPrompt",
         // Native font references stay outside the frozen preferences v1.
         "fontSelections",

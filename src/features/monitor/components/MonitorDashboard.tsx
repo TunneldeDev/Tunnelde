@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, IconButton } from "@/components/ui/form/Button";
-import { habitStorage, HABITS_CHANGED } from "@/lib/habits/storage";
+import { habitStorage, subscribeHabits } from "@/lib/habits/storage";
 import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import type { RemoteStats } from "@/lib/api/types";
@@ -36,15 +36,6 @@ import { MonitorMetric } from "./MonitorCharts";
 import { PerformanceDetails } from "./PerformanceDetails";
 import "../dashboard.css";
 
-function subscribe(listener: () => void) {
-  window.addEventListener(HABITS_CHANGED, listener);
-  window.addEventListener("storage", listener);
-  return () => {
-    window.removeEventListener(HABITS_CHANGED, listener);
-    window.removeEventListener("storage", listener);
-  };
-}
-
 /** One layout per host across sessions and presentations; never owns sampling. */
 export function MonitorDashboard({
   hostId,
@@ -57,7 +48,7 @@ export function MonitorDashboard({
 }) {
   const { t } = useTranslation();
   const storageKey = `tunnelde.panels.monitor-dashboard.${encodeURIComponent(hostId)}.layout`;
-  const raw = useSyncExternalStore(subscribe, () => habitStorage.getItem(storageKey));
+  const raw = useSyncExternalStore(subscribeHabits, () => habitStorage.getItem(storageKey));
   const widgets = useMemo(() => readDashboardLayout(raw), [raw]);
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState<MonitorWidget | null>(null);

@@ -36,7 +36,7 @@ export type HostPanelCommand =
       favorite: boolean;
     }
   | { operation: "newHost"; group: HostPanelTarget | null }
-  | { operation: "newGroup" | "importSsh" | "import" | "exportAll" }
+  | { operation: "newGroup" | "importSsh" | "import" | "exportAll" | "serverOverview" }
   | { operation: "editGroup" | "deleteGroup"; group: HostPanelTarget }
   | {
       operation: "plugin";

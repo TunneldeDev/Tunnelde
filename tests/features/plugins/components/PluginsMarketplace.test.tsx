@@ -11,6 +11,7 @@ vi.mock("@/lib/plugins/runtime/marketplace", () => ({
 }));
 import i18n from "@/i18n/i18n";
 import { PluginsSidebar } from "@/features/plugins/components/PluginsSidebar";
+import { PLUGIN_PAGE_SIZE } from "@/lib/plugins/runtime/discovery";
 import { usePlugins } from "@/store/plugins";
 import { useMarketplace } from "@/store/plugins/marketplace";
 import { useDialogs } from "@/store/ui/dialogs";
@@ -46,6 +47,38 @@ beforeEach(async () => {
   mock.fetch.mockResolvedValue([entry]);
 });
 describe("conventional marketplace sidebar", () => {
+  it("promotes installed entries before pagination and restores catalogue order after removal", async () => {
+    const available = Array.from({ length: PLUGIN_PAGE_SIZE }, (_, i) => ({
+      ...entry,
+      id: `tool-${i}`,
+      name: `Tool ${i}`,
+    }));
+    mock.fetch.mockResolvedValue([...available, entry]);
+    render(<PluginsSidebar />);
+    await screen.findByText("Tool 0", { selector: "strong" });
+    const names = () =>
+      screen.getAllByRole("article").map((row) => row.querySelector("strong")?.textContent);
+    expect(names()).toEqual(available.map((item) => item.name));
+    act(() => usePlugins.setState({ items: [{ ...plugin, enabled: false }] }));
+    expect(names()).toEqual([entry.name, ...available.slice(0, -1).map((item) => item.name)]);
+    act(() => usePlugins.setState({ items: [] }));
+    expect(names()).toEqual(available.map((item) => item.name));
+  });
+
+  it("keeps a same-ID publisher in catalogue order and sorts only the bound installation first", async () => {
+    const other = { ...entry, name: "Community Formatter" };
+    const tool = { ...entry, id: "other", name: "Other Tool" };
+    useMarketplace.setState({ config: config([community, official]) });
+    mock.fetch.mockResolvedValueOnce([tool, other]).mockResolvedValueOnce([entry]);
+    mock.api.pluginsList.mockResolvedValue([plugin]);
+    render(<PluginsSidebar />);
+    await screen.findByText("Formatter", { selector: "strong" });
+    await within(getRow()).findByRole("button", { name: "Disable" });
+    expect(
+      screen.getAllByRole("article").map((row) => row.querySelector("strong")?.textContent),
+    ).toEqual([entry.name, tool.name, other.name]);
+  });
+
   it("installs a pure theme pack with its theme contributions and no executable-code confirmation", async () => {
     const themeEntry = {
       ...entry,

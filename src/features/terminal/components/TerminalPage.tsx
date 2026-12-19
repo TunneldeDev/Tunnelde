@@ -21,6 +21,7 @@ import { useSettings } from "@/store/preferences/settings";
 import { useSsh } from "@/store/session/ssh";
 import { useWorkspace } from "@/store/workspace";
 import { TerminalSurface } from "./TerminalSurface";
+import { TerminalCommandSuggestion } from "./TerminalCommandSuggestion";
 import { registerTerminalCheckpoint, takeTerminalCheckpoint } from "../runtime/terminalCheckpoint";
 import { localTerminalSettings } from "../runtime/terminalRuntime";
 
@@ -169,7 +170,7 @@ export function TerminalPageView({
     }
   }, [sessionId]);
 
-  useTerminalSession({
+  const { instance, suggestions } = useTerminalSession({
     containerRef,
     sessionId,
     setBridge,
@@ -312,7 +313,21 @@ export function TerminalPageView({
             ]);
           }}
         >
-          <div className="terminal-surface" ref={containerRef} />
+          <div className="terminal-surface" ref={containerRef}>
+            {instance &&
+              active &&
+              services.native &&
+              !services.staged &&
+              !closed &&
+              !disconnecting &&
+              preferences.terminalCommandSuggestions && (
+                <TerminalCommandSuggestion
+                  terminal={instance}
+                  controlsRef={suggestions}
+                  checkpointing={checkpointingRef}
+                />
+              )}
+          </div>
         </div>
       </Surface>
     </div>
