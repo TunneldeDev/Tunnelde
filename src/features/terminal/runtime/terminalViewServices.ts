@@ -22,6 +22,7 @@ export const terminalPreferenceKeys = [
   "terminalScrollSensitivity",
   "terminalSmoothScrolling",
   "terminalScrollOnInput",
+  "terminalCommandSuggestions",
   "terminalRenderer",
   "terminalApplicationClipboard",
   "terminalCopyOnSelect",
