@@ -5,7 +5,21 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { libraryTestExecutable } from "./run-platform-tests.mjs";
+import { libraryTestExecutable, platformFilters } from "./run-platform-tests.mjs";
+
+test("platform suites cover shared tests and the matching native file operations", () => {
+  const mac = platformFilters("darwin");
+  const windows = platformFilters("win32");
+  for (const filters of [mac, windows]) {
+    assert.equal(new Set(filters).size, filters.length);
+    for (const group of ["vault::", "ssh::session", "services::credentials::", "interrupted_move"])
+      assert(filters.includes(group));
+  }
+  assert(mac.includes("update::") && mac.includes("backup_cleanup_preserves"));
+  assert(windows.includes("guarded_backup") && windows.includes("platform::guarded_file"));
+  assert(!mac.includes("platform::guarded_file") && !windows.includes("transfer_artifact_"));
+  assert.throws(() => platformFilters("linux"), /Unsupported/);
+});
 
 test("selects the library test executable from Cargo messages and rejects missing or ambiguous output", () => {
   const artifact = {

@@ -11,11 +11,16 @@ if (workspace !== "src-tauri") throw new Error("Expected a known Rust workspace"
 const root = process.env.GITHUB_WORKSPACE;
 if (!root || !isAbsolute(root)) throw new Error("Expected an absolute GitHub workspace");
 const cargoHome = resolve(process.env.CARGO_HOME || join(homedir(), ".cargo"));
-const paths = [
-  [resolve(root), `${workspace}/target`],
-  [cargoHome, "registry"],
-  [cargoHome, "git"],
-];
+const scope = process.argv[3] ?? "all";
+if (!["all", "incremental"].includes(scope)) throw new Error("Unknown Rust cache scope");
+const paths =
+  scope === "incremental"
+    ? [[resolve(root), `${workspace}/target/debug/incremental`]]
+    : [
+        [resolve(root), `${workspace}/target`],
+        [cargoHome, "registry"],
+        [cargoHome, "git"],
+      ];
 const targets = paths.map(([parent, child]) => {
   const target = resolve(parent, child);
   if (!target.startsWith(`${parent}${sep}`)) throw new Error("Invalid Rust cache recovery path");

@@ -16,7 +16,7 @@ function simulate({ failures, components = "", targets = "" }) {
     encoding: "utf8",
     input: `
       attempt=0
-      sleep() { :; }
+      sleep() { echo "delay $*"; }
       rustup() {
         echo "rustup $*"
         if [ "$1" = toolchain ]; then
@@ -33,6 +33,16 @@ function simulate({ failures, components = "", targets = "" }) {
   const commands = result.stdout.split(/\r?\n/).filter((line) => line.startsWith("rustup "));
   return { commands, result };
 }
+
+test("Rust setup starts immediately and installs only requested extras", () => {
+  const { commands, result } = simulate({ failures: 0 });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /delay /);
+  assert.deepEqual(commands, [
+    "rustup toolchain install stable --profile minimal --no-self-update",
+    "rustup override set stable",
+  ]);
+});
 
 test("Rust recovery repeats all requested components and targets before activating stable", () => {
   const { commands, result } = simulate({
@@ -56,7 +66,8 @@ test("Rust recovery repeats all requested components and targets before activati
 test("Rust recovery fails closed after bounded attempts without activating a stale compiler", () => {
   const { commands, result } = simulate({ failures: 100 });
   assert.equal(result.status, 1, result.stderr);
-  assert.equal(commands.length, 4);
+  assert.equal(commands.length, 5);
+  assert.deepEqual(result.stdout.match(/delay \d+/g), ["delay 10", "delay 20", "delay 30", "delay 60"]);
   for (const command of commands) {
     assert.match(command, /^rustup toolchain install stable /);
     assert.doesNotMatch(command, /--target|--component/);

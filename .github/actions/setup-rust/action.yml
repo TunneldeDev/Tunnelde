@@ -10,23 +10,8 @@ inputs:
 runs:
   using: composite
   steps:
+    # Use the runner's rustup and system Bash, including macOS Bash 3.2.
     - name: Install stable Rust
-      id: setup
-      continue-on-error: true
-      uses: actions-rust-lang/setup-rust-toolchain@v1
-      env:
-        HOMEBREW_NO_AUTO_UPDATE: "1"
-        RUSTUP_PERMIT_COPY_RENAME: "1"
-      with:
-        toolchain: stable
-        components: ${{ inputs.components }}
-        target: ${{ inputs.targets }}
-        # Each job already owns its cache policy and lint flags.
-        cache: "false"
-        rustflags: ""
-
-    - name: Retry stable installation with the runner's rustup
-      if: steps.setup.outcome == 'failure'
       shell: bash
       env:
         COMPONENTS: ${{ inputs.components }}
@@ -38,9 +23,11 @@ runs:
         args=(stable --profile minimal --no-self-update)
         for component in ${COMPONENTS//,/ }; do args+=(--component "$component"); done
         for target in ${TARGETS//,/ }; do args+=(--target "$target"); done
-        for delay in 10 20 30 60; do
-          echo "Retrying stable Rust setup in ${delay}s"
-          sleep "$delay"
+        for delay in 0 10 20 30 60; do
+          if [ "$delay" -gt 0 ]; then
+            echo "Retrying stable Rust setup in ${delay}s"
+            sleep "$delay"
+          fi
           if rustup toolchain install "${args[@]}"; then
             rustup override set stable
             rustc --version --verbose

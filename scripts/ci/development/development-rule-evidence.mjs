@@ -8,11 +8,11 @@ const repositoryRoot = fileURLToPath(new URL("../../..", import.meta.url));
 export const ciPath = ".github/workflows/ci.yml";
 export const stableRulesets = [".github/dev-ruleset.json", ".github/main-ruleset.json"];
 const unconditionalJob = "github.event_name != 'pull_request' || !github.event.pull_request.draft";
-const selectedJobConditions = {
-  web: "(github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.web == 'true')",
-  rust: "(github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.native == 'true')",
-};
-const selectedOutputs = { web: "web", rust: "native" };
+const requiredGroups = [
+  { id: "web", name: "Web", output: "web", secondary: "web-tests" },
+  { id: "rust", name: "Rust", output: "native", secondary: "rust-debugger" },
+];
+const shardedVitest = "pnpm exec vitest run --shard=${{ matrix.shard }}";
 const runnerKinds = new Set(["script", "vitest", "node-test", "cargo", "ignored-cargo"]);
 
 function isRelative(path) {
@@ -115,29 +115,50 @@ function requiredContext(config, name) {
 }
 
 function isSelectedRequiredJob(workflow, jobId, protections) {
+  const group = requiredGroups.find(({ id, secondary }) => id === jobId || secondary === jobId);
+  if (!group) return false;
+  const { id, name, output, secondary } = group;
   const job = workflow.jobs?.[jobId];
-  const summaryId = `required-${jobId}`;
-  const summary = workflow.jobs?.[summaryId];
-  const output = selectedOutputs[jobId];
-  const selectedStep = summary?.steps?.find(
-    (step) => step.name === `Require ${jobId === "web" ? "web" : "Rust"} checks when selected`,
-  );
-  const lines = shellLines(selectedStep?.run);
+  const summary = workflow.jobs?.[`required-${id}`];
+  const step = summary?.steps?.find((candidate) => candidate.env?.SELECTED);
+  const checks = [
+    'if [ "$RUN_CHECKS" = false ]; then exit 0; fi',
+    'test "$RUN_CHECKS" = true',
+    'test "$CHANGES" = success',
+    'if [ "$SELECTED" = false ]; then exit 0; fi',
+    'test "$SELECTED" = true',
+    'test "$RESULT" = success',
+    'test "$SECONDARY" = success',
+  ];
   return Boolean(
-    output &&
-      job &&
-      job.needs?.includes("changes") &&
-      job.if === selectedJobConditions[jobId] &&
-      summary &&
-      summary.name === (jobId === "web" ? "Web" : "Rust") &&
-      summary.if === "always()" &&
-      summary.needs?.includes("changes") &&
-      summary.needs?.includes(jobId) &&
-      protections.every((protection) => requiredContext(protection, summary.name)) &&
-      selectedStep &&
-      selectedStep.env?.SELECTED === `\${{ needs.changes.outputs.${output} }}` &&
-      selectedStep.env?.RESULT === `\${{ needs.${jobId}.result }}` &&
-      lines.includes('if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi'),
+    job?.needs === "changes" &&
+    job.if === `needs.changes.outputs.${output} == 'true'` &&
+    summary?.name === name &&
+    summary.if === "always()" &&
+    !summary["continue-on-error"] &&
+    [id, secondary, "draft-check", "changes"].every((dep) => summary.needs?.includes(dep)) &&
+    protections.every((protection) => requiredContext(protection, name)) &&
+    step &&
+    step.if === undefined &&
+    !step["continue-on-error"] &&
+    step.env.RUN_CHECKS === "${{ needs.draft-check.outputs.run_checks }}" &&
+    step.env.CHANGES === "${{ needs.changes.result }}" &&
+    step.env.SELECTED === `\${{ needs.changes.outputs.${output} }}` &&
+    step.env.RESULT === `\${{ needs.${id}.result }}` &&
+    step.env.SECONDARY === `\${{ needs.${secondary}.result }}` &&
+    shellLines(step.run).filter(Boolean).join("\n") === checks.join("\n"),
+  );
+}
+
+function completeVitestMatrix(job) {
+  const matrix = job?.strategy?.matrix;
+  const shards = matrix?.shard;
+  return (
+    Array.isArray(shards) &&
+    shards.length > 0 &&
+    !matrix.exclude &&
+    !matrix.include &&
+    shards.every((_, i) => shards.includes(`${i + 1}/${shards.length}`))
   );
 }
 
@@ -214,9 +235,12 @@ export function createEvidenceValidator(
       !runnerKinds.has(runner.kind) ||
       !runsOnBothBranches(workflow) ||
       !job ||
-      !(isSelectedRequiredJob(workflow, runner.job, protections) ||
+      (runner.command === shardedVitest && !completeVitestMatrix(job)) ||
+      !(
+        isSelectedRequiredJob(workflow, runner.job, protections) ||
         (protections.every((protection) => requiredContext(protection, job.name)) &&
-          (job.if === undefined || job.if === unconditionalJob))) ||
+          (job.if === undefined || job.if === unconditionalJob))
+      ) ||
       job["continue-on-error"] ||
       job.defaults?.run?.["working-directory"] ||
       steps.length !== 1 ||
@@ -240,12 +264,14 @@ export function createEvidenceValidator(
     const command = script
       ? expandPackageScripts(scriptCommand, packageJson.scripts ?? {})
       : scriptCommand;
-    active.set(id, { ...runner, command });
+    // Only the complete set of shards selects the entire frontend suite.
+    active.set(id, { ...runner, command: command === shardedVitest ? "vitest run" : command });
   }
 
   function selected(runner, path) {
     const { command, kind } = runner;
-    if (kind === "script" || kind === "vitest") return packageScriptSelected(command, path, discover);
+    if (kind === "script" || kind === "vitest")
+      return packageScriptSelected(command, path, discover);
     if (kind === "node-test") {
       return packageScriptSelected(command, path, discover);
     }

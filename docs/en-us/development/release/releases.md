@@ -302,25 +302,34 @@ as CI, retains APT signature verification, and restores the runner's source conf
 Compiler timings remain optional Actions artifacts, never public desktop
 release downloads. The plugin marketplace repository has its own independent release process.
 
+The shared Rust action uses the runner's rustup and system Bash.
 CI, release builds and build measurements install stable Rust with the requested components and
 targets before restoring the cache. If setup fails, the runner's rustup retries the same installation
 after 10, 20, 30 and 60 seconds. A missing rustup or exhausted retries fail the job. Release recovery
 uses the setup action from the workflow commit so older application tags can use the same retries.
 
-Rust cache restoration is optional: each step has a three-minute ceiling and cache downloads
-use a two-minute segment timeout. If a restore fails or times out, disposable hosted runners
+Each optional Rust cache restore has a three-minute limit and a two-minute download timeout
+per segment. If a dependency restore fails or times out, disposable hosted runners
 discard the affected target directory and Cargo registry/Git cache before compiling from source.
 Source files, other Rust workspaces and installed toolchains are retained. Recovery of older
 release tags loads this cleanup tool from the workflow source, while building the immutable tag.
 Manual **Release** recovery also offers `use_rust_cache: false` to compile from source during
 a cache service outage without changing the source tag or cache namespace.
-Contribution CI restores shared caches but only main/dev runs save them, avoiding duplicate
-PR cache archives. macOS and Windows debugger tests run in parallel with their default-feature
-platform checks, with a separate debugger cache key. The required platform summaries wait for both
-configurations. macOS library tests compile once and reuse the Cargo-reported test executable
-for each existing filter, including the isolated credential test. Compilation and test execution
-have separate timeouts. QA Node tests run once through the main CI web checks. Public Windows installer,
-Windows OTA and packaged CLI acceptance run only on manual dispatch. The macOS environment probe
+
+PRs read Rust caches. Only `dev` and `main` save them. Each host's default test job writes the
+shared dependency cache. Every Rust test suite separately restores incremental compilation data
+for its OS, architecture, compiler, profile, suite and lockfile. Daily keys can reuse the latest
+compatible entry. An incomplete incremental restore discards only `target/debug/incremental`.
+Release builds keep their own per-target dependency caches.
+
+Web runs two Vitest shards in parallel with static checks, browser QA and the production build.
+Native-only PRs run the frontend build once on Linux. Cargo tests use Tauri's development URL.
+Linux runs debugger checks alongside the default Rust tests and contracts. Windows and macOS
+each run default, CLI and debugger suites in parallel. The default suite compiles the library
+tests once and reuses the Cargo-reported executable for platform filters and isolated credential
+tests. Required summaries check all selected suites and fail if change selection fails.
+
+Public Windows installer, Windows OTA and packaged CLI acceptance run only on manual dispatch. The macOS environment probe
 compilation check runs on macOS during PR review.
 
 Keep private LAN proxy addresses in local development settings; hosted

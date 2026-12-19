@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import yaml from "js-yaml";
+import { releasePlatforms } from "../publishing/platforms.mjs";
 import { bash } from "../../ci/development/bash.mjs";
 
 const workflow = (name) =>
@@ -10,45 +11,90 @@ const workflow = (name) =>
     readFileSync(new URL(`../../../.github/workflows/${name}.yml`, import.meta.url), "utf8"),
   );
 
-test("platform summaries require both default and debugger tests to succeed", () => {
-  const ci = workflow("ci");
-  const debuggerJob = ci.jobs["platform-debugger"];
-  assert.deepEqual(debuggerJob.needs, "changes");
-  assert.equal(debuggerJob.strategy["fail-fast"], false);
-  assert.deepEqual(debuggerJob.strategy.matrix.include.map((entry) => entry.platform).sort(), [
-    "Windows",
-    "macOS",
-  ]);
+test("frontend shards and native suites can run independently", () => {
+  const { jobs } = workflow("ci");
+  const web = jobs["web-tests"];
+  assert.deepEqual(web.strategy.matrix.shard, ["1/2", "2/2"]);
+  assert.equal(web.strategy["fail-fast"], false);
+  assert(web.steps.some((step) => step.run?.includes("--shard=${{ matrix.shard }}")));
   assert(
-    debuggerJob.steps.some((step) => step.run?.includes("--features debugger --lib debugger::")),
+    jobs["rust-debugger"].steps.some((step) =>
+      step.run?.includes("--features debugger --lib debugger::"),
+    ),
   );
   for (const platform of ["macos", "windows"]) {
-    const application = ci.jobs[`${platform}-app-check`];
-    assert.equal(debuggerJob.if, application.if);
-    assert(!application.steps.some((step) => step.run?.includes("--features debugger")));
-    const summary = ci.jobs[`required-${platform}`];
+    const job = jobs[platform + "-app-check"];
+    assert.deepEqual(job.strategy.matrix.suite, ["default", "cli", "debugger"]);
+    assert.equal(job.strategy["fail-fast"], false);
+    for (const [suite, command] of [
+      ["default", "run-platform-tests.mjs platform"],
+      ["cli", "--test automation_cli"],
+      ["debugger", "--features debugger --lib debugger::"],
+    ]) {
+      const step = job.steps.find((candidate) => candidate.run?.includes(command));
+      assert.equal(step?.if, "matrix.suite == '" + suite + "'");
+    }
+  }
+});
+
+test("macOS release and measurement jobs retain both explicit targets on the current runner", () => {
+  assert.equal(workflow("ci").jobs["macos-app-check"]["runs-on"], "macos-latest");
+  assert.equal(workflow("build-performance").jobs.measure["runs-on"], "macos-latest");
+  const mac = releasePlatforms().filter((entry) => entry.name.startsWith("macos-"));
+  assert.deepEqual(mac.map((entry) => entry.target).sort(), [
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+  ]);
+  for (const entry of mac) {
+    assert.equal(entry.platform, "macos-latest");
+    assert.equal(entry.args, "--target " + entry.target);
+  }
+});
+
+test("required summaries only skip drafts and explicitly unselected checks", () => {
+  const { jobs } = workflow("ci");
+  for (const [group, primary, secondary] of [
+    ["web", "web", "web-tests"],
+    ["rust", "rust", "rust-debugger"],
+    ["macos", "macos-app-check"],
+    ["windows", "windows-app-check"],
+  ]) {
+    const summary = jobs["required-" + group];
     assert.equal(summary.if, "always()");
-    assert(summary.needs.includes(`${platform}-app-check`));
-    assert(summary.needs.includes("platform-debugger"));
+    for (const id of ["draft-check", "changes", primary, secondary].filter(Boolean))
+      assert(summary.needs.includes(id));
     const [step] = summary.steps;
-    assert.equal(step.env.RESULT, `\${{ needs.${platform}-app-check.result }}`);
-    assert.equal(step.env.DEBUGGER_RESULT, "${{ needs.platform-debugger.result }}");
-    for (const selected of ["true", "false"]) {
-      for (const result of ["success", "failure", "cancelled", "skipped"]) {
-        for (const debuggerResult of ["success", "failure", "cancelled", "skipped"]) {
-          const run = spawnSync(bash, ["-c", step.run], {
-            env: {
-              ...process.env,
-              SELECTED: selected,
-              RESULT: result,
-              DEBUGGER_RESULT: debuggerResult,
-            },
-          });
-          const pass =
-            selected !== "true" || (result === "success" && debuggerResult === "success");
-          assert.equal(run.status, pass ? 0 : 1);
-        }
-      }
+    assert.equal(step.env.RUN_CHECKS, "${{ needs.draft-check.outputs.run_checks }}");
+    assert.equal(step.env.CHANGES, "${{ needs.changes.result }}");
+    assert.equal(
+      step.env.SELECTED,
+      group === "web" ? "${{ needs.changes.outputs.web }}" : "${{ needs.changes.outputs.native }}",
+    );
+    assert.equal(step.env.RESULT, "${{ needs." + primary + ".result }}");
+    if (secondary) assert.equal(step.env.SECONDARY, "${{ needs." + secondary + ".result }}");
+    const check = (expected, overrides = {}) => {
+      const run = spawnSync(bash, ["-ec", step.run], {
+        env: {
+          ...process.env,
+          RUN_CHECKS: "true",
+          CHANGES: "success",
+          SELECTED: "true",
+          RESULT: "success",
+          SECONDARY: "success",
+          ...overrides,
+        },
+      });
+      assert.equal(run.status, expected, group + " " + JSON.stringify(overrides));
+    };
+    check(0);
+    check(0, { RUN_CHECKS: "false", CHANGES: "skipped", SELECTED: "", RESULT: "skipped" });
+    check(0, { SELECTED: "false", RESULT: "skipped", SECONDARY: "skipped" });
+    check(1, { RUN_CHECKS: "" });
+    check(1, { CHANGES: "failure", SELECTED: "false" });
+    check(1, { SELECTED: "" });
+    for (const result of ["failure", "cancelled", "skipped"]) {
+      check(1, { RESULT: result });
+      if (secondary) check(1, { SECONDARY: result });
     }
   }
 });

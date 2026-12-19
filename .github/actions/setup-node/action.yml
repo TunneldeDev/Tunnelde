@@ -1,0 +1,20 @@
+name: Set up Node and project dependencies
+description: Prepare Node 24 and optionally install the locked frontend dependencies
+inputs:
+  dependencies:
+    description: Install pnpm, restore its store and run the generation hook
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - if: inputs.dependencies == 'true'
+      uses: pnpm/action-setup@v4
+      with:
+        version: 10.17.1
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: ${{ inputs.dependencies == 'true' && 'pnpm' || '' }}
+    - if: inputs.dependencies == 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile --prefer-offline

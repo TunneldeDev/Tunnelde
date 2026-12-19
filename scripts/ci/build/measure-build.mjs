@@ -17,6 +17,8 @@ const result = spawnSync(
 );
 const metrics = {
   target,
+  hostArch: process.arch,
+  runnerImage: [process.env.ImageOS, process.env.ImageVersion].filter(Boolean).join(" "),
   variant,
   elapsedSeconds: Math.round((performance.now() - started) / 100) / 10,
   exitCode: result.status ?? 1,
