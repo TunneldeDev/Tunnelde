@@ -252,6 +252,53 @@ does not create another host.
 Workspace restoration restores tabs and layout on the next launch; it does not
 automatically reconnect SSH sessions.
 
+## Manual encrypted backup with WebDAV or S3
+
+Open the cloud button beside **Settings → Profile**. Pick one scope and use a different
+object URL for each. Nothing runs on a schedule. To move data between devices, upload
+on the first device, then review the same URL and restore on the second.
+
+- **Applied settings** uses the current portable profile (512,000 bytes). It includes
+  CSS, keyboard shortcuts, update sources and proxy metadata including usernames.
+  It excludes named snapshots, unsaved edits, credential stores, installed fonts,
+  plugin data, history, workspace files and open sessions.
+- **Saved hosts** includes all saved hosts, notes, folders, jump routes, associated
+  proxies, forwarding and mount configuration (up to 500 hosts and 4 MiB).
+  It excludes passwords, private keys, key paths and proxy password verifiers.
+  Review notes and custom settings for sensitive text you may have entered yourself.
+
+Enter a full HTTPS file URL in an existing WebDAV directory with Basic authentication,
+or an S3 object URL including the bucket and key, the signing region and an access key
+pair. For example, use `https://my-bucket.s3.us-east-1.amazonaws.com/settings.tdb`.
+Path-style S3 endpoints also work if supported by the provider. Use the final endpoint
+without redirects, query strings, fragments or embedded credentials. Temporary session
+tokens and presigned URLs are unsupported. Grant read access and, for uploads, write
+access. For a missing key, S3 may require ListBucket permission to return 404 instead
+of 403. Check the system clock and default proxy route if requests fail.
+
+Use a separate passphrase of at least 12 characters. Keep it somewhere safe. Tunnelde
+encrypts locally with Argon2id and XChaCha20-Poly1305 and forgets the form on close.
+The service sees the object name, size and timing. It cannot recover a lost passphrase.
+
+**Review backup** reads the object. A missing object requires repeating the passphrase
+before upload. An existing backup must decrypt and match the selected scope. Review its
+timestamp, changed settings or host counts. Confirm replacement only if you intend to
+lose the previous remote copy. Use a service that enforces conditional PUT. Creation uses
+`If-None-Match: *` and replacement requires a strong ETag with `If-Match`. If the service
+ignores these conditions, concurrent writes can overwrite data. Use a new URL to keep
+older versions or change the passphrase. After a conflict or uncertain upload, review
+again before retrying. There is no automatic merge, version history or rollback detection.
+
+**Restore settings** requires confirmation. It replaces applied preferences, clears
+the active profile and can remove saved passwords for changed proxies. Back up current
+preferences before restoring. **Review hosts in main window** opens the normal
+[host import preview](network-storage.md#import-and-export-host-configuration).
+Select hosts, resolve conflicts as copies and check mount paths before importing.
+Re-enter credentials on the destination. Each scope commits separately. When moving
+both, restore settings first so a later settings replacement cannot remove proxies
+added by host import. The host preview represents the downloaded snapshot even if
+the remote object changes afterwards.
+
 ## Storage locations
 
 **Advanced → Storage locations** separates the database, installed plugins, plugin data

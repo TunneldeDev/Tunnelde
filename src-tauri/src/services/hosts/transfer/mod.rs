@@ -2,7 +2,7 @@
 //! may wrap it and saved credentials in an authenticated encrypted envelope.
 //! Runtime sessions and plugin storage are excluded; imports create fresh identities.
 mod apply;
-mod crypto;
+pub(crate) mod crypto;
 pub(crate) mod files;
 mod portable;
 pub(crate) mod runtime;
@@ -132,6 +132,11 @@ fn changed() -> AppError {
 
 pub(crate) fn export_at(conn: &Connection, ids: &[String]) -> AppResult<Document> {
     export_at_with_proxy_verifiers(conn, ids, false)
+}
+
+pub(crate) fn backup_host_count(document: &Document) -> AppResult<usize> {
+    validate_plain(document)?;
+    Ok(document.hosts.len())
 }
 
 /// Encrypted transfers are the only file format allowed to retain proxy auth

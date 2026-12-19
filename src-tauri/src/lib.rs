@@ -190,6 +190,7 @@ pub fn run() {
             vault::secure::commands::security_lock,
             vault::secure::commands::security_command,
             platform::panel_windows::settings_security::panel_window_security,
+            platform::panel_windows::settings_security::panel_window_backup,
             #[cfg(all(feature = "debugger", debug_assertions))]
             debugger::debugger_context,
             #[cfg(all(feature = "debugger", debug_assertions))]
@@ -346,6 +347,7 @@ pub fn run() {
             settings_profiles::settings_profile_delete,
             settings_profiles::settings_file_import,
             settings_profiles::settings_file_export,
+            settings_profiles::backup::settings_backup,
             commands::set_locale,
             commands::hosts_snapshot,
             commands::ssh_config_preview,

@@ -146,6 +146,8 @@ function composition(
           apply: method("profile_apply"),
           importFile: method("profile_importFile"),
           exportFile: method("profile_exportFile"),
+          backup: adapter.backup,
+          reviewHosts: method("profile_reviewHosts"),
           confirm,
           notify,
         }}

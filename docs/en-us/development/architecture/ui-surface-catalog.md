@@ -194,6 +194,18 @@ replacement preserves the saved depth and activation preserves the current depth
 >   - !case `renders the complete production metadata and injected sections, routing all effects explicitly`
 >   - !case `preserves discovery-host restrictions and offers an explicit saved copy`
 
+## Manual backup
+
+The cloud action in the Settings profile toolbar opens `features/settings/profiles/BackupDialog.tsx`
+in both main and detached Settings. Choose applied settings or all saved host configuration,
+then WebDAV or S3. The two-column form stacks in narrow dialogs and footer actions wrap.
+Keep credentials and the passphrase in the current dialog and private native IPC only.
+Review reads one object and displays its timestamp and scope-specific differences or counts.
+Missing objects require passphrase confirmation. Overwrites and settings replacement require
+explicit confirmation. Host restore continues in the main host import preview with no commit
+until selection and conflict review. Pending work locks controls and shows progress. Inline
+warnings distinguish stale data, unavailable validators, decryption failure and uncertain writes.
+
 ## Change and acceptance record
 
 2026-12-11: replaced the fixed Ready indicator with a shared request-activity lifecycle for startup,
