@@ -61,10 +61,77 @@ async function shell(prompt = "$ ") {
     key,
     type,
     output,
+    setHistory: binding.setHistory,
     preview: () => preview,
     accept: (event = tab(), visible = preview) => binding.accept(event, visible),
   };
 }
+
+it("offers both git ch subcommands and completes only the current first match", async () => {
+  const s = await shell();
+  s.type("git ch");
+  await s.output("git ch");
+  const before = s.preview();
+  expect(before?.candidates).toEqual(["git checkout", "git cherry-pick"]);
+  expect(before?.suffix).toBe("eckout");
+  s.type("er");
+  expect(s.accept()).toBe(false);
+  await s.output("er");
+  expect(s.preview()?.candidates).toEqual(["git cherry-pick"]);
+  expect(s.accept(tab(), before)).toBe(false);
+  expect(s.accept()).toBe(true);
+  expect(s.sent.join("")).toBe("git cherry-pick");
+});
+
+it("bounds and deduplicates matches without crowding out built-in subcommands", async () => {
+  const s = await shell();
+  const recent = Array.from({ length: 20 }, (_, index) => "git checkout branch-" + index);
+  s.setHistory(["git cherry-pick", ...recent]);
+  s.type("git ch");
+  await s.output("git ch");
+  const matches = s.preview()!.candidates;
+  expect(matches).toHaveLength(8);
+  expect(new Set(matches).size).toBe(8);
+  expect(matches.slice(0, 2)).toEqual(["git cherry-pick", "git checkout branch-0"]);
+  expect(matches).toContain("git checkout");
+  expect(s.accept()).toBe(true);
+  expect(s.sent.join("")).toBe("git cherry-pick");
+});
+
+it("rechecks the rendered suggestion after history invalidation", async () => {
+  const s = await shell();
+  s.type("git ch");
+  await s.output("git ch");
+  const before = s.preview();
+  s.setHistory(["git checkout feature-1"]);
+  expect(s.accept(tab(), before)).toBe(false);
+  expect(s.preview()?.suffix).toBe("eckout feature-1");
+  s.setHistory([]);
+  expect(s.preview()?.command).toBe("git checkout");
+  expect(s.accept()).toBe(true);
+  expect(s.sent.join("")).toBe("git checkout");
+});
+
+it("inserts only the echoed history completion and leaves submission to the user", async () => {
+  const s = await shell();
+  s.setHistory(["deploy-tool --env qa"]);
+  s.type("deploy-t");
+  await s.output("deploy");
+  expect(s.accept()).toBe(false);
+  await s.output("-t");
+  expect(s.preview()?.suffix).toBe("ool --env qa");
+  expect(s.accept()).toBe(true);
+  expect(s.sent.join("")).toBe("deploy-tool --env qa");
+});
+
+it.each(["g", "git", "git "])("retains shell Tab at %j", async (input) => {
+  const s = await shell();
+  s.setHistory(["git checkout next"]);
+  s.type(input);
+  await s.output(input);
+  expect(s.preview()).toBeNull();
+  expect(s.accept()).toBe(false);
+});
 
 it.each(["user@Mac ~ % ", "user@host:~/path$ ", "[root@host ~]# ", "$ ", "PS D:\\Work> "])(
   "waits for complete echo at %s and sends only the visible suffix, once",

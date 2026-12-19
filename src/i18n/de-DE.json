@@ -410,7 +410,7 @@
     "terminalScrollOnInput": "Scrollen Sie bei der Eingabe nach unten",
     "terminalScrollOnInputHint": "Durch die Eingabe kehren Sie zur Live-Eingabeaufforderung zurück. Neue Ausgaben allein unterbrechen das Lesen älterer Zeilen nicht.",
     "terminalCommandSuggestions": "Terminalbefehle vorschlagen",
-    "terminalCommandSuggestionsHint": "Vorschläge stammen aus einer integrierten Liste. Der Verlauf wird nicht gelesen. Tab vervollständigt den Befehl, ohne ihn auszuführen.",
+    "terminalCommandSuggestionsHint": "Passende integrierte Befehle, Unterbefehle und aktuelle Befehle aus dem Verlauf dieses Hosts anzeigen. Tab vervollständigt den Befehl, ohne ihn auszuführen.",
     "terminalCopyOnSelect": "Beim Auswählen von Text kopieren",
     "terminalApplicationClipboard": "Terminalanwendungen erlauben, Text zu kopieren",
     "terminalApplicationClipboardHint": "Akzeptiert OSC 52-Schreibvorgänge in der Zwischenablage nach einer kürzlich erfolgten Auswahl oder Kopiergeste im aktiven Terminal. Unabhängig von der Kopie bei Auswahl; Gewährt niemals Lesezugriff auf die Zwischenablage.",

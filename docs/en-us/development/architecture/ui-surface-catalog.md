@@ -343,12 +343,16 @@ System monitoring selects native remote collectors for Linux, Windows and macOS.
 
 ## Terminal command suggestions
 
-Settings → Terminal → Input has an opt-in switch for command suggestions. At recognized prompts
-the active terminal shows a built-in command or subcommand beside the cursor after matching
-keyboard input has been echoed. Plain Tab inserts the displayed suffix without submitting the
-line. The shell handles Tab when the switch is off or no suggestion is visible. The matcher
-does not read history, scan remote directories or retain input. Editing, composition, selection,
-alternate screens, resizing and moving a session dismiss suggestions.
+Command suggestions are on by default under Settings → Terminal → Input. After a recognized prompt
+and matching keyboard echo, the active terminal shows up to eight distinct matches beside the
+cursor. It combines built-in commands and subcommands with the current host's last 100 saved
+application history entries. Only single-line commands up to 160 characters without control or
+formatting characters qualify. History recording still requires separate opt-in.
+
+Type more to narrow the list. Plain Tab inserts only the first visible match's suffix without
+submitting the line. The shell handles Tab when suggestions are off or no match is visible.
+The matcher never queries the remote shell. Editing, composition, selection, alternate screens,
+resizing and moving a session dismiss suggestions.
 
 ## Terminal panel resize
 

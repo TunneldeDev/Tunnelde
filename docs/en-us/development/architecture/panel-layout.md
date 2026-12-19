@@ -1635,6 +1635,8 @@ read-only session/preferences, and retains display metadata after shell exit unt
 tab close. The destination restores its parser before ownership-gated attachment;
 a move holds its checkpoint reservation until native commit or rollback. Main
 owns disconnect, file/history navigation, clipboard and opted-in command recording.
+When suggestions are enabled, main also supplies recent commands for the live session's
+host through a leased action. The request has no host, session or limit parameter.
 Requests cannot select another host/session or patch unrelated preferences.
 
 The ordinary tab menu exposes native window moves, and satellite tabs compose the

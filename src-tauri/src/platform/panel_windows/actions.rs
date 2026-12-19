@@ -165,6 +165,7 @@ pub(crate) enum TerminalCommand {
     OpenMonitor {},
     OpenSftp {},
     OpenHistory {},
+    SuggestionHistory {},
     ClipboardRead {},
     ClipboardWrite { text: String },
     Font { font: String },

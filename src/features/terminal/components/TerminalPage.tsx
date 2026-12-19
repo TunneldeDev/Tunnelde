@@ -24,6 +24,7 @@ import { TerminalSurface } from "./TerminalSurface";
 import { TerminalCommandSuggestion } from "./TerminalCommandSuggestion";
 import { registerTerminalCheckpoint, takeTerminalCheckpoint } from "../runtime/terminalCheckpoint";
 import { localTerminalSettings } from "../runtime/terminalRuntime";
+import { localSuggestionHistory } from "../runtime/terminalSuggestionHistory";
 
 interface TerminalPageProps {
   sessionId: string;
@@ -43,6 +44,7 @@ export function TerminalPage({ sessionId, active }: TerminalPageProps) {
         disconnecting,
         settings: localTerminalSettings,
         io: api,
+        suggestionHistory: localSuggestionHistory,
         events,
         disconnect: (id) => useSsh.getState().disconnect(id),
         openProcesses: (session) => useWorkspace.getState().openProcesses(session),
@@ -318,13 +320,17 @@ export function TerminalPageView({
               active &&
               services.native &&
               !services.staged &&
+              !services.closed &&
               !closed &&
               !disconnecting &&
               preferences.terminalCommandSuggestions && (
                 <TerminalCommandSuggestion
+                  key={session?.hostId}
                   terminal={instance}
                   controlsRef={suggestions}
                   checkpointing={checkpointingRef}
+                  hostId={session?.hostId ?? null}
+                  history={services.suggestionHistory}
                 />
               )}
           </div>

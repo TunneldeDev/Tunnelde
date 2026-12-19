@@ -502,7 +502,7 @@
     "terminalScrollOnInput": "Scroll to bottom on input",
     "terminalScrollOnInputHint": "Typing returns to the live prompt. New output alone does not interrupt reading older lines.",
     "terminalCommandSuggestions": "Suggest terminal commands",
-    "terminalCommandSuggestionsHint": "Show matches from a built-in list without reading history. Press Tab to complete the command without running it.",
+    "terminalCommandSuggestionsHint": "Show matching built-in commands, subcommands and recent commands from this host's history. Press Tab to complete without running.",
     "terminalCopyOnSelect": "Copy when selecting text",
     "terminalApplicationClipboard": "Allow terminal applications to copy text",
     "terminalApplicationClipboardHint": "Accept OSC 52 clipboard writes after a recent selection or copy gesture in the active terminal. Independent of copy on selection; never grants clipboard read access.",
