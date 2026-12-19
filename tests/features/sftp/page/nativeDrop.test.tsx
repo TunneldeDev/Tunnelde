@@ -1,11 +1,32 @@
 import "./support";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { SftpPage } from "@/features/sftp/components/SftpPage";
 import { mainFilePageServices } from "@/features/sftp/runtime/mainFilePageServices";
 import { useDialogs } from "@/store/ui/dialogs";
 import { useToasts } from "@/store/ui/toasts";
 import { fsMock, listingFor, localListing } from "./support";
+
+it("does not send files dropped on a tree folder to the current list", async () => {
+  const nativeDrop = vi.spyOn(mainFilePageServices, "onNativeDrop").mockResolvedValue(() => {});
+  render(<SftpPage sessionId="session-1" />);
+  await screen.findByText("notes.txt");
+  fireEvent.click(screen.getAllByRole("button", { name: "Directory tree" })[0]!);
+  const folder = screen.getByRole("treeitem", { name: "src" });
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([
+    new DOMRect(),
+  ] as unknown as DOMRectList);
+  const original = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+  Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => folder });
+  try {
+    await act(async () => nativeDrop.mock.calls[0]![0](["/tmp/dropped.txt"], 10, 10));
+    expect(fsMock.list).not.toHaveBeenCalledWith({ kind: "local" }, "/tmp");
+    expect(fsMock.transfer).not.toHaveBeenCalled();
+  } finally {
+    if (original) Object.defineProperty(document, "elementFromPoint", original);
+    else Reflect.deleteProperty(document, "elementFromPoint");
+  }
+});
 
 it.each(["local", "remote"] as const)(
   "copies external files and folders into the %s pane through transfers",

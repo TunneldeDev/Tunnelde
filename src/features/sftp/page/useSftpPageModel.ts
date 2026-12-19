@@ -273,7 +273,7 @@ export function useSftpPageModel({
     });
   }, []);
 
-  const { load, preloader, cache, prefetch, cacheKey, remember } = useSftpListing({
+  const { load, invalidate, readBranch, prefetch, cacheKey } = useSftpListing({
     services,
     viewSelectors,
     panesRef,
@@ -346,8 +346,7 @@ export function useSftpPageModel({
       // Coalesce a batch's completion events into one read per visible pane.
       timer = window.setTimeout(() => {
         timer = undefined;
-        preloader.current?.invalidate();
-        cache.current.clear();
+        invalidate();
         for (const id of affected) void load(id, requested.current[id].path);
         affected.clear();
       }, 50);
@@ -358,7 +357,7 @@ export function useSftpPageModel({
       lifetime.abort();
       window.clearTimeout(timer);
     };
-  }, [cache, instanceId, load, preloader, visiblePaneIds, sameFilesystem, services.events]);
+  }, [invalidate, instanceId, load, visiblePaneIds, sameFilesystem, services.events]);
 
   // Keep a detached remote panel available for reconnecting after its session ends.
   useEffect(() => {
@@ -514,7 +513,6 @@ export function useSftpPageModel({
     beginColumnResize,
     beginFilePaneDrag,
     bodies,
-    cache,
     cacheKey,
     canonicalSessions,
     checkpointKey,
@@ -537,6 +535,7 @@ export function useSftpPageModel({
     i18n,
     initialSinglePath,
     initialized,
+    invalidate,
     instanceId,
     isSingle,
     keyForSource,
@@ -554,11 +553,10 @@ export function useSftpPageModel({
     patch,
     prefetch,
     prefetchCollator,
-    preloader,
     preferenceCache,
     preferenceKey,
     preferencesFor,
-    remember,
+    readBranch,
     rememberColumnScroll,
     remotePane,
     renderedEntries,

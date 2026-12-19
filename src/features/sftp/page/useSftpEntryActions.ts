@@ -220,6 +220,8 @@ export function useSftpEntryActions({
       const pane = event.target.closest<HTMLElement>(".sftp-pane");
       const id = pane?.dataset.pane as PaneId | undefined;
       if (!id || !pageRef.current?.contains(pane)) return [];
+      // Tree focus must never dispatch file actions against an unrelated list selection.
+      const tree = !!event.target.closest('[role="tree"]');
       const state = panesRef.current[id].state;
       const columnPath = event.target.closest<HTMLElement>(".sftp-pane__body")?.dataset.columnPath;
       const ancestorIndex = state.ancestors.findIndex((listing) => listing.path === columnPath);
@@ -254,7 +256,7 @@ export function useSftpEntryActions({
               "back",
               "forward",
               "refresh",
-              ...(!state.busy && state.listing
+              ...(!tree && !state.busy && state.listing
                 ? [
                     "parent",
                     "selectAll",
