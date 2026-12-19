@@ -1,3 +1,4 @@
+import { connectionClientSettings } from "@/lib/api/connections/clients";
 import { loadHabitDetails } from "@/store/habits/habitDetails";
 import { resetHabits, useHabits } from "@/store/habits/habits";
 import { mainFontServices } from "../appearance/FontSettings";
@@ -168,6 +169,7 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
   };
   const handlers: OwnerHandlers = useMemo(
     () => ({
+      connectionClient: connectionClientSettings,
       habitsReset: resetHabits,
       habitsDetails: loadHabitDetails,
       openJson: () => mainSettingsPageServices.openJson(),

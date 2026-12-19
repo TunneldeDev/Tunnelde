@@ -15,6 +15,8 @@ import { useToasts } from "@/store/ui/toasts";
 const client: ConnectionClient = {
   name: "PuTTY",
   installed: true,
+  selected: false,
+  path: "/usr/bin/putty",
   rates: [9600, 115200],
   devices: ["COM7"],
 };
@@ -82,6 +84,19 @@ describe("connection methods", () => {
     );
     expect(runWorkbenchCommand("connection.methods")).toBe(true);
     expect(useDialogs.getState().dialog.kind).toBe("connectionMethods");
+  });
+
+  it("starts an external SSH client only after an explicit opt-in", async () => {
+    open();
+    fireEvent.click(screen.getByRole("switch", { name: "Use an external SSH client for this connection" }));
+    await screen.findByText(/handles sign-in/);
+    expect(invoke()).toHaveBeenCalledWith("connection_client", { method: "ssh" });
+    fireEvent.change(input("Host"), { target: { value: "lab.example" } });
+    fireEvent.click(button("Open client"));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(invoke()).toHaveBeenLastCalledWith("connection_launch", {
+      request: { method: "ssh", host: "lab.example", port: 22 },
+    });
   });
 
   it("keeps SSH creation and reviewed terminal connection in their existing dialogs", () => {

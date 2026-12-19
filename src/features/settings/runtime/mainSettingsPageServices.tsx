@@ -19,7 +19,9 @@ import { SettingsProfiles } from "../profiles/SettingsProfiles";
 import { NetworkSettingsSection } from "../network/NetworkSettings";
 import { LogViewer } from "../LogViewer";
 import { StorageSettings } from "../storage/StorageSettings";
-import { useViewState } from "@/lib/session/workspace/viewState";
+import { ConnectionClientsView } from "../components/ConnectionClientsView";
+import { connectionClientSettings } from "@/lib/api/connections/clients";
+import { useBackgroundGuard, useViewState } from "@/lib/session/workspace/viewState";
 import { useMarketplace } from "@/store/plugins/marketplace";
 import { PreferenceSurface } from "../components/PreferenceSurface";
 import { mainPreferenceFieldsServices } from "../components/PreferenceFields";
@@ -79,6 +81,8 @@ export const mainSettingsPageServices: SettingsPageServices = {
         );
       case "mountHostDetails":
         return <MountHostDetailsSettings />;
+      case "connectionClients":
+        return <ConnectionClientsView run={connectionClientSettings} useBusyGuard={useBackgroundGuard} />;
       case "network":
         return <NetworkSettingsSection />;
       case "shortcuts":

@@ -655,7 +655,8 @@
     "scanFailed": "직렬 포트 목록을 가져올 수 없습니다. 장치 접근 권한을 확인하고 새로 고치세요.",
     "missing": "클라이언트를 찾을 수 없습니다. 기본 위치에 설치하고 새로 고치세요.",
     "failed": "클라이언트를 열 수 없습니다. 설치와 권한을 확인하고 다시 시도하세요.",
-    "busy": "클라이언트를 시작하는 중입니다. 잠시 후 다시 시도하세요."
+    "busy": "클라이언트를 시작하는 중입니다. 잠시 후 다시 시도하세요.",
+    "invalidExecutable": "선택한 실행 파일이 없거나 실행할 수 없습니다. 다시 선택하거나 자동 감지를 사용하세요."
   },
   "connect": {
     "connecting": "연결 중…",
@@ -3499,5 +3500,29 @@
     "retiredDevicePending": "이전 잠금 해제 키가 시스템 자격 증명 저장소에 남아 있습니다.",
     "retryDeviceCleanup": "키 제거 다시 시도",
     "failed": "보안 작업을 완료하지 못했습니다."
+  },
+  "connectionClients": {
+    "title": "외부 연결 클라이언트",
+    "description": "SSH, VNC, TELNET, RDP 및 직렬 연결에 사용할 클라이언트를 선택합니다. 실행 파일 경로는 이 컴퓨터에 저장됩니다.",
+    "protocol": "연결 방식",
+    "methods": {
+      "ssh": "SSH",
+      "vnc": "VNC",
+      "telnet": "TELNET",
+      "rdp": "RDP"
+    },
+    "detected": "{{client}} 감지됨",
+    "invalid": "선택한 {{client}} 실행 파일이 없거나 실행할 수 없습니다. 다시 선택하거나 자동 감지를 사용하세요.",
+    "missing": "{{client}}을(를) 찾을 수 없습니다.",
+    "guideSource": "설치 또는 지원 안내: {{source}}",
+    "installSource": "클라이언트, 출처 및 작업을 확인한 후 {{source}}(으)로 설치합니다.",
+    "detect": "다시 감지",
+    "choose": "실행 파일을 선택하여 사용",
+    "automatic": "자동 감지 사용",
+    "install": "클라이언트 설치…",
+    "installing": "설치 시작 중…",
+    "externalSsh": "이 연결에 외부 SSH 클라이언트 사용",
+    "checking": "클라이언트 확인 중…",
+    "started": "설치를 시작했습니다. 안내에 따른 후 다시 감지하세요."
   }
 }

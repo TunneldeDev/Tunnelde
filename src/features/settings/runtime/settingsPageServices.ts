@@ -24,6 +24,7 @@ export type SettingsSpecialSection =
   | "updates"
   | "uiProviders"
   | "mountHostDetails"
+  | "connectionClients"
   | "network"
   | "shortcuts"
   | "storage"

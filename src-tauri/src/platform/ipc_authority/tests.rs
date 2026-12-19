@@ -7,6 +7,7 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "ssh_connect",
         "ssh_disconnect",
         "connection_client",
+        "connection_client_settings",
         "connection_launch",
         "forwarding_save",
         "forwarding_stop",
@@ -79,6 +80,7 @@ fn locked_workspace_admits_unlock_and_rejects_product_commands() {
     assert!(locked_allowed("security_status"));
     assert!(!locked_allowed("ssh_connect"));
     assert!(!locked_allowed("connection_client"));
+    assert!(!locked_allowed("connection_client_settings"));
     assert!(!locked_allowed("connection_launch"));
     assert!(!locked_allowed("panel_window_files"));
     assert!(!locked_allowed("panel_window_security"));

@@ -82,7 +82,16 @@ device and baud rate, the required client and a visible TELNET warning where app
 Choices and footer actions wrap. Fields stack in narrow dialogs. Refresh repeats discovery
 and clears device selection. Loading, missing client, no devices, invalid input and
 startup failure have distinct states. Launch disables dismissal until the handoff settles.
-The client owns the external window and disconnect action.
+The client owns the external window and disconnect action. An explicit SSH switch launches
+one-time endpoints with the selected SSH client while saved hosts keep the reviewed flow.
+
+## External connection client settings
+
+Settings → Network → External connection clients displays all five protocols with current
+detection state and path. Shared controls use the native executable chooser, confirmed
+platform installer or official manual guidance, automatic-detection restore and per-client
+recheck. Paths remain local. Independent Settings windows dispatch only the closed method
+and action through the current main-owner lease.
 
 ## Settings navigation depth
 

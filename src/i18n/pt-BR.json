@@ -657,7 +657,8 @@
     "scanFailed": "Não foi possível listar as portas seriais. Verifique o acesso ao dispositivo e atualize.",
     "missing": "Cliente não encontrado. Instale-o no local padrão e atualize.",
     "failed": "Não foi possível abrir o cliente. Verifique a instalação e as permissões e tente novamente.",
-    "busy": "Um cliente está sendo iniciado. Aguarde e tente novamente."
+    "busy": "Um cliente está sendo iniciado. Aguarde e tente novamente.",
+    "invalidExecutable": "O executável selecionado não existe ou não pode ser executado. Escolha novamente ou restaure a detecção automática."
   },
   "connect": {
     "connecting": "Conectando…",
@@ -3514,5 +3515,29 @@
     "retiredDevicePending": "Uma chave de desbloqueio anterior ainda está no armazenamento de credenciais do sistema.",
     "retryDeviceCleanup": "Tentar remover a chave novamente",
     "failed": "Não foi possível concluir a ação de segurança."
+  },
+  "connectionClients": {
+    "title": "Clientes de conexão externos",
+    "description": "Escolha clientes para conexões SSH, VNC, TELNET, RDP e serial. Os caminhos são salvos neste computador.",
+    "protocol": "Método de conexão",
+    "methods": {
+      "ssh": "SSH",
+      "vnc": "VNC",
+      "telnet": "TELNET",
+      "rdp": "RDP"
+    },
+    "detected": "{{client}} detectado",
+    "invalid": "O executável {{client}} selecionado não existe ou não pode ser executado. Escolha novamente ou restaure a detecção automática.",
+    "missing": "{{client}} não foi encontrado.",
+    "guideSource": "Instruções de instalação ou suporte: {{source}}",
+    "installSource": "Instale usando {{source}} depois de confirmar o cliente, a origem e a operação.",
+    "detect": "Detectar novamente",
+    "choose": "Escolher e usar executável",
+    "automatic": "Usar detecção automática",
+    "install": "Instalar cliente…",
+    "installing": "Iniciando instalação…",
+    "externalSsh": "Usar um cliente SSH externo nesta conexão",
+    "checking": "Verificando cliente…",
+    "started": "A instalação foi iniciada. Siga as instruções e detecte novamente."
   }
 }

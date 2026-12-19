@@ -12,7 +12,7 @@ fn network(method: &str, host: &str, port: u16) -> AppResult<Vec<String>> {
 #[test]
 fn closed_request_rejects_extra_fields_credentials_and_invalid_numbers() {
     for input in [
-        json!({"method":"ssh","host":"example.org","port":22}),
+        json!({"method":"ssh","host":"example.org","port":22,"username":"alice"}),
         json!({"method":"vnc","host":"a","port":5900,"password":"secret"}),
         json!({"method":"rdp","host":"a","port":3389,"username":"user"}),
         json!({"method":"telnet","host":"a","port":23,"args":["-ssh"]}),
@@ -28,7 +28,7 @@ fn closed_request_rejects_extra_fields_credentials_and_invalid_numbers() {
 
 #[test]
 fn rejects_ambiguous_addresses_and_arguments_before_launch() {
-    for method in ["telnet", "vnc", "rdp"] {
+    for method in ["ssh", "telnet", "vnc", "rdp"] {
         for host in [
             "",
             " user",
@@ -112,6 +112,85 @@ fn network_handoff_uses_client_specific_arguments_and_explicit_ports() {
 }
 
 #[test]
+fn saved_clients_are_independent_and_reevaluated_before_launch() {
+    let db = crate::db::Database::in_memory().unwrap();
+    let path = std::env::current_exe().unwrap();
+    let exe = path.to_str().unwrap();
+    for method in [
+        Method::Ssh,
+        Method::Vnc,
+        Method::Telnet,
+        Method::Rdp,
+        Method::Serial,
+    ] {
+        config::save(&db, method, Some(exe)).unwrap();
+        let selected = config::load(&db, method).unwrap();
+        let client = info(method, selected.clone());
+        assert!(client.selected && client.installed);
+        assert_eq!(client.path.as_deref(), Some(exe));
+        let args = if method == Method::Serial {
+            vec!["-serial".into(), "COM1".into()]
+        } else {
+            clients::network_args(method, "example.org", 2222)
+        };
+        let (program, actual) =
+            clients::launch_target(method, selected.as_deref(), args.clone()).unwrap();
+        assert_eq!(program, path);
+        if cfg!(target_os = "macos") && matches!(method, Method::Vnc | Method::Rdp) {
+            assert_eq!(actual, &args[2..]);
+        } else {
+            assert_eq!(actual, args);
+        }
+    }
+    config::save(&db, Method::Serial, None).unwrap();
+    assert_eq!(config::load(&db, Method::Serial).unwrap(), None);
+    assert_eq!(
+        config::load(&db, Method::Ssh).unwrap().as_deref(),
+        Some(exe)
+    );
+    assert_eq!(
+        network("ssh", "example.org", 2222).unwrap(),
+        ["-ssh", "-P", "2222", "example.org"]
+    );
+}
+
+#[test]
+fn invalid_or_removed_selection_never_falls_back_to_the_system_client() {
+    let db = crate::db::Database::in_memory().unwrap();
+    let dir = std::env::temp_dir();
+    let file = dir.join(format!("{}.exe", uuid::Uuid::new_v4()));
+    std::fs::write(&file, b"fixture").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    config::save(&db, Method::Rdp, file.to_str()).unwrap();
+    std::fs::remove_file(&file).unwrap();
+    let missing = config::load(&db, Method::Rdp).unwrap();
+    let client = info(Method::Rdp, missing.clone());
+    assert!(client.selected && !client.installed);
+    assert_eq!(client.path, missing);
+    for path in [
+        "relative.exe",
+        "bad\n.exe",
+        dir.to_str().unwrap(),
+        file.to_str().unwrap(),
+    ] {
+        assert!(config::save(&db, Method::Rdp, Some(path)).is_err());
+        assert!(clients::launch_target(Method::Rdp, Some(path), vec![]).is_err());
+    }
+    assert_eq!(config::load(&db, Method::Rdp).unwrap(), missing);
+}
+
+#[cfg(unix)]
+#[test]
+fn executable_directory_is_not_a_client() {
+    let directory = std::env::temp_dir();
+    assert!(!clients::valid_path(&directory));
+}
+
+#[test]
 fn serial_devices_are_canonical_and_must_still_exist_at_launch() {
     assert_eq!(ports::com_number("COM17"), Some(17));
     for invalid in [
@@ -180,8 +259,14 @@ fn serial_devices_are_canonical_and_must_still_exist_at_launch() {
 
 #[tokio::test]
 async fn checks_only_fixed_programs_and_returns_install_status() {
-    for method in [Method::Vnc, Method::Telnet, Method::Rdp, Method::Serial] {
-        let result = connection_client(method).await.unwrap();
+    for method in [
+        Method::Ssh,
+        Method::Vnc,
+        Method::Telnet,
+        Method::Rdp,
+        Method::Serial,
+    ] {
+        let result = info(method, None);
         let (name, path) = clients::resolve(method);
         assert_eq!(result.name, name);
         assert_eq!(result.installed, path.is_some());

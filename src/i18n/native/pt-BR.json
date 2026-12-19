@@ -59,5 +59,9 @@
   "Server key": "Chave do servidor",
   "Original package": "Pacote original",
   "Current package": "Pacote atual",
-  "Use {{drive}} as the mount point?": "Usar {{drive}} como ponto de montagem?"
+  "Use {{drive}} as the mount point?": "Usar {{drive}} como ponto de montagem?",
+  "Install connection client": "Instalar cliente de conexão",
+  "Start this installation? The package manager may request administrator access.": "Iniciar esta instalação? O gerenciador de pacotes pode solicitar acesso de administrador.",
+  "Open the official installation or support page?": "Abrir a página oficial de instalação ou suporte?",
+  "Choose and use a trusted client executable": "Escolher e usar um executável confiável"
 }

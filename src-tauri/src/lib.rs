@@ -217,6 +217,7 @@ pub fn run() {
             services::forwarding::start::commands::forwarding_start_release_ui,
             window::main_window_ready,
             platform::connection_clients::connection_client,
+            platform::connection_clients::connection_client_settings,
             platform::connection_clients::connection_launch,
             platform::panel_windows::plugin_views::gateway::panel_window_plugin_view,
             plugins::chat_dialog::plugin_chat_connect_reply,

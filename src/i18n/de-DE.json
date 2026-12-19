@@ -655,7 +655,8 @@
     "scanFailed": "Serielle Ports konnten nicht aufgelistet werden. Prüfen Sie die Zugriffsrechte und aktualisieren Sie die Liste.",
     "missing": "Client nicht gefunden. Installieren Sie ihn am Standardspeicherort und aktualisieren Sie die Anzeige.",
     "failed": "Client konnte nicht geöffnet werden. Prüfen Sie Installation und Berechtigungen und versuchen Sie es erneut.",
-    "busy": "Ein Client wird gestartet. Versuchen Sie es später erneut."
+    "busy": "Ein Client wird gestartet. Versuchen Sie es später erneut.",
+    "invalidExecutable": "Die ausgewählte Clientdatei fehlt oder ist nicht ausführbar. Wähle sie erneut aus oder aktiviere die automatische Erkennung."
   },
   "connect": {
     "connecting": "Verbindung wird hergestellt…",
@@ -3499,5 +3500,29 @@
     "retiredDevicePending": "Ein vorheriger Entsperrschlüssel befindet sich noch im System-Anmeldedatenspeicher.",
     "retryDeviceCleanup": "Schlüsselentfernung erneut versuchen",
     "failed": "Die Sicherheitsaktion konnte nicht abgeschlossen werden."
+  },
+  "connectionClients": {
+    "title": "Externe Verbindungsclients",
+    "description": "Wähle Clients für SSH, VNC, TELNET, RDP und serielle Verbindungen. Programmpfade werden auf diesem Computer gespeichert.",
+    "protocol": "Verbindungsmethode",
+    "methods": {
+      "ssh": "SSH",
+      "vnc": "VNC",
+      "telnet": "TELNET",
+      "rdp": "RDP"
+    },
+    "detected": "{{client}} erkannt",
+    "invalid": "Die ausgewählte {{client}}-Datei fehlt oder ist nicht ausführbar. Wähle sie erneut aus oder aktiviere die automatische Erkennung.",
+    "missing": "{{client}} wurde nicht gefunden.",
+    "guideSource": "Installations- oder Supporthinweise: {{source}}",
+    "installSource": "Installiere über {{source}}, nachdem du Client, Quelle und Vorgang bestätigt hast.",
+    "detect": "Erneut erkennen",
+    "choose": "Programm auswählen und verwenden",
+    "automatic": "Automatische Erkennung verwenden",
+    "install": "Client installieren…",
+    "installing": "Installation wird gestartet…",
+    "externalSsh": "Für diese Verbindung einen externen SSH-Client verwenden",
+    "checking": "Client wird gesucht…",
+    "started": "Installation gestartet. Folge den Paketmanager-Hinweisen und suche danach erneut."
   }
 }

@@ -31,3 +31,17 @@ fn open_json_is_a_closed_argument_free_owner_action() {
             .unwrap();
     assert!(!forged.valid());
 }
+
+#[test]
+fn client_settings_only_accept_a_method_and_closed_action() {
+    let valid = |args: Value| {
+        let command: SettingsCommand =
+            serde_json::from_value(json!({"operation":"connectionClient","args":args})).unwrap();
+        command.valid()
+    };
+    assert!(valid(json!(["ssh", "choose"])));
+    assert!(valid(json!(["serial", "install"])));
+    assert!(!valid(json!(["ssh", "choose", "other.exe"])));
+    assert!(!valid(json!(["ssh", "command"])));
+    assert!(!valid(json!(["other", "install"])));
+}

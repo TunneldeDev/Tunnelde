@@ -59,5 +59,9 @@
   "Server key": "主机密钥",
   "Original package": "原插件包",
   "Current package": "当前插件包",
-  "Use {{drive}} as the mount point?": "使用 {{drive}} 作为挂载点？"
+  "Use {{drive}} as the mount point?": "使用 {{drive}} 作为挂载点？",
+  "Install connection client": "安装连接客户端",
+  "Start this installation? The package manager may request administrator access.": "启动此安装？包管理器可能会请求管理员权限。",
+  "Open the official installation or support page?": "打开官方安装或支持页面？",
+  "Choose and use a trusted client executable": "选择并使用可信的客户端可执行文件"
 }
