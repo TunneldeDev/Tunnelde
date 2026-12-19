@@ -629,6 +629,25 @@
     "internal": "內部錯誤",
     "ssh": "SSH 錯誤"
   },
+  "connectionMethods": {
+    "title": "連線方式",
+    "sshHost": "SSH 主機",
+    "serial": "序列埠",
+    "baud": "鮑率（8N1）",
+    "launch": "開啟用戶端",
+    "opening": "正在開啟…",
+    "external": "請在獨立的 {{client}} 視窗中登入和中斷連線。Tunnelde 不會傳遞已儲存的認證資訊。",
+    "launched": "已要求啟動，請在 {{client}} 中查看連線狀態。",
+    "plaintext": "TELNET 以明文傳送密碼和資料。請僅在可信任的網路中使用。",
+    "invalidHost": "請輸入 DNS 名稱、IPv4 或 IPv6 位址，不含使用者名稱、方括號或連接埠。",
+    "invalidPort": "請輸入 1 到 65535 之間的連接埠號碼。",
+    "noDevices": "找不到序列埠。請連接裝置後重新整理。",
+    "deviceChanged": "請檢查裝置和鮑率，重新整理後再選取序列埠。",
+    "scanFailed": "無法列出序列埠。請檢查裝置存取權限後重新整理。",
+    "missing": "找不到用戶端。請安裝到預設位置後重新整理。",
+    "failed": "無法開啟用戶端。請檢查安裝和權限後重試。",
+    "busy": "用戶端正在啟動，請稍後重試。"
+  },
   "connect": {
     "connecting": "正在連線...",
     "title": "連接到 {{name}}",

@@ -73,6 +73,17 @@ The marketplace lists installed plugins first, including disabled ones. It match
 
 Marketplace search declares its fields and finite values once. The same declaration drives parsing, the field menu, value completion and value-only highlighting. Dynamic high-cardinality tags remain manually enterable through `@tag:` or selectable from a result card.
 
+## Connection methods
+
+Welcome and the command palette open `features/connect/methods/ConnectionMethodsDialog.tsx`
+in the main window. Arrow keys move through the method radio group. SSH opens the saved
+host prompt or host editor. The other methods show a host and port or detected serial
+device and baud rate, the required client and a visible TELNET warning where applicable.
+Choices and footer actions wrap. Fields stack in narrow dialogs. Refresh repeats discovery
+and clears device selection. Loading, missing client, no devices, invalid input and
+startup failure have distinct states. Launch disables dismissal until the handoff settles.
+The client owns the external window and disconnect action.
+
 ## Settings navigation depth
 
 General exposes `settingsNavigationDepth` with string values `1`, `2`, `3` and

@@ -721,6 +721,25 @@
     "internal": "Internal error",
     "ssh": "SSH error"
   },
+  "connectionMethods": {
+    "title": "Connection methods",
+    "sshHost": "SSH host",
+    "serial": "Serial port",
+    "baud": "Baud rate (8N1)",
+    "launch": "Open client",
+    "opening": "Opening…",
+    "external": "{{client}} handles sign-in and disconnection in a separate window. Tunnelde does not pass saved credentials.",
+    "launched": "Launch requested. Check {{client}} for connection status.",
+    "plaintext": "TELNET sends passwords and data in plain text. Use only on a trusted network.",
+    "invalidHost": "Enter a DNS name or an IPv4 or IPv6 address without a username, brackets or port.",
+    "invalidPort": "Enter a port from 1 to 65535.",
+    "noDevices": "No serial ports found. Attach a device and refresh.",
+    "deviceChanged": "Check the device and baud rate. Refresh and select the port again.",
+    "scanFailed": "Could not list serial ports. Check device access and refresh.",
+    "missing": "Client not found. Install it in the default location and refresh.",
+    "failed": "Could not open the client. Check its installation and permissions, then retry.",
+    "busy": "A client is starting. Wait and retry."
+  },
   "connect": {
     "connecting": "Connecting…",
     "title": "Connect to {{name}}",

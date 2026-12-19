@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
+import { ConnectionMethodsDialog } from "@/features/connect/methods/ConnectionMethodsDialog";
 
 import { Dialog } from "@/components/ui/overlay/Dialog";
 
@@ -86,6 +87,8 @@ export function DialogHost() {
   const close = useDialogs((state) => state.close);
 
   switch (dialog.kind) {
+    case "connectionMethods":
+      return <ConnectionMethodsDialog onClose={close} />;
     case "host":
       return (
         <HostDialog
