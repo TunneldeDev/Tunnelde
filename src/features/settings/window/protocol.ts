@@ -66,7 +66,15 @@ export type SettingsCalls = {
   };
 } & Methods<
   SettingsProfilesServices,
-  "load" | "refresh" | "save" | "saveCurrent" | "remove" | "apply" | "importFile" | "exportFile",
+  | "load"
+  | "refresh"
+  | "save"
+  | "saveCurrent"
+  | "remove"
+  | "apply"
+  | "importFile"
+  | "exportFile"
+  | "reviewHosts",
   "profile_"
 > &
   Methods<

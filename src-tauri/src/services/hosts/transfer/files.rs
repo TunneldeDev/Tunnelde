@@ -120,32 +120,50 @@ pub(crate) async fn hosts_file_import(app: AppHandle) -> AppResult<Option<FilePr
             } else {
                 runtime::Entry::new(Some(crypto::parse(bytes)?), None)
             };
-            let state = app.state::<AppState>();
-            // Build a preview before retaining a context so invalid input cannot leak slots.
-            let mut result = preview_entry(&state, String::new(), &entry)?;
-            job.commit()?;
-            let token = state.host_imports.insert(entry)?;
-            result.token = token.clone();
-            // Idle contexts expire even if the window is abandoned without a release RPC.
-            let expiring_app = app.clone();
-            tauri::async_runtime::spawn(async move {
-                loop {
-                    tokio::time::sleep(std::time::Duration::from_secs(60)).await;
-                    let app = expiring_app.clone();
-                    let id = token.clone();
-                    if !tauri::async_runtime::spawn_blocking(move || {
-                        app.state::<AppState>().host_imports.prune(&id)
-                    })
-                    .await
-                    .unwrap_or(false)
-                    {
-                        break;
-                    }
-                }
-            });
-            Ok(Some(result))
+            retain_preview(&app, entry, || job.commit()).map(Some)
         })
         .await
+}
+
+pub(crate) fn stage_backup(
+    app: &AppHandle,
+    document: Document,
+    admit: impl FnOnce() -> AppResult<()>,
+) -> AppResult<String> {
+    validate_plain(&document)?;
+    let entry = runtime::Entry::new(None, Some(portable::Portable::configuration(document)));
+    Ok(retain_preview(app, entry, admit)?.token)
+}
+
+fn retain_preview(
+    app: &AppHandle,
+    entry: runtime::Entry,
+    admit: impl FnOnce() -> AppResult<()>,
+) -> AppResult<FilePreview> {
+    let state = app.state::<AppState>();
+    // Build a preview before retaining a context so invalid input cannot leak slots.
+    let mut result = preview_entry(&state, String::new(), &entry)?;
+    admit()?;
+    let token = state.host_imports.insert(entry)?;
+    result.token = token.clone();
+    // Idle contexts expire even if the window is abandoned without a release RPC.
+    let expiring_app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+            let app = expiring_app.clone();
+            let id = token.clone();
+            if !tauri::async_runtime::spawn_blocking(move || {
+                app.state::<AppState>().host_imports.prune(&id)
+            })
+            .await
+            .unwrap_or(false)
+            {
+                break;
+            }
+        }
+    });
+    Ok(result)
 }
 #[tauri::command]
 pub(crate) async fn hosts_file_unlock(

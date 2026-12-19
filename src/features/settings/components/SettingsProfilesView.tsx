@@ -1,4 +1,6 @@
-import { Download, Plus, Settings2, Trash2, Upload } from "lucide-react";
+import { Cloud, Download, Plus, Settings2, Trash2, Upload } from "lucide-react";
+import type { BackupReply, BackupRequest } from "@/lib/api/backup";
+import { BackupDialog } from "../profiles/BackupDialog";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, IconButton } from "@/components/ui/form/Button";
@@ -43,6 +45,8 @@ export interface SettingsProfilesServices {
   apply(request: ApplySettingsProfile): Promise<boolean>;
   confirm(options: ConfirmOptions): void;
   importFile(): Promise<SettingsDocument | null>;
+  backup(request: BackupRequest): Promise<BackupReply>;
+  reviewHosts(token: string): Promise<void>;
   exportFile(name: string, settings: PortableSettings): Promise<string | null>;
   notify(message: string, kind: "error" | "success"): void;
 }
@@ -83,9 +87,10 @@ export function SettingsProfilesView({
     null,
   );
   const [working, setWorking] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   const nameId = useId();
   const disabled = saving || busy || loading || working;
-  useBusyGuard(working || busy || saving || appDialogOpen);
+  useBusyGuard(working || busy || saving || appDialogOpen || backupOpen);
   const selected = profiles.find((profile) => profile.id === selectedId);
   const modified = !!selected && !sameSettings(selected.settings, currentSnapshot);
 
@@ -247,6 +252,14 @@ export function SettingsProfilesView({
         <span className="settings-profiles__spacer" />
         <IconButton
           size="sm"
+          label={t("backup.title")}
+          disabled={disabled || !nativeAvailable}
+          onClick={() => setBackupOpen(true)}
+        >
+          <Cloud size={14} />
+        </IconButton>
+        <IconButton
+          size="sm"
           label={t("profiles.import")}
           disabled={disabled || !nativeAvailable}
           onClick={() => void importFile()}
@@ -273,6 +286,15 @@ export function SettingsProfilesView({
           <Settings2 size={14} />
         </IconButton>
       </div>
+      {backupOpen && (
+        <BackupDialog
+          services={services}
+          hasDraft={hasDraft}
+          disabled={disabled}
+          onClose={() => setBackupOpen(false)}
+          onApplied={onApplied}
+        />
+      )}
       {error ? (
         <div className="settings-profiles__error" role="alert">
           {error}

@@ -185,7 +185,8 @@ export const hostTransferApi = {
     invoke<string | null>("hosts_file_export", { ids, options }),
 };
 export const useHostTransfer = create<{
-  dialog: { kind: "import" } | { kind: "export"; ids?: string[] } | null;
+  dialog:
+    { kind: "import"; backup?: HostImportPreview } | { kind: "export"; ids?: string[] } | null;
   openImport: () => void;
   openExport: (ids?: string[]) => void;
   close: () => void;
@@ -195,3 +196,18 @@ export const useHostTransfer = create<{
   openExport: (ids) => set({ dialog: { kind: "export", ids } }),
   close: () => set({ dialog: null }),
 }));
+
+/** Only the main document resolves a staged configuration. Never replace a live import. */
+export async function reviewHostBackup(token: string) {
+  try {
+    const file = await invoke<NativeHostFile>("hosts_file_preview", { token });
+    if (!file.preview || file.hasCredentials || file.encrypted || useHostTransfer.getState().dialog)
+      throw new Error("hostTransfer.busy");
+    useHostTransfer.setState({
+      dialog: { kind: "import", backup: { ...file.preview, token, hasCredentials: false } },
+    });
+  } catch (failure) {
+    await hostTransferApi.release(token).catch(() => undefined);
+    throw failure;
+  }
+}
