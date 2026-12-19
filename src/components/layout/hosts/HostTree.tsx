@@ -5,6 +5,7 @@ import {
   FileInput,
   FileOutput,
   FolderClosed,
+  LayoutDashboard,
   FolderPlus,
   Pencil,
   Plus,
@@ -418,6 +419,10 @@ function HostTreeView() {
         </IconButton>
         <HostListViewMenu columns={allColumns} />
       </PanelHeader>
+      <Button size="sm" variant="ghost" onClick={() => void run({ operation: "serverOverview" })}>
+        <LayoutDashboard size={14} />
+        {t("serverOverview.title")}
+      </Button>
       <div className="sidebar__search">
         <HostSearch
           query={query}

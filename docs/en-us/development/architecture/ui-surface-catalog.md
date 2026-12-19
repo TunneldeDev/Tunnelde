@@ -425,3 +425,7 @@ action shows the main unlock screen, and failures appear beside the action.
 ### Saved host protocols
 
 HostDialog selects SSH, RDP, VNC, Telnet or serial. Only SSH exposes keys, credentials and routes. Serial discovery can be refreshed and the native client validates the selected device again before handoff. Host search accepts `@protocol:rdp` and other protocol IDs. Older entries default to SSH.
+
+### Server load cards
+
+The host panel opens Server overview directly. Visible cards share the monitor sampler for one matching ordinary SSH session. CPU, memory, disk and load are unknown when disconnected, unsupported or stale. Filtering or closing releases the subscription.

@@ -9,6 +9,7 @@ import { useSsh } from "@/store/session/ssh";
 import { useHostPanel } from "../panel/context";
 import { serverAddress, serverRows, type ServerBatch, type ServerRow } from "./serverBatch";
 import { BatchReview } from "./BatchReview";
+import { ServerLoad } from "./ServerLoad";
 import "./serverOverview.css";
 
 function ServerStatus({ row }: { row: ServerRow }) {
@@ -72,7 +73,7 @@ export function ServerOverview({ onClose }: { onClose: () => void }) {
     <Dialog
       open
       className="server-overview"
-      width={680}
+      width={914}
       title={t("serverOverview.title")}
       closeLabel={t("common.close")}
       onClose={onClose}
@@ -128,9 +129,9 @@ export function ServerOverview({ onClose }: { onClose: () => void }) {
         </strong>
         <span>{t("serverOverview.scope")}</span>
       </div>
-      <div className="server-overview__list">
+      <div className="server-overview__cards">
         {visible.map((row) => (
-          <label className="server-overview__row" key={row.revision}>
+          <label className="server-overview__card" key={row.revision}>
             <input
               type="checkbox"
               className="td-checkbox"
@@ -144,6 +145,7 @@ export function ServerOverview({ onClose }: { onClose: () => void }) {
               <code>{serverAddress(row)}</code>
             </span>
             <ServerStatus row={row} />
+            <ServerLoad row={row} />
           </label>
         ))}
         {!visible.length && (
