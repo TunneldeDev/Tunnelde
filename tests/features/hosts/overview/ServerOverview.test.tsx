@@ -53,11 +53,18 @@ const check = (id: string) =>
 const initialHosts = useHosts.getState();
 const initialSsh = useSsh.getState();
 const initialWorkspace = useWorkspace.getState();
+const initialVisibility = document.visibilityState;
 const openTerminal = vi.fn();
 
 beforeEach(() => {
+  vi.stubGlobal("IntersectionObserver", undefined);
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    value: "visible",
+  });
   useHosts.setState({ hosts: ["a", "b", "c"].map(host) });
   useWorkspace.setState({ openTerminal, closeSession: vi.fn() });
+  vi.spyOn(api, "remoteStats").mockImplementation(() => new Promise(() => {}));
   vi.spyOn(api, "markHostUsed").mockResolvedValue(undefined);
   vi.spyOn(api, "sshDisconnect").mockResolvedValue(undefined);
   invoke.mockImplementation(async (command, args) => {
@@ -71,6 +78,11 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    value: initialVisibility,
+  });
   useHostPanelDialogs.setState({ serverOverview: false });
   useHosts.setState(initialHosts);
   useSsh.setState(initialSsh);
@@ -253,4 +265,31 @@ it("limits concurrency to four and can stop queued hosts while admitted operatio
   expect(screen.getAllByText("Succeeded")).toHaveLength(5);
   expect(screen.getByText("Stopped")).toBeTruthy();
   expect(openTerminal).toHaveBeenCalledTimes(5);
+});
+
+it("samples one matching SSH session per visible server and skips stale and dedicated connections", async () => {
+  useSsh.setState({
+    sessions: [
+      session("a", "overview-sample-a"),
+      session("a", "overview-sample-a-extra"),
+      { ...session("b"), address: "old@example.org:22" },
+      { ...session("c"), purpose: "forwarding" },
+    ],
+  });
+  vi.mocked(api.remoteStats).mockResolvedValueOnce({
+    cpuPercent: 25,
+    memoryUsed: 1,
+    memoryTotal: 4,
+    diskUsed: 3,
+    diskTotal: 4,
+    load: [0.5, 0.7, 0.9],
+    sampledAt: Date.now(),
+  } as Awaited<ReturnType<typeof api.remoteStats>>);
+  const view = render(<ServerOverview onClose={vi.fn()} />);
+  await waitFor(() =>
+    expect(api.remoteStats).toHaveBeenCalledExactlyOnceWith("overview-sample-a"),
+  );
+  expect(await screen.findByText(/0.50.*0.70.*0.90/)).toBeTruthy();
+  expect(api.remoteStats).toHaveBeenCalledExactlyOnceWith("overview-sample-a");
+  view.unmount();
 });
