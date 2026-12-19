@@ -2,7 +2,7 @@ import type { UnlistenFn } from "@tauri-apps/api/event";
 import { FitAddon } from "@xterm/addon-fit";
 import { SerializeAddon } from "@xterm/addon-serialize";
 import { Terminal } from "@xterm/xterm";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TerminalViewServices } from "./terminalViewServices";
 
 import { presentError } from "@/lib/api/errors";
@@ -61,6 +61,11 @@ export function useTerminalSession({
   } | null>;
   focus: () => void;
 }) {
+  const [ready, setReady] = useState<{ sessionId: string; instance: Terminal } | null>(null);
+  const suggestions = useRef<{
+    accept: (event: KeyboardEvent) => boolean;
+    clear: () => void;
+  } | null>(null);
   useEffect(() => {
     const element = containerRef.current;
     if (!element) {
@@ -207,6 +212,7 @@ export function useTerminalSession({
           }),
         prepare: async () => {
           checkpointingRef.current = true;
+          suggestions.current?.clear();
           terminalBridge.update({ status: "suspended" });
           await inputWriter.drain();
           const barrier = ended ? sequence : await serviceRef.current.io.sshDetach(sessionId);
@@ -320,6 +326,11 @@ export function useTerminalSession({
         checkpointingRef,
         copy,
         paste,
+        acceptSuggestion: (event) =>
+          activeRef.current &&
+          serviceRef.current.settings.read().terminalCommandSuggestions &&
+          !serviceRef.current.dialogOpen() &&
+          !!suggestions.current?.accept(event),
         isDisposed: () => disposed,
         isEnded: () => ended,
       });
@@ -357,6 +368,7 @@ export function useTerminalSession({
         }
       });
       detachBridge = terminalBridge.attach(instance);
+      setReady({ sessionId, instance });
     };
 
     const started = start();
@@ -490,7 +502,7 @@ export function useTerminalSession({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
-  return {};
+  return { instance: ready?.sessionId === sessionId ? ready.instance : null, suggestions };
 }
 
 import { bindTerminalKeys } from "./terminalKeyBindings";

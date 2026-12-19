@@ -173,9 +173,15 @@
   flex-direction: column;
   align-items: center;
   gap: 7px;
+  overflow-y: auto;
+  scrollbar-width: none;
   padding: 10px 3px;
   border-right: 1px solid var(--td-border);
   background: var(--td-bg);
+}
+.activitybar:focus-visible {
+  outline: 1px solid var(--td-accent);
+  outline-offset: -1px;
 }
 .activitybar .td-icon-btn {
   width: 38px;

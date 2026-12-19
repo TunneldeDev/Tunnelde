@@ -18,7 +18,7 @@ import i18n from "@/i18n/i18n";
 
 // Main owns credentials, import/export and modal drafts independently of the
 // movable host list. Satellite actions deliberately reveal the main dialog.
-export const useHostPanelDialogs = create<{ sshImport: boolean }>(() => ({ sshImport: false }));
+export const useHostPanelDialogs = create(() => ({ sshImport: false, serverOverview: false }));
 export function resolveHostTarget(target: HostPanelTarget) {
   const data = hostPanelSource.snapshot();
   if (!target || data.hostTargets[target.id]?.revision !== target.revision)
@@ -35,6 +35,7 @@ function dialogAvailable() {
   if (
     useDialogs.getState().dialog.kind !== "none" ||
     useHostPanelDialogs.getState().sshImport ||
+    useHostPanelDialogs.getState().serverOverview ||
     useHostTransfer.getState().dialog !== null
   )
     throw new Error("dialog.busy");
@@ -134,6 +135,11 @@ export async function executeHostPanelCommand(
       if (showMain) await reveal();
       else dialogAvailable();
       useHostTransfer.getState().openExport();
+      return true;
+    case "serverOverview":
+      if (showMain) await reveal();
+      else dialogAvailable();
+      useHostPanelDialogs.setState({ serverOverview: true });
       return true;
     case "editGroup":
       if (showMain) await reveal();

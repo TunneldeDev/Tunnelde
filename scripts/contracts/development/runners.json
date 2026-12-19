@@ -13,10 +13,10 @@
   },
   "ci-tests": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Run static and QA checks",
     "kind": "node-test",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:static",
+    "expandsTo": "pnpm check:dev-rules && pnpm check:layout && pnpm docs:check && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci"
   },
   "core-contract": {
     "job": "rust",
@@ -25,17 +25,17 @@
     "command": "node scripts/ci/contracts/check-core-contract.mjs \"$RUNNER_TEMP/plugin-api-describe.json\" \"$RUNNER_TEMP/plugin-core.json\""
   },
   "debugger-tests": {
-    "job": "rust",
+    "job": "rust-debugger",
     "step": "Check opt-in debugger adapter",
     "kind": "cargo",
     "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::"
   },
   "docs-check": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Run static and QA checks",
     "kind": "script",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:static",
+    "expandsTo": "pnpm check:dev-rules && pnpm check:layout && pnpm docs:check && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci"
   },
   "file-browser-contract": {
     "job": "rust",
@@ -57,17 +57,17 @@
   },
   "file-size-gate": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Run static and QA checks",
     "kind": "script",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:static",
+    "expandsTo": "pnpm check:dev-rules && pnpm check:layout && pnpm docs:check && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci"
   },
   "generated-file-gate": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Run static and QA checks",
     "kind": "script",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:static",
+    "expandsTo": "pnpm check:dev-rules && pnpm check:layout && pnpm docs:check && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci"
   },
   "helper-admission": {
     "job": "rust",
@@ -83,17 +83,17 @@
   },
   "i18n-check": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Check release and build frontend",
     "kind": "script",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:extra",
+    "expandsTo": "pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
   },
   "layout-gate": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Run static and QA checks",
     "kind": "script",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:static",
+    "expandsTo": "pnpm check:dev-rules && pnpm check:layout && pnpm docs:check && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci"
   },
   "legacy-sdk": {
     "job": "rust",
@@ -133,10 +133,10 @@
   },
   "preferences-check": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Check release and build frontend",
     "kind": "script",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:extra",
+    "expandsTo": "pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
   },
   "profile-content": {
     "job": "rust",
@@ -158,24 +158,24 @@
   },
   "release-tests": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Check release and build frontend",
     "kind": "node-test",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:extra",
+    "expandsTo": "pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
   },
   "repository-locales": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Run static and QA checks",
     "kind": "script",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:static",
+    "expandsTo": "pnpm check:dev-rules && pnpm check:layout && pnpm docs:check && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci"
   },
   "rule-gate": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Run static and QA checks",
     "kind": "script",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:static",
+    "expandsTo": "pnpm check:dev-rules && pnpm check:layout && pnpm docs:check && pnpm check:repository-locales && pnpm check:generated-files && pnpm typecheck && pnpm lint && pnpm check:file-size && pnpm test:ci"
   },
   "rust-tests": {
     "job": "rust",
@@ -209,16 +209,15 @@
   },
   "version-check": {
     "job": "web",
-    "step": "Run complete web checks",
+    "step": "Check release and build frontend",
     "kind": "script",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm check:extra",
+    "expandsTo": "pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
   },
   "web-tests": {
-    "job": "web",
-    "step": "Run complete web checks",
+    "job": "web-tests",
+    "step": "Run frontend test shard",
     "kind": "vitest",
-    "command": "pnpm check:full",
-    "expandsTo": "pnpm check && pnpm version:check && pnpm i18n:check && node --test scripts/release/tests/*.test.mjs && node scripts/contracts/preferences/generate.mjs --check && node scripts/contracts/profiles/generate.mjs --check && pnpm build"
+    "command": "pnpm exec vitest run --shard=${{ matrix.shard }}"
   }
 }

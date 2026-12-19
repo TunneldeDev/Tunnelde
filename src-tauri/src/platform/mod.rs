@@ -1,5 +1,6 @@
 pub(crate) mod application_actions;
 pub mod background;
+pub(crate) mod connection_clients;
 pub mod editor_file;
 pub mod file_identity;
 pub mod file_ops;

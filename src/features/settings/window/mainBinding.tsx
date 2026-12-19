@@ -252,6 +252,11 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
       profile_apply: mainSettingsProfilesServices.apply,
       profile_importFile: mainSettingsProfilesServices.importFile,
       profile_exportFile: mainSettingsProfilesServices.exportFile,
+      profile_reviewHosts: async (token) => {
+        await show();
+        lifetime.signal().throwIfAborted();
+        await mainSettingsProfilesServices.reviewHosts(token);
+      },
       network_setDefaultProxy: (value) => {
         const owner = useSettings.getState();
         return owner.update({

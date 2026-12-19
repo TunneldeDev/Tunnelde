@@ -4,16 +4,16 @@ import { fileURLToPath } from "node:url";
 
 const platforms = [
   { platform: "windows-latest", name: "windows-x86_64", args: "" },
-  // Build both macOS architectures on Intel to avoid arm64 runner shortages.
+  // Explicit targets keep both release architectures independent of the runner host.
   {
-    platform: "macos-15-intel",
+    platform: "macos-latest",
     name: "macos-aarch64",
     target: "aarch64-apple-darwin",
     arch: "arm64",
     args: "--target aarch64-apple-darwin",
   },
   {
-    platform: "macos-15-intel",
+    platform: "macos-latest",
     name: "macos-x86_64",
     target: "x86_64-apple-darwin",
     arch: "x86_64",

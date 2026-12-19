@@ -34,6 +34,10 @@ async fn revoked_compressed_writer_rejects_new_packets_and_completes_original_cl
     let handle = opening.await.unwrap().unwrap();
     allowed.store(false, Ordering::Release);
     assert!(session.open("/must-not-open", true).await.is_err());
+    assert!(session
+        .reuse(&handle, "/old", 0, 65536, &"a".repeat(64))
+        .await
+        .is_err());
     assert!(session.write(&handle, 0, b"denied".to_vec()).await.is_err());
     assert!(session
         .create_private_directory("/must-not-create")

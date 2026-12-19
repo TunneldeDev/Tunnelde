@@ -35,6 +35,7 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
   command("page.settings", "nav.settings", "workbench", ["Mod+Comma"], { input: true }),
   command("keyboard.shortcuts", "shortcuts.title", "workbench", ["Mod+Shift+F12"], { input: true }),
   command("host.new", "sidebar.newHost", "workbench", ["Mod+N", "Mod+Shift+N"]),
+  command("connection.methods", "connectionMethods.title", "workbench", []),
   command("sidebar.toggle", "shortcuts.toggleSidebar", "workbench", ["Mod+B"]),
   command("page.welcome", "nav.welcome", "workbench", []),
   command("page.about", "nav.about", "workbench", []),

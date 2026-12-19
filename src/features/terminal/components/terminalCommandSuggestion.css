@@ -1,0 +1,40 @@
+.terminal-surface {
+  position: relative;
+}
+
+.terminal-command-suggestion {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 4px 7px;
+  border: 1px solid var(--td-border);
+  border-radius: var(--td-radius-sm);
+  background: var(--td-elevated);
+  color: var(--td-text);
+  font: 12px/1.4 var(--td-mono);
+  pointer-events: none;
+  user-select: none;
+}
+
+.terminal-command-suggestion code {
+  min-width: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+  color: var(--td-muted);
+}
+
+.terminal-command-suggestion strong {
+  color: var(--td-text);
+}
+
+.terminal-command-suggestion kbd {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--td-border);
+  border-radius: var(--td-radius-sm);
+  background: var(--td-panel);
+  font: inherit;
+}

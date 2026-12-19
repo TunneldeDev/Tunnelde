@@ -296,12 +296,12 @@ no personal token or App credential is needed. The privileged policy workflow ex
 target-branch code. Main and dev remain protected, with no bot bypass or direct release commits.
 See [release operations](../release/releases.md) for protection, source checks and recovery.
 
-Both macOS desktop architectures build on `macos-15-intel`. Rust and the installed Apple SDK
-cross compile `aarch64-apple-darwin`; the x64 build targets `x86_64-apple-darwin`. Each app is
-signed with a persistent, pinned certificate and checked for its expected Mach-O architecture,
-bundle identifier and code signature before
-the release is published. Updater signatures remain separate. This avoids depending on the
-capacity of hosted Apple Silicon runners; it does not replace testing the app on Apple Silicon.
+Desktop CI, release builds and build measurements use `macos-latest`. CI tests the host
+architecture. Release jobs explicitly target `aarch64-apple-darwin` and `x86_64-apple-darwin`
+regardless of the host. Before publication, each app is signed with a persistent certificate
+and checked for its expected Mach-O architecture, bundle identifier, code signature and pinned
+certificate fingerprint. Updater signatures remain separate. Verify runtime behavior on both
+Apple Silicon and Intel hardware.
 The helper repository runs its own CI on Intel macOS and also compiles/checks an arm64 binary.
 
 The desktop library emits only `rlib`, which the application executable consumes; it does not
@@ -312,7 +312,7 @@ The reusable release workflow runs from `main`, keeping reusable dependency cach
 to later releases instead of scoping them to one tag.
 
 Dispatch Build performance to compare the previous three-library configuration with `rlib`
-using the same source, compiler, release profile and Intel runner image. Its summary reports
+using the same source, compiler, release profile, target, host architecture and runner image. Its summary reports
 wall time and raw/gzip executable sizes; Actions artifacts retain Cargo's compiler timing charts.
 Check cache restore logs before comparing runs. Release builds also retain compiler timings as
 Actions artifacts. Neither measurements nor compiler reports are added to public release assets.

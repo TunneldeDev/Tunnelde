@@ -17,6 +17,7 @@ enum Kind {
     Open,
     Close(MutationReceipt),
     Mutation,
+    Reuse,
 }
 
 impl Observer {
@@ -34,7 +35,7 @@ impl Observer {
         // CLOSE completes an existing handle and remains allowed on revocation.
         if matches!(
             header["op"].as_str(),
-            Some("write" | "archive_write" | "mkdir_private")
+            Some("write" | "archive_write" | "mkdir_private" | "reuse")
         ) || (header["op"] == "open" && header["write"] == true)
         {
             self.requests.authorize()?;
@@ -42,6 +43,7 @@ impl Observer {
         let kind = match header["op"].as_str() {
             Some("open") if header["write"] == true => Kind::Open,
             Some("write" | "archive_write" | "mkdir_private") => Kind::Mutation,
+            Some("reuse") => Kind::Reuse,
             Some("close") => {
                 let handle = header["handle"].as_str().unwrap_or_default();
                 if let Some(open) = self.handles.lock().unwrap().remove(handle) {
@@ -75,6 +77,10 @@ impl Observer {
         if reply.size != 0 || reply.length.is_some() || reply.compressed {
             return Err(protocol_error());
         }
+        if reply.reused.is_some() != (matches!(pending.kind, Kind::Reuse) && reply.error.is_none())
+        {
+            return Err(protocol_error());
+        }
         if let Some(error) = &reply.error {
             if reply.handle.is_some() || error.chars().count() > 512 {
                 return Err(protocol_error());
@@ -105,7 +111,7 @@ impl Observer {
                 open.acknowledge();
                 receipt.acknowledge();
             }
-            Kind::Mutation => {
+            Kind::Mutation | Kind::Reuse => {
                 if reply.handle.is_some() {
                     return Err(protocol_error());
                 }

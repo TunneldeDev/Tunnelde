@@ -1,10 +1,12 @@
 import { StrictMode } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { HostTransferDialogs } from "@/features/hosts/HostTransferDialogs";
 import {
   indexHostPreview,
   hostTransferApi,
+  reviewHostBackup,
   useHostTransfer,
   type HostImportPreview,
 } from "@/lib/hosts/transfer";
@@ -87,6 +89,36 @@ beforeEach(async () => {
     receiveSavedHost: vi.fn(),
   });
   useSettings.setState({ load: vi.fn(async () => undefined) });
+});
+it("opens a staged backup without a picker and releases it on cancel before any import", async () => {
+  const pick = vi.spyOn(hostTransferApi, "pick");
+  const apply = vi.spyOn(hostTransferApi, "apply");
+  vi.mocked(invoke).mockResolvedValueOnce({
+    token: "backup",
+    encrypted: false,
+    hasCredentials: false,
+    preview: preview(true),
+  });
+  await reviewHostBackup("backup");
+  expect(invoke).toHaveBeenCalledWith("hosts_file_preview", { token: "backup" });
+  render(<HostTransferDialogs />);
+  const target = await screen.findByRole("checkbox", { name: /Host A/ });
+  expect((target as HTMLInputElement).checked).toBe(false);
+  expect(pick).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(hostTransferApi.release).toHaveBeenCalledWith("backup"));
+  expect(apply).not.toHaveBeenCalled();
+});
+it("rejects credential-bearing previews and leaves existing host dialogs untouched", async () => {
+  const file = { token: "staged", encrypted: false, hasCredentials: true, preview: preview() };
+  vi.mocked(invoke).mockResolvedValueOnce(file);
+  await expect(reviewHostBackup(file.token)).rejects.toThrow();
+  expect(useHostTransfer.getState().dialog).toBeNull();
+  useHostTransfer.getState().openExport(["a"]);
+  vi.mocked(invoke).mockResolvedValueOnce({ ...file, hasCredentials: false });
+  await expect(reviewHostBackup(file.token)).rejects.toThrow();
+  expect(useHostTransfer.getState().dialog).toEqual({ kind: "export", ids: ["a"] });
+  expect(hostTransferApi.release).toHaveBeenCalledTimes(2);
 });
 it("exports only checked saved hosts while preserving selection across filtering", async () => {
   const exported = vi.spyOn(hostTransferApi, "export").mockResolvedValue("/tmp/hosts.json");

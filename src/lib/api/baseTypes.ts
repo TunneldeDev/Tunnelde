@@ -100,6 +100,7 @@ export interface Settings {
   terminalScrollSensitivity: number;
   terminalSmoothScrolling: boolean;
   terminalScrollOnInput: boolean;
+  terminalCommandSuggestions: boolean;
   terminalCopyOnSelect: boolean;
   terminalApplicationClipboard: boolean;
   terminalRightClick: TerminalRightClick;

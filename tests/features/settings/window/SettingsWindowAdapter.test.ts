@@ -17,10 +17,11 @@ function fixture(staged = false) {
   const control = vi.fn(async () => null),
     action = vi.fn(async () => ({ done: true }));
   const securityRequest = vi.fn(async () => undefined);
+  const backup = vi.fn(async () => ({ kind: "uploaded" }));
   const client = {
     control,
     action,
-    security: { request: securityRequest },
+    security: { request: securityRequest, backup },
   } as unknown as PanelWindowClient;
   const projection = {
     plugins: [{ id: "plugin", fingerprint: "hash" }],
@@ -32,6 +33,7 @@ function fixture(staged = false) {
     control,
     action,
     securityRequest,
+    backup,
     projection,
     drafts,
     adapter: createSettingsWindowAdapter(
@@ -45,6 +47,23 @@ function fixture(staged = false) {
 }
 afterEach(() => useWindowViews.setState({ entries: new Map() }));
 describe("Settings exact-owner adapter", () => {
+  it("keeps backup secrets out of actions and rejects retired Settings leases", async () => {
+    const f = fixture();
+    const request = {
+      scope: "hosts",
+      credentials: { provider: "webdav", username: "user", password: "test" },
+      url: "https://storage.invalid/example",
+      passphrase: "separate fixture",
+      action: { kind: "review" },
+    } as const;
+    await f.adapter.backup(request);
+    expect(f.backup).toHaveBeenCalledOnce();
+    useWindowViews.setState({ entries: new Map() });
+    await expect(f.adapter.backup(request)).rejects.toThrow("staleOwner");
+    expect(f.backup).toHaveBeenCalledOnce();
+    expect(f.action).not.toHaveBeenCalled();
+    expect(f.control).not.toHaveBeenCalled();
+  });
   it("serves only detached captured read caches while staged", async () => {
     const f = fixture(true);
     f.drafts.write("configuration:plugin:hash:snapshot", {
