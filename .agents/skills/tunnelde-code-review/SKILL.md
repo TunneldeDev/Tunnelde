@@ -18,5 +18,6 @@ also requests fixes.
 4. Report only actionable findings. For each, include severity using the repository's review
    criteria, file and line, triggering condition, and user or contract impact. Separate findings
    from questions, test gaps, and optional improvements.
-5. State the checks actually run and the acceptance limits that affect confidence. If no
+5. Check both development locales and affected UI descriptions for behavior changes.
+   State the checks actually run and the acceptance limits that affect confidence. If no
    actionable findings remain, say so and note any remaining verification limits.

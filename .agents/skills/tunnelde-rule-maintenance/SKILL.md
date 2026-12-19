@@ -18,14 +18,15 @@ enforcement, or repository acceptance evidence.
 3. Update the English and Chinese source documents together. Maintain stable anchors and paired
    `!rule-id` definitions when applicable. Keep each explicit `!check` and active `!case` once
    in English and link the evidence from Chinese with `!evidence`.
-4. For manual evidence, explain why automation cannot establish the claim and state an
-   observable acceptance criterion. For automated evidence, confirm that the registered runner
-   selects the test and that the intended CI job can fail.
+4. Keep `!manual-reason` and `!manual-acceptance` together in English when using manual
+   evidence. State why it needs a person or external system and what demonstrates success.
+   Ordinary sections are indexed automatically. Evidence is optional. For automated evidence,
+   confirm the registered runner selects the test and can fail the intended CI job.
 5. Test the assertion against a representative violation. Update colocated tests and required
    CI wiring when behavior changes. Do not make checks depend on incidental names, prose,
    formatting, or counts.
 6. Run `pnpm generate`, `pnpm check:dev-rules`, the enforcing tests, documentation and layout
    checks, and the applicable commands from
-   [verification guidance](../tunnelde-development/references/verification.md).
+   [verification guidance](../tunnelde-verification/SKILL.md).
 7. Review semantic parity in both languages, inspect generated changes, and report the rule,
    evidence, checks, and any limitation.

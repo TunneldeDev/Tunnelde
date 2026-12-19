@@ -21,7 +21,7 @@ behavior is intended to remain stable.
 5. Keep behavioral changes and unrelated cleanup out of the refactor. If the requested work
    reveals a defect or feature need, route that part through its own workflow skill.
 6. Run focused tests and the relevant checks from
-   [verification guidance](../tunnelde-development/references/verification.md), including
+   [verification guidance](../tunnelde-verification/SKILL.md), including
    `pnpm check` and applicable Rust or release tests.
 7. Review the diff for accidental behavior changes and report preserved invariants, checks, and
    any limits.

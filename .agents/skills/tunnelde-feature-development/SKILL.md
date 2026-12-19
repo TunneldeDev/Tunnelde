@@ -19,7 +19,7 @@ Use this workflow when the requested outcome adds product behavior or a capabili
 5. Add tests at the owning layer for the requested behavior, representative invalid input, and
    relevant lifecycle or compatibility transitions.
 6. Run focused tests, then the checks and acceptance steps selected from
-   [verification guidance](../tunnelde-development/references/verification.md). Use `pnpm check`
+   [verification guidance](../tunnelde-verification/SKILL.md). Use `pnpm check`
    and applicable Rust or release tests as required by the repository.
 7. Review the final diff against the request and report completed behavior, actual check results,
    and any acceptance that remains unavailable.

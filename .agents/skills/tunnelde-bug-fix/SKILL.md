@@ -18,7 +18,7 @@ Use this workflow when existing behavior violates its contract or fails for a su
 5. Apply a narrow fix without bundling unrelated cleanup or new product behavior. Update the
    contract and translations if the investigation shows that documented behavior must change.
 6. Run the regression test, related tests, and delivery checks selected from
-   [verification guidance](../tunnelde-development/references/verification.md), including
+   [verification guidance](../tunnelde-verification/SKILL.md), including
    `pnpm check` and applicable Rust or release tests.
 7. Compare the final diff with the original failure and report the cause, fix, checks run, and
    any remaining limits.

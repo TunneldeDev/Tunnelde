@@ -1,24 +1,20 @@
 ---
 name: tunnelde-release
-description: Prepare, publish, verify, or recover Tunnelde beta and stable releases using immutable source identity and platform acceptance evidence.
+description: Review or carry out a Tunnelde stable promotion from the generated release PR into main.
 ---
 
-# Operate a release
+# Promote a stable release
 
-Use this workflow for versioned release candidates, publication, promotion, upgrades, or
-release recovery. Ordinary feature PR delivery belongs to
-[PR delivery](../tunnelde-pr-delivery/SKILL.md).
+Read [release operations](../../../docs/en-us/development/release/releases.md) and
+[version policy](../../../docs/en-us/development/release/versioning.md). Check the live
+main and dev refs against the generated promotion PR, parent commits, source marker,
+version manifests and changelog. A published Beta is optional.
 
-1. Read [release operations](../../../docs/en-us/development/release/releases.md),
-   [version policy](../../../docs/en-us/development/release/versioning.md), and the relevant
-   [acceptance procedures](../../../docs/en-us/development/README.md). Confirm the target
-   channel, source identity, requested publication actions, and platform scope.
-2. Follow the documented immutable snapshot and promotion workflow. Verify the selected source,
-   tag, generated artifacts, signatures, updater metadata, and applicable upgrade evidence.
-3. For stable promotion, review the generated PR and its exact-head CI before using the
-   documented promotion method. Keep Beta publication and stable promotion as distinct steps.
-4. If publication is interrupted, follow the documented recovery procedure while preserving
-   the original tag and source identity. Do not substitute artifacts from a different source.
-5. Report the published version and immutable source, platform evidence, checks, and any
-   missing acceptance. Claim completion only for the release actions and platforms actually
-   verified.
+Keep the generated PR in draft while release-bound changes are landing. When authorized
+to promote the final snapshot, check the Ready transition and [CI](../tunnelde-ci/SKILL.md)
+on the reviewed head. Recheck after any refresh. For a review-only request stop at findings.
+
+Use the required merge commit into main only when authorized. Follow the tag and publication
+workflows. Verify the tag points at the merged commit, check desktop assets, signatures,
+updater metadata and [upgrade evidence](../tunnelde-verification/SKILL.md). Report the
+promotion PR, source, tag and observed platform results.
