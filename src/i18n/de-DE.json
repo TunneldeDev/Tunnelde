@@ -629,6 +629,25 @@
     "internal": "Interner Fehler",
     "ssh": "SSH-Fehler"
   },
+  "connectionMethods": {
+    "title": "Verbindungsarten",
+    "sshHost": "SSH-Host",
+    "serial": "Serieller Port",
+    "baud": "Baudrate (8N1)",
+    "launch": "Client öffnen",
+    "opening": "Wird geöffnet…",
+    "external": "Anmelden und Trennen erfolgen im separaten Fenster von {{client}}. Tunnelde gibt keine gespeicherten Zugangsdaten weiter.",
+    "launched": "Start angefordert. Prüfen Sie den Verbindungsstatus in {{client}}.",
+    "plaintext": "TELNET überträgt Passwörter und Daten im Klartext. Nur in vertrauenswürdigen Netzwerken verwenden.",
+    "invalidHost": "Geben Sie einen DNS-Namen oder eine IPv4- oder IPv6-Adresse ohne Benutzername, eckige Klammern oder Port ein.",
+    "invalidPort": "Geben Sie einen Port von 1 bis 65535 ein.",
+    "noDevices": "Keine seriellen Ports gefunden. Schließen Sie ein Gerät an und aktualisieren Sie die Liste.",
+    "deviceChanged": "Prüfen Sie Gerät und Baudrate. Aktualisieren Sie die Liste und wählen Sie den Port erneut.",
+    "scanFailed": "Serielle Ports konnten nicht aufgelistet werden. Prüfen Sie die Zugriffsrechte und aktualisieren Sie die Liste.",
+    "missing": "Client nicht gefunden. Installieren Sie ihn am Standardspeicherort und aktualisieren Sie die Anzeige.",
+    "failed": "Client konnte nicht geöffnet werden. Prüfen Sie Installation und Berechtigungen und versuchen Sie es erneut.",
+    "busy": "Ein Client wird gestartet. Versuchen Sie es später erneut."
+  },
   "connect": {
     "connecting": "Verbindung wird hergestellt…",
     "title": "Mit {{name}} verbinden",

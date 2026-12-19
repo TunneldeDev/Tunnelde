@@ -721,6 +721,25 @@
     "internal": "内部错误",
     "ssh": "SSH 错误"
   },
+  "connectionMethods": {
+    "title": "连接方式",
+    "sshHost": "SSH 主机",
+    "serial": "串口",
+    "baud": "波特率（8N1）",
+    "launch": "打开客户端",
+    "opening": "正在打开…",
+    "external": "请在独立的 {{client}} 窗口中登录和断开连接。Tunnelde 不会传递已保存的凭据。",
+    "launched": "已请求启动，请在 {{client}} 中查看连接状态。",
+    "plaintext": "TELNET 以明文传输密码和数据。请仅在可信网络中使用。",
+    "invalidHost": "请输入 DNS 名称、IPv4 或 IPv6 地址，不含用户名、方括号或端口。",
+    "invalidPort": "请输入 1 到 65535 之间的端口号。",
+    "noDevices": "未发现串口。请连接设备后刷新。",
+    "deviceChanged": "请检查设备和波特率，刷新后重新选择串口。",
+    "scanFailed": "无法列出串口。请检查设备访问权限后刷新。",
+    "missing": "未找到客户端。请安装到默认位置后刷新。",
+    "failed": "无法打开客户端。请检查安装和权限后重试。",
+    "busy": "客户端正在启动，请稍后重试。"
+  },
   "connect": {
     "connecting": "正在连接…",
     "title": "连接到 {{name}}",

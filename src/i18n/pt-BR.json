@@ -631,6 +631,25 @@
     "internal": "Erro interno",
     "ssh": "Erro SSH"
   },
+  "connectionMethods": {
+    "title": "Métodos de conexão",
+    "sshHost": "Host SSH",
+    "serial": "Porta serial",
+    "baud": "Taxa de transmissão (8N1)",
+    "launch": "Abrir cliente",
+    "opening": "Abrindo…",
+    "external": "Entre e desconecte-se na janela separada de {{client}}. O Tunnelde não envia credenciais salvas.",
+    "launched": "Inicialização solicitada. Verifique a conexão em {{client}}.",
+    "plaintext": "O TELNET envia senhas e dados em texto simples. Use apenas em redes confiáveis.",
+    "invalidHost": "Digite um nome DNS ou endereço IPv4 ou IPv6 sem usuário, colchetes ou porta.",
+    "invalidPort": "Digite uma porta de 1 a 65535.",
+    "noDevices": "Nenhuma porta serial encontrada. Conecte um dispositivo e atualize a lista.",
+    "deviceChanged": "Verifique o dispositivo e a taxa de transmissão. Atualize a lista e selecione a porta novamente.",
+    "scanFailed": "Não foi possível listar as portas seriais. Verifique o acesso ao dispositivo e atualize.",
+    "missing": "Cliente não encontrado. Instale-o no local padrão e atualize.",
+    "failed": "Não foi possível abrir o cliente. Verifique a instalação e as permissões e tente novamente.",
+    "busy": "Um cliente está sendo iniciado. Aguarde e tente novamente."
+  },
   "connect": {
     "connecting": "Conectando…",
     "title": "Conecte-se a {{name}}",
