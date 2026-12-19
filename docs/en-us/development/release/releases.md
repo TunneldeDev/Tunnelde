@@ -302,6 +302,11 @@ as CI, retains APT signature verification, and restores the runner's source conf
 Compiler timings remain optional Actions artifacts, never public desktop
 release downloads. The plugin marketplace repository has its own independent release process.
 
+CI, release builds and build measurements install stable Rust with the requested components and
+targets before restoring the cache. If setup fails, the runner's rustup retries the same installation
+after 10, 20, 30 and 60 seconds. A missing rustup or exhausted retries fail the job. Release recovery
+uses the setup action from the workflow commit so older application tags can use the same retries.
+
 Rust cache restoration is optional: each step has a three-minute ceiling and cache downloads
 use a two-minute segment timeout. If a restore fails or times out, disposable hosted runners
 discard the affected target directory and Cargo registry/Git cache before compiling from source.

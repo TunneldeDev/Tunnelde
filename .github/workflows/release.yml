@@ -199,13 +199,9 @@ jobs:
         run: sudo "$(command -v node)" .release-tools/scripts/ci/linux/install-dependencies.mjs
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Add macOS targets
-        if: startsWith(matrix.platform, 'macos')
-        run: |
-          rustup target add aarch64-apple-darwin
-          rustup target add x86_64-apple-darwin
+        uses: ./.release-tools/.github/actions/setup-rust
+        with:
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Cache Rust build
         if: inputs.use_rust_cache
