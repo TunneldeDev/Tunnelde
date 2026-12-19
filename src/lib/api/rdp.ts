@@ -1,0 +1,67 @@
+import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
+
+export type RdpStatus = "connecting" | "connected" | "disconnected" | "error";
+
+export interface RdpSessionSnapshot {
+  sessionId: string;
+  generation: number;
+  revision: number;
+
+  status: RdpStatus;
+  error: "rdp.connectionFailed" | "rdp.frameUnavailable" | "rdp.certificateRequired" | null;
+  certificate: RdpCertificateChallenge | null;
+  target?: RdpConnectionTarget | null;
+}
+
+export interface RdpCertificateChallenge {
+  host: string;
+  port: number;
+  fingerprint: string;
+  previousFingerprint: string | null;
+}
+
+export interface RdpConnectionTarget {
+  host: string;
+  port: number;
+  username?: string;
+}
+
+export interface RdpCredentials extends RdpConnectionTarget {
+  username: string;
+  sessionId: string;
+  width: number;
+  height: number;
+  password: string;
+  domain?: string;
+}
+
+export type RdpInputRequest =
+  | { kind: "secureAttention" }
+  | { kind: "text"; text: string }
+  | { kind: "resize"; width: number; height: number }
+  | { kind: "pointerMove"; x: number; y: number }
+  | { kind: "pointerButton"; button: number; pressed: boolean; x: number; y: number }
+  | { kind: "wheel"; delta: number; x: number; y: number }
+  | {
+      kind: "key";
+      code: string;
+      key: string;
+      pressed: boolean;
+      ctrl: boolean;
+      alt: boolean;
+      meta: boolean;
+      shift: boolean;
+    };
+
+export const rdpApi = {
+  connect: (request: RdpCredentials) => invoke<RdpSessionSnapshot>("rdp_connect", { request }),
+  trustCertificate: (sessionId: string, generation: number, fingerprint: string) =>
+    invoke<RdpSessionSnapshot>("rdp_trust_certificate", { sessionId, generation, fingerprint }),
+  disconnect: (sessionId: string) => invoke<RdpSessionSnapshot>("rdp_disconnect", { sessionId }),
+  close: (sessionId: string) => invoke<void>("rdp_close", { sessionId }),
+  session: (sessionId: string) => invoke<RdpSessionSnapshot | null>("rdp_session", { sessionId }),
+  frame: async (sessionId: string, generation: number, after: number) =>
+    new Uint8Array(await invoke<ArrayBuffer>("rdp_frame", { sessionId, generation, after })),
+  input: (sessionId: string, generation: number, request: RdpInputRequest) =>
+    invoke<void>("rdp_input", { sessionId, generation, request }),
+};

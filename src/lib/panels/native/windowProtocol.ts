@@ -69,6 +69,7 @@ export interface NativePreviewProviderDescriptor extends NativeForwardingProvide
   sourceKind: "local" | "remote";
 }
 export interface NativePanelSnapshot {
+  rdpViews?: Array<{ panelId: string }>;
   settingsPages?: Array<{ panelId: string; allowMove: boolean }>;
   hostPages?: Array<{ panelId: string; allowMove: boolean }>;
   editorPages?: Array<{ panelId: string }>;

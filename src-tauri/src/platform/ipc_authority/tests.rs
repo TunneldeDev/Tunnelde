@@ -9,6 +9,13 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "connection_client",
         "connection_client_settings",
         "connection_launch",
+        "rdp_connect",
+        "rdp_session",
+        "rdp_frame",
+        "rdp_input",
+        "rdp_disconnect",
+        "rdp_close",
+        "rdp_trust_certificate",
         "forwarding_save",
         "forwarding_stop",
         "forwarding_group_save",
@@ -53,6 +60,8 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "panel_window_backup",
         "panel_window_files",
         "panel_window_terminal",
+        "panel_window_rdp_frame",
+        "panel_window_rdp",
         "panel_window_terminal_attach",
         "panel_window_focus",
         "panel_window_plugin_view",
@@ -79,10 +88,14 @@ fn locked_workspace_admits_unlock_and_rejects_product_commands() {
     assert!(locked_allowed("security_command"));
     assert!(locked_allowed("security_status"));
     assert!(!locked_allowed("ssh_connect"));
+    assert!(!locked_allowed("rdp_connect"));
+    assert!(!locked_allowed("rdp_input"));
+    assert!(!locked_allowed("rdp_trust_certificate"));
     assert!(!locked_allowed("connection_client"));
     assert!(!locked_allowed("connection_client_settings"));
     assert!(!locked_allowed("connection_launch"));
     assert!(!locked_allowed("panel_window_files"));
+    assert!(!locked_allowed("panel_window_rdp"));
     assert!(!locked_allowed("panel_window_security"));
     assert!(!locked_allowed("panel_window_backup"));
     assert!(!locked_allowed("settings_backup"));

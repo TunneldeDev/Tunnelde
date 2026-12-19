@@ -104,7 +104,12 @@ fn protocol_validation_separates_ssh_auth_and_serial_options() {
         input.key_path = Some("private".into());
         let draft = input.validate().unwrap();
         assert_eq!(draft.port, port);
-        assert!(draft.key_path.is_none() && draft.username.is_empty());
+        assert!(draft.key_path.is_none());
+        if method == "rdp" {
+            assert_eq!(draft.username, base().username.unwrap());
+        } else {
+            assert!(draft.username.is_empty());
+        }
     }
     let mut input = base();
     input.protocol = Some("ftp".into());

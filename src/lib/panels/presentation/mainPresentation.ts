@@ -26,7 +26,7 @@ export function revealReturnedWorkspaceTabs(snapshot: NativePanelSnapshot) {
   for (const tab of workspace.tabs) {
     if (
       !tab.hidden ||
-      !["terminal", "sftp", "editor", "host", "settings", "updates"].includes(tab.kind)
+      !["terminal", "rdp", "sftp", "editor", "host", "settings", "updates"].includes(tab.kind)
     )
       continue;
     const panelId = canonicalWorkspacePanelId(tab.id);
@@ -55,6 +55,7 @@ export function createMainPanelPresentation(): SourcePanelPresentation {
       .tabs.find(
         (tab) =>
           (tab.kind === "terminal" ||
+            tab.kind === "rdp" ||
             tab.kind === "sftp" ||
             tab.kind === "editor" ||
             tab.kind === "host" ||
@@ -68,6 +69,7 @@ export function createMainPanelPresentation(): SourcePanelPresentation {
       .filter(
         (tab) =>
           tab.kind === "terminal" ||
+          tab.kind === "rdp" ||
           tab.kind === "sftp" ||
           tab.kind === "editor" ||
           tab.kind === "host" ||

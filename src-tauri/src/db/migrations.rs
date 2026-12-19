@@ -103,4 +103,13 @@ ALTER TABLE hosts ADD COLUMN serial_device TEXT;
 ALTER TABLE hosts ADD COLUMN baud_rate INTEGER;
 ALTER TABLE hosts ADD COLUMN serial_options TEXT;
 "#,
+    r#"
+CREATE TABLE rdp_certificates (
+    host TEXT NOT NULL,
+    port INTEGER NOT NULL CHECK (port BETWEEN 1 AND 65535),
+    fingerprint TEXT NOT NULL,
+    revision TEXT NOT NULL,
+    PRIMARY KEY (host, port)
+);
+"#,
 ];

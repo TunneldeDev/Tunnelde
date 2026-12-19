@@ -6,8 +6,6 @@ import {
 import { create } from "zustand";
 import { nextPanelOrder, panelPresentation } from "./panelPresentation";
 
-import { api } from "@/lib/api/ipc";
-import type { TabRecord } from "@/lib/api/types";
 import { fileName, restoreEditorDraft, useEditors } from "@/store/editors";
 
 export type { SplitDirection } from "@/lib/layout/types";
@@ -20,7 +18,8 @@ import { hydrateWorkspace } from "./hydrate";
 import { insert, materializeSidebar } from "./insert";
 import { dropTab, pane, settle, withActiveTab } from "./layout";
 import { FIRST_PANE, PAGE_TITLES, type WorkspaceStore, type WorkspaceTab } from "./model";
-import { serializeWorkspace } from "./serialize";
+import { remoteDesktopTab, closeRemoteDesktop } from "./remoteDesktop";
+export { persistWorkspace, workspaceRecords } from "./persistence";
 
 export {
   dropTab,
@@ -176,6 +175,8 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
         ),
       );
     },
+
+    openRemoteDesktop: (target) => set((state) => insert(state, remoteDesktopTab(target))),
 
     openSftp: (session) => {
       set((state) =>
@@ -407,6 +408,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
         if (!closing || closing.hidden) {
           return state;
         }
+        closeRemoteDesktop(closing);
         // Closing a docked panel collapses its remembered slot. Removing its
         // record would make SidebarArea immediately render it on the left.
         if (closing.kind === "sidebar") {
@@ -454,6 +456,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           );
           return { tabs, ...settle(panes, origin.id, current.split, current.layout, tabs) };
         });
+        removed.forEach(closeRemoteDesktop);
         releaseClosedPanelSessions(candidates);
       };
       const dirty = removed.filter(
@@ -585,13 +588,5 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
       }),
   };
 });
-
-export function persistWorkspace(): void {
-  void api.saveTabs(workspaceRecords()).catch(() => undefined);
-}
-
-export function workspaceRecords(): TabRecord[] {
-  return serializeWorkspace(useWorkspace.getState());
-}
 
 import { layoutActions } from "./layoutActions";

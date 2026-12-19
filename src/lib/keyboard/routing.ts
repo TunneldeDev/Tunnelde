@@ -44,7 +44,7 @@ function shortcutBlocked(event: KeyboardEvent): boolean {
   )
     return true;
   if (!(event.target instanceof Element)) return false;
-  return !!event.target.closest("[role='menu'], .td-select__popup");
+  return !!event.target.closest("[role='menu'], .td-select__popup, [data-remote-desktop]");
 }
 const shortcutReleases = new WeakMap<Element, Set<string>>();
 const physicalKey = (event: KeyboardEvent) => event.code || event.key.toLowerCase();

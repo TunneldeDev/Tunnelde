@@ -37,6 +37,13 @@ export function serializeWorkspace({
           : [],
       ),
     ),
+    remoteDesktopTargets: Object.fromEntries(
+      tabs.flatMap((tab) =>
+        tab.kind === "rdp" && tab.rdp
+          ? [[tab.id, { host: tab.rdp.host, port: tab.rdp.port, username: tab.rdp.username }]]
+          : [],
+      ),
+    ),
   });
   if (ordered.length === 0 && panes.some((pane) => pane.locked))
     return [

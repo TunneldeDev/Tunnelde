@@ -3546,6 +3546,42 @@
     "installing": "Starting installation…",
     "externalSsh": "Use an external SSH client for this connection",
     "checking": "Checking client…",
-    "started": "Installation started. Follow package manager prompts, then detect again."
+    "started": "Installation started. Follow package manager prompts, then detect again.",
+    "externalRdp": "Use an external RDP client for this connection"
+  },
+  "rdp": {
+    "sendCtrlAltDelete": "Send Ctrl+Alt+Del",
+    "title": "RDP desktop",
+    "open": "Open desktop",
+    "embeddedHint": "Open the remote desktop in a Tunnelde tab.",
+    "signIn": "Sign in to the remote desktop",
+    "domain": "Domain (optional)",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "connecting": "Connecting…",
+    "desktop": "Remote desktop",
+    "keyboardInput": "Remote desktop keyboard input",
+    "credentialsRequired": "Enter a username and password.",
+    "invalidCredentials": "Check the username, domain and password.",
+    "invalidInput": "The desktop input or size is invalid.",
+    "connectionFailed": "Could not connect. Check the server, network and sign-in details.",
+    "frameUnavailable": "The desktop is unavailable. Reconnect to try again.",
+    "alreadyConnected": "This desktop session is already connecting or connected.",
+    "sessionLimit": "Close another desktop before opening more connections.",
+    "certificateRequired": "Verify the server certificate before reconnecting.",
+    "certificateUnknown": "Unverified server certificate",
+    "certificateChanged": "Server certificate changed",
+    "certificateHint": "Verify this SHA-256 fingerprint with the administrator of {{host}} on port {{port}}. After trusting it, enter your password again to connect.",
+    "fingerprint": "Certificate fingerprint",
+    "previousFingerprint": "Previous fingerprint",
+    "trustCertificate": "Trust certificate",
+    "replaceCertificate": "Replace trusted certificate",
+    "certificateStale": "The certificate review expired. Connect again to review the current certificate.",
+    "status": {
+      "connected": "Connected",
+      "connecting": "Connecting",
+      "disconnected": "Disconnected",
+      "error": "Connection failed"
+    }
   }
 }

@@ -229,7 +229,8 @@ export type TabKind =
   | "monitor"
   | "processes"
   | "pluginView"
-  | "pluginDetail";
+  | "pluginDetail"
+  | "rdp";
 
 export interface TabRecord {
   id: string;

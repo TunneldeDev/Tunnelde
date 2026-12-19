@@ -27,6 +27,9 @@ const MainNativeTerminalPage = lazy(() =>
     default: m.MainNativeTerminalPage,
   })),
 );
+const MainNativeRdpPage = lazy(() =>
+  import("@/features/rdp/NativeRdpPage").then((m) => ({ default: m.MainNativeRdpPage })),
+);
 const MainNativeFilePage = lazy(() =>
   import("@/features/sftp/components/NativeFilePage").then((m) => ({
     default: m.MainNativeFilePage,
@@ -101,6 +104,15 @@ function TabBody({
         return (
           <MainNativeTerminalPage sessionId={tab.id.replace("terminal:", "")} active={active} />
         );
+      case "rdp":
+        return tab.rdp ? (
+          <MainNativeRdpPage
+            active={active}
+            visible={visible}
+            sessionId={tab.id.replace("rdp:", "")}
+            target={tab.rdp}
+          />
+        ) : null;
       case "sftp":
         if (
           tab.filePane?.source.kind === "remote" &&

@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { apiMock, openTerminal } = vi.hoisted(() => ({
+const { apiMock, openTerminal, openRemoteDesktop } = vi.hoisted(() => ({
   apiMock: { sshConnect: vi.fn(), markHostUsed: vi.fn() },
   openTerminal: vi.fn(),
+  openRemoteDesktop: vi.fn(),
 }));
 vi.mock("@/lib/api/ipc", () => ({ api: apiMock }));
-vi.mock("@/store/workspace", () => ({ useWorkspace: { getState: () => ({ openTerminal }) } }));
+vi.mock("@/store/workspace", () => ({
+  useWorkspace: { getState: () => ({ openTerminal, openRemoteDesktop }) },
+}));
 import "@/i18n/i18n";
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
 import type { Host } from "@/lib/api/types";
@@ -43,6 +46,23 @@ describe("direct host connection", () => {
       expect(useSsh.getState().connectingHostIds).toEqual([]);
     },
   );
+
+  it("opens saved RDP hosts in the application desktop with their username", async () => {
+    await connectHostDirectly({
+      ...host,
+      protocol: "rdp",
+      host: "rdp.test",
+      port: 3389,
+      username: "alex",
+    });
+    expect(openRemoteDesktop).toHaveBeenCalledWith({
+      host: "rdp.test",
+      port: 3389,
+      username: "alex",
+    });
+    expect(apiMock.sshConnect).not.toHaveBeenCalled();
+    expect(openTerminal).not.toHaveBeenCalled();
+  });
 
   it("does not start duplicate SSH handshakes when a host is activated repeatedly", async () => {
     let resolve!: (value: unknown) => void;

@@ -5,6 +5,7 @@ import type { SplitDirection, PanelLayoutNode } from "@/lib/layout/types";
 import type { EditorDraft } from "@/lib/editor/recovery/contracts";
 import type { SidebarView } from "@/store/workspace/navigation";
 import type { LayoutSize } from "@/lib/session/workspace/sidebarDock";
+import type { RdpConnectionTarget } from "@/lib/api/rdp";
 
 export interface WorkspaceTab {
   id: string;
@@ -21,6 +22,8 @@ export interface WorkspaceTab {
   fileSessionId?: string | null;
   /** All live file-pane sources; private, not part of frozen workspace v1. */
   fileSessionIds?: string[];
+  /** Endpoint metadata only. Passwords are never stored in workspace records. */
+  rdp?: RdpConnectionTarget;
 }
 
 export interface FilePaneOptions {
@@ -66,6 +69,7 @@ export const SUPPORTED_KINDS: TabKind[] = [
   "updates",
   "knownHosts",
   "sidebar",
+  "rdp",
 ];
 
 export const FIRST_PANE = "pane-1";
@@ -89,6 +93,7 @@ export interface WorkspaceStore {
   forgetSidebar: (view: SidebarView) => void;
   openHost: (host: Host, options?: OpenTabOptions) => void;
   openTerminal: (session: SshSession, options?: { replaceHostPreview?: boolean }) => void;
+  openRemoteDesktop: (target: RdpConnectionTarget) => void;
   openSftp: (session: SshSession) => void;
   openFilePane: (options: FilePaneOptions, title: string) => string;
   retainFilePane: (tabId: string, options: FilePaneOptions, title: string) => void;

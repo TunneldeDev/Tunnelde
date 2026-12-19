@@ -55,6 +55,25 @@ beforeEach(async () => {
 });
 
 describe("host password editing", () => {
+  it("saves an RDP username through the host editor", async () => {
+    useDialogs.setState({
+      dialog: { kind: "host", host: { ...host, protocol: "rdp", port: 3389 } },
+    });
+    render(<DialogHost />);
+    expect(screen.queryByLabelText("Password")).toBeNull();
+    expect(screen.queryByLabelText("Authentication")).toBeNull();
+    fireEvent.change(screen.getByLabelText("User"), { target: { value: "remote-user" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiMock.saveHostEditor).toHaveBeenCalledWith(
+        expect.objectContaining({
+          input: expect.objectContaining({ protocol: "rdp", username: "remote-user", port: 3389 }),
+          credential: { action: "keep" },
+        }),
+      ),
+    );
+  });
+
   it("keeps saved passwords hidden and preserves them when editing metadata", async () => {
     render(<DialogHost />);
     await screen.findByRole("button", { name: "Remove saved password" });

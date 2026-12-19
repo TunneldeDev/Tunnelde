@@ -12,7 +12,8 @@ use crate::platform::system::{self, SystemStats};
 use crate::settings::{Settings, ACCENTS, DENSITIES, LANGUAGES, THEMES};
 use crate::state::AppState;
 use crate::update::{self, UpdateState};
-const TAB_KINDS: [&str; 14] = [
+const TAB_KINDS: [&str; 15] = [
+    "rdp",
     "sidebar",
     "pluginDetail",
     "knownHosts",

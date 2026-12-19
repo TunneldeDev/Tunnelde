@@ -3546,6 +3546,42 @@
     "installing": "正在启动安装…",
     "externalSsh": "本次连接使用外部 SSH 客户端",
     "checking": "正在检测客户端…",
-    "started": "已发起安装。请按包管理器提示操作，然后重新检测。"
+    "started": "已发起安装。请按包管理器提示操作，然后重新检测。",
+    "externalRdp": "对此连接使用外部 RDP 客户端"
+  },
+  "rdp": {
+    "sendCtrlAltDelete": "发送 Ctrl+Alt+Del",
+    "title": "RDP 桌面",
+    "open": "打开桌面",
+    "embeddedHint": "在 Tunnelde 标签页中打开远程桌面。",
+    "signIn": "登录远程桌面",
+    "domain": "域（可选）",
+    "connect": "连接",
+    "disconnect": "断开连接",
+    "connecting": "正在连接…",
+    "desktop": "远程桌面",
+    "keyboardInput": "远程桌面键盘输入",
+    "credentialsRequired": "请输入用户名和密码。",
+    "invalidCredentials": "请检查用户名、域和密码。",
+    "invalidInput": "桌面输入或分辨率无效。",
+    "connectionFailed": "连接失败，请检查服务器、网络和登录信息。",
+    "frameUnavailable": "桌面暂不可用，请重新连接。",
+    "alreadyConnected": "此桌面会话正在连接或已连接。",
+    "sessionLimit": "请关闭其他桌面后再打开更多连接。",
+    "certificateRequired": "请验证服务器证书后重新连接。",
+    "certificateUnknown": "服务器证书尚未验证",
+    "certificateChanged": "服务器证书已更改",
+    "certificateHint": "请向 {{host}} 的管理员核对端口 {{port}} 的 SHA-256 指纹。信任后请重新输入密码并连接。",
+    "fingerprint": "证书指纹",
+    "previousFingerprint": "原证书指纹",
+    "trustCertificate": "信任证书",
+    "replaceCertificate": "替换信任的证书",
+    "certificateStale": "证书确认已过期，请重新连接以核对当前证书。",
+    "status": {
+      "connected": "已连接",
+      "connecting": "正在连接",
+      "disconnected": "已断开",
+      "error": "连接失败"
+    }
   }
 }

@@ -18,6 +18,8 @@ export function ipcDiagnosticContext(
       "panel_window_control",
       "panel_window_plugin_view",
       "panel_window_terminal",
+      "panel_window_rdp",
+      "panel_window_rdp_frame",
       "panel_window_files",
     ].includes(command) &&
     request &&
@@ -36,6 +38,7 @@ export function ipcDiagnosticContext(
           "host-view",
           "settings-view",
           "terminal",
+          "rdp",
           "files",
           "sftp",
           "plugin",
@@ -72,7 +75,10 @@ export function ipcDiagnosticContext(
 const sampled = new Map(
   [
     "ssh_write",
+    "rdp_frame",
+    "rdp_input",
     "panel_window_terminal",
+    "panel_window_rdp",
     "proxy_runtime_list",
     "proxy_connections_list",
     "forwarding_start_pending",

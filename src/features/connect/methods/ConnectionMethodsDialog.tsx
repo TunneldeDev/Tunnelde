@@ -19,6 +19,7 @@ import { hostSubtitle } from "@/lib/text/format";
 import { useHosts } from "@/store/hosts/hosts";
 import { useDialogs } from "@/store/ui/dialogs";
 import { toast } from "@/store/ui/toasts";
+import { useWorkspace } from "@/store/workspace";
 import { defaultPorts, validHost, validPort } from "./validation";
 import "./methods.css";
 
@@ -72,7 +73,10 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
   const id = useId();
   const [method, setMethod] = useState<Method>("ssh");
   const [externalSsh, setExternalSsh] = useState(false);
+  const [externalRdp, setExternalRdp] = useState(false);
   const internal = method === "ssh" && !externalSsh;
+  const embeddedRdp = method === "rdp" && !externalRdp;
+  const local = internal || embeddedRdp;
   const [hostId, setHostId] = useState("");
   const [host, setHost] = useState("");
   const [ports, setPorts] = useState(defaultPorts);
@@ -88,7 +92,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
   useBackgroundGuard(true);
 
   useEffect(() => {
-    if (internal) return;
+    if (local) return;
     let active = true;
     void connectionClient(method).then(
       (result) => {
@@ -101,7 +105,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
     return () => {
       active = false;
     };
-  }, [internal, method, refresh]);
+  }, [local, method, refresh]);
 
   const clearError = () => {
     setError("");
@@ -114,13 +118,12 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
     setDevice("");
   };
   const sshHost = hosts.find((item) => item.id === hostId);
-  const loading = !internal && !client && !discoveryError;
+  const loading = !local && !client && !discoveryError;
   const canStart =
-    internal
-      ? true
-      : client?.installed &&
-        (method !== "serial" ||
-          (client.devices.includes(device) && client.rates.includes(Number(rate))));
+    local ||
+    (client?.installed &&
+      (method !== "serial" ||
+        (client.devices.includes(device) && client.rates.includes(Number(rate)))));
 
   const submit = async () => {
     if (pending || !canStart) return;
@@ -129,13 +132,12 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
       else useDialogs.getState().openHost();
       return;
     }
-    if (!client) return;
     let request: ExternalConnection;
     if (method === "serial") {
       request = { method, device, baud: Number(rate) };
     } else {
       const port = ports[method];
-      const field = !validHost(host) ? "host" : !validPort(port) ? "port" : null;
+      const field = !validHost(host.trim()) ? "host" : !validPort(port) ? "port" : null;
       if (field) {
         setInvalid(field);
         setError(
@@ -146,8 +148,15 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
         form.current?.querySelector<HTMLInputElement>(`[name="${field}"]`)?.focus();
         return;
       }
-      request = { method, host, port: Number(port) };
+      if (method === "rdp" && embeddedRdp) {
+        clearError();
+        useWorkspace.getState().openRemoteDesktop({ host: host.trim(), port: Number(port) });
+        onClose();
+        return;
+      }
+      request = { method, host: host.trim(), port: Number(port) };
     }
+    if (!client) return;
     clearError();
     setPending(true);
     try {
@@ -164,7 +173,11 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
   };
 
   const problem =
-    discoveryError || error || (client && !client.installed ? t(client.selected ? "connectionMethods.invalidExecutable" : "connectionMethods.missing") : "");
+    discoveryError ||
+    error ||
+    (client && !client.installed
+      ? t(client.selected ? "connectionMethods.invalidExecutable" : "connectionMethods.missing")
+      : "");
   return (
     <Dialog
       open
@@ -176,7 +189,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          {!internal && (
+          {!local && (
             <Button
               className="connection-methods__refresh"
               leading={<RefreshCw size={13} />}
@@ -197,9 +210,11 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
               ? sshHost
                 ? t("connect.connect")
                 : t("welcome.newHost")
-              : pending
-                ? t("connectionMethods.opening")
-                : t("connectionMethods.launch")}
+              : embeddedRdp
+                ? t("rdp.open")
+                : pending
+                  ? t("connectionMethods.opening")
+                  : t("connectionMethods.launch")}
           </Button>
         </>
       }
@@ -230,6 +245,17 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
             onChange={(value) => {
               resetClient();
               setExternalSsh(value);
+            }}
+          />
+        )}
+        {method === "rdp" && (
+          <SwitchRow
+            label={t("connectionClients.externalRdp")}
+            checked={externalRdp}
+            disabled={pending}
+            onChange={(value) => {
+              resetClient();
+              setExternalRdp(value);
             }}
           />
         )}
@@ -322,6 +348,7 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
                 </Field>
               </div>
             )}
+            {embeddedRdp && <p className="dialog-text">{t("rdp.embeddedHint")}</p>}
             {method === "telnet" && (
               <p className="connection-methods__notice" role="alert">
                 <AlertTriangle size={14} aria-hidden />
@@ -334,9 +361,11 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
               </p>
             )}
             {loading && <p role="status">{t("common.loading")}</p>}
-            {client && (
+            {client && !local && (
               <p className="dialog-text" role="status">
-                {t("connectionMethods.external", { client: client.selected ? client.path : client.name })}
+                {t("connectionMethods.external", {
+                  client: client.selected ? client.path : client.name,
+                })}
               </p>
             )}
             {problem && (

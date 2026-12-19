@@ -3546,6 +3546,42 @@
     "installing": "Installation wird gestartet…",
     "externalSsh": "Für diese Verbindung einen externen SSH-Client verwenden",
     "checking": "Client wird gesucht…",
-    "started": "Installation gestartet. Folge den Paketmanager-Hinweisen und suche danach erneut."
+    "started": "Installation gestartet. Folge den Paketmanager-Hinweisen und suche danach erneut.",
+    "externalRdp": "Für diese Verbindung einen externen RDP-Client verwenden"
+  },
+  "rdp": {
+    "sendCtrlAltDelete": "Strg+Alt+Entf senden",
+    "title": "RDP-Desktop",
+    "open": "Desktop öffnen",
+    "embeddedHint": "Den Remotedesktop in einem Tunnelde-Tab öffnen.",
+    "signIn": "Am Remotedesktop anmelden",
+    "domain": "Domäne (optional)",
+    "connect": "Verbinden",
+    "disconnect": "Trennen",
+    "connecting": "Verbindung wird hergestellt…",
+    "desktop": "Remotedesktop",
+    "keyboardInput": "Tastatureingabe für den Remotedesktop",
+    "credentialsRequired": "Benutzername und Passwort eingeben.",
+    "invalidCredentials": "Benutzername, Domäne und Passwort prüfen.",
+    "invalidInput": "Ungültige Desktop-Eingabe oder Auflösung.",
+    "connectionFailed": "Verbindung fehlgeschlagen. Server, Netzwerk und Anmeldedaten prüfen.",
+    "frameUnavailable": "Der Desktop ist nicht verfügbar. Erneut verbinden.",
+    "alreadyConnected": "Diese Desktop-Sitzung wird bereits verbunden oder ist verbunden.",
+    "sessionLimit": "Vor weiteren Verbindungen einen anderen Desktop schließen.",
+    "certificateRequired": "Vor dem erneuten Verbinden das Serverzertifikat prüfen.",
+    "certificateUnknown": "Ungeprüftes Serverzertifikat",
+    "certificateChanged": "Serverzertifikat geändert",
+    "certificateHint": "Den SHA-256-Fingerabdruck für Port {{port}} mit der Administration von {{host}} abgleichen. Nach dem Bestätigen das Passwort erneut eingeben und verbinden.",
+    "fingerprint": "Zertifikat-Fingerabdruck",
+    "previousFingerprint": "Vorheriger Fingerabdruck",
+    "trustCertificate": "Zertifikat vertrauen",
+    "replaceCertificate": "Vertrauenswürdiges Zertifikat ersetzen",
+    "certificateStale": "Die Zertifikatsprüfung ist abgelaufen. Erneut verbinden und das aktuelle Zertifikat prüfen.",
+    "status": {
+      "connected": "Verbunden",
+      "connecting": "Verbindungsaufbau",
+      "disconnected": "Getrennt",
+      "error": "Verbindung fehlgeschlagen"
+    }
   }
 }

@@ -295,3 +295,30 @@ metadata, input/result schemas, transport and errors. Earlier 0.x packages remai
 valid upgrade sources without claiming that stable declaration. The package
 report records whether the stable floor was verified; seven successful calls
 alone do not establish it.
+
+## Embedded RDP ownership
+
+The main window owns private RDP sessions in `platform/rdp`. Session UUIDs and
+native generations reject late input, frame reads and stale certificate decisions.
+Each session owns a cancellable client worker, bounded output queue and framebuffer.
+  Snapshots carry safe status, endpoint identity and certificate observations. Frame reads reconstruct a
+full image after missed delivery and return an empty payload when unchanged.
+The frontend keeps ordered input, translates contained coordinates and releases
+  pressed keys/buttons when focus is lost. Hidden tabs suspend rendering and resizing.
+  RDP views transfer through the native panel lease protocol. The panel gateway binds
+  each request to its current document and lease while the original RDP commands remain
+  main-window-only. A transfer stages the same native session, privately moves an unsent
+  password draft, and freezes input until ownership commits. Hiding, moving and returning
+  preserve the session generation. Passwords never enter panel capsules or models.
+
+Normal TLS certificate/name validation precedes endpoint-scoped certificate
+exceptions. Only an observed failed handshake can create a review. Trust commits
+compare the previous exception revision under a database transaction. Passwords remain
+inside the login attempt and native client, and never enter snapshots, workspace
+persistence or protocol diagnostics. Tab movement retains session ownership. Explicit
+close, cancellation, vault lock, page reload and app exit cancel the worker, including
+during connection setup. Restored workspaces require authentication again.
+
+Regression evidence lives in `platform/rdp/tests.rs`, `platform/rdp/certificate.rs`,
+`platform/rdp/input.rs` and `tests/features/rdp`. Live-server acceptance covers
+Windows/xrdp sign-in, cursor, IME, resize and certificate replacement.
