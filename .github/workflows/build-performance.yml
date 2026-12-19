@@ -36,14 +36,14 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Configure target and baseline
+      - uses: ./.github/actions/setup-rust
+        with:
+          targets: ${{ inputs.architecture }}-apple-darwin
+      - name: Configure baseline
         env:
-          ARCHITECTURE: ${{ inputs.architecture }}
           VARIANT: ${{ matrix.variant }}
         run: |
           set -euo pipefail
-          rustup target add "${ARCHITECTURE}-apple-darwin"
           if [ "${VARIANT}" = three-library-types ]; then
             node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync } from 'node:fs';
