@@ -8,18 +8,25 @@ export interface MenuState {
   y: number;
   items: MenuItem[];
   trigger?: HTMLElement | null;
+  label?: string;
 }
 
 interface ContextMenuStore {
   menu: MenuState | null;
-  open: (x: number, y: number, items: MenuItem[], trigger?: HTMLElement | null) => void;
+  open: (
+    x: number,
+    y: number,
+    items: MenuItem[],
+    trigger?: HTMLElement | null,
+    label?: string,
+  ) => void;
   close: (restoreFocus?: boolean) => void;
 }
 
 export const useContextMenu = create<ContextMenuStore>((set, get) => ({
   menu: null,
 
-  open: (x, y, items, trigger) => {
+  open: (x, y, items, trigger, label) => {
     if (items.length === 0) {
       set({ menu: null });
       return;
@@ -34,6 +41,7 @@ export const useContextMenu = create<ContextMenuStore>((set, get) => ({
         x,
         y,
         items,
+        label,
         trigger: trigger ?? (previousTrigger instanceof HTMLElement ? previousTrigger : null),
       },
     });

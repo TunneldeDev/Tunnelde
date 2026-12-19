@@ -283,6 +283,9 @@
     "workspace": "工作区"
   },
   "sidebar": {
+    "manageIcons": "管理侧栏图标",
+    "restoreIcons": "恢复默认图标",
+    "saveIconsFailed": "无法保存侧栏图标的显示设置。请检查本地存储后重试。",
     "search": "搜索主机",
     "favorites": "收藏",
     "hosts": "主机",
@@ -3345,7 +3348,7 @@
     },
     "panels": {
       "title": "面板位置与状态",
-      "hint": "重置浮窗位置、尺寸、固定和打开状态、侧栏位置与工作区浮动排版。后台任务默认位于右下角。"
+      "hint": "重置浮窗位置、尺寸、固定和打开状态、侧栏图标与位置以及工作区浮动布局。后台任务默认位于右下角。"
     },
     "typography": {
       "title": "字体和字号",
@@ -3383,6 +3386,7 @@
       "paths": "文件路径",
       "tabs": "标签页",
       "navigation": "侧栏选择",
+      "hiddenActivityItems": "已隐藏的侧栏图标",
       "floating": "工作区浮窗",
       "presentation": "呈现方式",
       "bounds": "位置与尺寸",

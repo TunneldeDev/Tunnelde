@@ -136,6 +136,10 @@
 >
 > !evidence [检查与验收依据](../../../en-us/development/architecture/ui-surface-catalog.md#rule-marketplace-filter-completion)
 
+## 活动栏图标
+
+在活动栏上右键，或聚焦按钮后按 Shift+F10，可选择显示哪些内置视图、插件视图、快速访问和设置图标。隐藏图标会保留面板、标签和会话。全部隐藏后，仍可通过保留的菜单按钮重新显示任意图标。恢复图标也会清除暂未加载插件的隐藏记录。
+
 ## 使用习惯管理
 
 设置 → 使用习惯：`features/settings/components/HabitsSettingsView.tsx`。内容填满设置正文，采用设置分区标题、保存状态、带说明的分类复选卡片、底部操作工具栏。窄宽度整组换行，超高内容滚动；失败与重置后果直接可见；重置先显式确认所选类别。后台任务默认右下角，状态入口每次打开恢复锚点，其他展示保留用户位置；所有类别、更新保留及重置规则见[使用习惯](user-habits.md)。
