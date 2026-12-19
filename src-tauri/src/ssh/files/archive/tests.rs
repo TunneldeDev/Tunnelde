@@ -20,6 +20,25 @@ fn archives_preserve_empty_binary_unicode_and_maximum_size_files() {
     assert!(pack(vec![vec![0; MAX_FILE as usize + 1]]).is_err());
 }
 
+#[test]
+fn automatic_directory_width_batches_small_durable_trees_and_respects_overrides() {
+    assert_eq!(directory_concurrency(0, 64, true), 8);
+    assert_eq!(directory_concurrency(0, 7, true), 4);
+    assert_eq!(directory_concurrency(0, 64, false), 4);
+    assert_eq!(directory_concurrency(2, 64, true), 2);
+    assert_eq!(directory_concurrency(8, 3, true), 3);
+    assert_eq!(directory_concurrency(0, 0, true), 1);
+}
+
+#[test]
+fn eight_larger_small_files_fit_the_bounded_tar_payload() {
+    let files = vec![vec![0x5a; MAX_FILE as usize]; MAX_FILES];
+    let lengths = vec![MAX_FILE; MAX_FILES];
+    let packed = pack(files.clone()).unwrap();
+    assert!(packed.len() <= MAX_ARCHIVE);
+    assert_eq!(unpack(packed, &lengths).unwrap(), files);
+}
+
 fn archive_member(name: &str, kind: tar::EntryType) -> Vec<u8> {
     let mut archive = tar::Builder::new(Vec::new());
     let mut header = tar::Header::new_ustar();

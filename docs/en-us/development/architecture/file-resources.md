@@ -305,7 +305,28 @@ which reduces receive-window stalls on higher-latency downloads. The request
 count and transfer scheduler remain bounded, limiting in-flight data to the
 planned request budget. SSH TCP sockets enable
 `TCP_NODELAY` so small trailing SSH packets do not wait for Nagle coalescing.
-Transfers continue to use SFTP and its existing recovery and publication rules.
+
+For optimized transfers of at least 8 MiB with compatible absolute remote paths,
+the SSH exec worker can send raw 1 MiB ranges even when compression is disabled.
+Large-transfer workers allow at most 16 concurrent requests. A worker startup
+failure falls back to SFTP for file data. For durable single-file replacements
+between local and remote storage, the worker can also compare same-offset SHA-256
+blocks and reuse matching destination bytes. Upload reuse writes the verified buffer into
+staging and requires an explicit reply under the original mutation observation.
+Downloads compare a remote source digest locally. A miss sends the source block,
+and eight consecutive misses suspend new probes. Blocks below 64 KiB skip probing.
+All logical bytes consume throttle credit. Unsupported workers use the SFTP range
+path before file data is sent. An uncertain write leaves the window pending for recovery.
+
+Optimized durable directory copies without replacement automatically raise the
+default concurrency from four to eight when at least eight children are present. Explicit concurrency
+settings remain authoritative. Eligible files up to 120 KiB are grouped into
+bounded USTAR batches carried by the authenticated SSH exec channel, avoiding a
+separate SFTP data round trip for each small file. The worker only fills
+already-created staging files. Missing Python support, incompatible remote
+paths, bandwidth limits and other unsupported cases fall back to the existing
+range pipeline. Journal checkpoints, cancellation, source verification and
+publication remain owned by the ordinary transfer worker.
 
 This boundary does not yet expose native file-page presentation. Text editing,
 provider/action integration and end-to-end SFTP handoff remain

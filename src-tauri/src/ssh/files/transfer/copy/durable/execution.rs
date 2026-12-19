@@ -62,6 +62,9 @@ pub(crate) async fn durable_copy_file(
     };
     save(false)?;
     artifacts::record(meter.app, id, to, !resuming)?;
+    let allow_reuse = overwrite
+        && meter.settings.transfer_optimization
+        && range_io::can_reuse(meter.ancestors.is_empty(), stamp.0, from, to);
     let preparation_meter = &*meter;
     let (temp, recovering_publication) = artifacts::prepare_staging(
         meter.app,
@@ -313,6 +316,7 @@ pub(crate) async fn durable_copy_file(
             existing,
             plan,
             replay.map(|window| window.end),
+            allow_reuse && destination_exists,
         )
         .await
     } else {

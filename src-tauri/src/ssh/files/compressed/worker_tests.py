@@ -1,4 +1,5 @@
 """Exercise the actual ephemeral worker, including its filesystem boundaries."""
+import hashlib
 import io
 import json
 import os
@@ -73,6 +74,62 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(zlib.decompress(replies[5][1]), text)
         self.assertEqual(path.read_bytes()[:9 + len(text) + 3], b'preserved' + text + b'END')
 
+    def test_raw_read_digest_and_reuse_of_verified_bytes_only(self):
+        data = b'x' * (1024 * 1024)
+        old = self.root / 'basis'
+        old.write_bytes(b'abc' + data)
+        stage = self.root / 'stage'
+        stage.write_bytes(b'123')
+        block = dict(offset=3, length=len(data))
+        frames = self.frame(1, 'open', path=str(old), write=False)
+        frames += self.frame(2, 'read', handle='1', compression=False, **block)
+        frames += self.frame(3, 'digest', handle='1', **block)
+        frames += self.frame(4, 'open', path=str(stage), write=True)
+        frames += self.frame(5, 'reuse', handle='2', basis=str(old), digest=hashlib.sha256(data).hexdigest(), **block)
+        frames += self.frame(6, 'close', handle='2')
+        replies = self.replies(frames)
+        self.assertFalse(any('error' in reply for reply, _ in replies))
+        self.assertFalse(replies[1][0]['compressed'])
+        self.assertEqual(replies[1][1], data)
+        self.assertEqual(replies[2][1], hashlib.sha256(data).digest())
+        self.assertIs(replies[4][0]['reused'], True)
+        self.assertEqual(stage.read_bytes(), b'123' + data)
+        self.assertEqual(old.read_bytes(), b'abc' + data)
+
+    def test_mismatch_short_read_missing_file_and_link_never_write_to_staging(self):
+        stage = self.root / 'stage'
+        stage.write_bytes(b'keep')
+        old = self.root / 'basis'
+        old.write_bytes(b'old')
+        link = self.root / 'link'
+        link.symlink_to(old)
+        frames = self.frame(1, 'open', path=str(stage), write=True)
+        for i, (path, data) in enumerate([(old, b'new'), (old, b'older'), (self.root / 'missing', b'new'), (link, b'old')]):
+            frames += self.frame(i + 2, 'reuse', handle='1', offset=0, length=len(data),
+                basis=str(path), digest=hashlib.sha256(data).hexdigest())
+        frames += self.frame(6, 'reuse', b'invalid', handle='1', offset=0, length=3,
+            basis=str(old), digest=hashlib.sha256(b'old').hexdigest())
+        frames += self.frame(7, 'digest', handle='1', offset=0, length=3)
+        replies = self.replies(frames)
+        for reply, _ in replies[1:5]:
+            self.assertIs(reply['reused'], False)
+        self.assertTrue(all('error' in reply for reply, _ in replies[5:]))
+        self.assertEqual(stage.read_bytes(), b'keep')
+
+    def test_writable_handles_reject_hardlinked_staging_and_digests_reject_short_reads(self):
+        old = self.root / 'old'
+        old.write_bytes(b'old')
+        stage = self.root / 'stage'
+        os.link(old, stage)
+        frames = self.frame(1, 'open', path=str(stage), write=True)
+        frames += self.frame(2, 'open', path=str(old), write=False)
+        frames += self.frame(3, 'digest', handle='1', offset=1, length=3)
+        replies = self.replies(frames)
+        self.assertIn('error', replies[0][0])
+        self.assertNotIn('error', replies[1][0])
+        self.assertIn('error', replies[2][0])
+        self.assertEqual(old.read_bytes(), b'old')
+
     def test_private_directory_creation_is_exclusive_and_private(self):
         path = self.root / "暂存 ' directory"
         frames = self.frame(1, 'mkdir_private', path=str(path))
@@ -110,7 +167,7 @@ class WorkerTests(unittest.TestCase):
         return output.getvalue()
 
     def test_archives_roundtrip_empty_unicode_and_binary_without_extracting_paths(self):
-        files = [b'', '中文\0 🐦'.encode(), bytes(range(256)) * 256]
+        files = [b'', '中文\0 🐦'.encode(), bytes(range(256)) * 256, b'z' * (120 * 1024)]
         paths = [self.root / ('文件-%s.bin' % index) for index in range(len(files))]
         for path, data in zip(paths, files):
             path.write_bytes(data)
@@ -257,7 +314,7 @@ with open(worker, encoding='utf-8') as script:
         path.touch()
         entry = dict(path=str(path), length=1)
         for entries in [[], [entry] * 2, [entry] * 9,
-                [dict(path='relative', length=1)], [dict(path=str(path), length=65537)]]:
+                [dict(path='relative', length=1)], [dict(path=str(path), length=120 * 1024 + 1)]]:
             reply, _ = self.replies(self.frame(1, 'archive_read', entries=entries))[0]
             self.assertIn('error', reply)
         archive = self.archive([b'x'])

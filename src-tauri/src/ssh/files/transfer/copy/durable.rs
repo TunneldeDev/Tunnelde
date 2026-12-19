@@ -338,6 +338,7 @@ pub(crate) async fn parallel_copy_file(
     mut offset: u64,
     plan: segments::Plan,
     mut replay_end: Option<u64>,
+    reuse_destination: bool,
 ) -> AppResult<()> {
     let previous_files = meter.transferred.saturating_sub(offset);
     let channels = meter
@@ -378,7 +379,8 @@ pub(crate) async fn parallel_copy_file(
     let files = range_io::Files::open_cancellable(&channels, from, temp, cancel)
         .await?
         .with_observation(meter.observation.clone())
-        .with_throttle(meter.throttle());
+        .with_throttle(meter.throttle())
+        .with_basis(reuse_destination.then_some(to), stamp.0);
     let result = async {
         while offset < stamp.0 {
             if cancel.load(Ordering::SeqCst) {
