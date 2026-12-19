@@ -27,24 +27,27 @@ export function ConnectionClientsView({
   const [clients, setClients] = useState<Partial<Record<ExternalMethod, ClientSettings>>>({});
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const running = useRef(false);
+  const running = useRef<Promise<void> | null>(null);
   useBusyGuard(!!pending);
 
   const perform = useCallback(
     async (method: ExternalMethod, action: ClientAction) => {
       if (!live || running.current) return;
-      running.current = true;
-      setPending(method + ":" + action);
-      setError("");
-      try {
-        const result = await run(method, action);
-        setClients((current) => ({ ...current, [method]: result }));
-      } catch (reason) {
-        setError(presentError(reason));
-      } finally {
-        running.current = false;
-        setPending(null);
-      }
+      const operation = (async () => {
+        setPending(method + ":" + action);
+        setError("");
+        try {
+          const result = await Promise.resolve().then(() => run(method, action));
+          setClients((current) => ({ ...current, [method]: result }));
+        } catch (reason) {
+          setError(presentError(reason));
+        } finally {
+          running.current = null;
+          setPending(null);
+        }
+      })();
+      running.current = operation;
+      await operation;
     },
     [live, run],
   );
@@ -53,19 +56,25 @@ export function ConnectionClientsView({
     if (!live) return;
     let active = true;
     const detect = async () => {
-      if (running.current) return;
-      running.current = true;
-      setPending("detect");
-      for (const method of methods) {
-        try {
-          const result = await run(method, "detect");
-          if (active) setClients((current) => ({ ...current, [method]: result }));
-        } catch (reason) {
-          if (active) setError(presentError(reason));
+      if (running.current) await running.current;
+      if (!active) return;
+      const operation = (async () => {
+        setPending("detect");
+        await Promise.resolve();
+        for (const method of methods) {
+          if (!active) break;
+          try {
+            const result = await run(method, "detect");
+            if (active) setClients((current) => ({ ...current, [method]: result }));
+          } catch (reason) {
+            if (active) setError(presentError(reason));
+          }
         }
-      }
-      running.current = false;
-      if (active) setPending(null);
+        running.current = null;
+        setPending(null);
+      })();
+      running.current = operation;
+      await operation;
     };
     void detect();
     return () => {

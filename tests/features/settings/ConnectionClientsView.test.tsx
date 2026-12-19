@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConnectionClientsView } from "@/features/settings/components/ConnectionClientsView";
 import i18n from "@/i18n/i18n";
@@ -37,6 +37,29 @@ beforeEach(async () => {
 });
 
 describe("external connection client settings", () => {
+  it("finishes detection after the settings view becomes inactive and active again", async () => {
+    const owner = fixture();
+    let finish!: (result: ClientSettings) => void;
+    const pending = new Promise<ClientSettings>((resolve) => { finish = resolve; });
+    owner.run.mockReturnValueOnce(pending);
+    const view = render(<ConnectionClientsView run={owner.run} useBusyGuard={busyGuard} />);
+    await waitFor(() => expect(owner.run).toHaveBeenCalledTimes(1));
+    view.rerender(<ConnectionClientsView run={owner.run} live={false} useBusyGuard={busyGuard} />);
+    view.rerender(<ConnectionClientsView run={owner.run} live useBusyGuard={busyGuard} />);
+    await act(async () => finish({
+      client: { name: "old", installed: false, selected: false, path: null, devices: [], rates: [] },
+      source: "old",
+      manual: true,
+      started: false,
+    }));
+    await waitFor(() => expect(owner.run).toHaveBeenCalledTimes(methods.length + 1));
+    expect(screen.queryByText("old")).toBeNull();
+    const ssh = within(screen.getByRole("region", { name: /SSH/ }));
+    expect((ssh.getByRole("button", { name: "Choose and use executable" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(ssh.getByRole("button", { name: "Choose and use executable" }));
+    await waitFor(() => expect(owner.run).toHaveBeenLastCalledWith("ssh", "choose"));
+  });
+
   it("detects and displays every protocol path and install source", async () => {
     const owner = fixture();
     render(<ConnectionClientsView run={owner.run} useBusyGuard={busyGuard} />);
