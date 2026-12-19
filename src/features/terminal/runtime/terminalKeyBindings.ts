@@ -20,6 +20,7 @@ export function bindTerminalKeys({
   checkpointingRef,
   copy,
   paste,
+  acceptSuggestion,
   isDisposed,
   isEnded,
 }: {
@@ -29,6 +30,7 @@ export function bindTerminalKeys({
   checkpointingRef: RefObject<boolean>;
   copy: () => void;
   paste: () => void;
+  acceptSuggestion: (event: KeyboardEvent) => boolean;
   isDisposed: () => boolean;
   isEnded: () => boolean;
 }) {
@@ -151,6 +153,7 @@ export function bindTerminalKeys({
             terminalCandidates(event),
             serviceRef.current.settings.read().shortcutRules,
           );
+    if (!result.handled && event.key === "Tab" && acceptSuggestion(event)) return false;
     return !result.consumed;
   });
 

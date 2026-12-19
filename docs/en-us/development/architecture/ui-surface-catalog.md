@@ -291,6 +291,15 @@ Floating windows and splitters share pointer ownership: preview at most once per
 
 System monitoring selects native remote collectors for Linux, Windows and macOS. Unknown or first-interval CPU/network/disk values render as unavailable with chart gaps; a failed core collector preserves the last successful dashboard and shows an error. Windows load average remains unavailable.
 
+## Terminal command suggestions
+
+Settings → Terminal → Input has an opt-in switch for command suggestions. At recognized prompts
+the active terminal shows a built-in command or subcommand beside the cursor after matching
+keyboard input has been echoed. Plain Tab inserts the displayed suffix without submitting the
+line. The shell handles Tab when the switch is off or no suggestion is visible. The matcher
+does not read history, scan remote directories or retain input. Editing, composition, selection,
+alternate screens, resizing and moving a session dismiss suggestions.
+
 ## Terminal panel resize
 
 The terminal page header (`features/terminal/TerminalPage.tsx`) is separate from the tab strip.

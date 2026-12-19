@@ -71,6 +71,7 @@ const PORTABLE_KEYS: &[&str] = &[
     "terminalScrollSensitivity",
     "terminalSmoothScrolling",
     "terminalScrollOnInput",
+    "terminalCommandSuggestions",
     "terminalCopyOnSelect",
     "terminalApplicationClipboard",
     "terminalRightClick",

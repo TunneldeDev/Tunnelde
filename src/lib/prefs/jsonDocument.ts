@@ -40,6 +40,7 @@ export const SETTINGS_JSON_PATHS = {
   terminalScrollSensitivity: ["terminal", "scrollSensitivity"],
   terminalSmoothScrolling: ["terminal", "smoothScrolling"],
   terminalScrollOnInput: ["terminal", "scrollOnInput"],
+  terminalCommandSuggestions: ["terminal", "commandSuggestions"],
   terminalCopyOnSelect: ["terminal", "copyOnSelect"],
   terminalApplicationClipboard: ["terminal", "applicationClipboard"],
   terminalRightClick: ["terminal", "rightClick"],
