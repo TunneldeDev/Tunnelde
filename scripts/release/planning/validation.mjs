@@ -5,7 +5,13 @@ import { readReleaseTarget } from "./target.mjs";
 export const RELEASE_BRANCH = "release/dev-to-main";
 export const POLICY_CONTEXT = "PR policy";
 export const SOURCE_PATH = ".github/release-source.json";
-const RELEASE_METADATA = new Set([...VERSION_PATHS, "CHANGELOG.md", SOURCE_PATH]);
+const RELEASE_METADATA = new Set([
+  ...VERSION_PATHS,
+  "CHANGELOG.md",
+  SOURCE_PATH,
+  "CITATION.cff",
+  ".release-please-manifest.json",
+]);
 const RETIRED_HELPER_METADATA = new Set(["native-helpers/Cargo.toml", "native-helpers/Cargo.lock"]);
 
 // A previously promoted main has renumbered these historical files. Removing the

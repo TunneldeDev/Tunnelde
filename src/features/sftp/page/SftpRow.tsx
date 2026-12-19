@@ -11,7 +11,7 @@ import {
   setDragPayload,
 } from "@/lib/files/dnd";
 import { fileExtension } from "@/lib/files/view";
-import { matchingFileHighlightLabels, resolveFileHighlight } from "@/lib/plugins/fileHighlights";
+import { matchingFileHighlightLabels, resolveFileHighlight } from "@/lib/plugins/files/fileHighlights";
 import { cn, formatBytes } from "@/lib/text/format";
 import type { FsSource } from "@/lib/api/types";
 import type { PaneId, PaneState } from "./model";

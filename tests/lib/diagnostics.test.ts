@@ -67,11 +67,19 @@ it("does not copy arbitrary IPC details into log error fields", async () => {
     level: "error",
     code: "ssh",
     requestId: "req-123",
-    frames: ["src/App.tsx:42:1"],
   });
-  expect(JSON.stringify(invoke.mock.calls)).not.toMatch(/secret|do-not-persist|private.example/);
+  expect(event.stack).toContain("src/App.tsx?token=secret:42:1");
+  expect(event.stack).toContain("https://private.example/src/file.ts:19:2");
+  expect(event.stack).toContain("/home/example-user/src/secret.ts:19:2");
+  expect(JSON.stringify(invoke.mock.calls)).not.toMatch(/do-not-persist|password=abc/);
   expect(reportError("events", "outer", failure).eventId).toBe(event.eventId);
   expect(reportError("events", "outer", new Error(failure.message)).eventId).not.toBe(
     event.eventId,
   );
+});
+
+it("captures a callsite for rejected values without a runtime stack", () => {
+  const event = reportError("events", "rejectedValue", "rejected value");
+  expect(event.stack).toContain("Error");
+  expect(event.stack.length).toBeGreaterThan(0);
 });

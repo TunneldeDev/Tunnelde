@@ -2,9 +2,9 @@
 
 ## First rule: enforce development rules in code
 
-**When adding or changing a development rule, or fixing a violation, implement every automatable constraint in the same change and run its enforcement in required CI. Do not rely on documentation, prompts, or review checklists alone.** Prefer types, shared entry points, and validation over allowing an invalid state. Use static checks, contract tests, or behavior tests to catch violations. Reuse effective checks and demonstrate both passing behavior and a representative failure.
+Use types, shared entry points and validation to enforce product invariants. Add automated checks when they verify behavior, security, compatibility or a structural requirement with a stable technical rationale. Reuse effective tests and cover representative inputs. Keep contribution advice and editorial preferences in development guidance. Review general applicability and document wording during code review. Avoid CI gates that freeze incidental filenames, prose wording, formatting or counts. Checks should assert behavior or a stable contract.
 
-When a rule changes, update both language sources and the `!rule-id` definitions beside the relevant prose. Use the [Markdown fields](../../../scripts/contracts/development/README.md) to maintain `!check` and `!case` bindings once in English; the Chinese definition links to that evidence with `!evidence`. Run `pnpm generate`, `pnpm check:dev-rules` and the enforcing tests. For the genuinely manual portion, document why and specify observable acceptance criteria; do not classify missing automation as manual. The gate validates explicit rule definitions, bilingual sources, rule links and CI wiring. Ordinary sections are indexed automatically. Review prose semantics and test assertions in the PR; generated section digests establish source consistency.
+When a rule changes, update both language sources and the `!rule-id` definitions beside the relevant prose. Use the [Markdown fields](../../../scripts/contracts/development/README.md) to maintain `!check` and `!case` bindings once in English; the Chinese definition links to that evidence with `!evidence`. Run `pnpm generate`, `pnpm check:dev-rules` and the enforcing tests. A rule may be documentation-only. When recording manual acceptance, explain the review criterion. Automated evidence is optional, and any declared checks must resolve to active tests or scripts. The gate validates explicit rule definitions, bilingual sources, rule links and CI wiring. Ordinary sections are indexed automatically. Review prose semantics and test assertions in the PR; generated section digests establish source consistency.
 
 `pnpm check:file-size` enforces a 600-line limit for source, test and stylesheet files. Split oversized files into cohesive modules rather than raising the limit or exempting individual files.
 
@@ -14,28 +14,27 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 >
 > Reject in-scope source, test and stylesheet files exceeding 600 lines with or without a final newline.
 >
-> - !check [file-size-gate](../../../scripts/ci/check-file-size.mjs)
+> - !check [file-size-gate](../../../scripts/ci/development/check-file-size.mjs)
 >
-> - !check [ci-tests](../../../scripts/ci/check-file-size.test.mjs)
+> - !check [ci-tests](../../../scripts/ci/development/check-file-size.test.mjs)
 >   - !case `source limit accepts 600 lines and rejects 601 even without a final newline`
 
 <a id="rule-development-rule-enforcement"></a>
 
 > !rule-id `development-rule-enforcement`
 >
-> Register bilingual rule sources and guard changes with real required CI evidence; allow a manual portion only with explicit acceptance.
+> Register bilingual rule sources and validate any declared automated or manual evidence.
 >
-> - !check [rule-gate](../../../scripts/ci/check-dev-rules.mjs)
+> - !check [rule-gate](../../../scripts/ci/development/check-dev-rules.mjs)
 >
-> - !check [ci-tests](../../../scripts/ci/check-dev-rules.test.mjs)
+> - !check [ci-tests](../../../scripts/ci/development/check-dev-rules.test.mjs)
 >   - !case `accepts ordinary sections and rejects malformed rule definitions`
 >   - !case `rejects cases outside the CI test target and steps that cannot block both branches`
 >   - !case `manual coverage must state why and specify observable acceptance`
 >   - !case `requires corresponding sources in both languages`
->   - !case `puts the primary policy link in the opening paragraphs and rule in the first section`
 >   - !case `the real repository gate runs, including required CI wiring`
 >
-> - !check [ci-tests](../../../scripts/ci/development-rule-markdown.test.mjs)
+> - !check [ci-tests](../../../scripts/ci/development/development-rule-markdown.test.mjs)
 >   - !case `extracts marked Markdown rules, checks and manual evidence without a section ledger`
 >   - !case `keeps stable rule links valid through heading changes and section moves`
 >   - !case `ignores fenced rule examples and indexes ordinary explanation sections automatically`
@@ -51,15 +50,18 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 
 > !rule-id `bilingual-docs`
 >
-> Keep both development locale paths and bilingual repository submission entry points; keep temporary delivery records out; application translation keys and interpolation must agree.
+> Keep development locale paths and repository submission entry points paired in English and Chinese. Application translation keys and interpolation must agree across every registered locale.
 >
-> - !check [docs-check](../../../scripts/ci/check-docs.mjs)
+> - !check [docs-check](../../../scripts/ci/docs/check-docs.mjs)
 >
-> - !check [i18n-check](../../../scripts/ci/check-i18n.mjs)
+> - !check [i18n-check](../../../scripts/ci/docs/check-i18n.mjs)
 >
-> - !check [repository-locales](../../../scripts/ci/check-repository-locales.mjs)
+> - !check [ci-tests](../../../scripts/ci/docs/check-i18n.test.mjs)
+>   - !case `grouped translation gate resolves the repository from its script and rejects catalogue drift`
 >
-> - !check [ci-tests](../../../scripts/ci/check-repository-locales.test.mjs)
+> - !check [repository-locales](../../../scripts/ci/repository/check-repository-locales.mjs)
+>
+> - !check [ci-tests](../../../scripts/ci/repository/check-repository-locales.test.mjs)
 >   - !case `accepts structurally equivalent English and Simplified Chinese entry points`
 >   - !case `rejects missing and orphaned Chinese issue forms`
 >   - !case `rejects structural drift, required-field changes and dropdown choice drift`
@@ -69,7 +71,70 @@ When a rule changes, update both language sources and the `!rule-id` definitions
 >
 > !manual-reason Matching paths, structures and language presence do not establish semantic equivalence across languages.
 >
-> !manual-acceptance Compare the changed repository entry points or UI messages in both languages, including limits and conditions.
+> !manual-acceptance Compare the changed repository entry points in English and Chinese and UI messages in every affected application language, including limits and conditions.
+
+### Application languages
+
+The application supports English, Simplified Chinese, Traditional Chinese, Japanese,
+Korean, German, French, Spanish, Brazilian Portuguese and Russian. `src/i18n/locales.json`
+owns the supported IDs and native names used by settings, frontend resolution, native
+validation, debugger inputs and experimental public preference schemas. The frozen local
+v1 adapter retains its original language contract. Keep complete UI and native
+tray/consent catalogues for every registered ID. Documentation stays English and Chinese.
+
+Each application catalogue includes navigation-depth labels and JSON editor save,
+conflict, reload and review messages with the current save and close behavior.
+
+System language matching follows OS preference order and skips unsupported or malformed
+entries. Chinese script subtags take precedence over region subtags. Hant and TW/HK/MO
+select Traditional Chinese, Hans and other Chinese regions select Simplified Chinese.
+Other supported language families select their registered regional variant. An exhausted
+list falls back to English. Explicit settings retain their registered locale.
+
+<a id="rule-application-locales"></a>
+
+> !rule-id `application-locales`
+>
+> Share the application locale registry across UI/native/preferences/debugger boundaries. Require nonempty catalogues, matching keys/interpolation and locale-specific plural forms, and ordered system language matching.
+>
+> - !check [i18n-check](../../../scripts/ci/docs/check-i18n.mjs)
+>
+> - !check [ci-tests](../../../scripts/ci/docs/check-i18n.test.mjs)
+>   - !case `validates nonempty keys, interpolation and locale-specific plural forms`
+>   - !case `public language schema expands the shared application registry`
+>
+> - !check [web-tests](../../../tests/lib/prefs/appearance.test.ts)
+>   - !case `matches Chinese scripts before regions and preserves regional writing systems`
+>   - !case `matches registered language families in OS preference order`
+>   - !case `prefers every explicit registered language`
+>   - !case `defaults to English without a usable language`
+>
+> - !check [web-tests](../../../tests/i18n/applicationLocales.test.ts)
+>   - !case `bundles and exposes every registered locale through settings and i18next`
+>   - !case `provides navigation depth and JSON editor messages directly in every application catalogue`
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/locale/tests.rs)
+>   - !case `native_language_validation_and_schema_share_the_registry`
+>
+> - !check [rust-tests](../../../src-tauri/src/platform/locale/messages.rs)
+>   - !case `native_catalogues_cover_every_registered_locale_and_preserve_inserted_values`
+>
+> - !check [rust-tests](../../../src-tauri/src/services/settings/preferences/tests.rs)
+>   - !case `every_registered_language_round_trips_through_public_preferences`
+>
+> - !check [debugger-tests](../../../src-tauri/src/debugger/tests.rs)
+>   - !case `rejects_invalid_scene_parameters`
+>
+> - !check [local-api-contract](../../../scripts/ci/contracts/check-local-api-contract.mjs)
+>
+> - !check [rust-tests](../../../src-tauri/src/automation/domains/preferences/tests.rs)
+>   - !case `expanded_application_locales_preserve_the_frozen_local_v1_contract`
+>
+> !manual-reason Automated catalogue checks cannot judge translation meaning or native platform layout.
+>
+> !manual-acceptance Review translations with speakers of each affected language, including security consent conditions, and inspect native tray/dialog layout with long labels.
+
+Follow the [repository responsibility groups](architecture/repository-layout.md) when placing source, tests, documentation and automation. The layout gate and recursive Node-test runner enforce the declared ownership.
 
 ### Generated files
 
@@ -84,9 +149,9 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 >
 > Generated outputs use the `.gen.<suffix>` naming convention and remain ignored by Git while their source inputs and generators stay tracked.
 >
-> - !check [generated-file-gate](../../../scripts/ci/check-generated-files.mjs)
+> - !check [generated-file-gate](../../../scripts/ci/development/check-generated-files.mjs)
 >
-> - !check [ci-tests](../../../scripts/ci/check-generated-files.test.mjs)
+> - !check [ci-tests](../../../scripts/ci/development/check-generated-files.test.mjs)
 >   - !case `accepts ignored, untracked generated files with the standard suffix`
 >   - !case `rejects generated files with inconsistent names or Git tracking`
 
@@ -110,7 +175,7 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 - Forms own width through their container and grid; fields fill their grid columns.
   Do not stack fixed `max-width` values on sibling fields. Handle resizing with
   `minmax(0, 1fr)`, `min-width: 0` and single-column breakpoints instead. See
-  [Shared UI controls](ui-controls.md#form-width-and-responsive-constraints).
+  [Shared UI controls](architecture/ui-controls.md#form-width-and-responsive-constraints).
 - In space-constrained dialogs, place ordinary explanation behind a nearby help
   icon/tooltip. Spacious settings pages may show inline secondary text. Never hide
   security consent, destructive consequences, validation errors or recovery steps
@@ -145,18 +210,17 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
 
 ## Delivery and collaboration
 
-- Use isolated branches/worktrees and reviewable PRs. Never overwrite a dirty
-  sibling repository or unrelated user edits. Clean obsolete branches/worktrees
-  only after the work is merged and no longer needed.
+- Keep changes reviewable and protect unrelated work. Isolated branches or
+  worktrees can help when developing concurrent changes. Clean obsolete working
+  copies only after the work is merged and no longer needed.
 - Merge PRs individually after complete CI on their exact head, preserving a PR
   record and the linear development history. Update/retest remaining PRs against
   the new base. Resolve known P0/P1 failures before merging/releasing; track nonblocking
   P2 polish for subsequent versions instead of delaying usable primary flows.
   Do not bypass failed checks.
-- Publish a beta after roughly one to three coherent features and a final
-  acceptance beta after the requested scope is complete. Use the automated
-  immutable release snapshot workflow; verify platform builds, release assets,
-  signatures and updater metadata. A beta is not a claim of stable acceptance.
+- Use the automated immutable release snapshot workflow when preparing a beta.
+  Verify platform builds, release assets, signatures and updater metadata against
+  the release acceptance criteria.
 - Review the generated stable promotion PR, its exact-head CI and the final
   package/upgrade evidence before merging. A published Beta and separate Release
   acceptance marker are not required.
@@ -164,12 +228,8 @@ page durable; put temporary plans, screenshots and handoff notes in `.tmp/`.
   submission entry points aligned, including issue forms, contact links, PR
   guidance, contribution/security policies and automated thread messages.
   Document real limitations instead of marking partially implemented work done.
-- Coding subagents may use only `deepseek-ai/DeepSeek-V4.1-Flash` unless the
-  maintainer explicitly changes the allowlist. If unavailable, work directly;
-  do not silently substitute another model. Contributors implement and revise;
-  the coordinating reviewer remains responsible for review, merge and release.
 
-Keep the [UI/UX surface catalog](ui-surface-catalog.md) aligned with UI changes, including location, layout, actions, narrow behavior and states.
+Keep the [UI/UX surface catalog](architecture/ui-surface-catalog.md) aligned with UI changes, including location, layout, actions, narrow behavior and states.
 
 Keep important information prominent: errors/conflicts use error color, tint or border, an icon and
 a reason. Color alone, tooltips and silently added controls are insufficient. Generated export
@@ -183,7 +243,7 @@ and explain both blocking reasons and their resolution.
 >
 > Require encrypted exports for secrets, explicitly confirm generated passwords, and surface import conflicts before applying.
 >
-> - !check [web-tests](../../../tests/features/HostTransferDialogs.test.tsx)
+> - !check [web-tests](../../../tests/features/hosts/HostTransferDialogs.test.tsx)
 >   - !case `requires encryption for credentials but allows plain configuration export`
 >   - !case `generates a password without exporting until explicitly saved`
 >   - !case `cancelling password confirmation preserves the same password and requires explicit confirmation again`
@@ -194,17 +254,32 @@ and explain both blocking reasons and their resolution.
 >   - !case `secret_exports_cannot_bypass_encryption`
 >   - !case `stale_cancelled_and_conflicting_imports_leave_no_keys_or_rows`
 
-<a id="rule-collaborator-model-policy"></a>
 
-> !rule-id `collaborator-model-policy`
+
+### Project-wide documentation
+
+Project documentation records generally applicable product behavior, technical
+contracts and contribution requirements with a project-wide rationale. Personal
+model choices, agent assignments and session-specific delivery preferences belong
+in the contributor's local configuration. Optional tooling recommendations should
+be presented as suggestions with their purpose explained.
+
+<a id="rule-project-neutral-documentation"></a>
+
+> !rule-id `project-neutral-documentation`
 >
-> Follow the maintainer-defined coding-subagent allowlist without bypassing a missing model.
+> Keep project guidance generally applicable and identify optional tooling recommendations as suggestions.
 >
-> !manual-reason The local contributor tooling, selected models and whether subagents ran are not observable from GitHub CI or a diff.
+> !manual-reason General applicability and the technical rationale of arbitrary prose require semantic review.
 >
-> !manual-acceptance Check actual agent execution metadata when delegated; if the allowed model is unavailable, verify implementation proceeded without a substitute.
+> !manual-acceptance Review changed guidance for a project-wide rationale and confirm that individual workflow preferences are presented only as optional recommendations.
 
 ## Fix commits and verification
+
+Agent-assisted changes use the repository's development skill for task discovery,
+implementation, verification and review. Load its contract, verification and delivery references
+as the task requires. The linked development documents provide the product requirements and
+acceptance criteria. [Development skill](../../../.agents/skills/tunnelde-development/SKILL.md)
 
 Use one commit per independent feature or fix, including related regression tests. Maintain both
 languages of the UI/UX, design conventions and surface catalog. Squash temporary fixups before
@@ -236,9 +311,9 @@ Use shared button styling for peer status entries. Explicit entry-point presenta
 >
 > Exclude resumed bytes from throughput and expire stalled samples.
 >
-> - !check [web-tests](../../../tests/lib/fileNavigation.test.ts)
+> - !check [web-tests](../../../tests/lib/files/fileNavigation.test.ts)
 >   - !case `does not count resumed bytes and expires stalled throughput`
 >   - !case `retains the overall baseline after the rolling window advances`
 >
-> - !check [web-tests](../../../tests/store/transfers.test.ts)
+> - !check [web-tests](../../../tests/store/files/transfers.test.ts)
 >   - !case `keeps the original average across pause/resume while resetting the rolling window`

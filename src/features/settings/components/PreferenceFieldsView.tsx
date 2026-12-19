@@ -4,7 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { IconButton } from "@/components/ui/form/Button";
 import type { Settings } from "@/lib/api/types";
 import type { ResolvedTheme } from "@/lib/prefs/appearance";
-import type { SettingsSection } from "@/store/navigation";
+import type { SettingsSection } from "@/store/workspace/navigation";
 import { groupSettings, type SettingDefinition } from "../catalog";
 import type { PreferenceRowProps } from "./PreferenceRow";
 

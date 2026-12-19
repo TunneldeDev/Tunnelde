@@ -1,10 +1,11 @@
+import { fallbackLocale, matchLocale, type ApplicationLocale } from "@/i18n/locales";
 import { activateFonts, cjkFontSource, fontFamily } from "@/lib/fonts/runtime";
 import type { FontReference } from "@/lib/fonts/types";
 import type { Language, MonoFont, Settings, ThemeMode } from "../api/types";
 import { applyColorPreferences } from "./colors";
 
 export type ResolvedTheme = "dark" | "light";
-export type ResolvedLanguage = "zh-CN" | "en-US";
+export type ResolvedLanguage = ApplicationLocale;
 
 /** Font stacks offered for the terminal and every monospace surface. */
 export const MONO_STACKS: Record<MonoFont, string> = {
@@ -36,15 +37,10 @@ export function resolveLanguage(
   const candidates =
     typeof navigatorLanguage === "string" ? [navigatorLanguage] : navigatorLanguage;
   for (const candidate of candidates) {
-    const value = candidate.toLowerCase();
-    if (value.startsWith("zh")) {
-      return "zh-CN";
-    }
-    if (value.startsWith("en")) {
-      return "en-US";
-    }
+    const locale = matchLocale(candidate);
+    if (locale) return locale;
   }
-  return "en-US";
+  return fallbackLocale;
 }
 
 export function prefersLightScheme(): boolean {

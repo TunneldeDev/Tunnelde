@@ -73,6 +73,7 @@ fn independent_schema_covers_exactly_the_public_projection() {
         }
     }
     let excluded = [
+        "settingsNavigationDepth",
         "uiProviders",
         "mountHostDetailsSelection",
         "lastUpdateCheck",
@@ -80,6 +81,7 @@ fn independent_schema_covers_exactly_the_public_projection() {
         "editorDraftRecovery",
         // Available through settings.get/update; frozen preferences v1 omits it.
         "disconnectOnPanelClose",
+        "transferLinkPrompt",
         // Native font references stay outside the frozen preferences v1.
         "fontSelections",
     ];
@@ -239,4 +241,85 @@ fn preference_updates_and_public_profile_saves_preserve_native_font_references()
         json!({"appearance": {"fontSelections": {"ui": null, "mono": null, "editorCjk": null}}}),
     )
     .is_err());
+}
+
+#[test]
+fn settings_navigation_depth_is_host_owned_and_public_profiles_preserve_it() {
+    for depth in ["1", "2", "3", "full"] {
+        let native = Settings {
+            settings_navigation_depth: depth.into(),
+            ..Settings::default()
+        };
+        let values = profile_values(&native).unwrap();
+        assert!(values["general"].get("settingsNavigationDepth").is_none());
+        assert!(schema::groups()["general"]["properties"]
+            .get("settingsNavigationDepth")
+            .is_none());
+        let mut changes = values.clone();
+        changes["appearance"]["theme"] = json!("dark");
+        let updated = apply_profile_values(&native, changes).unwrap();
+        assert_eq!(updated.settings_navigation_depth, depth);
+        assert_eq!(updated.theme, "dark");
+        for value in [json!(depth), json!(2), json!(null)] {
+            assert!(update::apply(
+                &native,
+                json!({"general":{"settingsNavigationDepth":value}})
+            )
+            .is_err());
+            let mut invalid = values.clone();
+            invalid["general"]["settingsNavigationDepth"] = value;
+            assert!(apply_profile_values(&native, invalid).is_err());
+        }
+    }
+}
+
+#[test]
+fn every_registered_language_round_trips_through_public_preferences() {
+    let before = Settings::default();
+    let definition = &schema::groups()["general"]["properties"]["language"];
+    for &locale in crate::platform::locale::LANGUAGES.iter() {
+        schema::check(definition, &json!(locale), "general.language").unwrap();
+        let after = update::apply(&before, json!({"general": {"language": locale}})).unwrap();
+        assert_eq!(after.language, locale);
+        assert_eq!(
+            projection::values(&after).unwrap()["general"]["language"],
+            locale
+        );
+    }
+    for invalid in ["zz-ZZ", "zh-Hant", "", "ja", "system "] {
+        assert!(schema::check(definition, &json!(invalid), "general.language").is_err());
+        assert!(update::apply(&before, json!({"general": {"language": invalid}})).is_err());
+    }
+}
+
+#[test]
+fn public_profile_v1_language_vocabulary_is_independent_of_experimental_preferences() {
+    let historical: Value = serde_json::from_str(include_str!(
+        "../../../../../tests/fixtures/local-api/preferences-v1.json"
+    ))
+    .unwrap();
+    let frozen = historical["methods"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|method| method["name"] == "preferences.snapshot")
+        .unwrap();
+    assert_eq!(
+        profile::definition(),
+        &frozen["resultSchema"]["properties"]["values"]
+    );
+    let defaults = Settings::default();
+    let complete = profile_values(&defaults).unwrap();
+    for &locale in crate::platform::locale::LANGUAGES.iter() {
+        let native = Settings {
+            language: locale.into(),
+            ..defaults.clone()
+        };
+        let supported = ["system", "zh-CN", "en-US"].contains(&locale);
+        assert_eq!(profile_values(&native).is_ok(), supported);
+        let mut values = complete.clone();
+        values["general"]["language"] = json!(locale);
+        assert_eq!(apply_profile_values(&defaults, values).is_ok(), supported);
+        assert!(update::apply(&defaults, json!({"general":{"language":locale}})).is_ok());
+    }
 }

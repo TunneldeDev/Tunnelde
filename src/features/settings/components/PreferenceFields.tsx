@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import { FontSettings } from "../FontSettings";
-import { UpdateSourceUrl } from "../UpdateSettings";
+import { FontSettings } from "../appearance/FontSettings";
+import { UpdateSourceUrl } from "../updates/UpdateSettings";
 import { HostListSettings } from "../HostListSettings";
 import { PreferenceRow } from "./PreferenceRow";
 import { CssEditor } from "./CssEditor";

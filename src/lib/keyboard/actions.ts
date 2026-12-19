@@ -1,18 +1,18 @@
-import { requestApplicationAction } from "@/lib/session/restart";
-import { useDialogs } from "@/store/dialogs";
-import { useNavigation } from "@/store/navigation";
-import { useFilePreview } from "@/store/filePreview";
-import { useSettings } from "@/store/settings";
+import { requestApplicationAction } from "@/lib/session/lifecycle/restart";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useNavigation } from "@/store/workspace/navigation";
+import { useFilePreview } from "@/store/files/filePreview";
+import { useSettings } from "@/store/preferences/settings";
 import { useUpdates } from "@/store/updates";
 import { useWorkspace } from "@/store/workspace";
-import { closeTab } from "@/lib/session/tabActions";
+import { closeTab } from "@/lib/session/workspace/tabActions";
 import { DEFAULT_SETTINGS, MONO_FONT_SIZE_MAX, MONO_FONT_SIZE_MIN } from "@/lib/prefs/defaults";
 import { useQuickAccess } from "@/store/quickAccess";
 import { usePlugins } from "@/store/plugins";
-import { useTransferPanel } from "@/store/transferPanel";
+import { useTransferPanel } from "@/store/files/transferPanel";
 import { shortcutCommands } from "./registry";
-import { openPluginAction } from "@/lib/plugins/actions";
-import { formatEditorDocument } from "@/lib/plugins/formatting";
+import { openPluginAction } from "@/lib/plugins/runtime/actions";
+import { formatEditorDocument } from "@/lib/plugins/editor/formatting";
 import { useEditors, undoEditorEdit } from "@/store/editors";
 
 /** One action implementation for keyboard and command-palette invocation. */

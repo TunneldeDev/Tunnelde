@@ -14,9 +14,9 @@ import { formatRelative } from "@/lib/text/format";
 import { domainEvents } from "@/lib/events/domain";
 import { api } from "@/lib/api/ipc";
 import type { HistoryEntry } from "@/lib/api/types";
-import { useDialogs } from "@/store/dialogs";
-import { useSsh } from "@/store/ssh";
-import { toast } from "@/store/toasts";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useSsh } from "@/store/session/ssh";
+import { toast } from "@/store/ui/toasts";
 import { HistorySurface } from "./HistorySurface";
 import { createHistoryStore } from "./historyStore";
 
@@ -40,6 +40,7 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
   const entries = snapshot.entries;
 
   useEffect(() => {
+    if (!hostId) return;
     const lifetime = new AbortController();
     void domainEvents.onHistory(({ hostId: changedHost }) => {
       if (!changedHost || changedHost === hostId) store.refresh();
@@ -54,7 +55,7 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
   if (!session) {
     return (
       <div className="page">
-        <EmptyState title={t("sftp.noSession")} />
+        <EmptyState title={t("ssh.sessionEnded")} />
       </div>
     );
   }

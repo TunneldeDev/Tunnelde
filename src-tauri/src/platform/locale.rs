@@ -1,3 +1,35 @@
+mod messages;
+pub use messages::{render, text};
+
+use serde_json::Value;
+use std::sync::LazyLock;
+
+pub static REGISTRY: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../src/i18n/locales.json"))
+        .expect("checked application locale registry")
+});
+
+pub static LANGUAGES: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
+    std::iter::once("system")
+        .chain(
+            REGISTRY
+                .as_object()
+                .expect("locale registry")
+                .keys()
+                .map(String::as_str),
+        )
+        .collect()
+});
+
+pub fn supported(locale: &str) -> bool {
+    REGISTRY.get(locale).is_some()
+}
+
+/// Expand the shared application language definition before publishing or validating a schema.
+pub fn language_schema() -> Value {
+    serde_json::json!({"type": "string", "enum": *LANGUAGES})
+}
+
 /// Read UI language preferences from the OS, independently of the WebView locale.
 #[cfg(target_os = "windows")]
 pub fn preferred_languages() -> Vec<String> {
@@ -93,3 +125,6 @@ pub fn preferred_languages() -> Vec<String> {
     }
     result
 }
+
+#[cfg(test)]
+mod tests;

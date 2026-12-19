@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub mod host_list;
 
-pub const LANGUAGES: [&str; 3] = ["system", "zh-CN", "en-US"];
+pub use crate::platform::locale::LANGUAGES;
 pub const THEMES: [&str; 3] = ["dark", "light", "system"];
 pub const ACCENTS: [&str; 5] = ["blue", "cyan", "green", "orange", "violet"];
 pub const DENSITIES: [&str; 2] = ["comfortable", "compact"];
@@ -57,8 +57,10 @@ pub struct Settings {
     pub keyboard_shortcuts: BTreeMap<String, Vec<String>>,
     pub shortcut_rules: BTreeMap<String, BTreeMap<String, ShortcutRule>>,
     pub show_shortcut_details: bool,
-    /// "system" | "zh-CN" | "en-US"
+    /// A registered application locale or "system".
     pub language: String,
+    /// Maximum settings navigation level, or "full" for every level.
+    pub settings_navigation_depth: String,
     /// "dark" | "light" | "system"
     pub theme: String,
     /// Preset id from [`ACCENTS`] or an opaque six-digit HEX color.
@@ -121,6 +123,7 @@ pub struct Settings {
     pub files_sort_by: String,
     pub files_sort_direction: String,
     pub transfer_optimization: bool,
+    pub transfer_link_prompt: String,
     pub transfer_compression: bool,
     /// Zero chooses concurrency and block size automatically.
     pub transfer_concurrency: u16,
@@ -132,7 +135,7 @@ pub struct Settings {
     pub editor_word_wrap: bool,
     pub editor_tab_size: u16,
     pub editor_spell_check: bool,
-    /// Per-device consent to retain unsaved file text in the application database.
+    /// Per-device preference to retain unsaved file text, enabled by default.
     pub editor_draft_recovery: bool,
     pub monitor_interval_ms: u32,
 }
@@ -148,6 +151,7 @@ impl Default for Settings {
             shortcut_rules: BTreeMap::new(),
             show_shortcut_details: false,
             language: "system".into(),
+            settings_navigation_depth: "2".into(),
             theme: "system".into(),
             accent: "blue".into(),
             colors: BTreeMap::new(),
@@ -204,6 +208,7 @@ impl Default for Settings {
             files_sort_by: "name".into(),
             files_sort_direction: "asc".into(),
             transfer_optimization: true,
+            transfer_link_prompt: "beforeCopy".into(),
             transfer_compression: true,
             transfer_concurrency: 0,
             transfer_chunk_kib: 0,
@@ -213,7 +218,7 @@ impl Default for Settings {
             editor_word_wrap: false,
             editor_tab_size: 4,
             editor_spell_check: false,
-            editor_draft_recovery: false,
+            editor_draft_recovery: true,
             monitor_interval_ms: 3000,
         }
     }
@@ -375,6 +380,12 @@ impl Settings {
         if self.transfer_chunk_kib != 0 && !(256..=16384).contains(&self.transfer_chunk_kib) {
             self.transfer_chunk_kib = 0;
         }
+        if !matches!(
+            self.transfer_link_prompt.as_str(),
+            "beforeCopy" | "duringCopy"
+        ) {
+            self.transfer_link_prompt = "beforeCopy".into();
+        }
         if self.transfer_requests > 64 {
             self.transfer_requests = 0;
         }
@@ -391,6 +402,9 @@ impl Settings {
         }
         if !TITLE_BAR_STYLES.contains(&self.title_bar_style.as_str()) {
             self.title_bar_style = defaults.title_bar_style;
+        }
+        if !["1", "2", "3", "full"].contains(&self.settings_navigation_depth.as_str()) {
+            self.settings_navigation_depth = "2".into();
         }
         if !LANGUAGES.contains(&self.language.as_str()) {
             self.language = "system".into();

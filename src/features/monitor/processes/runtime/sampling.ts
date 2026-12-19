@@ -1,7 +1,7 @@
 import { api } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
-import { useSettings } from "@/store/settings";
-import { useSsh } from "@/store/ssh";
+import { useSettings } from "@/store/preferences/settings";
+import { useSsh } from "@/store/session/ssh";
 import { emptyProcessSample, type ProcessConsumer, type ProcessSample } from "./model";
 
 interface Consumer {

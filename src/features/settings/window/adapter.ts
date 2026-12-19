@@ -1,9 +1,10 @@
+import type { SecurityRequest } from "@/features/security/api";
 import type { SettingsWindowCommand } from "./protocol";
 import type { SettingsCall, SettingsOperation, SettingsCalls } from "./protocol";
 import type { SettingsProjection } from "./model";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { WindowViewRecord } from "@/lib/panels/windowViews";
-import { useWindowViews } from "@/lib/panels/windowViews";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { WindowViewRecord } from "@/lib/panels/native/windowViews";
+import { useWindowViews } from "@/lib/panels/native/windowViews";
 import type { createSettingsControlDrafts } from "./drafts";
 /** Stable per rendered incarnation. Only read caches may serve a staged tree;
  * mutation/chooser/consent calls always require the exact current live lease. */
@@ -82,7 +83,29 @@ export function createSettingsWindowAdapter(
       command: { operation, args } as SettingsWindowCommand,
     });
   };
+  const securityLease = () => {
+    const current = useWindowViews.getState().entries.get(record.panelId);
+    if (
+      !current?.lease ||
+      current.key !== record.key ||
+      current.controller !== record.controller ||
+      current.failed ||
+      current.staged ||
+      current.moving
+    )
+      throw new Error("panel.window.staleOwner");
+    return current.lease;
+  };
   return {
+    security: {
+      request: async <T = void>(request: SecurityRequest) => {
+        const lease = securityLease();
+        const result = await client.security.request<T>(lease, request);
+        if (securityLease() !== lease) throw new Error("panel.window.staleOwner");
+        return result;
+      },
+      lock: async () => client.security.request<void>(securityLease(), { action: "lock" }),
+    },
     call,
     current: () => projection,
     subscribe(changed: () => void) {

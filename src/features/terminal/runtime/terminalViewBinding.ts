@@ -1,8 +1,8 @@
-import type { AsyncPanelCapture } from "@/lib/panels/viewCapture";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
-import { useWindowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
-import { usePanelWindows } from "@/store/panelWindows";
+import type { AsyncPanelCapture } from "@/lib/panels/state/viewCapture";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
+import { useWindowViews, type WindowViewRecord } from "@/lib/panels/native/windowViews";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import {
   beginTerminalHandoff,
   registerTerminalCheckpoint,
@@ -15,7 +15,7 @@ import type { TerminalViewPreferences, TerminalViewServices } from "./terminalVi
 import type { TerminalWindowModel, TerminalWindowCommand } from "./terminalWindowModel";
 import { events } from "@/lib/api/ipc";
 import type { SshDataPayload, SshClosedPayload } from "@/lib/api/types";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 
 const streamQueues = new WeakMap<PanelWindowClient, Map<string, Promise<unknown>>>();

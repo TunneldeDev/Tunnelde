@@ -14,9 +14,9 @@ import { Field, Input } from "@/components/ui/form/Field";
 
 import type { Group } from "@/lib/api/types";
 
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs } from "@/store/ui/dialogs";
 
-import { useHosts } from "@/store/hosts";
+import { useHosts } from "@/store/hosts/hosts";
 
 import { HostDialog } from "./HostDialog";
 

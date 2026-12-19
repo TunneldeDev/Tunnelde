@@ -1,6 +1,6 @@
 import { ArrowRight, Laptop, Server } from "lucide-react";
 import { useId } from "react";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import { editorDraft, type ForwardEditorDraft } from "../model/viewState";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";

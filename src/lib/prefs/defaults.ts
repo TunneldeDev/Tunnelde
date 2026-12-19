@@ -14,6 +14,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     shortcutRules: {},
     showShortcutDetails: false,
     language: "system",
+    settingsNavigationDepth: "2",
     theme: "system",
     accent: "blue",
     colors: {},
@@ -67,6 +68,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     filesSortBy: "name",
     filesSortDirection: "asc",
     transferOptimization: true,
+    transferLinkPrompt: "beforeCopy",
     transferCompression: true,
     transferConcurrency: 0,
     transferChunkKib: 0,
@@ -76,7 +78,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     editorWordWrap: false,
     editorTabSize: 4,
     editorSpellCheck: false,
-    editorDraftRecovery: false,
+    editorDraftRecovery: true,
     monitorIntervalMs: 3000,
   };
 }
@@ -91,7 +93,7 @@ export type AccentLabelKey =
   | "settings.accentViolet";
 
 export const ACCENT_SWATCHES: Array<{ id: string; color: string; labelKey: AccentLabelKey }> = [
-  { id: "blue", color: "#2f6fed", labelKey: "settings.accentBlue" },
+  { id: "blue", color: "#9fb5cc", labelKey: "settings.accentBlue" },
   { id: "cyan", color: "#35e0ff", labelKey: "settings.accentCyan" },
   { id: "green", color: "#3ddc97", labelKey: "settings.accentGreen" },
   { id: "orange", color: "#f2b84b", labelKey: "settings.accentOrange" },

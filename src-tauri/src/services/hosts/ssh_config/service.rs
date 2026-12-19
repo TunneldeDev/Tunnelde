@@ -248,7 +248,10 @@ fn preview_at(conn: &Connection, discovered: &Discovered) -> AppResult<Preview> 
             .filter(|host| host.name == entry.alias)
             .collect();
         if !matches.is_empty() {
-            if matches.len() == 1 && same_destination(matches[0], entry) {
+            if matches.len() == 1
+                && same_destination(matches[0], entry)
+                && super::identities::load(conn, &matches[0].id)? == entry.identities
+            {
                 entry.existing_id = Some(matches[0].id.clone());
             } else {
                 entry
@@ -342,6 +345,9 @@ fn import_at(
                     .into_host_input()
                     .validate()?;
                 let host = db::hosts::create_host(conn, &draft)?;
+                if let Some(identities) = &entry.identities {
+                    super::identities::save(conn, &host.id, identities)?;
+                }
                 ids.insert(alias.clone(), host.id.clone());
                 imported.push(host);
             }

@@ -1,26 +1,74 @@
-import { MainNativeEditorPage } from "@/features/editor/components/NativeEditorPage";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-
 import { EmptyState } from "@/components/ui/display/Misc";
-import { HistoryPage } from "@/features/history/HistoryPage";
-import { ProcessesPage } from "@/features/monitor/ProcessesPage";
-import { MonitorPage } from "@/features/monitor/MonitorPage";
-import { PluginViewPage } from "@/features/plugins/views/components/PluginViewPage";
-import { PluginCommandPage } from "@/features/plugins/commands/components/PluginCommandPage";
-import { PluginDetailPage } from "@/features/plugins/components/PluginDetailPage";
-import { MainNativeHostPage } from "@/features/hosts/detail/NativeHostPage";
-import { MainNativeFilePage } from "@/features/sftp/components/NativeFilePage";
-import { RestoredFilePane } from "@/features/sftp/components/RestoredFilePane";
-import { MainNativeSettingsPage } from "@/features/settings/window/NativeSettingsPage";
-import { KnownHostsPage } from "@/features/settings/KnownHostsPage";
-import { MainNativeTerminalPage } from "@/features/terminal/components/NativeTerminalPage";
-import { useNavigation } from "@/store/navigation";
-import { WelcomePage } from "@/features/welcome/WelcomePage";
+import { useNavigation } from "@/store/workspace/navigation";
 import { useWorkspace, type WorkspaceTab } from "@/store/workspace";
-import { SidebarMount } from "@/components/layout/sidebar/SidebarDock";
-import { sidebarViewOf } from "@/lib/session/sidebarDock";
+import { sidebarViewOf } from "@/lib/session/workspace/sidebarDock";
+
+const WelcomePage = lazy(() =>
+  import("@/features/welcome/WelcomePage").then((m) => ({ default: m.WelcomePage })),
+);
+const MainNativeHostPage = lazy(() =>
+  import("@/features/hosts/detail/NativeHostPage").then((m) => ({ default: m.MainNativeHostPage })),
+);
+const MainNativeSettingsPage = lazy(() =>
+  import("@/features/settings/window/NativeSettingsPage").then((m) => ({
+    default: m.MainNativeSettingsPage,
+  })),
+);
+const KnownHostsPage = lazy(() =>
+  import("@/features/settings/knownHosts/KnownHostsPage").then((m) => ({
+    default: m.KnownHostsPage,
+  })),
+);
+const MainNativeTerminalPage = lazy(() =>
+  import("@/features/terminal/components/NativeTerminalPage").then((m) => ({
+    default: m.MainNativeTerminalPage,
+  })),
+);
+const MainNativeFilePage = lazy(() =>
+  import("@/features/sftp/components/NativeFilePage").then((m) => ({
+    default: m.MainNativeFilePage,
+  })),
+);
+const RestoredFilePane = lazy(() =>
+  import("@/features/sftp/components/RestoredFilePane").then((m) => ({
+    default: m.RestoredFilePane,
+  })),
+);
+const MainNativeEditorPage = lazy(() =>
+  import("@/features/editor/components/NativeEditorPage").then((m) => ({
+    default: m.MainNativeEditorPage,
+  })),
+);
+const HistoryPage = lazy(() =>
+  import("@/features/history/HistoryPage").then((m) => ({ default: m.HistoryPage })),
+);
+const ProcessesPage = lazy(() =>
+  import("@/features/monitor/ProcessesPage").then((m) => ({ default: m.ProcessesPage })),
+);
+const MonitorPage = lazy(() =>
+  import("@/features/monitor/MonitorPage").then((m) => ({ default: m.MonitorPage })),
+);
+const PluginViewPage = lazy(() =>
+  import("@/features/plugins/views/components/PluginViewPage").then((m) => ({
+    default: m.PluginViewPage,
+  })),
+);
+const PluginCommandPage = lazy(() =>
+  import("@/features/plugins/commands/components/PluginCommandPage").then((m) => ({
+    default: m.PluginCommandPage,
+  })),
+);
+const PluginDetailPage = lazy(() =>
+  import("@/features/plugins/components/PluginDetailPage").then((m) => ({
+    default: m.PluginDetailPage,
+  })),
+);
+const SidebarMount = lazy(() =>
+  import("@/components/layout/sidebar/SidebarDock").then((m) => ({ default: m.SidebarMount })),
+);
 
 function TabBody({
   tab,
@@ -31,66 +79,71 @@ function TabBody({
   active: boolean;
   visible: boolean;
 }) {
-  switch (tab.kind) {
-    case "sidebar": {
-      const view = sidebarViewOf(tab.id);
-      return view ? <SidebarMount view={view} docked /> : null;
+  const body = (() => {
+    switch (tab.kind) {
+      case "sidebar": {
+        const view = sidebarViewOf(tab.id);
+        return view ? <SidebarMount view={view} docked /> : null;
+      }
+      case "welcome":
+        return <WelcomePage />;
+      case "host":
+        return <MainNativeHostPage tabId={tab.id} hostId={tab.hostId} />;
+      case "settings":
+        return <MainNativeSettingsPage tabId={tab.id} visible={visible} />;
+      case "knownHosts":
+        return <KnownHostsPage />;
+      case "about":
+        return <LegacyUpdates tabId={tab.id} visible={visible} section="about" />;
+      case "updates":
+        return <LegacyUpdates tabId={tab.id} visible={visible} />;
+      case "terminal":
+        return (
+          <MainNativeTerminalPage sessionId={tab.id.replace("terminal:", "")} active={active} />
+        );
+      case "sftp":
+        if (
+          tab.filePane?.source.kind === "remote" &&
+          tab.filePane.offline &&
+          tab.filePane.remoteIdentity
+        )
+          return <RestoredFilePane tab={tab} />;
+        return (
+          <MainNativeFilePage
+            key={tab.filePane ? `${tab.id}:single` : `${tab.id}:dual`}
+            sessionId={
+              tab.filePane?.ownerSessionId ?? tab.id.replace("sftp:", "").split(":copy:")[0]!
+            }
+            single={tab.filePane}
+            scopeId={tab.filePane || tab.id.includes(":copy:") ? tab.id : undefined}
+            tabId={tab.id}
+          />
+        );
+      case "editor":
+        return <MainNativeEditorPage tabId={tab.id} active={active} />;
+      case "history":
+        return <HistoryPage sessionId={tab.id.replace("history:", "")} />;
+      case "processes":
+        return <ProcessesPage sessionId={tab.id.replace("processes:", "")} active={visible} />;
+      case "monitor":
+        return <MonitorPage sessionId={tab.id.replace("monitor:", "")} active={visible} />;
+      case "pluginView": {
+        const rest = tab.id.replace("plugin:", "");
+        const separator = rest.indexOf(":");
+        const pluginId = separator >= 0 ? rest.slice(0, separator) : rest;
+        const viewId = separator >= 0 ? rest.slice(separator + 1) : "default";
+        if (viewId === "$command") return <PluginCommandPage pluginId={pluginId} />;
+        return <PluginViewPage pluginId={pluginId} viewId={viewId} visible={visible} />;
+      }
+      case "pluginDetail": {
+        const [, sourceId, pluginId] = tab.id.split(":");
+        return <PluginDetailPage sourceId={sourceId ?? "local"} pluginId={pluginId ?? ""} />;
+      }
+      default:
+        return null;
     }
-    case "welcome":
-      return <WelcomePage />;
-    case "host":
-      return <MainNativeHostPage tabId={tab.id} hostId={tab.hostId} />;
-    case "settings":
-      return <MainNativeSettingsPage tabId={tab.id} visible={visible} />;
-    case "knownHosts":
-      return <KnownHostsPage />;
-    case "about":
-      return <LegacyUpdates tabId={tab.id} visible={visible} section="about" />;
-    case "updates":
-      return <LegacyUpdates tabId={tab.id} visible={visible} />;
-    case "terminal":
-      return <MainNativeTerminalPage sessionId={tab.id.replace("terminal:", "")} active={active} />;
-    case "sftp":
-      if (
-        tab.filePane?.source.kind === "remote" &&
-        tab.filePane.offline &&
-        tab.filePane.remoteIdentity
-      )
-        return <RestoredFilePane tab={tab} />;
-      return (
-        <MainNativeFilePage
-          key={tab.filePane ? `${tab.id}:single` : `${tab.id}:dual`}
-          sessionId={
-            tab.filePane?.ownerSessionId ?? tab.id.replace("sftp:", "").split(":copy:")[0]!
-          }
-          single={tab.filePane}
-          scopeId={tab.filePane || tab.id.includes(":copy:") ? tab.id : undefined}
-          tabId={tab.id}
-        />
-      );
-    case "editor":
-      return <MainNativeEditorPage tabId={tab.id} active={active} />;
-    case "history":
-      return <HistoryPage sessionId={tab.id.replace("history:", "")} />;
-    case "processes":
-      return <ProcessesPage sessionId={tab.id.replace("processes:", "")} active={visible} />;
-    case "monitor":
-      return <MonitorPage sessionId={tab.id.replace("monitor:", "")} active={visible} />;
-    case "pluginView": {
-      const rest = tab.id.replace("plugin:", "");
-      const separator = rest.indexOf(":");
-      const pluginId = separator >= 0 ? rest.slice(0, separator) : rest;
-      const viewId = separator >= 0 ? rest.slice(separator + 1) : "default";
-      if (viewId === "$command") return <PluginCommandPage pluginId={pluginId} />;
-      return <PluginViewPage pluginId={pluginId} viewId={viewId} visible={visible} />;
-    }
-    case "pluginDetail": {
-      const [, sourceId, pluginId] = tab.id.split(":");
-      return <PluginDetailPage sourceId={sourceId ?? "local"} pluginId={pluginId ?? ""} />;
-    }
-    default:
-      return null;
-  }
+  })();
+  return <Suspense fallback={null}>{body}</Suspense>;
 }
 
 function LegacyUpdates({
@@ -214,9 +267,27 @@ export function WorkspaceContents() {
     const owner = panes.find((pane) => pane.tabIds.includes(tab.id));
     const visible = owner?.activeId === tab.id && !tab.hidden;
     return createPortal(
-      <TabBody tab={tab} visible={visible} active={visible && owner?.id === activePaneId} />,
+      <DeferredTabBody
+        tab={tab}
+        visible={visible}
+        active={visible && owner?.id === activePaneId}
+      />,
       tabContainer(tab.id),
       tab.id,
     );
   });
+}
+
+function DeferredTabBody({
+  tab,
+  active,
+  visible,
+}: {
+  tab: WorkspaceTab;
+  active: boolean;
+  visible: boolean;
+}) {
+  const [activated, setActivated] = useState(visible);
+  if (visible && !activated) setActivated(true);
+  return activated ? <TabBody tab={tab} active={active} visible={visible} /> : null;
 }

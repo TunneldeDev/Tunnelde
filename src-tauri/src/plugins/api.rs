@@ -112,6 +112,13 @@ fn describe_api() -> Value {
 }
 
 pub async fn dispatch(context: &HostContext, method: &str, params: Value) -> AppResult<Value> {
+    let security = context
+        .app
+        .state::<crate::state::AppState>()
+        .vault
+        .security()
+        .clone();
+    let generation = security.admit()?;
     let entry =
         method_info(method).ok_or_else(|| AppError::validation("plugin.api.unknownMethod"))?;
     authorize(context, entry.permissions)?;
@@ -131,6 +138,7 @@ pub async fn dispatch(context: &HostContext, method: &str, params: Value) -> App
     if serde_json::to_vec(&result)?.len() > MAX_PAYLOAD {
         return Err(AppError::validation("plugin.api.responseTooLarge"));
     }
+    security.verify(generation)?;
     Ok(result)
 }
 

@@ -48,6 +48,16 @@ impl Receipt {
 }
 
 impl Observation {
+    /// A settled original worker can create a fresh epoch carrying the same
+    /// live authority. Sealed old clones continue rejecting all later work.
+    pub(crate) fn successor(&self) -> AppResult<Self> {
+        self.authorize()?;
+        if !self.closed() {
+            self.seal()?;
+        }
+        Ok(Self(Arc::new(AtomicUsize::new(0)), self.1.clone()))
+    }
+
     /// Preserve the original epoch while checking live authority at each send.
     pub(crate) fn guarded(
         &self,

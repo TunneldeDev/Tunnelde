@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { usePlugins } from "@/store/plugins";
-import { openPluginAction } from "@/lib/plugins/actions";
+import { openPluginAction } from "@/lib/plugins/runtime/actions";
 import { PluginCommandResult } from "./PluginCommandResult";
 import { PluginRestrictedAction } from "../../components/PluginSecuritySection";
 

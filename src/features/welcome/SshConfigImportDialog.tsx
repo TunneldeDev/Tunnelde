@@ -6,9 +6,9 @@ import { Dialog } from "@/components/ui/overlay/Dialog";
 import { api } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import type { SshConfigIssue, SshConfigPreview } from "@/lib/api/sshConfig";
-import { useBackgroundGuard } from "@/lib/session/viewState";
-import { useHosts } from "@/store/hosts";
-import { toast } from "@/store/toasts";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
+import { useHosts } from "@/store/hosts/hosts";
+import { toast } from "@/store/ui/toasts";
 import "./sshConfigImport.css";
 
 export function SshConfigImportDialog({ onClose }: { onClose: () => void }) {
@@ -146,6 +146,14 @@ export function SshConfigImportDialog({ onClose }: { onClose: () => void }) {
                       <span className="ssh-import__address">
                         {entry.input.username}@{entry.input.host}:{entry.input.port ?? 22}
                       </span>
+                    ) : null}
+                    {entry.identities ? (
+                      <>
+                        <code>IdentitiesOnly {entry.identities.identitiesOnly ? "yes" : "no"}</code>
+                        {entry.identities.paths.map((path) => (
+                          <code key={path}>IdentityFile {path}</code>
+                        ))}
+                      </>
                     ) : null}
                     {entry.existingId ? <span>{t("sshImport.existing")}</span> : null}
                     {entry.jumpAliases.length ? (

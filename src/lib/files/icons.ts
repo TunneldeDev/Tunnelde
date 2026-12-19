@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { PluginInfo, PluginFileIcon, PluginFileIconTheme } from "@/lib/api/types";
 import { usePlugins } from "@/store/plugins";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 
 export function installedIconThemes(plugins: PluginInfo[]) {
   return plugins

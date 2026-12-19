@@ -132,6 +132,13 @@
   font-size: 11px;
   text-align: left;
 }
+.background-group__heading > svg {
+  display: block;
+  flex-shrink: 0;
+}
+.background-group__heading[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
+}
 .background-group__count {
   margin-left: auto;
   font-variant-numeric: tabular-nums;

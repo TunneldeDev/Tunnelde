@@ -9,7 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { presentError } from "@/lib/api/errors";
 import { reportError } from "@/lib/diagnostics";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
 import { useFactorySelection } from "@/lib/extensions/runtime/views/useFactorySelection";
 import { Button } from "@/components/ui/form/Button";
 import {

@@ -3,8 +3,8 @@ import type { Host, SshSession, TabKind, TabRecord, FsSource } from "@/lib/api/t
 import type { FileViewPreferences } from "@/lib/files/view";
 import type { SplitDirection, PanelLayoutNode } from "@/lib/layout/types";
 import type { EditorDraft } from "@/lib/editor/recovery/contracts";
-import type { SidebarView } from "@/store/navigation";
-import type { LayoutSize } from "@/lib/session/sidebarDock";
+import type { SidebarView } from "@/store/workspace/navigation";
+import type { LayoutSize } from "@/lib/session/workspace/sidebarDock";
 
 export interface WorkspaceTab {
   id: string;
@@ -88,12 +88,13 @@ export interface WorkspaceStore {
   returnSidebar: (view: SidebarView) => void;
   forgetSidebar: (view: SidebarView) => void;
   openHost: (host: Host, options?: OpenTabOptions) => void;
-  openTerminal: (session: SshSession) => void;
+  openTerminal: (session: SshSession, options?: { replaceHostPreview?: boolean }) => void;
   openSftp: (session: SshSession) => void;
   openFilePane: (options: FilePaneOptions, title: string) => string;
   retainFilePane: (tabId: string, options: FilePaneOptions, title: string) => void;
   setFileSession: (tabId: string, sessionId: string | null, sessionIds?: string[]) => void;
   openEditor: (session: SshSession, path: string) => void;
+  openSettingsEditor: () => void;
   openLocalEditor: (path: string) => void;
   restoreEditorDraft: (draft: EditorDraft) => void;
   openHistory: (session: SshSession) => void;

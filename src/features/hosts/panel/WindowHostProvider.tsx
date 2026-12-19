@@ -9,11 +9,11 @@ import {
 import {
   createWindowProviderSource,
   type WindowProviderOwner,
-} from "@/lib/panels/windowProviderSource";
+} from "@/lib/panels/native/windowProviderSource";
 import { openScopedFrontendView } from "@/lib/extensions/runtime/views/frontend";
 import { createResourceScope } from "@/lib/extensions/resourceScope";
 import { useFactorySelection } from "@/lib/extensions/runtime/views/useFactorySelection";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
 import { reportError } from "@/lib/diagnostics";
 import { presentError } from "@/lib/api/errors";
 import { Button } from "@/components/ui/form/Button";

@@ -14,7 +14,7 @@ import {
   type HostFieldValue,
 } from "@/lib/hosts/fields";
 import { usePlugins } from "@/store/plugins";
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs } from "@/store/ui/dialogs";
 import type { PluginInfo } from "@/lib/api/types";
 import "./hostFields.css";
 

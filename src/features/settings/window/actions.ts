@@ -1,5 +1,5 @@
-import { mainPanelWindowClient } from "@/app/panelWindows";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import { mainPanelWindowClient } from "@/app/windows/panelWindows";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import { useWorkspace } from "@/store/workspace";
 import { settingsWindowTabId } from "./registration";
 import { executeSettingsCommand } from "./mainBinding";

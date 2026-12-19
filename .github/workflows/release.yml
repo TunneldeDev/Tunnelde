@@ -185,7 +185,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 10.17.1
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -221,7 +221,7 @@ jobs:
 
       - name: Discard incomplete Rust cache
         if: steps.rust-cache.outcome == 'failure'
-        run: node .release-tools/scripts/ci/reset-rust-cache.mjs src-tauri
+        run: node .release-tools/scripts/ci/build/reset-rust-cache.mjs src-tauri
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile

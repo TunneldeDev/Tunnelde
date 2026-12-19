@@ -1,5 +1,5 @@
 import type { FileSystem } from "@/lib/files/fs";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import type { createFileWindowClient, FileWindowTarget } from "./fileWindowClient";
 
 type Client = ReturnType<typeof createFileWindowClient>;
@@ -50,6 +50,13 @@ export function createFileWindowPageFileSystem(
     return current.lease;
   };
   return {
+    history: (source) => client.history(target(), source),
+    async forget(source, id) {
+      await client.forget(owned(), source, id);
+    },
+    async undo(source, id) {
+      await client.undo(owned(), source, id);
+    },
     list: (source, path) => client.list(target(), source, path),
     home: (source) => client.home(target(), source),
     async mkdir(source, path) {
@@ -67,8 +74,8 @@ export function createFileWindowPageFileSystem(
     async copy(source, from, to, overwrite = false) {
       await client.copy(owned(), source, from, to, overwrite);
     },
-    async transfer(from, fromPath, to, toPath, removeSource, overwrite = false) {
-      return client.transfer(owned(), from, fromPath, to, toPath, removeSource, overwrite);
+    async transfer(from, fromPath, to, toPath, removeSource, overwrite = false, batch) {
+      return client.transfer(owned(), from, fromPath, to, toPath, removeSource, overwrite, batch);
     },
   };
 }

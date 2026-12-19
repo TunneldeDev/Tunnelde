@@ -22,7 +22,8 @@ export interface SelectProps {
   footerAction?: { label: string; onSelect: () => void };
 }
 
-const POPUP_MAX_HEIGHT = 280;
+const EDGE = 8;
+const GAP = 4;
 
 /**
  * A listbox drawn with the app's own tokens. The native `<select>` popup is
@@ -42,9 +43,6 @@ export function Select({
 }: SelectProps) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
-  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(
-    null,
-  );
   const rootRef = useRef<HTMLSpanElement>(null);
   const listId = useId();
   const search = useRef({ text: "", at: 0 });
@@ -59,19 +57,25 @@ export function Select({
   if (disabled && open) setOpen(false);
 
   useLayoutEffect(() => {
-    if (!open || !buttonRef.current) {
-      return;
-    }
+    const popup = popupRef.current;
+    if (!open || !buttonRef.current || !popup) return;
     const rect = buttonRef.current.getBoundingClientRect();
     anchor.current = { top: rect.top, left: rect.left };
-    const height = Math.min(POPUP_MAX_HEIGHT, options.length * 28 + 8 + (footerAction ? 37 : 0));
-    const flip = rect.bottom + height + 8 > window.innerHeight;
-    setPosition({
-      top: flip ? Math.max(8, rect.top - height - 4) : rect.bottom + 4,
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)),
-      width: rect.width,
-    });
-  }, [open, options.length, footerAction]);
+    // Measure the actual options and footer before paint. They may be wider than the trigger.
+    const availableWidth = Math.max(0, window.innerWidth - EDGE * 2);
+    popup.style.maxWidth = `${availableWidth}px`;
+    popup.style.minWidth = `${Math.min(rect.width, availableWidth)}px`;
+    popup.style.maxHeight = "";
+    const { width, height } = popup.getBoundingClientRect();
+    const below = window.innerHeight - rect.bottom - EDGE - GAP;
+    const above = rect.top - EDGE - GAP;
+    const flip = height > below && above > below;
+    const space = Math.max(0, flip ? above : below);
+    if (height > space) popup.style.maxHeight = `${space}px`;
+    popup.style.left = `${Math.max(EDGE, Math.min(rect.left, window.innerWidth - width - EDGE))}px`;
+    popup.style.top = flip ? "" : `${rect.bottom + GAP}px`;
+    popup.style.bottom = flip ? `${window.innerHeight - rect.top + GAP}px` : "";
+  }, [open, options, footerAction]);
 
   useEffect(() => {
     if (!open) {
@@ -109,7 +113,7 @@ export function Select({
     };
   }, [open]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open)
       popupRef.current
         ?.querySelector<HTMLElement>(`[data-option-index="${highlight}"]`)
@@ -231,15 +235,9 @@ export function Select({
         <span className="td-select__value">{current?.label ?? value}</span>
         <ChevronDown size={13} aria-hidden="true" className="td-select__chevron" />
       </button>
-      {open && !disabled && position
+      {open && !disabled
         ? createPortal(
-            <div
-              ref={popupRef}
-              tabIndex={-1}
-              className="td-select__popup"
-              style={{ top: position.top, left: position.left, minWidth: position.width }}
-              onKeyDown={onKeyDown}
-            >
+            <div ref={popupRef} tabIndex={-1} className="td-select__popup" onKeyDown={onKeyDown}>
               <div id={listId} role="listbox" aria-label={label}>
                 {options.map((option, index) => (
                   <button
@@ -255,7 +253,7 @@ export function Select({
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => commit(index)}
                   >
-                    <span>{option.label}</span>
+                    <span title={option.label}>{option.label}</span>
                     {option.value === value ? <Check size={12} aria-hidden="true" /> : null}
                   </button>
                 ))}

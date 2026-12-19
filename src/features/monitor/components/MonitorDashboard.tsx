@@ -20,10 +20,10 @@ import {
 import { useTranslation } from "react-i18next";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { habitStorage, HABITS_CHANGED } from "@/lib/habits/storage";
-import { usePointerDrag } from "@/lib/session/usePointerDrag";
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import type { RemoteStats } from "@/lib/api/types";
-import type { MonitorSample } from "@/store/monitorHistory";
+import type { MonitorSample } from "@/store/monitor/monitorHistory";
 import {
   defaultDashboardLayout,
   moveWidget,

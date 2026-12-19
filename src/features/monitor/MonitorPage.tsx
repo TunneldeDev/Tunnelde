@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/ui/display/Misc";
 import { useRemoteMonitor } from "./runtime/sampling";
-import { useMonitor } from "@/store/monitor";
-import { useMonitorHistory, type MonitorSample } from "@/store/monitorHistory";
-import { useSsh } from "@/store/ssh";
+import { useMonitor } from "@/store/monitor/monitor";
+import { useMonitorHistory, type MonitorSample } from "@/store/monitor/monitorHistory";
+import { useSsh } from "@/store/session/ssh";
 import { MonitorDashboard } from "./components/MonitorDashboard";
 import { MonitorSurface } from "./components/MonitorSurface";
 
@@ -18,7 +18,7 @@ export function MonitorPage({ sessionId, active = true }: { sessionId: string; a
   if (!session)
     return (
       <div className="page">
-        <EmptyState title={t("sftp.noSession")} />
+        <EmptyState title={t("ssh.sessionEnded")} />
       </div>
     );
   return (

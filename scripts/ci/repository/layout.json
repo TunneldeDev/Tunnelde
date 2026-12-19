@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "scopes": {
+    "scripts/ci": {
+      "directories": [
+        "development",
+        "docs",
+        "repository",
+        "dependencies",
+        "contracts",
+        "linux",
+        "build"
+      ],
+      "files": {}
+    },
+    "src/lib/plugins": {
+      "directories": [
+        "activation",
+        "commands",
+        "editor",
+        "files",
+        "hosts",
+        "runtime",
+        "services",
+        "views",
+        "workspace"
+      ],
+      "files": {}
+    },
+    "src/lib/panels": {
+      "directories": ["local", "models", "native", "presentation", "state"],
+      "files": {}
+    },
+    "src/store": {
+      "directories": [
+        "editors",
+        "files",
+        "habits",
+        "hosts",
+        "monitor",
+        "plugins",
+        "preferences",
+        "session",
+        "ui",
+        "workspace"
+      ],
+      "files": {
+        "storage.ts": "Cohesive storage metadata owner.",
+        "updates.ts": "Cohesive updater state owner.",
+        "quickAccess.ts": "Cohesive quick-access state owner.",
+        "backgroundTaskPanel.ts": "Cohesive background-task panel state owner."
+      }
+    },
+    "src/styles": {
+      "directories": ["corners"],
+      "files": {
+        "app.css": "Shared theme or stylesheet composition entry point.",
+        "base.css": "Shared theme or stylesheet composition entry point.",
+        "colors.css": "Shared theme or stylesheet composition entry point.",
+        "corners.css": "Shared theme or stylesheet composition entry point.",
+        "tokens.css": "Shared theme or stylesheet composition entry point."
+      }
+    },
+    "tests": {
+      "directories": [
+        "app",
+        "components",
+        "debugger",
+        "features",
+        "fixtures",
+        "lib",
+        "store",
+        "support",
+        "i18n"
+      ],
+      "files": {}
+    },
+    "tests/features": {
+      "directories": [
+        "about",
+        "connect",
+        "dialogs",
+        "editor",
+        "forwarding",
+        "history",
+        "hosts",
+        "monitor",
+        "output",
+        "plugins",
+        "quickAccess",
+        "security",
+        "settings",
+        "sftp",
+        "tasks",
+        "terminal",
+        "welcome"
+      ],
+      "files": {}
+    },
+    "tests/components": {
+      "directories": ["layout", "ui"],
+      "files": {}
+    },
+    "tests/store": {
+      "directories": [
+        "editors",
+        "files",
+        "habits",
+        "hosts",
+        "monitor",
+        "plugins",
+        "preferences",
+        "session",
+        "ui",
+        "workspace"
+      ],
+      "files": {
+        "updates.test.ts": "Exercises the single-file updater store.",
+        "storageMetadata.test.ts": "Exercises the single-file storage metadata store."
+      }
+    },
+    "tests/lib": {
+      "directories": [
+        "api",
+        "data",
+        "editor",
+        "events",
+        "extensions",
+        "files",
+        "fonts",
+        "habits",
+        "hosts",
+        "keyboard",
+        "layout",
+        "monitor",
+        "panels",
+        "plugins",
+        "preferences",
+        "prefs",
+        "runners",
+        "search",
+        "session",
+        "tasks",
+        "text",
+        "updates"
+      ],
+      "files": {
+        "brandAssets.test.ts": "Exercises the single-file brand asset entry point.",
+        "diagnostics.test.ts": "Exercises the single-file diagnostics module."
+      }
+    },
+    "docs/en-us/development": {
+      "directories": ["architecture", "automation", "acceptance", "release", "tooling", "plugins"],
+      "files": {
+        "README.md": "Stable development navigation entry point.",
+        "working-agreements.md": "Stable primary development policy entry point."
+      }
+    },
+    "docs/en-us/development/plugins": {
+      "directories": ["runtime", "editor", "files", "hosts", "workspace", "services", "storage"],
+      "files": {
+        "README.md": "Stable plugin navigation entry point."
+      }
+    },
+    "docs/zh-cn/development": {
+      "directories": ["architecture", "automation", "acceptance", "release", "tooling", "plugins"],
+      "files": {
+        "README.md": "Stable development navigation entry point.",
+        "working-agreements.md": "Stable primary development policy entry point."
+      }
+    },
+    "docs/zh-cn/development/plugins": {
+      "directories": ["runtime", "editor", "files", "hosts", "workspace", "services", "storage"],
+      "files": {
+        "README.md": "Stable plugin navigation entry point."
+      }
+    },
+    ".": {
+      "directories": [
+        ".agents",
+        ".github",
+        ".tmp",
+        ".vscode",
+        "assets",
+        "docs",
+        "scripts",
+        "src",
+        "src-tauri",
+        "tests"
+      ],
+      "files": {
+        ".editorconfig": "Root configuration consumed by repository tooling.",
+        ".gitattributes": "Root configuration consumed by repository tooling.",
+        ".gitignore": "Root configuration consumed by repository tooling.",
+        ".npmrc": "Root configuration consumed by repository tooling.",
+        ".prettierrc.json": "Root configuration consumed by repository tooling.",
+        "AGENTS.md": "Conventional repository policy, licensing or navigation entry point.",
+        "CHANGELOG.md": "Conventional repository policy, licensing or navigation entry point.",
+        "CITATION.cff": "Conventional repository policy, licensing or navigation entry point.",
+        "CONTRIBUTING.md": "Conventional repository policy, licensing or navigation entry point.",
+        "CONTRIBUTING.zh-cn.md": "Conventional repository policy, licensing or navigation entry point.",
+        "LICENSE": "Conventional repository policy, licensing or navigation entry point.",
+        "README.en-us.md": "Conventional repository policy, licensing or navigation entry point.",
+        "README.md": "Conventional repository policy, licensing or navigation entry point.",
+        "README.zh-cn.md": "Conventional repository policy, licensing or navigation entry point.",
+        "SECURITY.md": "Conventional repository policy, licensing or navigation entry point.",
+        "SECURITY.zh-cn.md": "Conventional repository policy, licensing or navigation entry point.",
+        "THIRD_PARTY_NOTICES.md": "Conventional repository policy, licensing or navigation entry point.",
+        "eslint.config.js": "Root configuration consumed by repository tooling.",
+        "index.html": "Root configuration consumed by repository tooling.",
+        "package.json": "Root configuration consumed by repository tooling.",
+        "pnpm-lock.yaml": "Root configuration consumed by repository tooling.",
+        "tsconfig.json": "Root configuration consumed by repository tooling.",
+        "vite.config.ts": "Root configuration consumed by repository tooling."
+      }
+    },
+    "scripts": {
+      "directories": ["brand", "ci", "contracts", "qa", "release"],
+      "files": {}
+    },
+    "scripts/contracts": {
+      "directories": ["development", "local-api", "preferences", "profiles"],
+      "files": {
+        "generate.mjs": "Shared generator composition entry point."
+      }
+    },
+    "src": {
+      "directories": [
+        "app",
+        "components",
+        "debugger",
+        "features",
+        "i18n",
+        "lib",
+        "store",
+        "styles"
+      ],
+      "files": {
+        "App.tsx": "Application composition entry point.",
+        "main.tsx": "Vite renderer entry point."
+      }
+    },
+    "src/lib": {
+      "directories": [
+        "api",
+        "data",
+        "editor",
+        "events",
+        "extensions",
+        "files",
+        "fonts",
+        "habits",
+        "hosts",
+        "keyboard",
+        "layout",
+        "monitor",
+        "panels",
+        "plugins",
+        "preferences",
+        "prefs",
+        "runners",
+        "search",
+        "session",
+        "tasks",
+        "text",
+        "updates"
+      ],
+      "files": {
+        "brand.ts": "Cohesive canonical brand asset module.",
+        "diagnostics.ts": "Cohesive frontend diagnostics module."
+      }
+    }
+  },
+  "immutableFixtures": {
+    "tests/fixtures/local-api/candidate-v1.json": "e0fe6f518c2a13afdcadd4f19e623d32f439714720d7028094140dbfd91dbdb1",
+    "tests/fixtures/local-api/discovery-v1.json": "dcc5f339866e33c3e632a7aabc24a832d8d3ecdcc2f9758f1f88149b9e73437f",
+    "tests/fixtures/local-api/preferences-v1.json": "e7a98a89eee75f0b7c03bd67c887b3fe16cf6e5ee116910550a2aee683fef74c",
+    "tests/fixtures/local-api/protocol-v1.json": "ea0f95319dd9443a410b1650650d94057801b4813e34724809270cda77f6cc54",
+    "tests/fixtures/local-api/stable-v1/declaration.json": "3cea0568d4e9b99d20a5bc56356d50be2369b40652dcdabf96db30961c9c5af2",
+    "tests/fixtures/local-api/stable-v1/discovery.json": "48969ffa6b14e09def2fda053b8430482521f1c7c85dada8e65fa886db2906ef",
+    "tests/fixtures/plugin-compat/README.md": "38539bd60b7d0290ea64dd71bfd0a16d2472f9d4ec44c6ada867572fd44cb40d",
+    "tests/fixtures/plugin-compat/api-describe-v1-request.schema.json": "687d7b8dcf3b89145dde68c4bd022cdc9bca90a4d6bf2351b7da7c08b082fc08",
+    "tests/fixtures/plugin-compat/api-describe-v1.schema.json": "9d1973348ad468e58ea63708d83233a7f2da35a04494835f634194e437306f96",
+    "tests/fixtures/plugin-compat/bus/probe.mjs": "f1a70f5777e72eee29de79f90d2db27357cbb68b9ca4837e62535f7ae8bad623",
+    "tests/fixtures/plugin-compat/core-sdk-v1/index.mjs": "28b8d09f18e43ab32a0494159f48c386d3081b236664c808f92a35718d6298cb",
+    "tests/fixtures/plugin-compat/core-sdk-v1/provenance.json": "64d694f896d1b3144eadbaf7dc7fc50bf7862e27d6504608fb88175ba706deda",
+    "tests/fixtures/plugin-compat/core-sdk-v1/sdk.mjs": "c8f22cd663e1978e5ad751e24f27ade321b74746896e915c66a1a1f478f9aaf9",
+    "tests/fixtures/plugin-compat/core-sdk-v1/tunnelde-plugin.json": "9e2ad6354eaca956a21bf2c5e56cc20e98cffd80c60470f5c92428021619438b",
+    "tests/fixtures/plugin-compat/core-v1.json": "67a32b8f0b66e89a841c598f590a29ca1681c608f5f3d66de83c2c9d7611a9a1",
+    "tests/fixtures/plugin-compat/editor-v1.json": "9bbbe12f9507fa3f791f7186664ef15b7fe7f8fbdeb829335c42e9ab782b2e77",
+    "tests/fixtures/plugin-compat/events-v1.json": "f1d9a7c2f37f53cbd03081b31109a17916b42f9add32df8f136723c4a978efd6",
+    "tests/fixtures/plugin-compat/logging-v1.json": "ab6685355db9cf2d90d235eb7253cfd9aa9d431faadb5eb06f18d6632e4b4f84",
+    "tests/fixtures/plugin-compat/request-cancellation/probe.mjs": "19956ed8332ce2b87f9db25cef86170d8e6bac1adc54fa444338c9a3c31a447e",
+    "tests/fixtures/plugin-compat/rpc-catalogue-v1/README.md": "5951612443020f4e443c001bfaadec9b30f233c936beb0197626a6f29f2697a0",
+    "tests/fixtures/plugin-compat/rpc-catalogue-v1/catalogue.json": "5d54b29209bbf4872be7f9d7eaf6f6f4a1f641e2c262691302069446a689c430",
+    "tests/fixtures/plugin-compat/status-bar-v1.json": "5d6a0e1982bc1c4d6f393a7ae1e75061cf155e6c85301f24c682df2646accb52",
+    "tests/fixtures/plugin-compat/tab-bar-v1.json": "16fde1ae98829b9d7455bd63ab26d32b6c6ab70eb4062313211b6801862ee637",
+    "tests/fixtures/plugin-compat/ui-sdk-0.1.0/README.md": "4d7b9094f08995470866197edae4493445b36bd4937d99981104f0d33c2f09e5",
+    "tests/fixtures/plugin-compat/ui-sdk-0.1.0/contract.d.ts": "5c3d4dd56cff9723724b6c43557a84459c8274783451c81c6e633f0e7a5e5339",
+    "tests/fixtures/plugin-compat/ui-v1.json": "bbf885077402e2fc770a7c1ca524470b277d1df1827226a16c4cc7c09d084468",
+    "tests/fixtures/plugin-compat/v0.28.0/hello/index.js": "37d1f7bea3c914b1201634ba1984cd63889cf729c920a51cc8e5c51807881a71",
+    "tests/fixtures/plugin-compat/v0.28.0/hello/tunnelde-plugin.json": "8c6ed23bce2313cbf7888a9245902c875c21254cde8600e28abbfa9943f0a646",
+    "tests/fixtures/plugin-compat/workspace-v1.json": "c0fc99028178edbcdabe384cc9a111d1f3240d74c953589a76f53878ac9c92c2",
+    "tests/fixtures/syntax-provider/README.md": "2bb65d794a02e642d709b17584d92625fcad325de50afd2499f472b42cdde442",
+    "tests/fixtures/syntax-provider/index.mjs": "3cbd9ce03bb5188ae8bcdbfbb2601a42b969a69e34f8cf0330696b6af1de8b84"
+  },
+  "exceptions": {
+    ".vscode": "Conventional optional editor-tooling configuration, including extension recommendations, is consumed from this directory.",
+    "root": "Package managers, Vite, TypeScript, ESLint and Tauri consume root configuration and application entry points. Repository policies, licensing and submission entry points remain discoverable at their standard paths.",
+    "scripts/contracts/generate.mjs": "One generator composition entry point coordinates domain generators.",
+    "scripts/release": "Existing planning, metadata, publishing and GitHub modules form a coherent release tool. Its explicit entry points and test suite remain owned here.",
+    "scripts/qa": "Upgrade and local-CLI scenarios keep their runners, assertions and fixtures together by acceptance scenario. Panel diagnostics and its Node test are colocated here.",
+    "src-tauri/src": "Rust crate entry points and cohesive single-file domains remain valid. Domain directories already separate automation, commands, services, storage, plugins, SSH and platform responsibilities.",
+    "src-tauri/vendor": "Pinned upstream sources retain upstream paths and the existing hash-based vendor integrity gate.",
+    "tests/fixtures": "Historical compatibility and syntax-provider consumers retain their bytes and paths. First-party TypeScript setup helpers may update private imports without changing historical protocol samples.",
+    "assets": "Canonical brand assets retain packaging and installer paths."
+  }
+}

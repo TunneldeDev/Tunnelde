@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import yaml from "js-yaml";
 import { signingConfig, verifyBundle } from "../publishing/macos-signing.mjs";
 
 const env = {
@@ -49,16 +50,28 @@ test("bundle verification requires the pinned signer and identifier, even if sig
 });
 
 test("both macOS release architectures receive the persistent certificate without ad-hoc fallback", () => {
-  const workflow = readFileSync(
-    new URL("../../../.github/workflows/release.yml", import.meta.url),
-    "utf8",
+  const workflow = yaml.load(
+    readFileSync(new URL("../../../.github/workflows/release.yml", import.meta.url), "utf8"),
   );
-  assert(!workflow.includes("APPLE_SIGNING_IDENTITY=-"));
-  assert(workflow.includes("macos-signing.mjs check-config"));
-  assert(workflow.includes('macos-signing.mjs verify "${app}"'));
-  assert(
-    workflow.includes("startsWith(matrix.platform, 'macos') && secrets.APPLE_SIGNING_IDENTITY"),
+  const build = workflow.jobs.build.steps.find((step) =>
+    step.uses?.startsWith("tauri-apps/tauri-action@"),
   );
+  assert.equal(
+    build.env.APPLE_SIGNING_IDENTITY,
+    "${{ startsWith(matrix.platform, 'macos') && secrets.APPLE_SIGNING_IDENTITY || '' }}",
+  );
+  const preflight = workflow.jobs.prepare.steps.find((step) =>
+    step.run?.includes("macos-signing.mjs check-config"),
+  );
+  const verification = workflow.jobs.build.steps.find((step) =>
+    step.run?.includes("macos-signing.mjs verify"),
+  );
+  assert.equal(preflight.if, "inputs.platform == 'all' || startsWith(inputs.platform, 'macos-')");
+  assert.equal(verification.if, "startsWith(matrix.platform, 'macos')");
+  for (const step of [preflight, verification]) {
+    for (const name of Object.keys(env)) assert.equal(step.env[name], `\${{ secrets.${name} }}`);
+    assert(!step["continue-on-error"]);
+  }
 });
 
 test(

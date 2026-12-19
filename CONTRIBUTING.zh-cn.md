@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-cn.md)
 
-**首要规则：将可自动化的约束落实为代码和必过 CI。** 新增或修改开发规范、或修复违规时，请同时提供实际检查或回归测试。参见[开发规范](docs/zh-cn/development/working-agreements.md#首要规则把开发规范落实为工程约束)。
+请阅读[开发规范](docs/zh-cn/development/working-agreements.md#首要规则把开发规范落实为工程约束)。通过检查验证产品行为、安全、兼容性及稳定的结构要求。通用贡献建议和编辑约定可以仅保留文档，新增 CI 门禁前应评估技术依据和维护成本。
 
 `dev` 是默认分支和贡献目标。请从 `dev` 创建短生命周期分支，向 `dev` 提交 PR，并在必过检查通过后使用 rebase 或 squash 合并。`main` 是稳定分支：只有自动生成的发布 PR 会将其从开发分支晋升。两个分支都禁止直接推送、强制推送和删除。单人维护流程不强制要求额外的审查者。
 
@@ -26,13 +26,11 @@
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check
-pnpm docs:check
-pnpm build
-pnpm version:check
-pnpm i18n:check
-node --test scripts/release/tests/*.test.mjs
+pnpm check:full
 ```
+
+拉取或切换分支后，如果文档、开发规则或公开契约源发生变化，请运行 `pnpm generate`。
+生成索引继续被 Git 忽略，但运行检查前必须保持为最新状态。
 
 Rust 改动还需要格式化、Clippy 和相关的 Cargo 测试。CI 会在 Linux、Windows 和 macOS 上检查原生辅助程序。请保持 PR 与目标分支同步，并在合并前解决所有审查对话。不要更改必过检查的名称，除非同时更新 `.github/main-ruleset.json` / `.github/dev-ruleset.json` 并应用仓库 Ruleset。
 
@@ -42,7 +40,7 @@ Rust 改动还需要格式化、Clippy 和相关的 Cargo 测试。CI 会在 Lin
 
 准备就绪后，使用 **Create a merge commit** 审查并合并该发布 PR。确切合并后的源码会被打标签、构建、验证并自动发布为最新稳定版，覆盖全部四个桌面目标。Beta 包从 `vX.Y.Z-beta.N` 标签发布；Actions 中的 **Prepare Beta** 会从当前 dev 快照创建下一个标签。Nightly 发布已禁用；开发测试请使用 `pnpm build:local`。Beta 永远不会替换稳定版更新渠道。不要编辑或贡献到自动生成的发布分支；它会根据最新的 `dev` 和 `main` 引用重新构建。
 
-配置和构建失败恢复见[发布运维](docs/zh-cn/development/releases.md)。
+配置和构建失败恢复见[发布运维](docs/zh-cn/development/release/releases.md)。
 
 ## 文档结构
 

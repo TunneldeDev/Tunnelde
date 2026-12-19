@@ -218,7 +218,7 @@ test("Beta uses versioned manifests, its own immutable tag and does not become l
   assert.equal(release.make_latest, "false");
   assert.equal(release.name, tag);
   assert.deepEqual(f.calls.find((call) => call.commit).commit.parents, [dev]);
-  assert.ok(f.contents.get(`${generated}:CITATION.cff`).includes("0.26.2-beta.1"));
+  assert.equal(f.contents.has(`${generated}:CITATION.cff`), false);
 });
 
 test("beta sequences advance numerically using tags even after releases are retired", async () => {

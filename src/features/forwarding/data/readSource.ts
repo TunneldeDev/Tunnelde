@@ -1,9 +1,9 @@
 import { createStore } from "zustand/vanilla";
 import { connectionPromptHost } from "@/features/connect/prompt";
 import { presentError } from "@/lib/api/errors";
-import { useHosts } from "@/store/hosts";
-import { usePanelWindows } from "@/store/panelWindows";
-import { useSsh } from "@/store/ssh";
+import { useHosts } from "@/store/hosts/hosts";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useSsh } from "@/store/session/ssh";
 import { forwardingSavePayload } from "../model/payload";
 import type { ForwardInfo } from "../model/contract";
 import { forwardingGroupsStore } from "./groups";

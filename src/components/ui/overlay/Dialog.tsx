@@ -97,7 +97,7 @@ function DialogContent({
     }, 0);
     return () => {
       window.clearTimeout(timer);
-      if (previous?.isConnected) previous.focus();
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, [open, previous]);
 

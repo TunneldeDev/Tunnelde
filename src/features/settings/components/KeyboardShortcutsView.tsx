@@ -7,7 +7,8 @@ import type { ParseKeys } from "i18next";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Switch } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
-import { ShortcutAdvancedDialog } from "../ShortcutAdvancedDialog";
+import { ShortcutAdvancedDialog } from "../keyboard/ShortcutAdvancedDialog";
+import { indexShortcutRows } from "../data/shortcutRows";
 import { shortcutRule } from "@/lib/keyboard/rules";
 import { Input } from "@/components/ui/form/Field";
 import {
@@ -20,14 +21,12 @@ import {
   bindingsFor,
   displayShortcut,
   recordShortcut,
-  shortcutConflict,
-  shortcutFilter,
   type ShortcutCommand,
 } from "@/lib/keyboard/registry";
-import "@/styles/shortcuts.css";
+import "@/features/settings/keyboard/shortcuts.css";
 
 import type { ShortcutRules } from "@/lib/keyboard/rules";
-import type { ConfirmOptions } from "@/store/dialogs";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
 import type { SettingsControlState } from "./controlState";
 import type { ShortcutSettingsChange } from "../data/shortcutMutations";
 export interface KeyboardShortcutsData {
@@ -110,51 +109,28 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
   const [draft, setDraft] = useViewState("settings:shortcuts:draft", "");
   const label = (item: ShortcutCommand) =>
     item.title ?? t(item.label as ParseKeys, { number: item.id.slice(-1) });
+  const { rows, findConflict, matches } = useMemo(
+    () => indexShortcutRows(definitions, overrides, rules),
+    [definitions, overrides, rules],
+  );
+  const conflictSearch = filters.states.has("conflict");
   const filtered = useMemo(() => {
-    return definitions
-      .filter((item) =>
-        shortcutFilter(
-          item,
-          query,
-          {
-            ...overrides,
-            ...Object.fromEntries(
-              Object.keys(rules).map((id) => [
-                id,
-                bindingsFor(id, overrides, undefined, definitions),
-              ]),
-            ),
-          },
-          definitions,
-          [
-            item.title ?? t(item.label as ParseKeys, { number: item.id.slice(-1) }),
-            item.id,
-            t(`shortcuts.scope.${item.scope}` as ParseKeys),
-            ...bindingsFor(item.id, overrides, undefined, definitions).map((key) =>
-              displayShortcut(key),
-            ),
-          ].join(" "),
-        ),
-      )
-      .sort((a, b) =>
-        sort === "priority"
-          ? Math.max(
-              -1000,
-              ...bindingsFor(b.id, overrides, undefined, definitions).map(
-                (key) => shortcutRule(b, key, rules).priority,
-              ),
-            ) -
-            Math.max(
-              -1000,
-              ...bindingsFor(a.id, overrides, undefined, definitions).map(
-                (key) => shortcutRule(a, key, rules).priority,
-              ),
-            )
-          : 0,
-      );
-  }, [query, overrides, rules, sort, t, definitions]);
-  const conflict =
-    editing && draft ? shortcutConflict(editing.id, draft, overrides, definitions) : undefined;
+    const results = rows.filter((row) => {
+      if (!query) return true;
+      if (conflictSearch && !row.conflicts.size) return false;
+      const { item, keys } = row;
+      const text = [
+        item.title ?? t(item.label as ParseKeys, { number: item.id.slice(-1) }),
+        item.id,
+        t(`shortcuts.scope.${item.scope}` as ParseKeys),
+        ...keys.map((key) => displayShortcut(key)),
+      ].join(" ");
+      return matches(row, query, text, conflictSearch);
+    });
+    return sort === "priority" ? results.sort((a, b) => b.priority - a.priority) : results;
+  }, [query, conflictSearch, sort, t, rows, matches]);
+  const recordingCommand = editing && draft && definitions.find((item) => item.id === editing.id);
+  const conflict = recordingCommand && findConflict(recordingCommand, draft);
   const resetOne = async (id: string) => {
     if (await change({ kind: "reset", id })) setEditing(null);
   };
@@ -276,8 +252,7 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
         {filtered.length === 0 && (
           <p className="shortcuts__hint">{t("shortcuts.empty" as ParseKeys)}</p>
         )}
-        {filtered.map((item) => {
-          const keys = bindingsFor(item.id, overrides, undefined, definitions);
+        {filtered.map(({ item, keys, conflicts }) => {
           const active = editing?.id === item.id;
           return (
             <div className="shortcuts__row" role="listitem" key={item.id}>
@@ -293,13 +268,9 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
               <div className="shortcuts__bindings">
                 {keys.map((key, index) => (
                   <div
-                    className={`shortcuts__binding${shortcutConflict(item.id, key, overrides, definitions) ? " is-conflict" : ""}`}
+                    className={`shortcuts__binding${conflicts.has(key) ? " is-conflict" : ""}`}
                     key={key}
-                    title={
-                      shortcutConflict(item.id, key, overrides, definitions)
-                        ? t("shortcuts.conflictTitle")
-                        : undefined
-                    }
+                    title={conflicts.has(key) ? t("shortcuts.conflictTitle") : undefined}
                   >
                     <button
                       type="button"

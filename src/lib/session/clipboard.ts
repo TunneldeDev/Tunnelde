@@ -1,6 +1,6 @@
 import i18n from "@/i18n/i18n";
 import { api, isTauri } from "@/lib/api/ipc";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 /** Writes text to the system clipboard and reports the outcome. */
 export function copyText(value: string): void {

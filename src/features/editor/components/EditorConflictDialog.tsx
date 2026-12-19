@@ -1,3 +1,4 @@
+import { settingsJsonText } from "@/store/editors/settingsDocument";
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +16,7 @@ function captureReview(tabId: string) {
   return {
     document,
     sessionId: entry.sessionId,
+    origin: entry.origin,
     sourceEncoding: entry.baselineEncoding ?? entry.encoding,
     encoding: entry.encoding,
     bom: entry.bom,
@@ -47,9 +49,11 @@ export function EditorConflictDialog({ tabId, onClose }: { tabId: string; onClos
     if (!review) return;
     let cancelled = false;
     const read =
-      review.sessionId === null
-        ? api.localReadText(review.document.path, review.sourceEncoding)
-        : api.sftpReadText(review.sessionId, review.document.path, review.sourceEncoding);
+      review.origin?.kind === "settings"
+        ? Promise.resolve({ content: settingsJsonText(), encoding: "utf-8", bom: false })
+        : review.sessionId === null
+          ? api.localReadText(review.document.path, review.sourceEncoding)
+          : api.sftpReadText(review.sessionId, review.document.path, review.sourceEncoding);
     void read
       .then((file) => {
         if (!cancelled) {
@@ -82,7 +86,9 @@ export function EditorConflictDialog({ tabId, onClose }: { tabId: string; onClos
   return (
     <Dialog
       open
-      title={t("editor.reviewTitle")}
+      title={t(
+        review?.origin?.kind === "settings" ? "settings.jsonReviewTitle" : "editor.reviewTitle",
+      )}
       closeLabel={t("common.close")}
       onClose={onClose}
       width={880}
@@ -98,14 +104,14 @@ export function EditorConflictDialog({ tabId, onClose }: { tabId: string; onClos
             disabled={busy || disk === null || !!error || stale}
             onClick={() => void resolve("reload")}
           >
-            {t("editor.reloadDisk")}
+            {t(review?.origin?.kind === "settings" ? "settings.jsonReload" : "editor.reloadDisk")}
           </Button>
           <Button
             variant="danger"
             disabled={busy || disk === null || !!error || stale}
             onClick={() => void resolve("replace")}
           >
-            {t("editor.replaceDisk")}
+            {t(review?.origin?.kind === "settings" ? "settings.jsonReplace" : "editor.replaceDisk")}
           </Button>
         </>
       }
@@ -125,7 +131,7 @@ export function EditorConflictDialog({ tabId, onClose }: { tabId: string; onClos
       ) : null}
       <div className="editor-review__columns">
         <label>
-          {t("editor.diskVersion")}
+          {t(review?.origin?.kind === "settings" ? "settings.jsonCurrent" : "editor.diskVersion")}
           {disk ? <span className="editor-review__encoding">{disk.encoding}</span> : null}
           <textarea
             className="td-code-editor"

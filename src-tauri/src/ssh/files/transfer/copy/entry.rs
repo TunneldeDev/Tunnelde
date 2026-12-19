@@ -21,7 +21,20 @@ pub(crate) async fn copy_entry(
         return Err(AppError::Ssh(CANCELLED.into()));
     }
 
-    let metadata = interruptible(Some(cancel), inspect_source(from, from_sftp)).await?;
+    links::guards::validate(&meter.followed, from_sftp).await?;
+    let metadata = match interruptible(Some(cancel), inspect_source(from, from_sftp)).await {
+        Ok(metadata) => metadata,
+        Err(error) if error.to_string() == "sftp.symlinkUnsupported" => {
+            let link = interruptible(Some(cancel), links::read_link(from, from_sftp))
+                .await?
+                .ok_or_else(|| AppError::validation("sftp.resumeSourceChanged"))?;
+            return links::copy(
+                from, to, from_sftp, to_sftp, meter, cancel, overwrite, durable_id, resuming, link,
+            )
+            .await;
+        }
+        Err(error) => return Err(error),
+    };
     // Read-only preparation can await a slow peer. Revalidate each destination
     // afterwards, including nested directories, before the next mutation.
     transfer_ownership::authorize_task(meter.app, meter.id)?;
@@ -32,6 +45,11 @@ pub(crate) async fn copy_entry(
         return Err(AppError::Ssh(CANCELLED.into()));
     }
     let SourceMetadata::File(size, modified) = metadata else {
+        let identity = interruptible(Some(cancel), links::canonical(from, from_sftp)).await?;
+        if meter.ancestors.contains(&identity) {
+            return Err(AppError::validation("sftp.linkCycle"));
+        }
+        meter.ancestors.push(identity);
         make_dir(to, to_sftp, Some(cancel), meter.observation.clone()).await?;
         let paths = interruptible(Some(cancel), children(from, from_sftp)).await?;
         // Overwrites reserve one commit channel per task. Keep their proven
@@ -43,10 +61,12 @@ pub(crate) async fn copy_entry(
             && (from_sftp.is_some() || to_sftp.is_some())
             && paths.len() > 1
         {
-            return copy_directory_batch(
+            let result = copy_directory_batch(
                 from, to, from_sftp, to_sftp, meter, cancel, paths, durable_id, resuming,
             )
             .await;
+            meter.ancestors.pop();
+            return result;
         }
         for path in paths {
             let child_from = from.child(path);
@@ -65,6 +85,7 @@ pub(crate) async fn copy_entry(
             ))
             .await?;
         }
+        meter.ancestors.pop();
         return Ok(());
     };
     if let Some(id) = durable_id {
@@ -116,7 +137,7 @@ pub(crate) async fn copy_entry(
     let result = async {
         let mut writer = open_writer(to, to_sftp, overwrite, &meter.observation).await?;
         let copied = async {
-            let mut buffer = vec![0_u8; CHUNK];
+            let mut buffer = vec![0_u8; (size as usize).clamp(CHUNK, 1024 * 1024)];
             let throttle = meter.throttle();
             loop {
                 if cancel.load(Ordering::SeqCst) {
@@ -161,6 +182,8 @@ pub(crate) async fn copy_directory_batch(
 ) -> AppResult<()> {
     // Initialize once, lazily at the first validated regular file. Sampling a
     // directory child here could follow a link before copy_entry rejects it.
+    let ancestors = meter.ancestors.clone();
+    let followed = meter.followed.clone();
     let channels = meter.data_channels.clone();
     let observation = meter.observation.clone();
     let metadata = meter.metadata.clone();
@@ -200,6 +223,8 @@ pub(crate) async fn copy_directory_batch(
             let destination = to.child(to.join(&file_name_of(&source.path)));
             let mut worker =
                 Meter::new(app, id, name, total, observation.clone(), metadata.clone());
+            worker.ancestors = ancestors.clone();
+            worker.followed = followed.clone();
             worker.settings = settings.clone();
             worker.data_channels = channels.clone();
             worker.batch_progress = Some(progress);

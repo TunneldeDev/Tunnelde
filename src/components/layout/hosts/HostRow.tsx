@@ -2,11 +2,12 @@ import { Menu } from "@/components/ui/overlay/Menu";
 import { useHostPanel } from "@/features/hosts/panel/context";
 import type { Host } from "@/lib/api/types";
 import { type DisplayHostColumn } from "@/lib/hosts/columns";
-import type { PluginContextCommand } from "@/lib/plugins/contextCommand";
+import type { OwnedHostDecoration } from "@/lib/plugins/hosts/hostList";
+import type { PluginContextCommand } from "@/lib/plugins/services/contextCommand";
 import { cn } from "@/lib/text/format";
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 import { FileOutput, LoaderCircle, Pencil, Star, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { memo, useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import {
   HostDecorationBadges,
@@ -19,7 +20,8 @@ import { HostRowFields } from "./HostRowFields";
 export const HOST_MIME = "application/x-tunnelde-host";
 
 export interface HostRowClick {
-  row: HTMLDivElement;
+  /** React clears this ref when filtering or collapsing removes the clicked row. */
+  row: RefObject<HTMLDivElement | null>;
   detail: number;
   connectRequested: boolean;
 }
@@ -27,7 +29,7 @@ export interface HostRowClick {
 function repeatsRowClick(event: MouseEvent<HTMLDivElement>, previous: HostRowClick | null) {
   return (
     event.detail > 1 &&
-    previous?.row === event.currentTarget &&
+    previous?.row.current === event.currentTarget &&
     event.detail === previous.detail + 1
   );
 }
@@ -36,7 +38,9 @@ interface HostRowProps {
   host: Host;
   active: boolean;
   focused: boolean;
-  onFocusRow: () => void;
+  onFocusRow: (id: string) => void;
+  connecting: boolean;
+  decorations?: OwnedHostDecoration[];
   lastRowClickRef: RefObject<HostRowClick | null>;
   depth?: number;
   canReorder: boolean;
@@ -45,11 +49,13 @@ interface HostRowProps {
   details: readonly DisplayHostColumn[];
 }
 
-export function HostRow({
+export const HostRow = memo(function HostRow({
   host,
   active,
   focused,
   onFocusRow,
+  connecting,
+  decorations = NO_HOST_DECORATIONS,
   lastRowClickRef,
   depth = 0,
   canReorder,
@@ -60,8 +66,6 @@ export function HostRow({
   const { t } = useTranslation();
   const { data, run, hostTarget, groupTarget } = useHostPanel();
   const groups = data.groups;
-  const connecting = data.connecting.includes(host.id);
-  const decorations = data.decorations.find(([id]) => id === host.id)?.[1] ?? NO_HOST_DECORATIONS;
   const command = (
     operation:
       | "open"
@@ -267,11 +271,11 @@ export function HostRow({
         // preceding click to be on this row before treating it as a double click.
         const repeated = repeatsRowClick(event, previous);
         lastRowClickRef.current = {
-          row: event.currentTarget,
+          row,
           detail: event.detail,
           connectRequested: repeated,
         };
-        onFocusRow();
+        onFocusRow(host.id);
         if (repeated) {
           if (!previous?.connectRequested) {
             if (clickTimer.current) clearTimeout(clickTimer.current);
@@ -292,7 +296,7 @@ export function HostRow({
       onContextMenu={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        onFocusRow();
+        onFocusRow(host.id);
         openMenu(event.clientX, event.clientY, menuItems);
       }}
       role={columns ? "row" : "treeitem"}
@@ -386,4 +390,4 @@ export function HostRow({
       )}
     </div>
   );
-}
+});

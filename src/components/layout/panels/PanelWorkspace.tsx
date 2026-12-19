@@ -2,7 +2,7 @@ import {
   endLocalPanelDrag,
   readLocalPanelDrag,
   startLocalPanelDrag,
-} from "@/lib/panels/localPanelDrag";
+} from "@/lib/panels/local/localPanelDrag";
 import { panelDropZone, type PanelDropZone } from "@/lib/layout/dropZone";
 import { createPortal } from "react-dom";
 import { useStore } from "zustand";
@@ -16,17 +16,17 @@ import {
   createLocalPanelWorkspace,
   visibleLocalPanelLayout,
   type LocalPanelWorkspace,
-} from "@/lib/panels/localWorkspace";
-import { createLocalPanelPresentation } from "@/lib/panels/localPresentation";
-import { installSourcePanelPresentation } from "@/lib/panels/sourcePresentation";
-import { LocalPanelScopeProvider } from "@/lib/panels/localWorkspaceScope";
-import { localPanelMoveActions } from "@/lib/panels/localWorkspaceActions";
-import { nativePanelMoveActions, movePanelToWindow } from "@/lib/panels/windowMoves";
-import { sidebarLabel } from "@/lib/session/sidebarDock";
-import type { SidebarView } from "@/store/navigation";
-import type { FloatingPanelState } from "@/store/panelPresentation";
+} from "@/lib/panels/local/localWorkspace";
+import { createLocalPanelPresentation } from "@/lib/panels/local/localPresentation";
+import { installSourcePanelPresentation } from "@/lib/panels/presentation/sourcePresentation";
+import { LocalPanelScopeProvider } from "@/lib/panels/local/localWorkspaceScope";
+import { localPanelMoveActions } from "@/lib/panels/local/localWorkspaceActions";
+import { nativePanelMoveActions, movePanelToWindow } from "@/lib/panels/native/windowMoves";
+import { sidebarLabel } from "@/lib/session/workspace/sidebarDock";
+import type { SidebarView } from "@/store/workspace/navigation";
+import type { FloatingPanelState } from "@/store/workspace/panelPresentation";
 import { isFloatingRect } from "@/lib/layout/floatingPanel";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import "./panelWorkspace.css";
 import "../panes/tabBar.css";

@@ -1,7 +1,7 @@
 import { WindowForwardingSurface } from "./WindowForwardingSurface";
 import type { WindowForwardingViewOwner } from "../runtime/windowProviderSource";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import { ForwardingHostSection, type ForwardingHostSectionProps } from "../ForwardingSection";
 import { ForwardingActionScope } from "../runtime/actionScope";
 import type { createWindowForwardingActions } from "../runtime/windowActions";

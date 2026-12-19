@@ -24,6 +24,40 @@
 | 更新       | 渠道、来源、检查频率、下载与安装进度、更新说明                             |
 | 高级       | 自定义 CSS、单项或批量迁移存储位置、重置偏好                               |
 
+## JSON 配置
+
+在设置搜索工具栏选择**打开 JSON 配置**，打开虚拟 `settings.json` 标签。
+重复打开会聚焦已有标签，包括独立窗口中的标签。通过编辑器保存按钮或
+`Ctrl/Cmd+S` 保存。
+
+设置按 `general`、`appearance`、`workspace`、`terminal`、`files`、`transfers`、
+`editor`、`monitoring`、`shortcuts`、`network`、`updates` 和 `plugins` 分组。
+可以只保留要修改的偏好，省略的偏好保持当前值。例如，以下内容修改主题、终端
+滚动缓冲和编辑器缩进宽度。
+
+```json
+{
+  "appearance": {
+    "theme": "dark"
+  },
+  "terminal": {
+    "scrollback": 10000
+  },
+  "editor": {
+    "tabSize": 4
+  }
+}
+```
+
+旧版扁平草稿（如 `{"terminalScrollback": 10000}`）仍可保存，成功后会改写为
+分组树形结构。扁平项与分组项可混用，每项偏好只保留一种表示。未知分组、未知
+字段，以及指向同一偏好的扁平项和分组项会被拒绝。保存被拒绝时保留草稿，供修正
+或查看冲突。
+
+`plugins.uiProviders` 和 `plugins.mountHostDetailsSelection` 保存宿主负责的
+选择。在**设置 → 插件 → &lt;插件名称&gt;**中编辑各插件自己的设置值。映射 ID 按原文保留，
+包括其中的点号。保存时核对每项已编辑偏好的原值，并保留其他当前偏好。
+
 ## 字体
 
 **设置 → 外观 → 字体管理** 列出系统字体和已导入字体。可以先搜索、预览，再分别应用到界面文字、共用等宽文字或编辑器 CJK 后备。共用等宽字体影响终端、编辑器和等宽信息；原有内置等宽字体选项继续作为默认，选择它会清除自定义等宽覆盖。
@@ -40,7 +74,7 @@
 
 展开更新说明可查看已安装版本到目标版本之间的已发布变更，覆盖范围和限制见[更新指南](updates.md)。切换到正式版不会自动降级当前 Beta，而是等待更新的正式版。安装会重启应用。更新源、渠道和检查频率随设置配置方案保存。
 
-自定义来源 URL 的路径必须恰有一个 `{channel}`，例如 `https://updates.example.com/{channel}/latest.json`；编辑后选择“应用”。来源须提供 Tauri 更新清单与签名安装包，不能只是网页。来源与各功能代理分别配置。镜像要求见[发布运维说明](../development/releases.md#应用内渠道来源与-ota)。
+自定义来源 URL 的路径必须恰有一个 `{channel}`，例如 `https://updates.example.com/{channel}/latest.json`；编辑后选择“应用”。来源须提供 Tauri 更新清单与签名安装包，不能只是网页。来源与各功能代理分别配置。镜像要求见[发布运维说明](../development/release/releases.md#应用内渠道来源与-ota)。
 
 ## 文件传输
 

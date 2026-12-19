@@ -1,6 +1,7 @@
 import { PLUGIN_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import {
   ChevronLeft,
   ChevronRight,
@@ -22,14 +23,14 @@ import {
   pluginTags,
   togglePluginTag,
   PLUGIN_PAGE_SIZE,
-} from "@/lib/plugins/discovery";
+} from "@/lib/plugins/runtime/discovery";
 import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility";
-import { useMarketplace, boundTo, newerVersion } from "@/store/marketplace";
-import { toast } from "@/store/toasts";
+import { useMarketplace, boundTo, newerVersion } from "@/store/plugins/marketplace";
+import { toast } from "@/store/ui/toasts";
 import { PluginError } from "../views/components/PluginError";
 import { usePlugins } from "@/store/plugins";
-import { usePanelViewController, usePanelViewState } from "@/lib/panels/viewState";
-import { usePanelLeaseAction } from "@/lib/panels/interaction";
+import { usePanelViewController, usePanelViewState } from "@/lib/panels/state/viewState";
+import { usePanelLeaseAction } from "@/lib/panels/state/interaction";
 import { presentError } from "@/lib/api/errors";
 import { pluginListSource } from "../panel/source";
 import { executePluginListCommand } from "../panel/actions";
@@ -41,11 +42,25 @@ import {
   type PluginListCommand,
 } from "../panel/model";
 import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
+import { pluginActionVariants } from "./pluginActionVariants";
 
 export function PluginsSection({ sidebar = false }: { sidebar?: boolean }) {
   const { t } = useTranslation();
   const controller = usePanelViewController();
-  const market = useMarketplace();
+  const market = useMarketplace(
+    useShallow((s) => ({
+      query: s.query,
+      tag: s.tag,
+      page: s.page,
+      scope: s.scope,
+      statusFilter: s.statusFilter,
+      setQuery: s.setQuery,
+      setTag: s.setTag,
+      setPage: s.setPage,
+      setScope: s.setScope,
+      setStatusFilter: s.setStatusFilter,
+    })),
+  );
   const [restored] = useState(() => controller?.read("plugins.browser", validBrowserState));
   useLayoutEffect(() => {
     if (restored)
@@ -366,12 +381,6 @@ export function PluginsBrowser({
           buttons[next]?.scrollIntoView?.({ block: "nearest" });
         }}
       >
-        {(configLoading || loading.length > 0) && scope !== "installed" ? (
-          <p className="plugins-browser__loading" role="status" aria-live="polite">
-            <RefreshCw size={13} className="is-spinning" aria-hidden="true" />
-            {t("market.refreshing")}
-          </p>
-        ) : null}
         {configError ? (
           <div className="plugins-sidebar__empty">
             <PluginError message={configError} />
@@ -405,7 +414,7 @@ export function PluginsBrowser({
           : null}
         {rows.length === 0 && (configLoading || loading.length > 0) ? (
           <p className="plugins-sidebar__empty" role="status">
-            {t("common.loading")}…
+            {scope === "installed" ? t("common.loading") : t("market.refreshing")}
           </p>
         ) : null}
         {rows.length === 0 && !configLoading && loading.length === 0 && ready && !configError ? (
@@ -427,6 +436,13 @@ export function PluginsBrowser({
           const own = !!installed && !!source && boundTo(installed, source);
           const update = !!entry && own && newerVersion(entry.version, installed!.version),
             busy = busyIds.includes(info.id) || !!tasks[info.id];
+          const installAction = !!entry && !!source && (!installed || update);
+          const toggleAction = !!installed && (scope === "installed" || own);
+          const variants = pluginActionVariants({
+            installAvailable: installAction && !busy && supportsManifestVersion(entry?.apiVersion),
+            toggleAvailable: toggleAction && !busy,
+            enabled: installed?.enabled !== false,
+          });
           return (
             <article
               className={`extension-row${active === tabId ? " is-active" : ""}`}
@@ -485,56 +501,53 @@ export function PluginsBrowser({
                 >
                   {source?.name ?? installed?.sourceId ?? t("market.local")}
                 </span>
-                {tasks[info.id] ? (
-                  <Button
-                    size="sm"
-                    disabled={tasks[info.id]!.cancelling}
-                    onClick={() =>
-                      run({
-                        operation: "cancelInstall",
-                        target: target(origin, info.id),
-                        taskId: tasks[info.id]!.taskId,
-                      })
-                    }
-                  >
-                    {t(tasks[info.id]!.cancelling ? "plugins.node.cancelling" : "market.cancel")}
-                  </Button>
-                ) : entry && source && (!installed || update) ? (
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    disabled={busy || !supportsManifestVersion(entry.apiVersion)}
-                    onClick={() => run({ operation: "install", target: target(origin, info.id) })}
-                  >
-                    {t(update ? "market.update" : "plugins.install")}
-                  </Button>
-                ) : scope === "installed" && installed ? (
-                  <Button
-                    size="sm"
-                    variant={installed.enabled === false ? "primary" : "ghost"}
-                    disabled={busy}
-                    leading={<Power size={12} />}
-                    onClick={() =>
-                      run({
-                        operation: "setEnabled",
-                        target: target(origin, info.id),
-                        enabled: installed.enabled === false,
-                      })
-                    }
-                  >
-                    {t(installed.enabled === false ? "plugins.enable" : "plugins.disable")}
-                  </Button>
-                ) : (
-                  <span className="extension-row__state">
-                    {t(
-                      installed
-                        ? installed.enabled === false
-                          ? "plugins.disabled"
-                          : "plugins.installedTab"
-                        : "market.sourceConflict",
-                    )}
-                  </span>
-                )}
+                <div className="extension-row__actions">
+                  {tasks[info.id] ? (
+                    <Button
+                      size="sm"
+                      disabled={tasks[info.id]!.cancelling}
+                      onClick={() =>
+                        run({
+                          operation: "cancelInstall",
+                          target: target(origin, info.id),
+                          taskId: tasks[info.id]!.taskId,
+                        })
+                      }
+                    >
+                      {t(tasks[info.id]!.cancelling ? "plugins.node.cancelling" : "market.cancel")}
+                    </Button>
+                  ) : null}
+                  {installAction ? (
+                    <Button
+                      size="sm"
+                      variant={variants.install}
+                      disabled={busy || !supportsManifestVersion(entry.apiVersion)}
+                      onClick={() => run({ operation: "install", target: target(origin, info.id) })}
+                    >
+                      {t(update ? "market.update" : "plugins.install")}
+                    </Button>
+                  ) : null}
+                  {toggleAction ? (
+                    <Button
+                      size="sm"
+                      variant={variants.toggle}
+                      disabled={busy || !!tasks[info.id]}
+                      leading={<Power size={12} />}
+                      onClick={() =>
+                        run({
+                          operation: "setEnabled",
+                          target: target(origin, info.id),
+                          enabled: installed.enabled === false,
+                        })
+                      }
+                    >
+                      {t(installed.enabled === false ? "plugins.enable" : "plugins.disable")}
+                    </Button>
+                  ) : null}
+                  {!installed && !(entry && source) ? (
+                    <span className="extension-row__state">{t("market.sourceConflict")}</span>
+                  ) : null}
+                </div>
               </div>
             </article>
           );

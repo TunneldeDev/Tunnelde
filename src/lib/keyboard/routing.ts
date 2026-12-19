@@ -1,5 +1,5 @@
 import type { Settings } from "@/lib/api/types";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { usePlugins } from "@/store/plugins";
 import { runWorkbenchCommand } from "./actions";
 import {

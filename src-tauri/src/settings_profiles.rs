@@ -29,6 +29,7 @@ mod repository;
 const PORTABLE_KEYS: &[&str] = &[
     "network",
     "language",
+    "settingsNavigationDepth",
     "theme",
     "accent",
     "colors",
@@ -80,6 +81,7 @@ const PORTABLE_KEYS: &[&str] = &[
     "filesSortBy",
     "filesSortDirection",
     "transferOptimization",
+    "transferLinkPrompt",
     "transferCompression",
     "transferConcurrency",
     "transferChunkKib",

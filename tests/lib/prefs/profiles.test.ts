@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
+import type { Settings } from "@/lib/api/types";
 import {
   PORTABLE_SETTING_KEYS,
   portableSettings,
@@ -19,13 +20,19 @@ describe("portable settings snapshots", () => {
     expect(PORTABLE_SETTING_KEYS.every((key) => key in createDefaultSettings())).toBe(true);
   });
   it("only copies explicitly portable preferences and isolates nested objects", () => {
-    const settings = {
+    const settings: Settings & {
+      password: string;
+      editorDraftRecovery: boolean;
+      pluginConfig: { token: string };
+    } = {
       ...createDefaultSettings("windows"),
       skippedVersion: "2.0.0",
       lastUpdateCheck: 123,
       showDockIconInBackground: false,
+      settingsNavigationDepth: "full" as const,
       fileIconTheme: "file-icons:common",
       transferCompression: false,
+      transferLinkPrompt: "duringCopy" as const,
       colors: { background: "#123456" },
       keyboardShortcuts: { "app.settings": ["Mod+Comma"] },
       shortcutRules: {
@@ -43,22 +50,24 @@ describe("portable settings snapshots", () => {
     expect(snapshot).not.toHaveProperty("editorDraftRecovery");
     expect(snapshot).not.toHaveProperty("pluginConfig");
     expect(snapshot.showDockIconInBackground).toBe(false);
+    expect(snapshot.settingsNavigationDepth).toBe("full");
     expect(snapshot.fileIconTheme).toBe("file-icons:common");
     expect(snapshot.transferCompression).toBe(false);
+    expect(snapshot.transferLinkPrompt).toBe("duringCopy");
     expect(snapshot.keyboardShortcuts).toEqual(settings.keyboardShortcuts);
     expect(snapshot.shortcutRules).toEqual(settings.shortcutRules);
     expect(snapshot.showShortcutDetails).toBe(true);
     snapshot.shortcutRules!["terminal.paste"]!["Mod+V"]!.priority = 1;
-    expect(settings.shortcutRules["terminal.paste"]["Mod+V"].priority).toBe(300);
+    expect(settings.shortcutRules!["terminal.paste"]!["Mod+V"]!.priority).toBe(300);
     snapshot.colors!.background = "#ffffff";
     snapshot.keyboardShortcuts!["app.settings"]!.push("F2");
-    expect(settings.colors.background).toBe("#123456");
-    expect(settings.keyboardShortcuts["app.settings"]).toEqual(["Mod+Comma"]);
+    expect(settings.colors!.background).toBe("#123456");
+    expect(settings.keyboardShortcuts!["app.settings"]).toEqual(["Mod+Comma"]);
     expect(snapshot.hostList).toEqual(settings.hostList);
     snapshot.hostList!.order.push("plugin/inventory/cost");
     snapshot.hostList!.widths.name = 240;
-    expect(settings.hostList.order).not.toContain("plugin/inventory/cost");
-    expect(settings.hostList.widths.name).toBeUndefined();
+    expect(settings.hostList!.order).not.toContain("plugin/inventory/cost");
+    expect(settings.hostList!.widths.name).toBeUndefined();
   });
 
   it("ignores JSON object ordering and runtime changes when matching a profile", () => {

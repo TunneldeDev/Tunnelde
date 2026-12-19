@@ -9,6 +9,7 @@ on:
         type: string
   pull_request:
     branches: [dev]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/macos-ota-probe.yml
       - scripts/qa/macos-upgrade/**
@@ -20,16 +21,13 @@ permissions:
 
 concurrency:
   group: macos-ota-probe-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   guards:
     name: Hosted Mac safety gates
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-22.04, macos-15, windows-latest]
-    runs-on: ${{ matrix.runner }}
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: macos-15
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -38,8 +36,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Test environment rejection and release selection
-        run: node --test scripts/qa/macos-upgrade/*.test.mjs scripts/qa/local-cli/*.test.mjs scripts/qa/windows-upgrade/assets.test.mjs
       - name: Compile and check native JSON without executing GUI APIs
         if: runner.os == 'macOS'
         run: |

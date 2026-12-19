@@ -1,7 +1,7 @@
 import type { PluginInfo } from "@/lib/api/types";
 import { runWorkbenchCommand } from "@/lib/keyboard/actions";
 import type { ShortcutCommand } from "@/lib/keyboard/registry";
-import { openPluginAction } from "@/lib/plugins/actions";
+import { openPluginAction } from "@/lib/plugins/runtime/actions";
 import { useWorkspace } from "@/store/workspace";
 import { editorDocument } from "@/store/editors";
 import { usePlugins } from "@/store/plugins";

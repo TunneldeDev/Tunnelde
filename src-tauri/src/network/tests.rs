@@ -1,4 +1,13 @@
 use super::*;
+
+#[tokio::test]
+async fn ssh_tcp_sockets_disable_nagle_algorithm() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let stream = connect_ssh_socket("127.0.0.1", port).await.unwrap();
+    assert!(stream.nodelay().unwrap());
+}
+
 #[test]
 fn routing_precedence_and_validation() {
     let mut settings = NetworkSettings::default();

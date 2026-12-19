@@ -1,4 +1,4 @@
-import { useDialogs, type ConfirmOptions } from "@/store/dialogs";
+import { useDialogs, type ConfirmOptions } from "@/store/ui/dialogs";
 /** Main-owned consent; a retired Settings page may neither create an orphan
  * prompt after show() nor leave an existing prompt holding its action fence. */
 export async function confirmSettingsInMain(

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { usePanelViewController } from "@/lib/panels/viewState";
+import { usePanelViewController } from "@/lib/panels/state/viewState";
 
 /** A captured provider cannot silently become builtin contents when selection
  * changes between capture and destination discovery. Once its matching renderer

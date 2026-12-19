@@ -15,10 +15,10 @@ import { MONO_FONT_OPTIONS } from "@/lib/prefs/defaults";
 import { copyText } from "@/lib/session/clipboard";
 import { recordTerminalCommand } from "@/lib/session/history";
 import { type CommandCapture } from "@/lib/session/terminalInput";
-import { useContextMenu } from "@/store/contextMenu";
-import { useDialogs } from "@/store/dialogs";
-import { useSettings } from "@/store/settings";
-import { useSsh } from "@/store/ssh";
+import { useContextMenu } from "@/store/ui/contextMenu";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useSettings } from "@/store/preferences/settings";
+import { useSsh } from "@/store/session/ssh";
 import { useWorkspace } from "@/store/workspace";
 import { TerminalSurface } from "./TerminalSurface";
 import { registerTerminalCheckpoint, takeTerminalCheckpoint } from "../runtime/terminalCheckpoint";
@@ -108,6 +108,7 @@ export function TerminalPageView({
     captureRef.current = { text: "", escape: 0 };
   }, [recordTerminalHistory]);
   const lastSize = useRef({ sessionId: "", cols: 0, rows: 0 });
+  const requestedSize = useRef({ sessionId: "", cols: 0, rows: 0 });
   const checkpointingRef = useRef(false);
   const resizeRevision = useRef(0);
   const focus = useCallback(() => {
@@ -146,9 +147,13 @@ export function TerminalPageView({
       serviceRef.current.native &&
       (previous.sessionId !== sessionId ||
         previous.cols !== terminal.cols ||
-        previous.rows !== terminal.rows)
+        previous.rows !== terminal.rows) &&
+      (requestedSize.current.sessionId !== sessionId ||
+        requestedSize.current.cols !== terminal.cols ||
+        requestedSize.current.rows !== terminal.rows)
     ) {
       const next = { sessionId, cols: terminal.cols, rows: terminal.rows };
+      requestedSize.current = next;
       const revision = ++resizeRevision.current;
       void serviceRef.current.io
         .sshResize(sessionId, next.cols, next.rows)
@@ -158,7 +163,9 @@ export function TerminalPageView({
           if (revision === resizeRevision.current && terminalRef.current === terminal)
             lastSize.current = next;
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (revision === resizeRevision.current) requestedSize.current = previous;
+        });
     }
   }, [sessionId]);
 

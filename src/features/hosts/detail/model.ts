@@ -1,4 +1,4 @@
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 import type { Host } from "@/lib/api/types";
 import type { HostPanelTarget } from "../panel/protocol";
 import type { ForwardingReadData } from "@/features/forwarding/data/readModel";

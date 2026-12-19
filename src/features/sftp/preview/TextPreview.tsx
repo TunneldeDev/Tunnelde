@@ -4,7 +4,7 @@ import type { PreviewReadSource } from "./readSource";
 import { usePreviewReadSource } from "./usePreviewReadSource";
 import { PreviewRenderer } from "./PreviewRenderer";
 import { previewRenderRead } from "./renderRead";
-import type { PreviewFile } from "@/store/filePreview";
+import type { PreviewFile } from "@/store/files/filePreview";
 
 export function TextPreview({
   file,

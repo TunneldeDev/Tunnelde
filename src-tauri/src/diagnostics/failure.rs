@@ -1,3 +1,4 @@
+use std::backtrace::Backtrace;
 use std::collections::VecDeque;
 use std::sync::Mutex;
 
@@ -32,7 +33,7 @@ pub struct Failure {
     message: String,
     request_id: Option<String>,
     #[serde(default)]
-    frames: Vec<String>,
+    stack: String,
     occurrences: Option<u32>,
     ipc: Option<IpcContext>,
     // Use the host clock for the persisted record.
@@ -139,12 +140,12 @@ fn emit(source: &str, window: &str, failure: Failure) {
         code,
         message,
         request_id,
-        frames,
+        stack,
         occurrences,
         ipc,
         ..
     } = failure;
-    let context = json!({ "code": code, "frames": frames, "occurrences": occurrences, "ipc": ipc });
+    let context = json!({ "code": code, "occurrences": occurrences, "ipc": ipc });
     let level_name = match level {
         LogLevel::Error => "ERROR",
         LogLevel::Warn => "WARN",
@@ -160,7 +161,7 @@ fn emit(source: &str, window: &str, failure: Failure) {
         "fields": {
             "source": source, "window": window, "event_id": event_id,
             "domain": domain, "operation": operation, "message": message,
-            "request_id": request_id, "context": context.to_string(),
+            "request_id": request_id, "context": context.to_string(), "stack": stack,
         }
     })
     .to_string();
@@ -178,7 +179,7 @@ fn emit(source: &str, window: &str, failure: Failure) {
         ($level:expr) => {
             tracing::event!(target: "tunnelde_lib::diagnostics", $level,
                 source, window, event_id, domain, operation, message,
-                request_id = request_id.as_deref(), context = %context)
+                request_id = request_id.as_deref(), context = %context, stack)
         };
     }
     match level {
@@ -257,8 +258,20 @@ pub(crate) fn native_event(
     frames: Vec<String>,
 ) {
     let event_id = uuid::Uuid::new_v4().to_string();
+    let caller = frames.join("\n");
+    let stack = match level {
+        LogLevel::Error | LogLevel::Warn => {
+            let backtrace = Backtrace::force_capture();
+            if caller.is_empty() {
+                format!("Native logging backtrace:\n{backtrace}")
+            } else {
+                format!("{caller}\n\nNative logging backtrace:\n{backtrace}")
+            }
+        }
+        LogLevel::Info | LogLevel::Debug | LogLevel::Trace => caller,
+    };
     if !crate::platform::logging::initialized() {
-        eprintln!("[{event_id}] {domain}.{operation}: {message} ({code})");
+        eprintln!("[{event_id}] {domain}.{operation}: {message} ({code})\n{stack}");
     }
     emit(
         "native",
@@ -271,7 +284,7 @@ pub(crate) fn native_event(
             code: code.into(),
             message: message.into(),
             request_id: None,
-            frames,
+            stack,
             occurrences: None,
             ipc: None,
             _timestamp: String::new(),
@@ -352,8 +365,8 @@ fn validate(event: &Failure) -> AppResult<()> {
     {
         return Err(invalid("requestId"));
     }
-    if event.frames.len() > 12 || event.frames.iter().any(|s| !safe_frame(s)) {
-        return Err(invalid("frames"));
+    if event.stack.len() > 32_768 {
+        return Err(invalid("stack"));
     }
     if event.message.len() > 128 || event._timestamp.len() > 64 {
         return Err(invalid("text"));

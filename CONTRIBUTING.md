@@ -1,6 +1,6 @@
 # Contributing
 
-**First rule: enforce automatable constraints in code and required CI.** When adding or changing a development rule, or fixing a violation, include the actual check or regression test. See the [development conventions](docs/en-us/development/working-agreements.md#first-rule-enforce-development-rules-in-code) / [开发规范](docs/zh-cn/development/working-agreements.md#首要规则把开发规范落实为工程约束).
+Read the [development conventions](docs/en-us/development/working-agreements.md#first-rule-enforce-development-rules-in-code) / [开发规范](docs/zh-cn/development/working-agreements.md#首要规则把开发规范落实为工程约束). Use checks for product behavior, security, compatibility and stable structural requirements. General contribution and editorial guidance can remain documentation-only. Review the technical rationale and maintenance cost before adding a CI gate.
 
 [简体中文](CONTRIBUTING.zh-cn.md)
 
@@ -45,13 +45,12 @@ Do not include credentials.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check
-pnpm docs:check
-pnpm build
-pnpm version:check
-pnpm i18n:check
-node --test scripts/release/tests/*.test.mjs
+pnpm check:full
 ```
+
+After pulling or switching branches, run `pnpm generate` when documentation, development
+rules or public contract sources changed. Generated indexes remain ignored and must be current
+before running the checks.
 
 Rust changes also require formatting, Clippy and the relevant Cargo tests. CI checks native helpers
 on Linux, Windows and macOS. Keep the PR up to date with its target branch and resolve all review conversations
@@ -72,7 +71,7 @@ from the current dev snapshot. Nightly publication is disabled; use `pnpm build:
 development testing. Beta never replaces the stable updater channel. Do not edit or contribute to the generated
 release branch; it is rebuilt from the latest `dev` and `main` refs.
 
-See [Release operations](docs/en-us/development/releases.md) for configuration and failed-build recovery.
+See [Release operations](docs/en-us/development/release/releases.md) for configuration and failed-build recovery.
 
 ## Documentation structure / 文档结构
 

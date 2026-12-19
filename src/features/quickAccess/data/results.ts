@@ -4,6 +4,7 @@ import type { ShortcutCommand } from "@/lib/keyboard/registry";
 import type { WorkspaceTab } from "@/store/workspace";
 import { fileName, type EditorEntry } from "@/store/editors";
 import type { SearchQuery } from "@/lib/search/query";
+import { hostSearchFields } from "@/lib/hosts/query";
 import { quickAccessCommandAction } from "../runtime/actions";
 import {
   openQuickAccessHost,
@@ -57,6 +58,7 @@ export function buildQuickAccessResults({
         )
         .map((item) => ({
           id: item.id,
+          fields: { plugin: item.plugin?.id },
           detail: `Category: ${item.plugin ? "Plugins" : item.scope === "editor" ? "Editor" : item.id.startsWith("host.") ? "Hosts" : item.id.startsWith("sidebar.forwarding") ? "Port Forwarding" : item.id.startsWith("tab.") || item.id.startsWith("pane.") || item.id.startsWith("sidebar.") || item.id.startsWith("panel.") ? "View" : item.id.startsWith("theme.") || item.id.startsWith("font.") || item.id === "page.settings" || item.id === "keyboard.shortcuts" ? "Preferences" : "Application"}`,
           title:
             item.title ??
@@ -67,23 +69,31 @@ export function buildQuickAccessResults({
         })),
       limited: false,
     };
-  if (mode === "hosts")
+  if (mode === "hosts") {
+    const connect = t("terminal.connect"),
+      open = t("host.open");
     return {
-      items: hosts.flatMap((host) => [
-        {
-          id: `host.connect.${host.id}`,
-          title: `${t("terminal.connect")} · ${host.name}`,
-          detail: `${host.username}@${host.host}`,
-          run: () => openQuickAccessHost(host, true),
-        },
-        {
-          id: `host.open.${host.id}`,
-          title: `${t("host.open")} · ${host.name}`,
-          run: () => openQuickAccessHost(host, false),
-        },
-      ]),
+      items: hosts.flatMap((host) => {
+        const fields = hostSearchFields(host);
+        return [
+          {
+            id: `host.connect.${host.id}`,
+            title: `${connect} · ${host.name}`,
+            detail: `${host.username}@${host.host}`,
+            fields,
+            run: () => openQuickAccessHost(host, true),
+          },
+          {
+            id: `host.open.${host.id}`,
+            title: `${open} · ${host.name}`,
+            fields,
+            run: () => openQuickAccessHost(host, false),
+          },
+        ];
+      }),
       limited: false,
     };
+  }
   const list: QuickAccessResult[] =
     mode === "files"
       ? tabs

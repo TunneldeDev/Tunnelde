@@ -230,6 +230,8 @@ pub(crate) enum TransferControl {
     Pause,
     Cancel,
     Clear,
+    DismissCleanup { interaction: String },
+    RestoreCleanup {},
     SpeedLimit { kib: u32 },
     Inspect { location: TransferLocation },
 }
@@ -395,6 +397,9 @@ impl ViewAction {
                 bounded(key, 1024)
                     && bounded(ticket, 128)
                     && match command {
+                        TransferControl::DismissCleanup { interaction } => {
+                            bounded(interaction, 128)
+                        }
                         TransferControl::SpeedLimit { kib } => *kib <= 1_048_576,
                         _ => true,
                     }

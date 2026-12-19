@@ -1,7 +1,7 @@
 import { presentError } from "@/lib/api/errors";
 import type { FileEntry, FsSource } from "@/lib/api/types";
 import { parentOf, sameSource, validName } from "@/lib/files/dnd";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { type FilePaneOptions } from "@/store/workspace";
 
 import { LOCAL_SOURCE } from "@/lib/files/fs";

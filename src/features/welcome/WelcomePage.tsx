@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/form/Button";
 import { bindingsFor, displayShortcut } from "@/lib/keyboard/registry";
-import { useDialogs } from "@/store/dialogs";
-import { useHosts } from "@/store/hosts";
-import { useSettings } from "@/store/settings";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
 import { SshConfigImportDialog } from "./SshConfigImportDialog";
 

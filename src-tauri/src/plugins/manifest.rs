@@ -183,6 +183,8 @@ pub struct PluginManifest {
     pub configuration:
         Option<crate::services::plugin_configuration::contracts::schema::Declaration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub localization: Option<localization::Localization>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remote_runner: Option<super::runners::bootstrap::contracts::Manifest>,
     #[serde(default)]
     pub main: String,
@@ -312,3 +314,5 @@ pub fn valid_command_id(value: &str) -> bool {
 mod tests;
 
 mod validation;
+
+pub mod localization;

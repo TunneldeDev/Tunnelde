@@ -1,13 +1,18 @@
+import { emit } from "@tauri-apps/api/event";
 import { api } from "@/lib/api/ipc";
 import { createReviewedConnection } from "@/lib/api/connections/review";
 import { connectionPromptHost } from "@/features/connect/prompt";
-import { useHosts } from "@/store/hosts";
-import { useSsh } from "@/store/ssh";
-import { useTransfers, type TransferItem, type TransferOperationOptions } from "@/store/transfers";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSsh } from "@/store/session/ssh";
+import {
+  useTransfers,
+  type TransferItem,
+  type TransferOperationOptions,
+} from "@/store/files/transfers";
 import { useWorkspace } from "@/store/workspace";
-import { usePanelWindows } from "@/store/panelWindows";
-import { useTaskProjection, type createTaskProjection } from "@/lib/panels/taskProjection";
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useTaskProjection, type createTaskProjection } from "@/lib/panels/models/taskProjection";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import { parentOf } from "@/lib/files/dnd";
 import { transferNeedsReview } from "@/lib/files/transferRecovery";
 import { transferEndpoint, transferLocation } from "./transferView";
@@ -97,10 +102,11 @@ export function createTransferWindowActions(projection: Projection, showMain: ()
     const item = resolve(request.key, request.ticket);
     if (
       item.clearing ||
+      item.changingVisibility ||
       item.pausing ||
       item.cancelling ||
       item.status === "running" ||
-      item.pluginId ||
+      (item.pluginId && item.status !== "cleanupPending") ||
       !item.durable ||
       transferNeedsReview(item.error)
     )
@@ -177,10 +183,16 @@ export function createTransferWindowActions(projection: Projection, showMain: ()
           await showMain();
           return null;
         }
-        if (item.clearing || item.pausing || item.cancelling)
+        if (item.clearing || item.changingVisibility || item.pausing || item.cancelling)
           throw new Error("plugin.backgroundTasks.actionUnavailable");
         const store = useTransfers.getState();
         switch (command.operation) {
+          case "reviewLinks":
+            if (item.status !== "running" || item.phase !== "waitingForChoice")
+              throw new Error("plugin.backgroundTasks.actionUnavailable");
+            await showMain();
+            await emit("sftp://link-review", null);
+            break;
           case "pause":
             if (item.status !== "running" || !item.durable || item.pluginId)
               throw new Error("plugin.backgroundTasks.actionUnavailable");
@@ -195,6 +207,10 @@ export function createTransferWindowActions(projection: Projection, showMain: ()
             if (item.status === "running")
               throw new Error("plugin.backgroundTasks.actionUnavailable");
             await perform((options) => store.clear(item.id, options));
+            break;
+          case "dismissCleanup":
+          case "restoreCleanup":
+            await store.setCleanupDismissed(item.id, command.operation === "dismissCleanup");
             break;
           case "speedLimit":
             if (item.status !== "running")

@@ -28,9 +28,9 @@ import { captureError, notifyError, presentError } from "@/lib/api/errors";
 
 import type { AuthMethod, Host } from "@/lib/api/types";
 
-import { useHosts } from "@/store/hosts";
+import { useHosts } from "@/store/hosts/hosts";
 
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import { useWorkspace } from "@/store/workspace";
 
@@ -38,7 +38,7 @@ import { ConnectionRouteEditor } from "@/features/hosts/ConnectionRouteEditor";
 
 import type { ConnectionRoute } from "@/lib/api/network";
 
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 
 export interface HostFormState {
   name: string;

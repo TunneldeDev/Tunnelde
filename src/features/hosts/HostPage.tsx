@@ -2,7 +2,7 @@ import { ForwardingSection } from "@/features/forwarding/ForwardingSection";
 import { HostFieldsSection } from "./HostFieldsSection";
 import { HostDetailsSections } from "./HostDetailsSections";
 import { Activity, List, Copy, FolderTree, Pencil, PlugZap, Star, Trash2 } from "lucide-react";
-import { usePanelLeaseAction } from "@/lib/panels/interaction";
+import { usePanelLeaseAction } from "@/lib/panels/state/interaction";
 import { executeHostPanelCommand } from "./panel/execute";
 import { notifyError } from "@/lib/api/errors";
 import type { ReactNode } from "react";

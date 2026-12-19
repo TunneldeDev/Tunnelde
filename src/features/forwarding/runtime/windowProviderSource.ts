@@ -2,7 +2,7 @@ import { createResourceScope } from "@/lib/extensions/resourceScope";
 import {
   createWindowProviderSource,
   type WindowProviderOwner,
-} from "@/lib/panels/windowProviderSource";
+} from "@/lib/panels/native/windowProviderSource";
 import { openWindowForwardingProviderView } from "./windowProvider";
 
 export type WindowForwardingViewOwner = WindowProviderOwner;

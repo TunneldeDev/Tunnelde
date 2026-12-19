@@ -1,31 +1,32 @@
+import { languageChoices } from "@/i18n/locales";
 import "@xterm/xterm/css/xterm.css";
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
 import "@/styles/app.css";
-import "@/styles/workbench.css";
-import "@/styles/plugins.css";
-import "@/styles/settings.css";
+import "@/components/layout/workbench.css";
+import "@/features/plugins/plugins.css";
+import "@/features/settings/settings.css";
 import "@/styles/colors.css";
 import "@/styles/corners.css";
 import "@/i18n/i18n";
 import { registerBackgroundTaskSources } from "@/app/backgroundTaskSources";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import { useHosts } from "@/store/hosts";
-import { useSsh } from "@/store/ssh";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSsh } from "@/store/session/ssh";
 import { useEditors } from "@/store/editors";
 import { useWorkspace } from "@/store/workspace";
-import { useNavigation, type BuiltinSidebarView, type SettingsSection } from "@/store/navigation";
-import { useSettings, applySettings } from "@/store/settings";
-import { useDialogs } from "@/store/dialogs";
+import { useNavigation, type BuiltinSidebarView, type SettingsSection } from "@/store/workspace/navigation";
+import { useSettings, applySettings } from "@/store/preferences/settings";
+import { useDialogs } from "@/store/ui/dialogs";
 import { usePlugins } from "@/store/plugins";
 import { useQuickAccess } from "@/store/quickAccess";
-import { useTransfers } from "@/store/transfers";
-import { useFilePreview } from "@/store/filePreview";
+import { useTransfers } from "@/store/files/transfers";
+import { useFilePreview } from "@/store/files/filePreview";
 import { useHostTransfer } from "@/lib/hosts/transfer";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { Field, Input, Textarea } from "@/components/ui/form/Field";
 import { Button } from "@/components/ui/form/Button";
 import { SwitchRow } from "@/components/ui/form/Switch";
@@ -103,7 +104,7 @@ export async function prepareScene(scene: DebugScene, parameters: DebugParameter
       logDir: "/debug/logs",
       defaultSettings: data.settings,
       schema: {
-        languages: ["system", "zh-CN", "en-US"],
+        languages: [...languageChoices],
         themes: ["dark", "light", "system"],
         accents: ["blue", "cyan", "green", "orange", "violet"],
         densities: ["comfortable", "compact"],

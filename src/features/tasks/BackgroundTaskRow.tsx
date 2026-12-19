@@ -6,8 +6,8 @@ import { presentError } from "@/lib/api/errors";
 import { formatBytes } from "@/lib/text/format";
 import type { TaskViewProps } from "./presentation";
 
-import { useTaskPanelModel } from "@/lib/panels/taskModel";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { useTaskPanelModel } from "@/lib/panels/models/taskModel";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 
 const ICONS = { cancel: X, pause: Pause, resume: Play, retry: RefreshCw, clear: Trash2 };
 

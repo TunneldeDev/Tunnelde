@@ -15,34 +15,20 @@ struct Labels {
     quit: &'static str,
 }
 
-fn labels(chinese: bool) -> Labels {
-    if chinese {
-        Labels {
-            show: "显示 Tunnelde",
-            settings: "设置…",
-            updates: "检查更新",
-            about: "关于 Tunnelde",
-            restart: "重启 Tunnelde…",
-            quit: "退出",
-        }
-    } else {
-        Labels {
-            show: "Show Tunnelde",
-            settings: "Settings…",
-            updates: "Check for Updates",
-            about: "About Tunnelde",
-            restart: "Restart Tunnelde…",
-            quit: "Quit",
-        }
+fn labels(locale: &str) -> Labels {
+    let t = |message| crate::platform::locale::text(locale, message);
+    Labels {
+        show: t("Show Tunnelde"),
+        settings: t("Settings…"),
+        updates: t("Check for Updates"),
+        about: t("About Tunnelde"),
+        restart: t("Restart Tunnelde…"),
+        quit: t("Quit"),
     }
 }
 
-fn is_chinese(locale: &str) -> bool {
-    locale.starts_with("zh")
-}
-
-fn menu(app: &AppHandle, chinese: bool) -> tauri::Result<Menu<tauri::Wry>> {
-    let labels = labels(chinese);
+fn menu(app: &AppHandle, locale: &str) -> tauri::Result<Menu<tauri::Wry>> {
+    let labels = labels(locale);
     Menu::with_items(
         app,
         &[
@@ -59,7 +45,7 @@ fn menu(app: &AppHandle, chinese: bool) -> tauri::Result<Menu<tauri::Wry>> {
 }
 
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
-    let chinese = is_chinese(&app.state::<AppState>().locale());
+    let locale = app.state::<AppState>().locale();
 
     #[cfg(target_os = "macos")]
     let icon_bytes: &[u8] = include_bytes!("../../../assets/brand/trayTemplate@2x.png");
@@ -74,7 +60,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
 
     builder
         .tooltip("Tunnelde")
-        .menu(&menu(app, chinese)?)
+        .menu(&menu(app, &locale)?)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| handle_menu(app, event.id().as_ref()))
         .on_tray_icon_event(|tray, event| {
@@ -95,7 +81,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
 /// Rebuilds the tray menu after the UI language changes.
 pub fn set_language(app: &AppHandle, locale: &str) -> tauri::Result<()> {
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        tray.set_menu(Some(menu(app, is_chinese(locale))?))?;
+        tray.set_menu(Some(menu(app, locale)?))?;
     }
     Ok(())
 }

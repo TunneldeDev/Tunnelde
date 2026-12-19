@@ -1,4 +1,4 @@
-import { parsePanelViewCapsule } from "@/lib/panels/viewState";
+import { parsePanelViewCapsule } from "@/lib/panels/state/viewState";
 
 export interface SettingsControlDrafts {
   version: 1;

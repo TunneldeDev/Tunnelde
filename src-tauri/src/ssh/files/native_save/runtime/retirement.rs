@@ -66,17 +66,9 @@ async fn confirm(app: &AppHandle, record: &Record) -> AppResult<bool> {
         .clone()
         .try_acquire_owned()
         .map_err(|_| AppError::validation("editor.nativeBusy"))?;
-    let chinese = app.state::<AppState>().locale().starts_with("zh");
-    let (title, text, yes, no) = if chinese {
-        (
-            "清理上次保存的备份？",
-            "上次保存已结束。清理保留的原文件备份和恢复凭据，之后可再次保存。此操作无法撤销。",
-            "清理备份",
-            "保留",
-        )
-    } else {
-        ("Discard the previous save's backup?", "The previous save has ended. Discard its retained original-file backup and recovery credentials to allow another save. This cannot be undone.", "Discard backup", "Keep")
-    };
+    let locale = app.state::<AppState>().locale();
+    let t = |message| crate::platform::locale::text(&locale, message);
+    let (title, text, yes, no) = (t("Discard the previous save's backup?"), t("The previous save has ended. Discard its retained original-file backup and recovery credentials to allow another save. This cannot be undone."), t("Discard backup"), t("Keep"));
     let (sender, receiver) = tokio::sync::oneshot::channel();
     app.dialog()
         .message(format!(

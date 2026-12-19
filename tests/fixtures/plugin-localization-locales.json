@@ -1,0 +1,38 @@
+{
+  "valid": [
+    "en",
+    "zh-CN",
+    "EN-us",
+    "zh-Hans-CN",
+    "es-419",
+    "fr-FR",
+    "de-CH-1901",
+    "sl-rozaj-biske",
+    "zh-cmn-Hans-CN",
+    "en-u-ca-gregory",
+    "en-a-foo-b-bar-x-private",
+    "x-example",
+    "i-klingon",
+    "en-GB-oed",
+    "en-variant1-variant2-variant3-variant4-variant5-variant6-abcdefg"
+  ],
+  "invalid": [
+    "",
+    "e",
+    "en_US",
+    "en-",
+    "en--US",
+    "中文",
+    "en-US-US",
+    "en-u",
+    "en-a-foo-a-bar",
+    "de-1901-1901",
+    "x",
+    "en-x",
+    "en-<script>",
+    "en-abcdefghi",
+    "toolonglang",
+    "en-12345678-12345678-12345678-12345678-12345678-12345678-12345678-12345678",
+    "en-variant1-variant2-variant3-variant4-variant5-variant6-abcdefgh"
+  ]
+}

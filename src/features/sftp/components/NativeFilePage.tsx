@@ -5,15 +5,15 @@ import { SftpPage, type SftpPageProps } from "./SftpPage";
 import { SftpPageView } from "./SftpPageView";
 import { createFileWindowBinding } from "../runtime/fileWindowBinding";
 import type { FileWindowModel } from "../runtime/fileWindowModel";
-import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/useNativeReadModel";
-import { useWindowViews, windowViews } from "@/lib/panels/windowViews";
-import { usePanelWindows } from "@/store/panelWindows";
-import { useLocalPanelScope } from "@/lib/panels/localWorkspaceScope";
+import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/native/useNativeReadModel";
+import { useWindowViews, windowViews } from "@/lib/panels/native/windowViews";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useLocalPanelScope } from "@/lib/panels/local/localWorkspaceScope";
 import { NativePanelView } from "@/components/layout/panels/NativePanelView";
 import { NativeWorkspaceFrame } from "@/components/layout/NativeWorkspaceFrame";
-import { movePanelToWindow } from "@/lib/panels/windowMoves";
+import { movePanelToWindow } from "@/lib/panels/native/windowMoves";
 import { isTauri } from "@/lib/api/ipc";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 export const useNativeFileTitles = create<{ titles: Record<string, string> }>(() => ({
   titles: {},

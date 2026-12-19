@@ -10,17 +10,17 @@ import type { SettingsWindowModel } from "./model";
 import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";
 import { NativePanelView } from "@/components/layout/panels/NativePanelView";
 import { NativeWorkspaceFrame } from "@/components/layout/NativeWorkspaceFrame";
-import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/useNativeReadModel";
-import { useLocalPanelScope } from "@/lib/panels/localWorkspaceScope";
-import { useWindowViews } from "@/lib/panels/windowViews";
+import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/native/useNativeReadModel";
+import { useLocalPanelScope } from "@/lib/panels/local/localWorkspaceScope";
+import { useWindowViews } from "@/lib/panels/native/windowViews";
 import { useWorkspace } from "@/store/workspace";
-import { mainPanelWindowClient } from "@/app/panelWindows";
+import { mainPanelWindowClient } from "@/app/windows/panelWindows";
 import { isTauri } from "@/lib/api/ipc";
 import { Button } from "@/components/ui/form/Button";
-import { movePanelToWindow } from "@/lib/panels/windowMoves";
-import { toast } from "@/store/toasts";
+import { movePanelToWindow } from "@/lib/panels/native/windowMoves";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 
 function MainPreferenceProvider({
   context,

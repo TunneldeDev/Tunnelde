@@ -7,7 +7,7 @@ export interface ProfileReadRequest {
   readonly limit: number;
 }
 
-/** Concatenating text in nextOffset order yields public PreferenceValues JSON.
+/** Concatenating text in nextOffset order yields public ProfileValues JSON.
  * Omits private provider selections, runtime metadata and separate secret stores.
  */
 export interface ProfileContentChunk {

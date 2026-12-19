@@ -20,11 +20,11 @@ import type { EditorPageServices } from "../runtime/editorPageServices";
 
 import { mainEditorPageServices } from "../runtime/mainEditorPageServices";
 
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 
 import { presentError } from "@/lib/api/errors";
 
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import type { TextEncoding } from "@/lib/api/types";
 
@@ -34,7 +34,7 @@ import { editorTextMap, editorToSource, sourceToEditor } from "../runtime/editor
 
 import { locationOffset } from "../runtime/largeEditorState";
 
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 
 import { EditorPreview, EditorPreviewControls, isEditorPreviewMode } from "./EditorPreview";
 import { EncodingPickerDialog } from "./EncodingPickerDialog";
@@ -338,28 +338,30 @@ export function EditorPageView({
         <span className="editor-head__path" title={entry.path}>
           {entry.path}
         </span>
-        <Select
-          className="editor-head__encoding"
-          value={entry.encoding ?? "utf-8"}
-          label={t(entry.decodeError ? "editor.reopenEncodingTitle" : "editor.saveEncoding")}
-          disabled={
-            reopening ||
-            entry.loading ||
-            (!!entry.error && !entry.decodeError) ||
-            entry.disconnected ||
-            entry.saving
-          }
-          options={encodingOptions}
-          onChange={(value) => changeEncoding(value as TextEncoding)}
-          footerAction={
-            !dirty
-              ? {
-                  label: t("editor.reopenEncoding"),
-                  onSelect: () => setReopenPicker(true),
-                }
-              : undefined
-          }
-        />
+        {entry.origin?.kind !== "settings" ? (
+          <Select
+            className="editor-head__encoding"
+            value={entry.encoding ?? "utf-8"}
+            label={t(entry.decodeError ? "editor.reopenEncodingTitle" : "editor.saveEncoding")}
+            disabled={
+              reopening ||
+              entry.loading ||
+              (!!entry.error && !entry.decodeError) ||
+              entry.disconnected ||
+              entry.saving
+            }
+            options={encodingOptions}
+            onChange={(value) => changeEncoding(value as TextEncoding)}
+            footerAction={
+              !dirty
+                ? {
+                    label: t("editor.reopenEncoding"),
+                    onSelect: () => setReopenPicker(true),
+                  }
+                : undefined
+            }
+          />
+        ) : null}
         {entry.sessionId ? (
           <Tooltip
             content={

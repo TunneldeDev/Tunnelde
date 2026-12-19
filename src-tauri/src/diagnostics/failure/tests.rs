@@ -30,6 +30,21 @@ fn validates_and_preserves_safe_ipc_context() {
 }
 
 #[test]
+fn accepts_complete_bounded_runtime_stacks() {
+    let mut value = event_with_ipc();
+    let stack = "Error: failed\n    at run (assets/App.js:2:4)\n    at invoke (src/lib/api.ts:8:1)";
+    value["stack"] = json!(stack);
+    let event: Failure = serde_json::from_value(value).unwrap();
+    assert!(validate(&event).is_ok());
+    assert_eq!(event.stack, stack);
+
+    let mut oversized = event_with_ipc();
+    oversized["stack"] = json!("x".repeat(32_769));
+    let event: Failure = serde_json::from_value(oversized).unwrap();
+    assert!(validate(&event).is_err());
+}
+
+#[test]
 fn rejects_payloads_and_invalid_ipc_metadata() {
     for (key, bad) in [
         ("command", json!("/private/document")),

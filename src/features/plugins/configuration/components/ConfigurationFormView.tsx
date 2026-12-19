@@ -1,3 +1,4 @@
+import { localizeConfiguration } from "../data/localization";
 import type { ConfigurationPlugin, ConfigurationServices } from "../data/services";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
@@ -20,11 +21,12 @@ export function ConfigurationFormView({
   groupId?: string;
   visible: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const model = useConfigurationModel(plugin, visible, services);
   const { confirm } = services;
   const { snapshot, draft, pending, dirty, error, outdated, invalid } = model;
-  const fields = matchingConfigurationFields(plugin, query);
+  const presentation = localizeConfiguration(plugin, i18n.language, snapshot?.schema);
+  const fields = matchingConfigurationFields(plugin, query, i18n.language);
   useLayoutEffect(() => {
     if (!groupId) return;
     const target = document.getElementById(`settings-plugin-configuration-${plugin.id}-${groupId}`);
@@ -45,7 +47,7 @@ export function ConfigurationFormView({
       },
     });
   return (
-    <div className="plugin-configuration__form">
+    <div className="plugin-configuration__form" aria-busy={pending}>
       {error ? (
         <p role="alert" className="td-field__error">
           {error}
@@ -89,7 +91,7 @@ export function ConfigurationFormView({
         </div>
       ) : null}
       {snapshot?.status === "ready"
-        ? snapshot.schema.groups.map((group) => {
+        ? presentation?.groups.map((group) => {
             const groupFields = fields.filter((field) => field.group === group.id);
             return (
               <section
@@ -100,7 +102,7 @@ export function ConfigurationFormView({
                 aria-label={group.title}
               >
                 <h4>{group.title}</h4>
-                {snapshot.schema.fields
+                {presentation.fields
                   .filter((field) => field.group === group.id)
                   .map((field) => (
                     <div key={field.id} hidden={!groupFields.some((item) => item.id === field.id)}>

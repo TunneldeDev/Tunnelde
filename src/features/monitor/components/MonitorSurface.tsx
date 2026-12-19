@@ -4,9 +4,9 @@ import { ProviderSurface } from "@/components/layout/panels/ProviderSurface";
 import { createPersistentSurface } from "@/lib/extensions/persistentSurface";
 import { createMonitorContext } from "@/lib/extensions/monitor/context";
 import type { SshSession } from "@/lib/api/types";
-import { useSsh } from "@/store/ssh";
-import { useMonitor, type MonitorEntry } from "@/store/monitor";
-import { useMonitorHistory, type MonitorSample } from "@/store/monitorHistory";
+import { useSsh } from "@/store/session/ssh";
+import { useMonitor, type MonitorEntry } from "@/store/monitor/monitor";
+import { useMonitorHistory, type MonitorSample } from "@/store/monitor/monitorHistory";
 import { refreshRemoteMonitor } from "../runtime/sampling";
 
 /** Rendering may change; the host page retains sampling and its shared history. */

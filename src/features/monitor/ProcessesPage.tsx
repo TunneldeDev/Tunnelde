@@ -2,7 +2,7 @@ import { Pause, Play, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { EmptyState } from "@/components/ui/display/Misc";
-import { useSsh } from "@/store/ssh";
+import { useSsh } from "@/store/session/ssh";
 import { useProcessManager } from "./processes/runtime/useManager";
 import { ProcessEntries } from "./processes/components/ProcessEntries";
 import { ProcessesSurface } from "./processes/components/ProcessesSurface";
@@ -15,21 +15,34 @@ export function ProcessesPage({
   sessionId: string;
   active?: boolean;
 }) {
-  const { t, i18n } = useTranslation();
-  const manager = useProcessManager(sessionId, active);
+  const { t } = useTranslation();
   const session = useSsh((state) => state.sessions.find((item) => item.id === sessionId));
-  const { loading, updatedAt, paused, refresh, togglePaused } = manager;
   if (!session)
     return (
       <div className="page">
-        <EmptyState title={t("sftp.noSession")} />
+        <EmptyState title={t("ssh.sessionEnded")} />
       </div>
     );
+  return <ConnectedProcesses sessionId={session.id} title={session.title} active={active} />;
+}
+
+function ConnectedProcesses({
+  sessionId,
+  title,
+  active,
+}: {
+  sessionId: string;
+  title: string;
+  active: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const manager = useProcessManager(sessionId, active);
+  const { loading, updatedAt, paused, refresh, togglePaused } = manager;
   return (
     <div className="process-page">
       <header className="process-page__head">
         <strong>
-          {t("processes.title")} · {session.title}
+          {t("processes.title")} · {title}
         </strong>
         <span className="process-status" role="status">
           {loading ? t("processes.updating") : paused ? t("processes.paused") : t("processes.live")}

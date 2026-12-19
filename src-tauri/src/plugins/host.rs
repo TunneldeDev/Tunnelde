@@ -123,6 +123,14 @@ impl PluginHost {
         self.connection.clone()
     }
 
+    pub(super) fn pending_requests(&self) -> usize {
+        self.connection
+            .pending
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .len()
+    }
+
     pub async fn request(
         &self,
         method: &str,

@@ -2,6 +2,7 @@
 //! resolves a later hop from mutable storage after starting network I/O.
 use super::*;
 use crate::network::{ConnectionRoute, TcpRoute};
+use crate::services::hosts::ssh_config::identities::{self, Identities};
 mod observation;
 mod review;
 pub(in crate::ssh::session) use observation::Observed;
@@ -9,6 +10,7 @@ pub(in crate::ssh::session) use observation::Observed;
 #[derive(Clone)]
 pub(super) struct Node {
     pub host: Host,
+    pub identities: Option<Identities>,
     pub key: Option<String>,
     pub incarnation: Option<uuid::Uuid>,
     pub trust_incarnation: Option<uuid::Uuid>,
@@ -21,6 +23,7 @@ pub(in super::super) struct Snapshot {
     pub(super) transport: TcpRoute,
     proxy: crate::network::proxy::Selected,
     proxy_authority: Vec<u8>,
+    security: Option<crate::vault::secure::lease::Lease>,
 }
 
 fn changed() -> AppError {
@@ -60,6 +63,7 @@ fn capture_nodes(
                 crate::services::credentials::host_incarnation(conn, &host.id)?
             };
             Ok(Node {
+                identities: identities::load(conn, &host.id)?,
                 trust_incarnation: crate::services::credentials::lifecycle::trust_incarnation(
                     conn,
                     &host.host,
@@ -89,6 +93,7 @@ impl Snapshot {
 
     pub(in super::super) fn capture(app: &AppHandle, host: &Host) -> AppResult<Self> {
         let state = app.state::<AppState>();
+        let security = crate::vault::secure::lease::Lease::capture();
         let (route, nodes, network, proxy_authority) = state.db.with(|conn| {
             let (route, nodes) = capture_configuration(conn, host)?;
             let network = db::settings::load_checked(conn)?.network;
@@ -117,6 +122,7 @@ impl Snapshot {
             nodes,
             route,
             proxy_authority,
+            security,
         };
         snapshot.verify(app)?;
         Ok(snapshot)
@@ -131,6 +137,14 @@ impl Snapshot {
             .iter()
             .map(|node| node.host.clone())
             .collect()
+    }
+
+    pub(in super::super) fn identities(&self, id: &str) -> Option<&Identities> {
+        self.nodes
+            .iter()
+            .find(|node| node.host.id == id)?
+            .identities
+            .as_ref()
     }
 
     pub(in super::super) fn contains_host(&self, id: &str) -> bool {
@@ -179,6 +193,9 @@ impl Snapshot {
         review::revision(&self.nodes, &self.route, |digest| {
             use sha2::Digest;
             digest.update(&self.proxy_authority);
+            if let Some(security) = &self.security {
+                digest.update(security.generation().to_le_bytes());
+            }
             self.transport.update_review(digest);
             self.proxy.update_review(digest);
         })
@@ -209,6 +226,9 @@ impl Snapshot {
     }
 
     fn verify_saved(&self, conn: &rusqlite::Connection) -> AppResult<()> {
+        if let Some(security) = &self.security {
+            security.check()?;
+        }
         verify_configuration(conn, &self.target().id, &self.route, &self.nodes)?;
         let network = db::settings::load_checked(conn)
             .map_err(|_| changed())?
@@ -360,7 +380,8 @@ fn verify_nodes(conn: &rusqlite::Connection, nodes: &[Node]) -> AppResult<()> {
         }
         let key = db::known_hosts::find(conn, &node.host.host, node.host.port as i64)?
             .map(|key| key.fingerprint);
-        if key != node.key
+        if identities::load(conn, &node.host.id)? != node.identities
+            || key != node.key
             || crate::services::credentials::lifecycle::trust_incarnation(
                 conn,
                 &node.host.host,

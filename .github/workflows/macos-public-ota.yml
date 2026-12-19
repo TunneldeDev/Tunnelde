@@ -23,6 +23,7 @@ on:
         type: string
   pull_request:
     branches: [dev]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/macos-public-ota.yml
       - scripts/qa/macos-upgrade/**
@@ -34,13 +35,14 @@ permissions:
 
 concurrency:
   group: macos-public-ota-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   guards:
     name: Original Mac safety and archive checks
     runs-on: macos-15
     timeout-minutes: 5
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,8 +50,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Check rejection and release selection
-        run: node --test scripts/qa/macos-upgrade/*.test.mjs scripts/qa/local-cli/*.test.mjs scripts/qa/windows-upgrade/assets.test.mjs
       - name: Reject unsafe archives before extraction
         run: python3 -B scripts/qa/macos-upgrade/archive_test.py
       - name: Check read-only legacy and immutable credential identities

@@ -1,3 +1,4 @@
+import { SecuritySettings } from "@/features/security/SecuritySettings";
 import { ReleaseHistoryPanel } from "../components/ReleaseHistoryPanel";
 import { HabitsSettingsView } from "../components/HabitsSettingsView";
 import {
@@ -10,7 +11,7 @@ import {
 } from "react";
 import { FontSettingsView } from "../components/FontSettingsView";
 import { SettingsPageView } from "../SettingsPageView";
-import type { SettingsPageServices, SettingsSpecialSection } from "../settingsPageServices";
+import type { SettingsPageServices, SettingsSpecialSection } from "../runtime/settingsPageServices";
 import { PreferenceRowView } from "../components/PreferenceRowView";
 import {
   PreferenceSurfaceView,
@@ -43,7 +44,7 @@ import { TerminalPreview } from "@/features/terminal/components/TerminalPreview"
 import { terminalPreferenceProjection } from "@/features/terminal/runtime/terminalViewServices";
 import type { SettingsProjection } from "./model";
 import type { SettingsCalls, SettingsOperation } from "./protocol";
-import type { NativeViewProps } from "@/lib/panels/useNativeReadModel";
+import type { NativeViewProps } from "@/lib/panels/native/useNativeReadModel";
 import { createSettingsWindowAdapter } from "./adapter";
 import {
   useSettingsBusyGuard,
@@ -52,8 +53,8 @@ import {
   useSettingsControlRegistry,
   useSettingsPrivatePassword,
 } from "./SettingsDraftScope";
-import type { ConfirmOptions } from "@/store/dialogs";
-import { toast } from "@/store/toasts";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 const Context = createContext<SettingsProjection | null>(null);
 const LiveSettings = createContext(false);
@@ -447,6 +448,8 @@ function composition(
   }) {
     const data = useData();
     switch (section) {
+      case "security":
+        return <SecuritySettings services={adapter.security} useBusyGuard={useSettingsBusyGuard} />;
       case "habits":
         return (
           <HabitsSettingsView
@@ -527,7 +530,7 @@ function composition(
     useData: () => useData().page,
     useViewState: useSettingsControlState,
     update: method("preference"),
-    updateJson: method("jsonPreference"),
+    openJson: method("openJson"),
     reset: method("reset"),
     confirm,
     selectSection: (section) => effect("section", section),

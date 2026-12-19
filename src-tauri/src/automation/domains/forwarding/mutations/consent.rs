@@ -22,46 +22,14 @@ pub(super) async fn confirm(
     current: Option<&crate::services::forwarding::contract::RevisionedInfo>,
     permit: OwnedSemaphorePermit,
 ) -> Result<bool, Failure> {
-    let chinese = app.state::<AppState>().locale().starts_with("zh");
-    let (title, yes, no, explanation) = if chinese {
-        (
-            "外部程序请求修改转发",
-            "确认",
-            "取消",
-            "本机程序通过 Tunnelde 本地 API 发起此操作。请核对完整规则；保存不会自动启动转发。",
-        )
-    } else {
-        ("Local program requests a forwarding change", "Confirm", "Cancel", "A program on this computer requested this operation through the Tunnelde local API. Review the complete rule. Saving does not start forwarding.")
-    };
+    let locale = app.state::<AppState>().locale();
+    let t = |message| crate::platform::locale::text(&locale, message);
+    let (title, yes, no, explanation) = (t("Local program requests a forwarding change"), t("Confirm"), t("Cancel"), t("A program on this computer requested this operation through the Tunnelde local API. Review the complete rule. Saving does not start forwarding."));
     let action = match mutation {
-        Mutation::Save { revision: None, .. } => {
-            if chinese {
-                "新建规则"
-            } else {
-                "Create rule"
-            }
-        }
-        Mutation::Save { .. } => {
-            if chinese {
-                "保存规则"
-            } else {
-                "Save rule"
-            }
-        }
-        Mutation::Remove { .. } => {
-            if chinese {
-                "删除规则"
-            } else {
-                "Remove rule"
-            }
-        }
-        Mutation::Stop { .. } => {
-            if chinese {
-                "停止转发"
-            } else {
-                "Stop forwarding"
-            }
-        }
+        Mutation::Save { revision: None, .. } => t("Create rule"),
+        Mutation::Save { .. } => t("Save rule"),
+        Mutation::Remove { .. } => t("Remove rule"),
+        Mutation::Stop { .. } => t("Stop forwarding"),
     };
     let rule = match mutation {
         Mutation::Save { rule, .. } => rule,
@@ -72,12 +40,7 @@ pub(super) async fn confirm(
         // Orphaned rules can still be explicitly stopped or removed. Saving
         // always requires a current saved host, rechecked by the transaction.
         Err(error) if matches!(mutation, Mutation::Save { .. }) => return Err(map_error(error)),
-        Err(_) => if chinese {
-            "主机已不可用"
-        } else {
-            "Host unavailable"
-        }
-        .into(),
+        Err(_) => t("Host unavailable").into(),
     };
     let clean = |text: &str| {
         text.chars()
@@ -87,12 +50,8 @@ pub(super) async fn confirm(
             .take(253)
             .collect::<String>()
     };
-    let previous_label = if chinese {
-        "原规则"
-    } else {
-        "Previous rule"
-    };
-    let host_label = if chinese { "主机" } else { "Host" };
+    let previous_label = t("Previous rule");
+    let host_label = t("Host");
     let previous = current
         .filter(|_| matches!(mutation, Mutation::Save { .. }))
         .map(|c| {
@@ -111,10 +70,8 @@ pub(super) async fn confirm(
     let exposure =
         if ["localhost", "127.0.0.1", "::1"].contains(&rule.bind_host.to_lowercase().as_str()) {
             ""
-        } else if chinese {
-            "\n注意：监听地址可能允许其他设备访问。"
         } else {
-            "\nWarning: this bind address may allow access from other devices."
+            t("\nWarning: this bind address may allow access from other devices.")
         };
     let message = format!("{explanation}\n\n{action}\n{} ({})\n{host_label}: {} [{}]\n{} · {}:{} → {}:{}{previous}{exposure}",clean(&rule.name),rule.id,clean(&host_name),rule.host_id,rule.mode,clean(&rule.bind_host),rule.bind_port,clean(&rule.target_host),rule.target_port);
     let (sender, receiver) = oneshot::channel();

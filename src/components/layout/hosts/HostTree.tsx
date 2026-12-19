@@ -1,5 +1,5 @@
 import { HostPanelScope, useHostPanel } from "@/features/hosts/panel/context";
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import {
   ChevronRight,
   FileInput,
@@ -11,7 +11,7 @@ import {
   Server,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { HostSearch } from "@/components/layout/hosts/HostSearch";
@@ -29,7 +29,7 @@ import {
 import { matchesHostQuery, parseHostQuery } from "@/lib/hosts/query";
 import { buildHostTree, type HostGroupNode } from "@/lib/hosts/tree";
 import { cn } from "@/lib/text/format";
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 import { HOST_MIME, HostRow, type HostRowClick } from "./HostRow";
 import { HostListViewMenu, HostTableHeader } from "./HostTable";
 
@@ -144,6 +144,8 @@ function HostTreeView() {
   const { data, run, hostTarget, groupTarget } = useHostPanel();
   const lastRowClickRef = useRef<HostRowClick | null>(null);
   const pluginCommands = data.commands;
+  const decorations = useMemo(() => new Map(data.decorations), [data.decorations]);
+  const connecting = useMemo(() => new Set(data.connecting), [data.connecting]);
   const { t } = useTranslation();
   const groups = data.groups,
     hosts = data.hosts;
@@ -204,19 +206,23 @@ function HostTreeView() {
   );
 
   const tree = useMemo(
-    () => buildHostTree(groups, sortHostRows(hosts, allColumns, preferences.sort), query.trim()),
-    [groups, hosts, query, allColumns, preferences.sort],
+    () =>
+      table
+        ? null
+        : buildHostTree(groups, sortHostRows(hosts, allColumns, preferences.sort), query.trim()),
+    [table, groups, hosts, query, allColumns, preferences.sort],
   );
   const searching = query.trim().length > 0;
   const canReorder = !searching && !table && !preferences.sort;
   const tableHosts = useMemo(() => {
+    if (!table) return [];
     const parsed = parseHostQuery(query);
     return sortHostRows(
       hosts.filter((host) => matchesHostQuery(host, parsed)),
       allColumns,
       preferences.sort,
     );
-  }, [hosts, query, allColumns, preferences.sort]);
+  }, [table, hosts, query, allColumns, preferences.sort]);
 
   const toggle = (id: string) => {
     if (searching) {
@@ -320,16 +326,22 @@ function HostTreeView() {
     }
   };
 
+  const onFocusRow = useCallback(
+    (id: string) => {
+      setFocusId(id);
+      bodyRef.current?.focus();
+    },
+    [setFocusId],
+  );
   const rowProps = (host: Host) => ({
     lastRowClickRef,
     details: columns,
     focused: focusId === host.id,
     canReorder: canReorder && !host.source,
     pluginCommands,
-    onFocusRow: () => {
-      setFocusId(host.id);
-      bodyRef.current?.focus();
-    },
+    connecting: connecting.has(host.id),
+    decorations: decorations.get(host.id),
+    onFocusRow,
   });
 
   const renderGroup = (
@@ -434,7 +446,7 @@ function HostTreeView() {
         aria-activedescendant={focusId ? `host-${focusId}` : undefined}
         onKeyDown={onTreeKeyDown}
       >
-        {table ? (
+        {!tree ? (
           <>
             <HostTableHeader columns={columns} allColumns={allColumns} />
             {tableHosts.map((host) => (
@@ -486,6 +498,7 @@ function HostTreeView() {
 
             {!isEmpty &&
             searching &&
+            tree.sources.length === 0 &&
             tree.favorites.length === 0 &&
             tree.ungrouped.length === 0 &&
             tree.groups.length === 0 ? (
