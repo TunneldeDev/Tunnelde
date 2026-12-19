@@ -231,6 +231,14 @@ Right-click the activity bar or press Shift+F10 on a button to choose which buil
 
 Settings → Usage habits: `features/settings/components/HabitsSettingsView.tsx`. Content fills the Settings body; use the section heading, save status, descriptive category checkbox cards and a footer action toolbar. Wrap actions at narrow widths and scroll tall content. Keep errors and reset consequences visible; explicitly review selected categories before resetting. Background tasks default to the bottom right; status entry opens reset this anchor, while other presentations retain user geometry. See [User habits](user-habits.md) for category, upgrade retention and reset rules.
 
+## File panel directory tree
+
+The tree button beside each path bar toggles a directory tree alongside details or columns.
+At pane widths up to 520 px it sits above the list. Expand with the chevron, Space or Right,
+collapse with Left, and click a name or press Enter to navigate. Up, Down, Home and End move
+focus. Escape returns to the file list. Loading, empty folders and errors with retry appear
+under the affected row. The tree follows the current path independently of list filters.
+
 ## 2026-11-27 acceptance fix conventions
 
 Expanded host trees show hierarchy lines; floating tab-strip blank space supports dragging. Forwarding

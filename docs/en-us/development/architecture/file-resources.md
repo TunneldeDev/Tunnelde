@@ -27,6 +27,13 @@ Closing a view never implies that a filesystem write stopped or rolled back.
 >   - !case `releases a native ticket both before registration and after a late open`
 >   - !case `releases failed range reads and does not deliver partial text`
 
+## Directory tree reads
+
+Expansion uses the file page’s existing local or remote listing service. Each tree can have
+two pending branch reads. The page shares in-flight reads by source and path with prefetch,
+and ignores results from an earlier refresh or a different session. Expanding a branch leaves
+navigation history and file selection intact. Only tree visibility is a saved view preference.
+
 ## Preview ownership
 
 Local preview ranges, built-in text previews and plugin local text reads use the

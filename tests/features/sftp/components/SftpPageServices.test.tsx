@@ -152,6 +152,44 @@ it("uses the injected listing backend for breadcrumb folder menus", async () => 
   await waitFor(() => expect(f.list.mock.calls.length).toBeGreaterThan(before));
   expect(fallback).not.toHaveBeenCalled();
 });
+it("keeps tree reads and navigation on the floating page's injected session", async () => {
+  const f = fixture();
+  const fallback = vi.spyOn(api, "sftpList").mockRejectedValue(new Error("unscoped I/O"));
+  const source = { kind: "remote", sessionId: "scoped" } as const;
+  const entry = {
+    name: "branch",
+    path: "/owned/branch",
+    isDir: true,
+    isHidden: false,
+    size: 0,
+    modified: null,
+    permissions: null,
+  };
+  f.list.mockImplementation(async (_, path) => ({
+    path: path ?? "/owned",
+    entries: path === "/owned" ? [entry] : [],
+  }));
+  render(
+    <SftpPageView
+      services={f.services}
+      sessionId="scoped"
+      tabId="sftp:scoped"
+      single={{ ownerSessionId: "scoped", source, path: "/owned" }}
+    />,
+  );
+  await screen.findByText("branch");
+  fireEvent.click(screen.getByRole("button", { name: "Directory tree" }));
+  fireEvent.click(screen.getByRole("button", { name: "Expand branch" }));
+  await screen.findByText("No subfolders");
+  expect(f.list).toHaveBeenCalledWith(source, "/");
+  expect(f.list).toHaveBeenCalledWith(source, "/owned/branch");
+  fireEvent.click(screen.getByRole("treeitem", { name: "branch" }));
+  await waitFor(() =>
+    expect(screen.getByRole("treeitem", { selected: true }).title).toBe(entry.path),
+  );
+  expect(f.setFileSession).toHaveBeenCalledTimes(1);
+  expect(fallback).not.toHaveBeenCalled();
+});
 it("only projects file-view preferences, excluding credentials, providers and unrelated settings", () => {
   const projected = filePagePreferenceProjection(DEFAULT_SETTINGS);
   expect(Object.keys(projected).sort()).toEqual([
