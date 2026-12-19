@@ -152,12 +152,14 @@ export function bindTerminalSuggestions(
   let keyboardInput = false;
   let composing = false;
   let preview: CommandSuggestion | null = null;
+  let selected: string | undefined;
   const hide = () => {
     if (preview) display(null);
     preview = null;
   };
   const clear = () => {
     match = undefined;
+    selected = undefined;
     keyboardInput = false;
     hide();
   };
@@ -171,6 +173,7 @@ export function bindTerminalSuggestions(
   };
 
   const keyListener = terminal.onKey(({ key, domEvent }) => {
+    selected = undefined;
     hide();
     if (
       composing ||
@@ -237,9 +240,9 @@ export function bindTerminalSuggestions(
     if (echoed !== length || length < 2 || command[length - 1] === " ") return null;
     const prefix = command.slice(0, length);
     const candidates = suggestions(prefix, history);
-    const first = candidates[0];
-    if (!first) return null;
-    return { command: first, candidates, prefix, suffix: first.slice(length), row, column };
+    const chosen = selected && candidates.includes(selected) ? selected : candidates[0];
+    if (!chosen) return null;
+    return { command: chosen, candidates, prefix, suffix: chosen.slice(length), row, column };
   };
 
   const refresh = () => {
@@ -273,7 +276,7 @@ export function bindTerminalSuggestions(
     accept(event: KeyboardEvent, visible: CommandSuggestion | null) {
       if (
         event.type !== "keydown" ||
-        event.key !== "Tab" ||
+        !["Tab", "ArrowUp", "ArrowDown", "Escape"].includes(event.key) ||
         event.defaultPrevented ||
         event.repeat ||
         event.shiftKey ||
@@ -288,12 +291,21 @@ export function bindTerminalSuggestions(
       )
         return false;
       const next = candidate();
-      clear();
-      if (!next || next.command !== visible.command || !isSuggestionCommand(next.command))
+      if (!next || next.command !== visible.command || !isSuggestionCommand(next.command)) {
+        clear();
         return false;
+      }
       event.preventDefault();
       event.stopPropagation();
-      terminal.input(next.suffix, true);
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        const direction = event.key === "ArrowDown" ? 1 : -1;
+        const index = next.candidates.indexOf(next.command);
+        selected = next.candidates[(index + direction + next.candidates.length) % next.candidates.length];
+        refresh();
+      } else {
+        clear();
+        if (event.key === "Tab") terminal.input(next.suffix, true);
+      }
       return true;
     },
     dispose() {

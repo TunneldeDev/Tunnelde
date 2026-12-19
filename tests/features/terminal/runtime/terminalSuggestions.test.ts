@@ -98,6 +98,37 @@ it("bounds and deduplicates matches without crowding out built-in subcommands", 
   expect(s.sent.join("")).toBe("git cherry-pick");
 });
 
+it("selects subcommands with arrows and inserts the selected suffix only on Tab", async () => {
+  const s = await shell();
+  s.type("git ch");
+  await s.output("git ch");
+  const before = s.preview();
+  const down = tab({ key: "ArrowDown" });
+  expect(s.accept(down)).toBe(true);
+  expect(down.defaultPrevented).toBe(true);
+  expect(s.preview()?.command).toBe("git cherry-pick");
+  expect(s.sent.join("")).toBe("git ch");
+  expect(s.accept(tab(), before)).toBe(false);
+  await s.output("\x1b[0m");
+  expect(s.preview()?.command).toBe("git cherry-pick");
+  expect(s.accept()).toBe(true);
+  expect(s.sent.join("")).toBe("git cherry-pick");
+});
+
+it("wraps candidate selection and dismisses with Escape before returning keys to the shell", async () => {
+  const s = await shell();
+  s.type("git ch");
+  await s.output("git ch");
+  expect(s.accept(tab({ key: "ArrowUp" }))).toBe(true);
+  expect(s.preview()?.command).toBe("git cherry-pick");
+  expect(s.accept(tab({ key: "ArrowDown" }))).toBe(true);
+  expect(s.preview()?.command).toBe("git checkout");
+  expect(s.accept(tab({ key: "Escape" }))).toBe(true);
+  expect(s.preview()).toBeNull();
+  expect(s.accept(tab({ key: "ArrowUp" }))).toBe(false);
+  expect(s.sent.join("")).toBe("git ch");
+});
+
 it("rechecks the rendered suggestion after history invalidation", async () => {
   const s = await shell();
   s.type("git ch");

@@ -70,9 +70,21 @@ function setup(hostId: string | null) {
       await echo(text);
     },
     commands: () => [...view.container.querySelectorAll("code")].map((code) => code.textContent),
-    accept: () => controlsRef.current?.accept(new KeyboardEvent("keydown", { key: "Tab" })),
+    selected: () => view.container.querySelector('code[data-selected="true"]')?.textContent,
+    accept: (key = "Tab") => controlsRef.current?.accept(new KeyboardEvent("keydown", { key })),
   };
 }
+
+it("highlights the candidate selected with the terminal arrow keys and dismisses with Escape", async () => {
+  vi.spyOn(api, "historyList").mockResolvedValue([]);
+  const s = setup("one");
+  await s.type("git ch");
+  expect(s.selected()).toBe("git checkout");
+  act(() => expect(s.accept("ArrowDown")).toBe(true));
+  expect(s.selected()).toBe("git cherry-pick");
+  act(() => expect(s.accept("Escape")).toBe(true));
+  expect(s.commands()).toEqual([]);
+});
 
 it("refreshes only this host's saved history and drops removed commands before a new read", async () => {
   const list = vi

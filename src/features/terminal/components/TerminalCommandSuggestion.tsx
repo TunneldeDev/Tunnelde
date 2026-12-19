@@ -24,19 +24,28 @@ export function TerminalCommandSuggestion({
   const { t } = useTranslation();
   const [preview, setPreview] = useState<CommandSuggestion | null>(null);
   const visible = useRef<CommandSuggestion | null>(null);
-  const first = useRef<HTMLElement>(null);
+  const selected = useRef<HTMLElement>(null);
   const cell = terminal.dimensions?.css.cell;
   const shown = cell?.width && cell.height ? preview : null;
 
   // Only a committed preview can own Tab, even if output and a key arrive
   // before React paints the next suggestion.
   useLayoutEffect(() => {
-    const command = first.current;
+    const command = selected.current;
     if (command && command.offsetHeight > command.parentElement!.clientHeight) {
       // Don't offer to insert a command whose end is clipped on a short terminal.
       controlsRef.current?.clear();
       visible.current = null;
-    } else visible.current = shown;
+    } else {
+      if (command) {
+        const list = command.parentElement!;
+        list.scrollTop = Math.max(
+          command.offsetTop + command.offsetHeight - list.clientHeight,
+          Math.min(list.scrollTop, command.offsetTop),
+        );
+      }
+      visible.current = shown;
+    }
   }, [shown, controlsRef]);
 
   useLayoutEffect(() => {
@@ -76,14 +85,18 @@ export function TerminalCommandSuggestion({
       }}
     >
       <div className="terminal-command-suggestion__list">
-        {shown.candidates.map((candidate, index) => (
-          <code key={candidate} ref={index === 0 ? first : undefined}>
+        {shown.candidates.map((candidate) => (
+          <code
+            key={candidate}
+            ref={candidate === shown.command ? selected : undefined}
+            data-selected={candidate === shown.command}
+          >
             {shown.prefix}
             <strong>{candidate.slice(shown.prefix.length)}</strong>
           </code>
         ))}
       </div>
-      <kbd>Tab</kbd>
+      <span className="terminal-command-suggestion__keys"><kbd>↑ ↓</kbd> <kbd>Tab</kbd> <kbd>Esc</kbd></span>
     </div>
   );
 }

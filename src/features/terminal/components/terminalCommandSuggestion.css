@@ -20,6 +20,7 @@
 }
 
 .terminal-command-suggestion__list {
+  position: relative;
   min-width: 0;
   max-height: inherit;
   overflow: hidden;
@@ -34,8 +35,17 @@
   color: var(--td-muted);
 }
 
-.terminal-command-suggestion code:first-child strong {
+.terminal-command-suggestion code[data-selected="true"] {
+  background: var(--td-hover);
+}
+
+.terminal-command-suggestion code[data-selected="true"] strong {
   color: var(--td-text);
+}
+
+.terminal-command-suggestion__keys {
+  flex: none;
+  white-space: nowrap;
 }
 
 .terminal-command-suggestion kbd {

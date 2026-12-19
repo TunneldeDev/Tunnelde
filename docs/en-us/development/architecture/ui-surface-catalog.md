@@ -349,8 +349,9 @@ cursor. It combines built-in commands and subcommands with the current host's la
 application history entries. Only single-line commands up to 160 characters without control or
 formatting characters qualify. History recording still requires separate opt-in.
 
-Type more to narrow the list. Plain Tab inserts only the first visible match's suffix without
-submitting the line. The shell handles Tab when suggestions are off or no match is visible.
+Type more to narrow the list, use Up/Down to select a candidate, or Escape to dismiss it.
+Plain Tab inserts the selected visible candidate's suffix without submitting the line.
+The shell handles these keys when suggestions are off or no match is visible.
 The matcher never queries the remote shell. Editing, composition, selection, alternate screens,
 resizing and moving a session dismiss suggestions.
 
