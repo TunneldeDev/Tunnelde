@@ -86,6 +86,7 @@ pub(crate) enum HostCommand {
     ImportSsh {},
     Import {},
     ExportAll {},
+    ServerOverview {},
     EditGroup {
         group: HostTarget,
     },

@@ -2984,6 +2984,25 @@
     "imported_other": "Hôtes {{count}} importés",
     "imported_many": "Hôtes {{count}} importés"
   },
+  "serverOverview": {
+    "title": "Vue des serveurs",
+    "summary": "Hôtes enregistrés {{total}} · Connectés {{connected}}",
+    "scope": "Seules les sessions SSH ordinaires sont comptées. Les sessions dédiées aux redirections, aux montages et aux proxys restent ouvertes.",
+    "disconnected": "Déconnecté",
+    "confirmConnect": "Confirmer la connexion",
+    "confirmDisconnect": "Confirmer la déconnexion",
+    "connectWarning": "Ouvrir un terminal par hôte répertorié avec la méthode d’authentification configurée et les éventuels identifiants enregistrés ? Seules les clés d’hôte approuvées sont acceptées.",
+    "disconnectWarning": "Fermer les sessions SSH indiquées ? Leurs onglets seront fermés et les commandes et transferts de fichiers en cours risquent d’être interrompus. Enregistrez d’abord votre travail.",
+    "recover": "Connectez-vous à chaque hôte séparément pour vérifier sa clé ou fournir les identifiants manquants.",
+    "queued": "En attente",
+    "running": "En cours",
+    "stopped": "Arrêté",
+    "success": "Réussi",
+    "progress": "Traités {{done}} / {{total}} · Échecs {{failed}}",
+    "closed": "Sessions fermées {{closed}} / {{total}}",
+    "stop": "Arrêter les hôtes en attente",
+    "back": "Retour à la vue d’ensemble"
+  },
   "connections": {
     "search": "Sessions de recherche…",
     "selected_one": "{{count}} sélectionné",

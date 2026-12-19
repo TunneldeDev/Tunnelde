@@ -3065,6 +3065,25 @@
     "imported_one": "已导入 {{count}} 台主机",
     "imported_other": "已导入 {{count}} 台主机"
   },
+  "serverOverview": {
+    "title": "服务器总览",
+    "summary": "已保存主机 {{total}} · 已连接 {{connected}}",
+    "scope": "仅统计普通 SSH 会话。转发、挂载和代理专用会话将保持连接。",
+    "disconnected": "未连接",
+    "confirmConnect": "确认连接",
+    "confirmDisconnect": "确认断开",
+    "connectWarning": "使用各主机配置的认证方式和已保存的凭据，为列表中的每台主机打开一个终端？仅接受已信任的主机密钥。",
+    "disconnectWarning": "断开列出的 SSH 会话？相关标签页将关闭，正在运行的命令和文件传输可能中断。请先保存工作。",
+    "recover": "请单独连接主机以核对主机密钥或补充凭据。",
+    "queued": "排队中",
+    "running": "进行中",
+    "stopped": "已停止",
+    "success": "成功",
+    "progress": "已处理 {{done}} / {{total}} · 失败 {{failed}}",
+    "closed": "已断开 {{closed}} / {{total}}",
+    "stop": "停止排队中的主机",
+    "back": "返回总览"
+  },
   "connections": {
     "search": "搜索会话…",
     "selectSession": "选择 {{name}} · {{id}}",

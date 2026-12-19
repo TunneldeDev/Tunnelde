@@ -2973,6 +2973,25 @@
     "imported_one": "{{count}}-Host importiert",
     "imported_other": "Importierte {{count}}-Hosts"
   },
+  "serverOverview": {
+    "title": "Serverübersicht",
+    "summary": "Gespeicherte Hosts {{total}} · Verbunden {{connected}}",
+    "scope": "Nur reguläre SSH-Sitzungen zählen. Eigene Sitzungen für Weiterleitungen, Einbindungen und Proxys bleiben offen.",
+    "disconnected": "Getrennt",
+    "confirmConnect": "Verbindung bestätigen",
+    "confirmDisconnect": "Trennung bestätigen",
+    "connectWarning": "Für jeden aufgeführten Host ein Terminal mit der konfigurierten Anmeldung und ggf. gespeicherten Zugangsdaten öffnen? Nur vertrauenswürdige Hostschlüssel werden akzeptiert.",
+    "disconnectWarning": "Aufgeführte SSH-Sitzungen schließen? Die zugehörigen Tabs werden geschlossen. Laufende Befehle und Dateiübertragungen können abbrechen. Speichern Sie zuerst Ihre Arbeit.",
+    "recover": "Stellen Sie die Verbindung einzeln her, um den Hostschlüssel zu prüfen oder fehlende Zugangsdaten einzugeben.",
+    "queued": "In Warteschlange",
+    "running": "In Bearbeitung",
+    "stopped": "Gestoppt",
+    "success": "Erfolgreich",
+    "progress": "Bearbeitet {{done}} / {{total}} · Fehlgeschlagen {{failed}}",
+    "closed": "Geschlossen {{closed}} / {{total}}",
+    "stop": "Wartende Hosts stoppen",
+    "back": "Zurück zur Übersicht"
+  },
   "connections": {
     "search": "Suchsitzungen…",
     "selected_one": "{{count}} ausgewählt",

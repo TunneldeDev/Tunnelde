@@ -3065,6 +3065,25 @@
     "imported_one": "Imported {{count}} host",
     "imported_other": "Imported {{count}} hosts"
   },
+  "serverOverview": {
+    "title": "Server overview",
+    "summary": "Saved hosts {{total}} · Connected {{connected}}",
+    "scope": "Only regular SSH sessions are counted. Dedicated forwarding, mount and proxy sessions stay open.",
+    "disconnected": "Disconnected",
+    "confirmConnect": "Confirm connect",
+    "confirmDisconnect": "Confirm disconnect",
+    "connectWarning": "Open one terminal per listed host using its configured authentication and any saved credentials? Only trusted host keys are accepted.",
+    "disconnectWarning": "Close the listed SSH sessions? This closes their tabs and can interrupt running commands and file transfers. Save your work first.",
+    "recover": "Connect individually to review a host key or supply missing credentials.",
+    "queued": "Queued",
+    "running": "In progress",
+    "stopped": "Stopped",
+    "success": "Succeeded",
+    "progress": "Processed {{done}} / {{total}} · Failed {{failed}}",
+    "closed": "Closed {{closed}} / {{total}}",
+    "stop": "Stop queued hosts",
+    "back": "Back to overview"
+  },
   "connections": {
     "search": "Search sessions…",
     "selected_one": "{{count}} selected",
