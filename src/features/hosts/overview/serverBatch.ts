@@ -52,7 +52,7 @@ export function serverRows(
     byHost.set(session.hostId, list);
   }
   return data.hosts
-    .filter((host) => !host.source)
+    .filter((host) => !host.source && (host.protocol ?? "ssh") === "ssh")
     .map((host) => {
       const live = byHost.get(host.id) ?? [];
       return {

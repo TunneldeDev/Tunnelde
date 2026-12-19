@@ -41,7 +41,7 @@ export function FileRemoteDialog({
       sensitivity: "base",
     });
     return hosts
-      .filter((host) => matchesHostQuery(host, search))
+      .filter((host) => (host.protocol ?? "ssh") === "ssh" && matchesHostQuery(host, search))
       .sort((a, b) => Number(b.favorite) - Number(a.favorite) || collator.compare(a.name, b.name));
   }, [hosts, query, i18n.resolvedLanguage]);
   if (connecting)

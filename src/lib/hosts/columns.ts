@@ -28,7 +28,7 @@ export interface HostListPreferences {
 }
 export const defaultHostListPreferences = (): HostListPreferences => ({
   view: "tree",
-  order: ["name", "address", "user", "port", "group"],
+  order: ["name", "address", "protocol", "user", "port", "group"],
   hidden: ["port", "group"],
   widths: {},
   sort: null,
@@ -75,7 +75,7 @@ export function builtinHostColumns(
   labels: Record<string, string>,
 ): DisplayHostColumn[] {
   const names = new Map(groups.map((group) => [group.id, group.name]));
-  return ["name", "address", "user", "port", "group"].map((key) => ({
+  return ["name", "address", "protocol", "user", "port", "group"].map((key) => ({
     key,
     label: labels[key] ?? key,
     width: key === "name" ? 200 : key === "address" ? 180 : 100,
@@ -89,11 +89,15 @@ export function builtinHostColumns(
               ? host.host
               : key === "user"
                 ? host.username
-                : key === "group"
-                  ? (names.get(host.groupId ?? "") ?? "")
-                  : key === "port"
-                    ? host.port
-                    : host.name,
+                : key === "protocol"
+                  ? (host.protocol ?? "ssh").toUpperCase()
+                  : key === "group"
+                    ? (names.get(host.groupId ?? "") ?? "")
+                    : key === "port"
+                      ? host.protocol === "serial"
+                        ? ""
+                        : host.port
+                      : host.name,
         },
       ]),
     ),

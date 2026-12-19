@@ -158,6 +158,13 @@ export interface Group {
 }
 
 export type AuthMethod = "password" | "key" | "agent" | "keyboardInteractive";
+export interface SerialOptions {
+  dataBits: number;
+  stopBits: string;
+  parity: string;
+  flowControl: string;
+}
+export type HostProtocol = "ssh" | "vnc" | "telnet" | "rdp" | "serial";
 
 export interface Host {
   source?: HostSourceReference;
@@ -166,9 +173,14 @@ export interface Host {
   name: string;
   host: string;
   port: number;
+  /** Connection client used when opening this saved host. Older native builds omit it. */
+  protocol?: HostProtocol;
   username: string;
   authMethod: AuthMethod;
   keyPath: string | null;
+  serialDevice?: string | null;
+  baudRate?: number | null;
+  serialOptions?: SerialOptions | null;
   favorite: boolean;
   color: string | null;
   tags: string[];
@@ -184,9 +196,13 @@ export interface HostInput {
   groupId?: string | null;
   host: string;
   port?: number;
+  protocol?: HostProtocol;
   username?: string;
   authMethod?: AuthMethod;
   keyPath?: string | null;
+  serialDevice?: string | null;
+  baudRate?: number | null;
+  serialOptions?: SerialOptions | null;
   favorite?: boolean;
   color?: string | null;
   tags?: string[];

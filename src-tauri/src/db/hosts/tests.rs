@@ -8,9 +8,13 @@ fn draft(name: &str, group_id: Option<&str>) -> HostDraft {
         group_id: group_id.map(str::to_string),
         host: "example.com".into(),
         port: Some(22),
+        protocol: None,
         username: Some("root".into()),
         auth_method: Some("password".into()),
         key_path: None,
+        serial_device: None,
+        baud_rate: None,
+        serial_options: None,
         favorite: false,
         color: None,
         tags: Vec::new(),
@@ -120,4 +124,19 @@ fn keeps_the_dragged_order() {
         Ok(())
     })
     .expect("host order");
+}
+
+#[test]
+fn serial_options_survive_database_reload_and_clear_on_protocol_change() {
+    Database::in_memory().unwrap().with(|conn|{
+       let input:HostInput=serde_json::from_value(serde_json::json!({"name":"UART","host":"COM12","protocol":"serial","baudRate":9600,"serialOptions":{"dataBits":7,"parity":"e","stopBits":"2","flowControl":"R"}}))?;
+       let id=create_host(conn,&input.validate()?)?.id;
+       let saved=find_host(conn,&id)?;
+       assert_eq!(saved.protocol,"serial");
+       assert_eq!(saved.serial_options.unwrap().config(saved.baud_rate.unwrap())?,"9600,7,e,2,R");
+       let replaced=update_host(conn,&id,&draft("ssh",None))?;
+       assert_eq!(replaced.protocol,"ssh");
+       assert!(replaced.serial_options.is_none() && replaced.serial_device.is_none());
+       Ok(())
+    }).unwrap();
 }

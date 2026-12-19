@@ -299,6 +299,15 @@
     "clearSearch": "清空主机搜索"
   },
   "host": {
+    "protocol": "协议",
+    "invalidProtocol": "该操作不支持此主机协议。",
+    "serialBaud": "波特率",
+    "dataBits": "数据位",
+    "stopBits": "停止位",
+    "parity": "校验位",
+    "flowControl": "流控",
+    "odd": "奇校验",
+    "even": "偶校验",
     "name": "名称",
     "address": "地址",
     "port": "端口",

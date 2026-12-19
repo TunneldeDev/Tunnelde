@@ -71,7 +71,11 @@ export function HostPageView({
           />
           <div className="host-head__text">
             <h1 className="host-head__title">{host.name}</h1>
-            <p className="host-head__meta">{hostSubtitle(host.username, host.host, host.port)}</p>
+            <p className="host-head__meta">
+              {host.protocol === "serial"
+                ? host.host
+                : hostSubtitle(host.username, host.host, host.port)}
+            </p>
           </div>
         </div>
         <div className="host-head__actions">
@@ -90,30 +94,34 @@ export function HostPageView({
           >
             {t("terminal.connect")}
           </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            leading={<FolderTree size={13} />}
-            onClick={services.sftp}
-          >
-            {t("sftp.title")}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            leading={<Activity size={13} />}
-            onClick={services.monitor}
-          >
-            {t("monitor.open")}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            leading={<List size={13} />}
-            onClick={services.processes}
-          >
-            {t("processes.title")}
-          </Button>
+          {(host.protocol ?? "ssh") === "ssh" && (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                leading={<FolderTree size={13} />}
+                onClick={services.sftp}
+              >
+                {t("sftp.title")}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                leading={<Activity size={13} />}
+                onClick={services.monitor}
+              >
+                {t("monitor.open")}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                leading={<List size={13} />}
+                onClick={services.processes}
+              >
+                {t("processes.title")}
+              </Button>
+            </>
+          )}
           {!host.source && (
             <>
               <IconButton
@@ -138,10 +146,25 @@ export function HostPageView({
       <section className="card">
         <h2 className="card__title">{t("host.details")}</h2>
         <dl className="detail-grid">
-          <Detail label={t("host.address")} value={host.host} />
-          <Detail label={t("host.port")} value={String(host.port)} />
-          <Detail label={t("host.username")} value={host.username || "—"} />
-          <Detail label={t("host.authMethod")} value={t(AUTH_LABELS[host.authMethod])} />
+          {(host.protocol ?? "ssh") !== "serial" && (
+            <Detail label={t("host.address")} value={host.host} />
+          )}
+          <Detail label={t("host.protocol")} value={(host.protocol ?? "ssh").toUpperCase()} />
+          {(host.protocol ?? "ssh") !== "serial" && (
+            <Detail label={t("host.port")} value={String(host.port)} />
+          )}
+          {(host.protocol ?? "ssh") === "serial" ? (
+            <Detail label={t("connectionMethods.serial")} value={host.serialDevice ?? host.host} />
+          ) : null}
+          {(host.protocol ?? "ssh") === "serial" && host.baudRate ? (
+            <Detail label={t("host.serialBaud")} value={String(host.baudRate)} />
+          ) : null}
+          {(host.protocol ?? "ssh") === "ssh" && (
+            <>
+              <Detail label={t("host.username")} value={host.username || "—"} />
+              <Detail label={t("host.authMethod")} value={t(AUTH_LABELS[host.authMethod])} />
+            </>
+          )}
           <Detail label={t("host.group")} value={groupName ?? t("common.none")} />
           {host.authMethod === "key" ? (
             <Detail label={t("host.keyPath")} value={host.keyPath ?? "—"} />
@@ -212,7 +235,7 @@ export function HostPage({ hostId }: { hostId: string | null }) {
     >
       {host && (
         <>
-          <ForwardingSection key={host.id} host={host} />
+          {(host.protocol ?? "ssh") === "ssh" && <ForwardingSection key={host.id} host={host} />}
           {!host.source && <HostFieldsSection key={`fields:${host.id}`} hostId={host.id} />}
           {!host.source && <HostDetailsSections key={`details:${host.id}`} hostId={host.id} />}
         </>

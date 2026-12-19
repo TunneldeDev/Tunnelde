@@ -32,6 +32,7 @@ fn changed() -> AppError {
 
 fn same_destination(a: &Host, b: &Host) -> bool {
     a.id == b.id
+        && a.protocol == b.protocol
         && a.host == b.host
         && a.port == b.port
         && a.username == b.username
@@ -55,6 +56,9 @@ fn capture_nodes(
         .chain(std::iter::once(Ok(host.clone())))
         .map(|host| {
             let host = host?;
+            if host.protocol != "ssh" {
+                return Err(crate::error::AppError::validation("host.invalidProtocol"));
+            }
             let key = db::known_hosts::find(conn, &host.host, host.port as i64)?
                 .map(|key| key.fingerprint);
             let incarnation = if host.id.starts_with(crate::plugins::host_sources::PREFIX) {

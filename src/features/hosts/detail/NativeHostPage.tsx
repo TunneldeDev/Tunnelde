@@ -95,7 +95,8 @@ function Content({ client, record, model }: NativeViewProps & { model: HostDetai
               </Button>
             </section>
           ) : (
-            host && (
+            host &&
+            (host.protocol ?? "ssh") === "ssh" && (
               <ForwardingReadScope value={detail.forwarding}>
                 <WindowForwardingSection
                   key={host.id}

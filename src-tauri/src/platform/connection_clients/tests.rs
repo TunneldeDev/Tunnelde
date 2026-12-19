@@ -144,12 +144,34 @@ fn serial_devices_are_canonical_and_must_still_exist_at_launch() {
         assert!(!ports::serial_name(bad, false));
     }
     let request = |device: &str, baud| Request::Serial {
+        options: None,
         device: device.into(),
         baud,
     };
     let devices = || Ok(vec!["COM17".to_string()]);
     let (_, args) = prepare(request("COM17", 115200), devices).unwrap();
     assert_eq!(args, ["-serial", "COM17", "-sercfg", "115200,8,n,1,N"]);
+    let custom = Request::Serial {
+        device: "COM17".into(),
+        baud: 9600,
+        options: Some(crate::models::SerialOptions {
+            data_bits: 7,
+            parity: "e".into(),
+            stop_bits: "2".into(),
+            flow_control: "R".into(),
+        }),
+    };
+    let (_, args) = prepare(custom, devices).unwrap();
+    assert_eq!(args, ["-serial", "COM17", "-sercfg", "9600,7,e,2,R"]);
+    let invalid = Request::Serial {
+        device: "COM17".into(),
+        baud: 9600,
+        options: Some(crate::models::SerialOptions {
+            data_bits: 9,
+            ..crate::models::SerialOptions::default()
+        }),
+    };
+    assert!(prepare(invalid, devices).is_err());
     assert!(prepare(request("COM17", 115200), || Ok(vec![])).is_err());
     assert!(prepare(request("COM17", 0), devices).is_err());
     assert!(prepare(request("COM17", 115201), devices).is_err());
