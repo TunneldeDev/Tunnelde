@@ -20,7 +20,7 @@ terminal through the declared API.
 | `ui.trusted`     | Loads the trusted sidebar frontend and host UI components                  |
 | `sessions.read`  | Lists currently authenticated SSH sessions                                 |
 | `workspace.read` | Matches open terminal tabs to live SSH sessions and detects the active tab |
-| `ssh.exec`       | Writes reviewed text to the selected SSH terminal                          |
+| `ssh.exec`       | Writes command text to the selected SSH terminal                           |
 
 The plugin does not read passwords, keys, terminal output, files or saved hosts.
 
@@ -41,8 +41,8 @@ storage limit for serialized metadata.
 
 ## Insert and Run
 
-Both actions open an in-panel review with the complete command and selected terminal. The
-plugin then asks for a separate manual confirmation through Tunnelde.
+Choose a target terminal, then click an action on a saved command to send it immediately.
+The complete command remains visible on its card.
 
 **Insert** writes the command text without Enter. This leaves the terminal ready for you to
 inspect or edit before running it.
@@ -50,8 +50,8 @@ inspect or edit before running it.
 **Run** writes the command text followed by carriage return. This submits the command to the
 selected SSH terminal.
 
-The plugin reads workspace and session state again before showing the confirmation and again
-after confirmation. If the selected terminal tab closes or is replaced, the write is cancelled
+The plugin reads workspace and session state again before sending. If the selected terminal
+tab closes or is replaced, the write is cancelled
 and you must choose a target again. A missing or disconnected terminal leaves the action
 disabled. Clicking a command never chooses a different target silently.
 

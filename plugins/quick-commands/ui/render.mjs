@@ -25,25 +25,21 @@ export function renderQuickCommands(props) {
     commandText,
     description,
     formError,
-    review,
     notice,
     busy,
-    reviewRef,
     setSelectedId,
     setTargetError,
     setQuery,
     setName,
     setCommandText,
     setDescription,
-    setReview,
     setNotice,
     refreshTargets,
     startEditing,
     closeEditor,
     saveCommand,
     removeCommand,
-    beginReview,
-    confirmReview,
+    sendCommand,
   } = props;
   const { Button, Field, Input, Textarea, IconButton, EmptyState } = components;
   const selected = terminals.find((item) => item.id === selectedId);
@@ -100,7 +96,6 @@ export function renderQuickCommands(props) {
           disabled: targetsLoading || busy || terminals.length === 0,
           onChange: (event) => {
             setSelectedId(event.target.value);
-            setReview(null);
             setTargetError("");
           },
         },
@@ -268,7 +263,7 @@ export function renderQuickCommands(props) {
                       {
                         size: "sm",
                         variant: "ghost",
-                        onClick: () => beginReview(item, "insert"),
+                        onClick: () => void sendCommand(item, "insert"),
                         disabled: busy || loading || !selected,
                       },
                       t.insert,
@@ -278,7 +273,7 @@ export function renderQuickCommands(props) {
                       {
                         size: "sm",
                         variant: "primary",
-                        onClick: () => beginReview(item, "run"),
+                        onClick: () => void sendCommand(item, "run"),
                         disabled: busy || loading || !selected,
                       },
                       t.run,
@@ -389,63 +384,6 @@ export function renderQuickCommands(props) {
             disabled: storageLocked,
           },
           `+ ${t.add}`,
-        )
-      : null,
-    review
-      ? React.createElement(
-          "section",
-          {
-            className: "qc__review",
-            ref: reviewRef,
-            role: "alertdialog",
-            "aria-label": t.review,
-            "aria-modal": "false",
-          },
-          React.createElement(
-            "div",
-            { className: "qc__review-top" },
-            React.createElement(
-              "span",
-              { className: "qc__review-icon", "aria-hidden": true },
-              review.action === "run" ? "↵" : "→",
-            ),
-            React.createElement(
-              "div",
-              null,
-              React.createElement("span", { className: "qc__eyebrow" }, t.review),
-              React.createElement("h2", { className: "qc__review-title" }, review.name),
-            ),
-          ),
-          React.createElement("p", { className: "qc__review-label" }, t.selectedTerminal),
-          React.createElement("code", { className: "qc__review-target" }, review.targetLabel),
-          React.createElement("p", { className: "qc__review-label" }, t.command),
-          React.createElement("pre", { className: "qc__review-code" }, review.text),
-          React.createElement(
-            "p",
-            { className: "qc__review-hint" },
-            review.action === "run" ? t.runHint : t.insertHint,
-          ),
-          React.createElement(
-            "div",
-            { className: "qc__review-actions" },
-            React.createElement(
-              Button,
-              { size: "sm", variant: "ghost", onClick: () => setReview(null), disabled: busy },
-              t.cancel,
-            ),
-            React.createElement(
-              Button,
-              {
-                size: "sm",
-                variant: review.action === "run" ? "primary" : "secondary",
-                onClick: () => {
-                  void confirmReview();
-                },
-                disabled: busy,
-              },
-              busy ? "…" : review.action === "run" ? t.firstRun : t.firstInsert,
-            ),
-          ),
         )
       : null,
     notice

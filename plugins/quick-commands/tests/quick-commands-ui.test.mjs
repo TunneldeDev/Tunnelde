@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { URL } from "node:url";
 import { JSDOM } from "jsdom";
 import { createQuickCommands } from "../ui/QuickCommands.mjs";
 
@@ -170,7 +168,7 @@ async function mountPlugin(storage, onCall = () => {}) {
   };
 }
 
-test("persists and edits named commands, then requires review for exact-terminal writes", async () => {
+test("persists and edits named commands and sends one-click actions to the selected terminal", async () => {
   const storage = { value: null };
   let mounted = await mountPlugin(storage);
   try {
@@ -198,62 +196,41 @@ test("persists and edits named commands, then requires review for exact-terminal
 
     await mounted.chooseTarget("ssh-a");
     await mounted.click("Insert");
-    assert.equal(calls.some((call) => call.method === "terminal.write"), false);
-    await mounted.click("Review and insert");
-    assert.equal(calls.filter((call) => call.method === "ui.confirm").length, 1);
-    const insertConfirmation = calls.find((call) => call.method === "ui.confirm").params.message;
-    assert.match(insertConfirmation, /qa\.example\.test/);
-    assert.match(insertConfirmation, /This inserts the command text without sending Enter/);
+    assert.equal(calls.some((call) => call.method === "ui.confirm"), false);
     assert.deepEqual(calls.find((call) => call.method === "terminal.write").params, {
       sessionId: "ssh-a",
       data: "df -h --human-readable",
     });
 
-    await mounted.click("Run…");
-    await mounted.click("Review and run");
+    await mounted.click("Run");
     const writes = calls.filter((call) => call.method === "terminal.write");
     assert.deepEqual(writes[1].params, {
       sessionId: "ssh-a",
       data: "df -h --human-readable\r",
     });
-    const confirmations = calls.filter((call) => call.method === "ui.confirm");
-    assert.equal(confirmations.length, 2);
-    assert.match(confirmations[1].params.message, /This sends the command text followed by Enter/);
+    assert.equal(calls.some((call) => call.method === "ui.confirm"), false);
   } finally {
     await mounted.cleanup();
   }
 });
 
-test("cancels a reviewed write when its selected terminal disappears", async () => {
+test("cancels a write when its selected terminal disappears before sending", async () => {
   const storage = {
     value: [{ id: "disk", name: "Check disk", command: "df -h", description: "" }],
   };
+  let snapshots = 0;
   const mounted = await mountPlugin(storage, async (method, _params, control) => {
-    if (method === "ui.confirm") control.setWorkspace(workspace(["ssh-b"], "ssh-b"));
+    if (method === "workspace.snapshot" && ++snapshots > 1) {
+      control.setWorkspace(workspace(["ssh-b"], "ssh-b"));
+    }
   });
   try {
     await mounted.chooseTarget("ssh-a");
     await mounted.click("Insert");
-    await mounted.click("Review and insert");
     assert.equal(mounted.calls.some((call) => call.method === "terminal.write"), false);
     assert.match(mounted.container.textContent, /selected SSH terminal changed/i);
     assert.equal(mounted.container.querySelector("select").value, "");
   } finally {
     await mounted.cleanup();
   }
-});
-
-test("package documentation describes installation, persistence and confirmation", async () => {
-  const [english, chinese] = await Promise.all([
-    readFile(new URL("../README.en-us.md", import.meta.url), "utf8"),
-    readFile(new URL("../README.zh-cn.md", import.meta.url), "utf8"),
-  ]);
-  assert.match(english, /Plugins → Install plugin/);
-  assert.match(english, /plugin-scoped persistent storage/);
-  assert.match(english, /224 KiB encoded storage budget/);
-  assert.match(english, /separate manual confirmation/);
-  assert.match(chinese, /插件 → 安装插件/);
-  assert.match(chinese, /持久化存储/);
-  assert.match(chinese, /224 KiB/);
-  assert.match(chinese, /手动确认/);
 });

@@ -33,11 +33,9 @@ export function createQuickCommands(context) {
     const [commandText, setCommandText] = React.useState("");
     const [description, setDescription] = React.useState("");
     const [formError, setFormError] = React.useState("");
-    const [review, setReview] = React.useState(null);
     const [notice, setNotice] = React.useState("");
     const [busy, setBusy] = React.useState(false);
     const request = React.useRef(0);
-    const reviewRef = React.useRef(null);
 
     React.useEffect(() => {
       let current = true;
@@ -103,19 +101,6 @@ export function createQuickCommands(context) {
       void refreshTargets(true);
     }, [refreshTargets]);
 
-    React.useEffect(() => {
-      const selected = terminals.find((item) => item.id === selectedId);
-      if (review && !selected) {
-        setReview(null);
-        setTargetError(t.targetChanged);
-      }
-    }, [review, selectedId, terminals]);
-
-    React.useEffect(() => {
-      if (!review || !reviewRef.current) return;
-      reviewRef.current.scrollIntoView({ block: "nearest" });
-    }, [review]);
-
     async function persist(next, message) {
       if (storageLocked) return false;
       if (!isCommandList(next)) {
@@ -156,7 +141,6 @@ export function createQuickCommands(context) {
       setDescription(item?.description ?? "");
       setFormError("");
       setNotice("");
-      setReview(null);
     }
 
     function closeEditor() {
@@ -224,48 +208,16 @@ export function createQuickCommands(context) {
       setBusy(false);
       if (!confirmed) return;
       const next = commands.filter((existing) => existing.id !== item.id);
-      if (await persist(next, t.deleted)) {
-        setReview((current) => (current?.commandId === item.id ? null : current));
-      }
+      await persist(next, t.deleted);
     }
 
-    function beginReview(item, action) {
+    async function sendCommand(item, action) {
+      if (busy) return;
       setNotice("");
       setTargetError("");
       const selected = terminals.find((terminal) => terminal.id === selectedId);
       if (!selected) {
         setTargetError(t.unavailable);
-        return;
-      }
-      setReview({
-        commandId: item.id,
-        text: item.command,
-        name: item.name,
-        action,
-        targetTabId: selected.tabId,
-        targetLabel: `${selected.isActive ? `● ${t.active} · ` : ""}${selected.title} · ${selected.address}\n${selected.id}`,
-      });
-    }
-
-    async function confirmReview() {
-      const pending = review;
-      if (!pending || busy) return;
-      const selected = terminals.find((terminal) => terminal.id === selectedId);
-      if (!selected || selected.tabId !== pending.targetTabId) {
-        setReview(null);
-        setTargetError(t.targetChanged);
-        void refreshTargets(false);
-        return;
-      }
-      if (!pending.text.trim()) {
-        setReview(null);
-        setTargetError(t.emptyTerminal);
-        return;
-      }
-      const currentCommand = commands.find((item) => item.id === pending.commandId);
-      if (!currentCommand || currentCommand.command !== pending.text) {
-        setReview(null);
-        setTargetError(t.commandChanged);
         return;
       }
       setBusy(true);
@@ -278,63 +230,27 @@ export function createQuickCommands(context) {
             timeoutMs: 12000,
           },
         );
-        const currentTarget = latest.find((item) => item.id === selectedId);
-        if (!currentTarget || currentTarget.tabId !== pending.targetTabId) {
+        const currentTarget = latest.find((terminal) => terminal.id === selected.id);
+        if (!currentTarget || currentTarget.tabId !== selected.tabId) {
           setTerminals(latest);
-          setReview(null);
           setSelectedId("");
           setTargetError(t.targetChanged);
           return;
         }
-        const approved = await context.resources.run(
-          (signal) =>
-            context.api.call(
-              "ui.confirm",
-              {
-                message: `${pending.action === "run" ? t.runIntro : t.insertIntro}\n\n${t.selectedTerminal}: ${pending.targetLabel}\n\n${pending.action === "run" ? t.runConfirm : t.insertConfirm}\n\n${pending.text}`,
-              },
-              { signal, timeoutMs: 55000 },
-            ),
-          { signal: context.signal, timeoutMs: 57000 },
-        );
-        if (!approved) {
-          setReview(null);
-          return;
-        }
-        const confirmedSnapshot = await context.resources.run(
-          (signal) => readTargetSnapshot(context.api, signal),
-          { signal: context.signal, timeoutMs: 12000 },
-        );
-        const confirmedTarget = confirmedSnapshot.find((item) => item.id === selectedId);
-        if (!confirmedTarget || confirmedTarget.tabId !== pending.targetTabId) {
-          setTerminals(confirmedSnapshot);
-          setReview(null);
-          setSelectedId("");
-          setTargetError(t.targetChanged);
-          return;
-        }
-        const confirmedCommand = commands.find((item) => item.id === pending.commandId);
-        if (!confirmedCommand || confirmedCommand.command !== pending.text) {
-          setReview(null);
-          setTargetError(t.commandChanged);
-          return;
-        }
-        const sending = terminalWriteData(pending.action, pending.text);
+        const sending = terminalWriteData(action, item.command);
         await context.resources.run(
           (signal) =>
             context.api.call(
               "terminal.write",
-              { sessionId: confirmedTarget.id, data: sending },
+              { sessionId: currentTarget.id, data: sending },
               { signal, timeoutMs: 10000 },
             ),
           { signal: context.signal, timeoutMs: 12000 },
         );
-        setTerminals(confirmedSnapshot);
-        setReview(null);
-        setNotice(pending.action === "run" ? t.ran : t.inserted);
+        setTerminals(latest);
+        setNotice(action === "run" ? t.ran : t.inserted);
       } catch (error) {
         setTargetError(error instanceof Error ? error.message : t.targetChanged);
-        setReview(null);
         void refreshTargets(false);
       } finally {
         setBusy(false);
@@ -360,25 +276,21 @@ export function createQuickCommands(context) {
       commandText,
       description,
       formError,
-      review,
       notice,
       busy,
-      reviewRef,
       setSelectedId,
       setTargetError,
       setQuery,
       setName,
       setCommandText,
       setDescription,
-      setReview,
       setNotice,
       refreshTargets,
       startEditing,
       closeEditor,
       saveCommand,
       removeCommand,
-      beginReview,
-      confirmReview,
+      sendCommand,
     });
   }
 

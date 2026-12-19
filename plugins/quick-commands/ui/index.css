@@ -44,7 +44,6 @@
 .qc__section-index,
 .qc__section-label,
 .qc__command-index,
-.qc__review-label,
 .qc__count {
   font-family: var(--td-mono, ui-monospace, monospace);
   font-size: 9px;
@@ -313,8 +312,7 @@
   opacity: 0.78;
 }
 
-.qc__command-code,
-.qc__review-code {
+.qc__command-code {
   display: block;
   overflow-wrap: anywhere;
   color: var(--td-cyan, #a6bdcf);
@@ -335,8 +333,7 @@
 }
 
 .qc__command-actions,
-.qc__form-actions,
-.qc__review-actions {
+.qc__form-actions {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
@@ -405,84 +402,6 @@
   font-family: var(--td-mono, ui-monospace, monospace);
   letter-spacing: 0.35em;
   text-align: center;
-}
-
-.qc__review {
-  display: grid;
-  gap: 8px;
-  margin-top: 13px;
-  padding: 12px 11px 11px;
-  background: color-mix(in srgb, var(--td-orange, #f2b84b) 8%, var(--td-bg, #080c14));
-  border: 1px solid
-    color-mix(in srgb, var(--td-orange, #f2b84b) 46%, var(--td-border-strong, #394553));
-  border-radius: var(--td-radius, 8px);
-  animation: qc-appear 160ms both;
-}
-
-.qc__review-top {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding-bottom: 4px;
-}
-
-.qc__review-icon {
-  display: grid;
-  flex: none;
-  width: 27px;
-  height: 27px;
-  place-items: center;
-  color: var(--td-orange, #f2b84b);
-  background: color-mix(in srgb, var(--td-orange, #f2b84b) 12%, transparent);
-  border-radius: var(--td-radius-sm, 6px);
-  font-family: var(--td-mono, monospace);
-  font-size: 14px;
-}
-
-.qc__review-top .qc__eyebrow {
-  font-size: 8px;
-}
-
-.qc__review-title {
-  margin: 1px 0 0;
-  font-size: 13px;
-  font-weight: 620;
-}
-
-.qc__review-label {
-  margin: 0;
-  color: var(--td-muted, #9eabb8);
-  font-size: 8px;
-  text-transform: uppercase;
-}
-
-.qc__review-target {
-  display: block;
-  overflow-wrap: anywhere;
-  color: var(--td-text, #dde5ed);
-  font-size: 10px;
-  font-weight: 540;
-}
-
-.qc__review-code {
-  max-height: 180px;
-  margin: 0;
-  padding: 8px;
-  overflow: auto;
-  color: var(--td-text, #dde5ed);
-  border: 1px solid var(--td-border, #28323f);
-  scrollbar-width: thin;
-}
-
-.qc__review-hint {
-  margin: 0;
-  color: var(--td-muted, #9eabb8);
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.qc__review-actions {
-  padding-top: 2px;
 }
 
 .qc__alert,
