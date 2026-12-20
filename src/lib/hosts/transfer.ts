@@ -1,7 +1,7 @@
 import type { ProxyRoute } from "@/features/forwarding/model/proxy";
 import { create } from "zustand";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
-import type { Host } from "@/lib/api/types";
+import type { Host, HostProtocol, SerialOptions } from "@/lib/api/types";
 import type { ConnectionRoute, ProxyProfile } from "@/lib/api/network";
 import type { ForwardRule, ForwardAutomation } from "@/features/forwarding/model/contract";
 
@@ -15,8 +15,12 @@ export interface HostDocument {
     name: string;
     host: string;
     port: number;
+    protocol?: HostProtocol;
     username: string;
     authMethod: string;
+    serialDevice?: string | null;
+    baudRate?: number | null;
+    serialOptions?: SerialOptions | null;
     groupId: string | null;
     favorite: boolean;
     color: string | null;

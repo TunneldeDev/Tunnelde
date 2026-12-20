@@ -1,5 +1,8 @@
 use super::*;
-use crate::{db::Database, models::GroupInput};
+use crate::{
+    db::Database,
+    models::{GroupInput, HostInput},
+};
 fn host(conn: &Connection, name: &str, address: &str, folder: Option<String>) -> Host {
     let input:HostInput=serde_json::from_value(serde_json::json!({"name":name,"host":address,"username":"tester","authMethod":"key","keyPath":"/private/keys/source-only","groupId":folder,"favorite":true,"tags":["work"],"note":"host notes"})).unwrap();
     db::hosts::create_host(conn, &input.validate().unwrap()).unwrap()
@@ -123,6 +126,61 @@ fn one_host_round_trip_includes_dependencies_and_remaps_all_relationships_withou
         })
         .unwrap();
 }
+
+#[test]
+fn serial_protocol_and_settings_survive_host_transfer() {
+    let source = Database::in_memory().unwrap();
+    let target = Database::in_memory().unwrap();
+    let document = source
+        .with(|conn| {
+            let input: HostInput = serde_json::from_value(serde_json::json!({
+                "name": "UART",
+                "host": "COM12",
+                "protocol": "serial",
+                "baudRate": 9600,
+                "serialOptions": {
+                    "dataBits": 7,
+                    "parity": "e",
+                    "stopBits": "2",
+                    "flowControl": "R"
+                }
+            }))?;
+            let host = db::hosts::create_host(conn, &input.validate()?)?;
+            export_at(conn, std::slice::from_ref(&host.id))
+        })
+        .unwrap();
+
+    let record = &document.hosts[0];
+    assert_eq!(record.protocol, "serial");
+    assert_eq!(record.serial_device.as_deref(), Some("COM12"));
+    assert_eq!(record.baud_rate, Some(9600));
+    assert_eq!(
+        record
+            .serial_options
+            .as_ref()
+            .unwrap()
+            .config(9600)
+            .unwrap(),
+        "9600,7,e,2,R"
+    );
+
+    target
+        .with(|conn| {
+            let imported = apply_at(conn, request(conn, document, false))?;
+            assert_eq!(imported.len(), 1);
+            let host = &imported[0];
+            assert_eq!(host.protocol, "serial");
+            assert_eq!(host.serial_device.as_deref(), Some("COM12"));
+            assert_eq!(host.baud_rate, Some(9600));
+            assert_eq!(
+                host.serial_options.as_ref().unwrap().config(9600)?,
+                "9600,7,e,2,R"
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
 #[test]
 fn conflicts_are_skipped_unless_explicitly_copied_and_existing_hosts_never_change() {
     let db = Database::in_memory().unwrap();
