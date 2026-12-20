@@ -218,13 +218,14 @@ function TaskView(props: NativeViewProps) {
               },
             },
             viewKey: (task) => model.tasks.find((entry) => entry.key === task.key)!.ticket,
-            run: async (task, actionId) => {
+            run: async (task, actionId, interaction) => {
               if (!record.lease || record.staged) throw new Error("panel.window.staleOwner");
               return client.action(record.lease, {
                 kind: "task",
                 key: task.key,
                 ticket: model.tasks.find((entry) => entry.key === task.key)!.ticket,
                 actionId,
+                ...(interaction ? { interaction } : {}),
               });
             },
             clear: async () => {

@@ -51,11 +51,14 @@ interface TransfersStore {
   pause: (id: string, options?: TransferOperationOptions) => Promise<void>;
   resume: (id: string, options?: TransferOperationOptions) => Promise<void>;
   clear: (id: string, options?: TransferOperationOptions) => Promise<void>;
+  removeTask: (id: string, permanent: boolean) => Promise<void>;
   setCleanupDismissed: (id: string, dismissed: boolean) => Promise<void>;
   setSpeedLimit: (id: string, kib: number, options?: TransferOperationOptions) => Promise<boolean>;
 }
 
 const KEEP_FINISHED = 6;
+// Prevent progress already in transit from resurrecting a permanently deleted row.
+const deletedTasks = new Set<string>();
 let snapshotRequest = 0;
 
 export const useTransfers = create<TransfersStore>((set, get) => ({
@@ -85,7 +88,9 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
       const current = new Map(get().items.map((item) => [item.id, item]));
       const journalIds = new Set(rows.map((row) => row.id));
       // Cleanup can complete after the snapshot was taken but before delivery.
-      const liveRows = rows.filter((row) => !initial.has(row.id) || current.has(row.id));
+      const liveRows = rows.filter(
+        (row) => !deletedTasks.has(row.id) && (!initial.has(row.id) || current.has(row.id)),
+      );
       set((state) => ({
         items: [
           ...state.items.filter(
@@ -268,8 +273,47 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
         reportTransferError(error, options);
       });
   },
+  removeTask: async (id, permanent) => {
+    const item = get().items.find((entry) => entry.id === id);
+    if (!item || item.clearing || item.changingVisibility || (permanent && !item.cleanupDismissed))
+      throw new Error("plugin.backgroundTasks.actionUnavailable");
+    set((state) => ({
+      items: state.items.map((entry) =>
+        entry.id === id ? { ...entry, changingVisibility: true } : entry,
+      ),
+    }));
+    try {
+      if (item.durable || item.status === "running" || item.status === "cleanupPending")
+        await transferApi.removeTask(id, permanent);
+      if (permanent) deletedTasks.add(id);
+      set((state) => ({
+        items: state.items.flatMap((entry) =>
+          entry.id !== id
+            ? [entry]
+            : permanent
+              ? []
+              : [
+                  {
+                    ...entry,
+                    status: "cleanupPending" as const,
+                    cleanupDismissed: true,
+                    changingVisibility: false,
+                  },
+                ],
+        ),
+      }));
+    } catch (error) {
+      set((state) => ({
+        items: state.items.map((entry) =>
+          entry.id === id ? { ...entry, changingVisibility: false } : entry,
+        ),
+      }));
+      throw error;
+    }
+  },
 
   apply: (event) => {
+    if (deletedTasks.has(event.id)) return;
     const next: TransferItem = { ...event, updatedAt: Date.now() };
     set((state) => {
       const previous = state.items.find((item) => item.id === event.id);

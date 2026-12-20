@@ -341,7 +341,7 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
       {expanded ? (
         <div className="transfer-task__details">
           {item.pluginId ? <p>{t("sftp.pluginTransferOwner", { id: item.pluginId })}</p> : null}
-          {!showRecoveryPaths ? <TransferPaths item={item} /> : null}
+          {!showRecoveryPaths ? <TransferPaths item={item} inspect /> : null}
           {!item.retainedCreation && progress.remaining !== null ? (
             <p>{t("sftp.remainingBytes", { value: formatBytes(progress.remaining) })}</p>
           ) : null}

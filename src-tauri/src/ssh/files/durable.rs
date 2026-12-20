@@ -2,6 +2,15 @@ use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
+mod management;
+#[tauri::command]
+pub async fn durable_transfer_remove_task(
+    app: AppHandle,
+    id: String,
+    permanent: bool,
+) -> AppResult<()> {
+    management::remove_task(app, id, permanent).await
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -123,6 +132,11 @@ fn write_row(conn: &rusqlite::Connection, row: &DurableTransfer) -> AppResult<()
     Ok(())
 }
 
+fn write_resume_row(conn: &rusqlite::Connection, row: &DurableTransfer) -> AppResult<()> {
+    management::require_visible(conn, &row.id)?;
+    write_row(conn, row)
+}
+
 fn write_move_intent(conn: &rusqlite::Connection, row: &DurableTransfer) -> AppResult<()> {
     if !conn.is_autocommit()
         || !row.deleting_source
@@ -219,6 +233,14 @@ impl Journal {
         app.state::<AppState>()
             .db
             .with(|conn| write_row(conn, &row))
+    }
+
+    /// Call after registering the worker: retirement either precedes this DB
+    /// admission and rejects it, or observes that worker and cancels it.
+    pub(in crate::ssh::files) fn resume(app: &AppHandle, row: &DurableTransfer) -> AppResult<()> {
+        app.state::<AppState>()
+            .db
+            .with(|conn| write_resume_row(conn, row))
     }
 
     pub(super) fn commit_move_intent(app: &AppHandle, row: DurableTransfer) -> AppResult<()> {
@@ -321,8 +343,18 @@ fn set_cleanup_dismissed(
         return Err(AppError::validation("sftp.transferBusy"));
     }
     let mut row = read_row(conn, id)?;
+    let restoring = !dismissed && management::can_restore(conn, id)?;
     if row.id != id {
         return Err(AppError::NotFound("sftp.transferNotFound".into()));
+    }
+    if restoring {
+        // Cleanup may already have settled while its removed row was retained.
+        // Preserve the recovery workflow when the user restores that row.
+        row.status = "cleanupPending".into();
+        row.cleanup_dismissed = false;
+        write_row(conn, &row)?;
+        management::restore(conn, id)?;
+        return Ok(());
     }
     if row.retire_plugin_runtime(false) {
         row.cleanup_dismissed = dismissed;
@@ -450,6 +482,9 @@ pub async fn durable_transfer_list(app: AppHandle) -> AppResult<Vec<DurableTrans
             .and_then(|state| state.active.get(&row.id).and_then(|task| task.event.phase))
             .map(str::to_owned);
     }
+    app.state::<AppState>()
+        .db
+        .with(|conn| management::project(conn, &mut rows))?;
     Ok(rows)
 }
 
@@ -492,8 +527,7 @@ pub async fn durable_transfer_clear(
             {
                 return Err(AppError::validation("editor.remoteOutcomeUnknown"));
             }
-            Journal::remove(&app, &id)?;
-            return Ok(None);
+            return management::finish_cleanup(&app, &id);
         }
         // Persist intent before touching the socket: restart/reconnect must not
         // turn a discarded job into a resumable one or lose its owned artifacts.
@@ -506,10 +540,7 @@ pub async fn durable_transfer_clear(
         )
         .await;
         match result {
-            Ok(Ok(())) => {
-                Journal::remove(&app, &id)?;
-                Ok(None)
-            }
+            Ok(Ok(())) => management::finish_cleanup(&app, &id),
             failed => {
                 record_cleanup_failure(&mut row, failed.ok().and_then(Result::err));
                 row.updated_at = crate::models::now_ms();
@@ -531,6 +562,9 @@ pub fn durable_transfer_pause(app: AppHandle, id: String) -> AppResult<()> {
 }
 #[tauri::command]
 pub async fn durable_transfer_resume(app: AppHandle, id: String) -> AppResult<()> {
+    app.state::<AppState>()
+        .db
+        .with(|conn| management::require_visible(conn, &id))?;
     super::transfer_ownership::terminal::reconcile(&app).await?;
     let row = Journal::get(&app, &id)?;
     row.require_user_control()?;

@@ -12,8 +12,8 @@ function publishManaged() {
     managed.delete(entry.task.id);
   const items = [...managed.values()].map(({ task, controller }) => ({
     ...task,
-    actions:
-      task.status === "running" && controller
+    actions: [
+      ...(task.status === "running" && controller
         ? [
             {
               id: "cancel",
@@ -36,7 +36,25 @@ function publishManaged() {
                 },
               },
             ]
-          : [],
+          : []),
+      {
+        id: task.dismissed ? "delete" : "forceRemove",
+        label: "",
+        run: () => {
+          const entry = managed.get(task.id);
+          if (!entry) return;
+          if (task.dismissed) {
+            if (["running", "paused"].includes(entry.task.status))
+              entry.task = { ...entry.task, visible: false };
+            else managed.delete(task.id);
+          } else {
+            entry.task = { ...entry.task, dismissed: true };
+            controller?.abort();
+          }
+          publishManaged();
+        },
+      },
+    ],
   }));
   publishManagedTasks(items);
 }
@@ -95,7 +113,7 @@ export async function runBackgroundTask<T>(
     controller.signal.removeEventListener("abort", notifyAbort);
     options.signal?.removeEventListener("abort", abort);
     entry.controller = undefined;
-    if (options.visible === false) managed.delete(id);
+    if (entry.task.visible === false) managed.delete(id);
     publishManaged();
   }
 }

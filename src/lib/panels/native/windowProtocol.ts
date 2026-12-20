@@ -96,7 +96,7 @@ export type PanelViewAction =
   | HostPanelWindowAction
   | PreviewWindowAction
   | TransferWindowAction
-  | { kind: "task"; key: string; ticket: string; actionId: string }
+  | { kind: "task"; key: string; ticket: string; actionId: string; interaction?: string }
   | { kind: "clearTasks" }
   | { kind: "disconnect"; sessionId: string }
   | { kind: "output"; operation: "refresh" | "clear" | "openLatest" | "openDirectory" }

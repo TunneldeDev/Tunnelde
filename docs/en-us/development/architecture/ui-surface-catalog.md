@@ -498,3 +498,11 @@ Settings → Network has nested destinations for the default route, proxy profil
 ### Listening port owners
 
 The shared process table displays TCP/UDP listening ports and supports `@port:` and `@protocol:` filters. Selecting a process shows its local endpoints, a port filter action and the existing identity-checked Stop confirmation. Missing collectors or permissions leave endpoints unknown. Windows process samples remain readable when followed by the system monitor section; Windows collectors use a compressed command and a 20-second request budget for cold CIM reads.
+
+### Background task management
+
+The task panel keeps its finished-task action and groups batch management under a
+single menu. Selection mode adds per-row checkboxes and contextual actions. Bulk
+removal and permanent deletion use a confirmation dialog. Expanded transfer rows
+offer separate source and target location actions that open their captured parent
+directory through the shared file pane.

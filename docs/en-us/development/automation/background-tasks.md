@@ -129,3 +129,19 @@ public plugin RPC or grant control of a previous plugin runtime.
 
 This is a workbench integration API. It does not grant a plugin additional permissions or
 change the plugin protocol version. External plugin API stability is documented separately.
+
+The task toolbar keeps batch controls in one menu. **Select tasks** adds a checkbox
+beside each row; the selection bar offers batch removal or permanent deletion for
+the selected state. Hidden work is excluded from selection. Mixed selections offer
+separate removal and permanent deletion actions. **Force remove all tasks** and **Force remove all unfinished
+tasks** ask for confirmation, request cancellation where a source supports it, and
+move entries out of the active list. An uncancellable operation may continue under
+its original owner while hidden. Removed entries stay under **Removed tasks** until
+permanently deleted. Permanent deletion is available only there; for transfers it
+keeps a durable deletion marker and retains ownership records until temporary data
+is safely cleaned. Late progress or a restart cannot restore the row.
+
+Expanded transfer details provide separate **Open source location** and **Open target
+location** buttons. They open the parent directory through the existing file pane and
+use the captured local endpoint or exact live SSH session. A disconnected remote is
+never treated as a local path.

@@ -269,6 +269,7 @@ pub fn run() {
             ssh::files::remote_editor::editor_cleanup_retry,
             ssh::files::remote_editor::editor_save_cancel,
             ssh::files::durable::durable_transfer_clear,
+            ssh::files::durable::durable_transfer_remove_task,
             ssh::files::durable::durable_transfer_set_cleanup_dismissed,
             ssh::files::durable::durable_transfer_pause,
             ssh::files::durable::durable_transfer_resume,
