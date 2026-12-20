@@ -147,6 +147,7 @@
     "tagline": "Estação de trabalho SSH e SFTP"
   },
   "common": {
+    "actions": "Ações",
     "save": "Salvar",
     "cancel": "Cancelar",
     "delete": "Excluir",

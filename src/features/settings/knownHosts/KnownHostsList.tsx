@@ -113,25 +113,43 @@ export function KnownHostsList({
           {t(search ? "common.noResults" : "settings.knownHostsEmpty")}
         </p>
       ) : null}
-      {visible.map((entry) => (
-        <div className="known-host" key={`${entry.algorithm}:${entry.host}:${entry.port}`}>
-          <span className="known-host__address" title={`${entry.host}:${entry.port}`}>
-            {entry.host}:{entry.port}
-          </span>
-          <span className="known-host__algorithm">{entry.algorithm}</span>
-          <code className="known-host__fingerprint" title={entry.fingerprint}>
-            {entry.fingerprint}
-          </code>
-          <IconButton
-            label={t("settings.knownHostsForget")}
-            size="sm"
-            danger
-            onClick={() => void openForget(entry)}
-          >
-            <Trash2 size={12} />
-          </IconButton>
-        </div>
-      ))}
+      <div className="known-hosts-table-scroll">
+        <table className="known-hosts-table" aria-label={t("settings.knownHosts")}>
+          <thead>
+            <tr>
+              <th scope="col">{t("nav.host")}</th>
+              <th scope="col">{t("searchUi.algorithm")}</th>
+              <th scope="col">{t("connect.hostKey")}</th>
+              <th scope="col">{t("common.actions")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((entry) => (
+              <tr key={`${entry.host}:${entry.port}:${entry.algorithm}`}>
+                <td className="known-host__address" title={`${entry.host}:${entry.port}`}>
+                  {entry.host}:{entry.port}
+                </td>
+                <td className="known-host__algorithm">{entry.algorithm}</td>
+                <td>
+                  <code className="known-host__fingerprint" title={entry.fingerprint}>
+                    {entry.fingerprint}
+                  </code>
+                </td>
+                <td>
+                  <IconButton
+                    label={t("settings.knownHostsForget")}
+                    size="sm"
+                    danger
+                    onClick={() => void openForget(entry)}
+                  >
+                    <Trash2 size={12} />
+                  </IconButton>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
   return (
@@ -150,6 +168,7 @@ export function KnownHostsList({
       )}
       {confirmation ? (
         <ConfirmDialog
+          className="known-hosts-forget-dialog"
           title={t("settings.knownHostsForgetTitle")}
           body={`${t("settings.knownHostsForgetBody", { host: confirmation.entry.host, port: confirmation.entry.port })}\n${confirmation.entry.algorithm} · ${confirmation.entry.fingerprint}`}
           confirmLabel={t("settings.knownHostsForget")}

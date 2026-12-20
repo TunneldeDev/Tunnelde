@@ -147,6 +147,7 @@
     "tagline": "SSH および SFTP ワークステーション"
   },
   "common": {
+    "actions": "操作",
     "save": "保存",
     "cancel": "キャンセル",
     "delete": "削除",

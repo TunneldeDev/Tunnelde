@@ -147,6 +147,7 @@
     "tagline": "Рабочая среда для SSH и SFTP"
   },
   "common": {
+    "actions": "Действия",
     "save": "Сохранить",
     "cancel": "Отмена",
     "delete": "Удалить",

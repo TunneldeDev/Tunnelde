@@ -81,7 +81,11 @@ export function NetworkSettingsView({
   return (
     <div className="network-settings">
       <p className="settings-section__intro">{t("network.intro")}</p>
-      <section className="network-settings__section" aria-labelledby={`${formId}-default-title`}>
+      <section
+        id="settings-network-default"
+        className="network-settings__section settings-anchor"
+        aria-labelledby={`${formId}-default-title`}
+      >
         <div className="network-settings__route">
           <div className="network-settings__description">
             <h3 id={`${formId}-default-title`}>{t("network.default")}</h3>
@@ -99,7 +103,11 @@ export function NetworkSettingsView({
           />
         </div>
       </section>
-      <section className="network-settings__section" aria-labelledby={`${formId}-profiles-title`}>
+      <section
+        id="settings-network-profiles"
+        className="network-settings__section settings-anchor"
+        aria-labelledby={`${formId}-profiles-title`}
+      >
         <div className="network-settings__head">
           <h3 id={`${formId}-profiles-title`}>{t("network.profiles")}</h3>
           <Button
@@ -290,7 +298,11 @@ export function NetworkSettingsView({
           </form>
         ) : null}
       </section>
-      <section className="network-settings__section" aria-labelledby={`${formId}-features-title`}>
+      <section
+        id="settings-network-features"
+        className="network-settings__section settings-anchor"
+        aria-labelledby={`${formId}-features-title`}
+      >
         <div className="network-settings__head">
           <h3 id={`${formId}-features-title`}>{t("network.features")}</h3>
         </div>
@@ -309,7 +321,10 @@ export function NetworkSettingsView({
             </div>
           ))}
         </div>
-        <details className="network-settings__plugins">
+        <details
+          id="settings-network-plugins"
+          className="network-settings__plugins settings-anchor"
+        >
           <summary>
             <ChevronRight size={14} aria-hidden="true" />
             {t("network.plugins")}

@@ -11,6 +11,7 @@ export function ConfirmDialog({
   confirmLabel,
   danger,
   preformatted,
+  className,
   focusCancel = false,
   onConfirm,
   onClose,
@@ -20,6 +21,7 @@ export function ConfirmDialog({
   confirmLabel: string;
   danger?: boolean;
   preformatted?: boolean;
+  className?: string;
   focusCancel?: boolean;
   onConfirm: () => void | Promise<void>;
   onClose: () => void;
@@ -50,6 +52,7 @@ export function ConfirmDialog({
       closeLabel={t("common.close")}
       onClose={onClose}
       width={preformatted ? 760 : 400}
+      className={className}
       dismissible={!busy}
       footer={
         <>

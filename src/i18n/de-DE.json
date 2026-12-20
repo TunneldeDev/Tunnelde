@@ -147,6 +147,7 @@
     "tagline": "SSH- und SFTP-Workstation"
   },
   "common": {
+    "actions": "Aktionen",
     "save": "Speichern",
     "cancel": "Abbrechen",
     "delete": "Löschen",

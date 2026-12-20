@@ -1,4 +1,5 @@
 import { openSettingsJsonEditor } from "../data/openSettingsJson";
+import { KnownHostsSettings } from "../knownHosts/KnownHostsSettings";
 import { SecuritySettings } from "@/features/security/SecuritySettings";
 import { HabitsSettings } from "../HabitsSettings";
 import { useShortcutConflicts } from "@/store/preferences/shortcutConflicts";
@@ -65,6 +66,8 @@ export const mainSettingsPageServices: SettingsPageServices = {
   renderProfiles: (props) => <SettingsProfiles {...props} />,
   renderSpecial(section, options) {
     switch (section) {
+      case "knownHosts":
+        return <KnownHostsSettings expanded={options?.expanded} />;
       case "security":
         return <SecuritySettings />;
       case "habits":
@@ -82,7 +85,9 @@ export const mainSettingsPageServices: SettingsPageServices = {
       case "mountHostDetails":
         return <MountHostDetailsSettings />;
       case "connectionClients":
-        return <ConnectionClientsView run={connectionClientSettings} useBusyGuard={useBackgroundGuard} />;
+        return (
+          <ConnectionClientsView run={connectionClientSettings} useBusyGuard={useBackgroundGuard} />
+        );
       case "network":
         return <NetworkSettingsSection />;
       case "shortcuts":

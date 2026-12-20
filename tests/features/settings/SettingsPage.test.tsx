@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
 
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { api } from "@/lib/api/ipc";
 import { installGeometry, positions } from "./runtime/navigationGeometry";
 
 import { createDefaultSettings } from "@/lib/prefs/defaults";
@@ -59,6 +60,26 @@ beforeEach(async () => {
   useDialogs.setState({ dialog: { kind: "none" } });
 });
 describe("settings discovery and scoped resets", () => {
+  it("navigates network subgroups and reveals the collapsed trust table from Security", async () => {
+    const load = vi.spyOn(api, "knownHostsList").mockResolvedValue([]);
+    useSettings.setState({ settings: { ...defaults, settingsNavigationDepth: "full" } });
+    useNavigation.setState({ settingsSection: "network" });
+    render(<SettingsPage />);
+    const nav = within(screen.getByRole("navigation", { name: "Settings" }));
+    for (const key of ["network.default", "network.profiles", "network.features", "network.plugins", "network.test"] as const) {
+      expect(nav.getByRole("button", { name: i18n.t(key) })).toBeTruthy();
+    }
+    fireEvent.click(nav.getByRole("button", { name: i18n.t("network.profiles") }));
+    expect(document.getElementById("settings-network-profiles")).toBeTruthy();
+    fireEvent.click(nav.getByRole("button", { name: "Security" }));
+    expect(document.querySelector<HTMLDetailsElement>('[data-settings-group="known-hosts"]')!.open).toBe(false);
+    installGeometry(document);
+    fireEvent.click(nav.getByRole("button", { name: "Trusted hosts" }));
+    await waitFor(() => expect(document.querySelector<HTMLDetailsElement>('[data-settings-group="known-hosts"]')!.open).toBe(true));
+    expect(await screen.findByRole("table", { name: "Trusted hosts" })).toBeTruthy();
+    await waitFor(() => expect(load).toHaveBeenCalled());
+    vi.restoreAllMocks();
+  });
   it("offers default-on draft recovery with storage disclosure, opt-out and reset", async () => {
     useNavigation.setState({ settingsSection: "editor" });
     render(<SettingsPage />);

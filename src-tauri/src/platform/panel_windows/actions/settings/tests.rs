@@ -1,6 +1,30 @@
 use super::*;
 use serde_json::json;
 #[test]
+fn trusted_hosts_actions_require_a_complete_observed_key() {
+    let valid = |operation: &str, args: Value| {
+        serde_json::from_value::<SettingsCommand>(json!({"operation":operation,"args":args}))
+            .unwrap()
+            .valid()
+    };
+    assert!(valid("knownHosts_list", json!([])));
+    assert!(!valid("knownHosts_list", json!(["extra"])));
+    assert!(valid(
+        "knownHosts_forget",
+        json!([{"host":"example", "port":22,
+        "algorithm":"ssh-ed25519", "fingerprint":"SHA256:observed", "updatedAt":1}])
+    ));
+    assert!(!valid(
+        "knownHosts_forget",
+        json!([{"host":"example", "port":22}])
+    ));
+    assert!(!valid(
+        "knownHosts_forget",
+        json!([{"host":"example", "port":0,
+        "algorithm":"ssh-ed25519", "fingerprint":"SHA256:observed"}])
+    ));
+}
+#[test]
 fn proxy_credentials_never_enter_settings_action_jobs() {
     for credential in [
         json!({"action":"save"}),

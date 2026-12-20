@@ -147,6 +147,7 @@
     "tagline": "Poste de travail SSH et SFTP"
   },
   "common": {
+    "actions": "Actions",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "delete": "Supprimer",

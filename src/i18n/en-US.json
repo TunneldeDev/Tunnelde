@@ -239,6 +239,7 @@
     "tagline": "SSH and SFTP workstation"
   },
   "common": {
+    "actions": "Actions",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
