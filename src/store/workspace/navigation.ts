@@ -21,6 +21,7 @@ export type SettingsSection =
   | "advanced"
   | "habits";
 export type BuiltinSidebarView =
+  | "serverOverview"
   | "hosts"
   | "knownHosts"
   | "plugins"

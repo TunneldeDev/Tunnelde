@@ -301,3 +301,38 @@ label.server-overview__row:hover {
   border-top: 1px solid var(--td-border);
   padding-top: 9px;
 }
+
+.server-overview__body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.server-overview__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--td-border);
+}
+.server-overview__dashboard .monitor-widget {
+  --widget-default-height: 300px;
+}
+.server-overview__dashboard .server-overview__card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border: 0;
+  padding: 0;
+  gap: 12px;
+  min-width: 0;
+}
+.server-overview__select {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+}
+.server-overview__select input {
+  flex: none;
+}

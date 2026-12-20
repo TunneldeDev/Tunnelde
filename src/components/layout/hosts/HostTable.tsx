@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useLayoutEffect, useRef } from "react";
 import { Menu } from "@/components/ui/overlay/Menu";
-import { Columns3, Server } from "lucide-react";
+import { Columns3 } from "lucide-react";
 import { hostTableLayout, visibleHostColumns, type DisplayHostColumn } from "@/lib/hosts/columns";
 import { DataColumnHeader } from "@/components/ui/display/DataColumnHeader";
 import { useHostPanel } from "@/features/hosts/panel/context";
@@ -17,13 +17,7 @@ export function HostListViewMenu({ columns }: { columns: DisplayHostColumn[] }) 
       trigger={<Columns3 size={15} />}
       items={[
         {
-          label: t("serverOverview.title"),
-          icon: <Server size={13} />,
-          onSelect: () => void run({ operation: "serverOverview" }),
-        },
-        {
           label: t("hostColumns.tree"),
-          separatorBefore: true,
           checkable: "radio",
           checked: preferences.view === "tree",
           onSelect: () => void run({ operation: "view", view: "tree" }),

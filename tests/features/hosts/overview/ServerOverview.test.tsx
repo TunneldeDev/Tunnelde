@@ -3,8 +3,9 @@ import type * as TauriCore from "@tauri-apps/api/core";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HostTree } from "@/components/layout/hosts/HostTree";
-import { HostPanelDialogs } from "@/features/hosts/panel/HostPanelDialogs";
-import { executeHostPanelCommand, useHostPanelDialogs } from "@/features/hosts/panel/execute";
+import { executeHostPanelCommand } from "@/features/hosts/panel/execute";
+import * as directConnection from "@/lib/session/connections/connectHost";
+import { hostPanelSource } from "@/features/hosts/panel/source";
 import { ServerOverview } from "@/features/hosts/overview/ServerOverview";
 import { api } from "@/lib/api/ipc";
 import type { CommandOutcome } from "@/lib/api/connections/batch";
@@ -91,32 +92,30 @@ afterEach(() => {
     configurable: true,
     value: initialVisibility,
   });
-  useHostPanelDialogs.setState({ serverOverview: false });
   useHosts.setState(initialHosts);
   useSsh.setState(initialSsh);
   useWorkspace.setState(initialWorkspace);
 });
 
-it("opens from the built-in host view menu and stays with the main window after removing the host panel", async () => {
-  const view = render(
-    <>
-      <HostPanelDialogs />
-      <HostTree />
-    </>,
+it("opens from a header icon as a workspace panel without adding overview to column settings", async () => {
+  render(<HostTree />);
+  const overview = button("Server overview");
+  expect(overview.closest(".sidebar__head")).toBeTruthy();
+  fireEvent.click(button("Columns"));
+  expect(screen.queryByRole("menuitem", { name: "Server overview" })).toBeNull();
+  fireEvent.click(overview);
+  await waitFor(() =>
+    expect(useWorkspace.getState().tabs.some((tab) => tab.id === "sidebar:serverOverview")).toBe(
+      true,
+    ),
   );
-  fireEvent.click(button("Host view and columns"));
-  fireEvent.click(screen.getByRole("menuitem", { name: "Server overview" }));
-  view.rerender(<HostPanelDialogs />);
-  expect(screen.getByRole("dialog", { name: "Server overview" })).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: "Server overview" })).toBeNull();
   const showMain = vi.fn();
-  await expect(executeHostPanelCommand({ operation: "serverOverview" }, showMain)).rejects.toThrow(
-    "dialog.busy",
-  );
-  expect(showMain).not.toHaveBeenCalled();
-  fireEvent.click(button("Close"));
   await act(() => executeHostPanelCommand({ operation: "serverOverview" }, showMain));
   expect(showMain).toHaveBeenCalledTimes(1);
-  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(
+    useWorkspace.getState().tabs.filter((tab) => tab.id === "sidebar:serverOverview"),
+  ).toHaveLength(1);
 });
 
 it("selects only available visible saved hosts and clears selection on a new filter", () => {
@@ -157,6 +156,39 @@ it("selects only available visible saved hosts and clears selection on a new fil
   expect(check("b").checked).toBe(false);
   fireEvent.change(search, { target: { value: "no-match" } });
   expect(screen.getByText("No matches")).toBeTruthy();
+});
+
+it("opens detailed monitors for one host or the selected hosts without a connection dialog", async () => {
+  const openMonitor = vi.fn();
+  useWorkspace.setState({ openMonitor });
+  useSsh.setState({ sessions: [session("a"), session("b")] });
+  render(<ServerOverview />);
+  fireEvent.click(
+    within(check("a").closest(".server-overview__card")!).getByRole("button", {
+      name: "Open monitor",
+    }),
+  );
+  await waitFor(() =>
+    expect(openMonitor).toHaveBeenCalledWith(expect.objectContaining({ hostId: "a" })),
+  );
+  openMonitor.mockClear();
+  fireEvent.click(check("a"));
+  fireEvent.click(check("b"));
+  await act(async () => fireEvent.click(button("Open monitor (2)")));
+  expect(openMonitor.mock.calls.map(([value]) => value.hostId)).toEqual(["a", "b"]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("awaits direct connection and opens the requested monitor for a disconnected host", async () => {
+  const connect = vi.spyOn(directConnection, "connectHostDirectly").mockResolvedValue();
+  await expect(
+    executeHostPanelCommand({
+      operation: "monitor",
+      host: hostPanelSource.snapshot().hostTargets.a!,
+    }),
+  ).resolves.toBe(true);
+  expect(connect).toHaveBeenCalledWith(expect.objectContaining({ id: "a" }), "monitor");
+  connect.mockRestore();
 });
 
 it("requires confirmation, uses reviewed connections and keeps failed hosts selected for a new review", async () => {
@@ -552,7 +584,7 @@ it("distinguishes a sampling failure from a disconnected server in the card stat
   useSsh.setState({ sessions: [session("a", "failed-sample")] });
   vi.mocked(api.remoteStats).mockRejectedValueOnce(new Error("ssh.sessionBusy"));
   render(<ServerOverview onClose={vi.fn()} />);
-  const card = within(check("a").closest("label")!);
+  const card = within(check("a").closest(".server-overview__card")!);
   expect((await card.findByRole("status")).textContent).toContain("The session is busy");
-  expect(within(check("b").closest("label")!).queryByRole("status")).toBeNull();
+  expect(within(check("b").closest(".server-overview__card")!).queryByRole("status")).toBeNull();
 });

@@ -1,6 +1,7 @@
 import type { HostPanelCommand, HostPanelTarget } from "./protocol";
 import { hostPanelSource } from "./source";
 import { useSsh } from "@/store/session/ssh";
+import { revealPanel } from "@/lib/panels/presentation/controller";
 import { api } from "@/lib/api/ipc";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSettings } from "@/store/preferences/settings";
@@ -20,7 +21,6 @@ import i18n from "@/i18n/i18n";
 // movable host list. Satellite actions deliberately reveal the main dialog.
 export const useHostPanelDialogs = create(() => ({
   sshImport: false,
-  serverOverview: false,
 }));
 export function resolveHostTarget(target: HostPanelTarget) {
   const data = hostPanelSource.snapshot();
@@ -38,7 +38,6 @@ function dialogAvailable() {
   if (
     useDialogs.getState().dialog.kind !== "none" ||
     useHostPanelDialogs.getState().sshImport ||
-    useHostPanelDialogs.getState().serverOverview ||
     useHostTransfer.getState().dialog !== null
   )
     throw new Error("dialog.busy");
@@ -141,9 +140,8 @@ export async function executeHostPanelCommand(
       useHostTransfer.getState().openExport();
       return true;
     case "serverOverview":
-      if (showMain) await reveal();
-      else dialogAvailable();
-      useHostPanelDialogs.setState({ serverOverview: true });
+      await showMain?.();
+      revealPanel("serverOverview", "workspace");
       return true;
     case "editGroup":
       if (showMain) await reveal();

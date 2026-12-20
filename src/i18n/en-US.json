@@ -2949,7 +2949,7 @@
     "permissionRequired": "Host field declarations require the hosts.read permission."
   },
   "hostColumns": {
-    "view": "Host view and columns",
+    "view": "Columns",
     "tree": "Tree view",
     "table": "Table view",
     "reset": "Reset columns",

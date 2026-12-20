@@ -2857,7 +2857,7 @@
     "permissionRequired": "主機欄位聲明需要hosts.read 權限。"
   },
   "hostColumns": {
-    "view": "主機視圖和列",
+    "view": "欄位設定",
     "tree": "樹視圖",
     "table": "表格視圖",
     "reset": "重置列",

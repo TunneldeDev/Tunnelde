@@ -1,8 +1,8 @@
 /** Versioned view preferences only; sampling and native resource ownership are independent. */
 export const MONITOR_WIDGETS = ["cpu", "memory", "network", "disk", "gpu"] as const;
 export type MonitorWidget = (typeof MONITOR_WIDGETS)[number];
-export interface WidgetLayout {
-  id: MonitorWidget;
+export interface WidgetLayout<Id extends string = MonitorWidget> {
+  id: Id;
   columns: number;
   height: number | null;
 }
@@ -50,15 +50,15 @@ export function moveWidget(widgets: WidgetLayout[], id: MonitorWidget, target: M
   return next;
 }
 
-export function resizeWidget(
-  start: WidgetLayout,
+export function resizeWidget<Id extends string>(
+  start: WidgetLayout<Id>,
   width: number,
   height: number,
   dx: number,
   dy: number,
   areaWidth: number,
   columns: number,
-): WidgetLayout {
+): WidgetLayout<Id> {
   const unit = (areaWidth + 12) / columns;
   const minColumns = Math.min(columns, Math.max(4, Math.ceil(280 / unit)));
   return {
