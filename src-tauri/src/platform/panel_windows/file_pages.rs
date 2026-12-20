@@ -63,6 +63,8 @@ pub(crate) enum Operation {
     Undo {
         source: Source,
         id: String,
+        #[serde(default)]
+        redo: bool,
     },
     Mkdir {
         source: Source,
@@ -76,6 +78,8 @@ pub(crate) enum Operation {
         source: Source,
         path: String,
         is_dir: bool,
+        #[serde(default)]
+        permanent: bool,
     },
     Copy {
         source: Source,

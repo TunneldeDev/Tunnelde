@@ -50,8 +50,10 @@ export function createFileSystem(api: FileSystemBackend) {
     forget(source: FsSource, id: string) {
       return api.filesForget(source.kind === "local" ? null : source.sessionId, id);
     },
-    undo(source: FsSource, id: string) {
-      return api.filesUndo(source.kind === "local" ? null : source.sessionId, id);
+    undo(source: FsSource, id: string, redo = false) {
+      return redo
+        ? api.filesUndo(source.kind === "local" ? null : source.sessionId, id, true)
+        : api.filesUndo(source.kind === "local" ? null : source.sessionId, id);
     },
     list(source: FsSource, path?: string | null): Promise<Listing> {
       return source.kind === "local"
@@ -79,10 +81,14 @@ export function createFileSystem(api: FileSystemBackend) {
         : api.sftpRename(source.sessionId, from, to, overwrite);
     },
 
-    remove(source: FsSource, path: string, isDir: boolean): Promise<void> {
+    remove(source: FsSource, path: string, isDir: boolean, permanent = false): Promise<void> {
       return source.kind === "local"
-        ? api.localDelete(path, isDir)
-        : api.sftpDelete(source.sessionId, path, isDir);
+        ? permanent
+          ? api.localDelete(path, isDir, true)
+          : api.localDelete(path, isDir)
+        : permanent
+          ? api.sftpDelete(source.sessionId, path, isDir, true)
+          : api.sftpDelete(source.sessionId, path, isDir);
     },
 
     copy(source: FsSource, from: string, to: string, overwrite = false): Promise<void> {

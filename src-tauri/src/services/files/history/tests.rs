@@ -21,6 +21,13 @@ impl Memory {
     }
 }
 impl Backend for Memory {
+    async fn remove(&self, path: &str) -> AppResult<()> {
+        self.files
+            .lock()
+            .unwrap()
+            .retain(|key, _| key != path && !key.starts_with(&format!("{path}/")));
+        Ok(())
+    }
     async fn rename(&self, from: &str, to: &str) -> Result<(), backend::Failure> {
         if self.fail.lock().unwrap().as_deref() == Some(from) {
             return Err(backend::Failure {
@@ -81,6 +88,7 @@ fn record(steps: Vec<Step>) -> Record {
         completed: 0,
         pending: false,
         undoing: false,
+        forgetting: false,
     }
 }
 #[tokio::test]
@@ -97,9 +105,17 @@ async fn nested_overwrite_merge_reverses_every_file_and_empty_directory() {
         ("/to/sub", true),
     ]);
     let before = native.files.lock().unwrap().clone();
-    let steps = plan(&native, "/from".into(), "/to".into(), true, "id", true)
-        .await
-        .unwrap();
+    let steps = plan(
+        &native,
+        "/from".into(),
+        "/to".into(),
+        true,
+        "id",
+        true,
+        "/retention",
+    )
+    .await
+    .unwrap();
     let store = Store(crate::db::Database::in_memory().unwrap());
     let mut records = vec![record(steps)];
     store.save(&records).await.unwrap();
@@ -110,7 +126,7 @@ async fn nested_overwrite_merge_reverses_every_file_and_empty_directory() {
     let mut reopened = store.load().await.unwrap();
     revert(&store, &mut reopened, 0, &native).await.unwrap();
     assert_eq!(*native.files.lock().unwrap(), before);
-    assert!(store.load().await.unwrap().is_empty());
+    assert_eq!(store.load().await.unwrap()[0].completed, 0);
 }
 #[tokio::test]
 async fn failed_restore_keeps_new_file_and_retryable_stack_entry() {
@@ -121,6 +137,7 @@ async fn failed_restore_keeps_new_file_and_retryable_stack_entry() {
         from: "/original".into(),
         to: "/.tunnelde-undo-id-0".into(),
         identity: None,
+        retained: false,
     }])];
     apply(&store, &mut records, 0, &native).await.unwrap();
     native
@@ -134,7 +151,7 @@ async fn failed_restore_keeps_new_file_and_retryable_stack_entry() {
     assert_eq!(native.files.lock().unwrap().len(), 2);
     native.files.lock().unwrap().remove("/original");
     revert(&store, &mut records, 0, &native).await.unwrap();
-    assert!(records.is_empty());
+    assert_eq!(records[0].completed, 0);
     assert!(native.files.lock().unwrap().contains_key("/original"));
 }
 #[tokio::test]
@@ -147,6 +164,7 @@ async fn lost_mutation_reply_never_replays_and_retains_durable_intent() {
         from: "/from".into(),
         to: "/to".into(),
         identity: None,
+        retained: false,
     }])];
     assert!(apply(&store, &mut records, 0, &native).await.is_err());
     let mut reopened = store.load().await.unwrap();
@@ -197,6 +215,7 @@ async fn failed_receipt_write_keeps_uncertain_intent_in_memory_and_database() {
         from: "/from".into(),
         to: "/to".into(),
         identity: None,
+        retained: false,
     }])];
     store.save(&records).await.unwrap();
     store.0.with(|conn| {

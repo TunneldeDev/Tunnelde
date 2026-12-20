@@ -7,5 +7,9 @@ export type FileHistoryEntry = {
   createdAt: number;
   pending: boolean;
   undoing: boolean;
+  applied?: boolean;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  forgetting?: boolean;
   steps: { from: string; to: string }[];
 };

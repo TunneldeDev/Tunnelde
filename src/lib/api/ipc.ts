@@ -361,8 +361,8 @@ export const api = {
   sftpMkdir: (sessionId: string, path: string) => invoke<void>("sftp_mkdir", { sessionId, path }),
   sftpRename: (sessionId: string, from: string, to: string, overwrite = false) =>
     invoke<void>("sftp_rename", { sessionId, from, to, overwrite }),
-  sftpDelete: (sessionId: string, path: string, isDir: boolean) =>
-    invoke<void>("sftp_delete", { sessionId, path, isDir }),
+  sftpDelete: (sessionId: string, path: string, isDir: boolean, permanent = false) =>
+    invoke<void>("sftp_delete", { sessionId, path, isDir, permanent }),
   localMkdir: (path: string) => invoke<void>("local_mkdir", { path }),
   localCreateFile: (path: string) => invoke<void>("local_create_file", { path }),
   localRename: (from: string, to: string, overwrite = false) =>
@@ -371,9 +371,10 @@ export const api = {
     invoke<FileHistoryEntry[]>("files_history", { sessionId }),
   filesForget: (sessionId: string | null, id: string) =>
     invoke<void>("files_forget", { sessionId, id }),
-  filesUndo: (sessionId: string | null, id: string) =>
-    invoke<void>("files_undo", { sessionId, id }),
-  localDelete: (path: string, isDir: boolean) => invoke<void>("local_delete", { path, isDir }),
+  filesUndo: (sessionId: string | null, id: string, redo = false) =>
+    invoke<void>("files_undo", { sessionId, id, redo }),
+  localDelete: (path: string, isDir: boolean, permanent = false) =>
+    invoke<void>("local_delete", { path, isDir, permanent }),
   sftpCreateFile: (sessionId: string, path: string) =>
     invoke<void>("sftp_create_file", { sessionId, path }),
   sftpCopy: (sessionId: string, from: string, to: string, overwrite = false) =>

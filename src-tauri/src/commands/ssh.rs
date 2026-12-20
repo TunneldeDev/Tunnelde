@@ -215,9 +215,12 @@ pub async fn sftp_delete(
     session_id: String,
     path: String,
     is_dir: bool,
+    permanent: Option<bool>,
 ) -> AppResult<()> {
-    {
-        let _ = is_dir;
+    let _ = is_dir;
+    if permanent.unwrap_or(false) {
+        crate::services::files::history::purge(&app, Some(session_id), path).await
+    } else {
         crate::services::files::history::remove(&app, Some(session_id), path).await
     }
 }
@@ -238,9 +241,18 @@ pub async fn local_rename(
 }
 
 #[tauri::command]
-pub async fn local_delete(app: AppHandle, path: String, is_dir: bool) -> AppResult<()> {
+pub async fn local_delete(
+    app: AppHandle,
+    path: String,
+    is_dir: bool,
+    permanent: Option<bool>,
+) -> AppResult<()> {
     let _ = is_dir;
-    crate::services::files::history::remove(&app, None, path).await
+    if permanent.unwrap_or(false) {
+        crate::services::files::history::purge(&app, None, path).await
+    } else {
+        crate::services::files::history::remove(&app, None, path).await
+    }
 }
 
 #[tauri::command]
@@ -255,8 +267,17 @@ pub async fn files_history(
     crate::services::files::history::list(&app, session_id).await
 }
 #[tauri::command]
-pub async fn files_undo(app: AppHandle, session_id: Option<String>, id: String) -> AppResult<()> {
-    crate::services::files::history::undo(&app, session_id, id).await
+pub async fn files_undo(
+    app: AppHandle,
+    session_id: Option<String>,
+    id: String,
+    redo: Option<bool>,
+) -> AppResult<()> {
+    if redo.unwrap_or(false) {
+        crate::services::files::history::redo(&app, session_id, id).await
+    } else {
+        crate::services::files::history::undo(&app, session_id, id).await
+    }
 }
 
 #[tauri::command]
