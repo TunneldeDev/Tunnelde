@@ -209,6 +209,7 @@
   "host": {
     "protocol": "Protocolo",
     "invalidProtocol": "Protocolo incompatível com esta operação.",
+    "removeSshSettings": "Ao salvar, as configurações de proxy SSH e de hosts intermediários deste host serão removidas. A senha SSH salva e o arquivo de chave serão desvinculados deste host.",
     "serialBaud": "Taxa de transmissão",
     "dataBits": "Bits de dados",
     "stopBits": "Bits de parada",

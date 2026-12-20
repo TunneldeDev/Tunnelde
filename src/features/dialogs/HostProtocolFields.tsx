@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Field, Input } from "@/components/ui/form/Field";
@@ -20,13 +21,22 @@ interface Props {
   set: <K extends keyof HostFormState>(key: K, value: HostFormState[K]) => void;
   errors: { host?: string; port?: string };
   changeProtocol: (p: HostProtocol, port: string) => void;
+  savedSsh: boolean;
+  routeLoad: { error: string; retry: () => void } | null;
 }
-export function HostProtocolFields({ form, set, errors, changeProtocol }: Props) {
+export function HostProtocolFields({
+  form,
+  set,
+  errors,
+  changeProtocol,
+  savedSsh,
+  routeLoad,
+}: Props) {
   const { t } = useTranslation();
   const ports = useRef({ ...defaultPorts });
   return (
     <>
-      <Field label={t("host.protocol")}>
+      <Field label={t("host.protocol")} className="host-form__protocol">
         <Segmented
           label={t("host.protocol")}
           value={form.protocol}
@@ -38,10 +48,34 @@ export function HostProtocolFields({ form, set, errors, changeProtocol }: Props)
             { value: "serial", label: t("connectionMethods.serial") },
           ]}
           onChange={(protocol: HostProtocol) => {
+            if (protocol === form.protocol) return;
             ports.current[form.protocol] = form.port;
             changeProtocol(protocol, ports.current[protocol]);
           }}
         />
+        {savedSsh && form.protocol !== "ssh" && (
+          <div className="host-form__notice" role="alert">
+            <AlertTriangle size={15} aria-hidden="true" />
+            <span>{t("host.removeSshSettings")}</span>
+          </div>
+        )}
+        {routeLoad &&
+          (routeLoad.error ? (
+            <div className="host-form__notice is-error" role="alert">
+              <AlertTriangle size={15} aria-hidden="true" />
+              <span>
+                <strong>{t("network.route")}</strong>
+                {routeLoad.error}
+              </span>
+              <Button size="sm" onClick={routeLoad.retry}>
+                {t("common.retry")}
+              </Button>
+            </div>
+          ) : (
+            <p className="td-field__hint" role="status">
+              {t("network.route")} · {t("common.loading")}
+            </p>
+          ))}
       </Field>
       {form.protocol === "serial" ? (
         <SerialFields form={form} set={set} errors={errors} />
@@ -78,7 +112,7 @@ export function HostProtocolFields({ form, set, errors, changeProtocol }: Props)
   );
 }
 
-function SerialFields({ form, set, errors }: Omit<Props, "changeProtocol">) {
+function SerialFields({ form, set, errors }: Pick<Props, "form" | "set" | "errors">) {
   const { t } = useTranslation();
   const [devices, setDevices] = useState<string[]>([]);
   const [revision, refresh] = useState(0);

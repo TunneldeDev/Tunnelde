@@ -209,6 +209,7 @@
   "host": {
     "protocol": "プロトコル",
     "invalidProtocol": "この操作ではこのプロトコルを使用できません。",
+    "removeSshSettings": "保存すると、このホストの SSH プロキシと踏み台ホストの設定が消去され、保存済みの SSH パスワードと鍵ファイルの関連付けが解除されます。",
     "serialBaud": "ボーレート",
     "dataBits": "データビット",
     "stopBits": "ストップビット",

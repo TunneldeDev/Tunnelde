@@ -209,6 +209,7 @@
   "host": {
     "protocol": "프로토콜",
     "invalidProtocol": "이 작업에서 지원하지 않는 프로토콜입니다.",
+    "removeSshSettings": "저장하면 이 호스트의 SSH 프록시 및 점프 호스트 설정이 지워지고 저장된 SSH 비밀번호 및 키 파일과의 연결이 해제됩니다.",
     "serialBaud": "전송 속도",
     "dataBits": "데이터 비트",
     "stopBits": "정지 비트",

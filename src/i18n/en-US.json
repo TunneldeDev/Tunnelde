@@ -301,6 +301,7 @@
   "host": {
     "protocol": "Protocol",
     "invalidProtocol": "Unsupported host protocol for this operation.",
+    "removeSshSettings": "Saving this change clears this host’s SSH proxy and jump hosts and unlinks any saved SSH password and key file.",
     "serialBaud": "Baud rate",
     "dataBits": "Data bits",
     "stopBits": "Stop bits",

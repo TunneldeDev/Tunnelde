@@ -301,6 +301,7 @@
   "host": {
     "protocol": "协议",
     "invalidProtocol": "该操作不支持此主机协议。",
+    "removeSshSettings": "保存后会清除此主机的 SSH 代理和跳板机设置，并解除与已保存的 SSH 密码和密钥文件的关联。",
     "serialBaud": "波特率",
     "dataBits": "数据位",
     "stopBits": "停止位",

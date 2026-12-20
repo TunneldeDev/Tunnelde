@@ -209,6 +209,7 @@
   "host": {
     "protocol": "Protocole",
     "invalidProtocol": "Protocole incompatible avec cette action.",
+    "removeSshSettings": "L’enregistrement effacera les paramètres du proxy SSH et des hôtes de rebond de cet hôte. Le mot de passe SSH enregistré et le fichier de clé ne seront plus associés à cet hôte.",
     "serialBaud": "Débit en bauds",
     "dataBits": "Bits de données",
     "stopBits": "Bits d’arrêt",
