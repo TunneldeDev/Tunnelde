@@ -279,3 +279,47 @@ async fn forgetting_a_move_keeps_the_destination_and_purge_creates_no_backup() {
     Disk.remove(&to).await.unwrap();
     assert!(std::fs::read_dir(&root.0).unwrap().next().is_none());
 }
+
+#[tokio::test]
+async fn retained_cleanup_preserves_a_replacement_and_retries_its_durable_intent() {
+    let _guard = TEST_LOCK.lock().await;
+    let root = Root::new();
+    let path = root.path("document");
+    let retention = root.path("retention");
+    let backup = retained(&retention, "test", 0, false);
+    std::fs::write(&path, b"original bytes").unwrap();
+    let store = Store(crate::db::Database::in_memory().unwrap());
+    let mut rows = vec![record(
+        vec![Step {
+            from: path.clone(),
+            to: backup.clone(),
+            identity: None,
+            retained: true,
+        }],
+        path,
+        backup.clone(),
+    )];
+    apply(&store, &mut rows, 0, &Disk).await.unwrap();
+    std::fs::rename(&backup, root.path("original")).unwrap();
+    std::fs::write(&backup, b"unrelated replacement").unwrap();
+    assert!(
+        retention::forget(&store, &mut rows, 0, &Disk, &retention, false)
+            .await
+            .is_err()
+    );
+    assert_eq!(std::fs::read(&backup).unwrap(), b"unrelated replacement");
+    let mut rows = store.load().await.unwrap();
+    assert!(rows[0].forgetting);
+    assert!(stack::selected(&rows, &None, true).is_none());
+    std::fs::rename(&backup, root.path("replacement")).unwrap();
+    std::fs::rename(root.path("original"), &backup).unwrap();
+    retention::forget(&store, &mut rows, 0, &Disk, &retention, false)
+        .await
+        .unwrap();
+    assert!(!Path::new(&backup).exists());
+    assert_eq!(
+        std::fs::read(root.path("replacement")).unwrap(),
+        b"unrelated replacement"
+    );
+    assert!(store.load().await.unwrap().is_empty());
+}
