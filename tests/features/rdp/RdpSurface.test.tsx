@@ -27,6 +27,60 @@ beforeEach(() => {
 const open = () => render(<RdpSurface sessionId="desktop" generation={2} active visible />);
 
 describe("RDP keyboard and mouse", () => {
+  it("switches between fixed desktop dimensions and debounced window following", async () => {
+    let resize!: ResizeObserverCallback;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          resize = callback;
+        }
+        observe = observe;
+        disconnect = disconnect;
+      },
+    );
+    const view = render(
+      <RdpSurface sessionId="desktop" generation={2} active visible display="1920x1080" />,
+    );
+    await waitFor(() =>
+      expect(rdpApi.input).toHaveBeenCalledWith("desktop", 2, {
+        kind: "resize",
+        width: 1920,
+        height: 1080,
+      }),
+    );
+    expect(observe).not.toHaveBeenCalled();
+    view.rerender(
+      <RdpSurface sessionId="desktop" generation={2} active visible display="window" />,
+    );
+    expect(observe).toHaveBeenCalledOnce();
+    act(() =>
+      resize(
+        [{ contentRect: { width: 1000, height: 700 } } as ResizeObserverEntry],
+        {} as ResizeObserver,
+      ),
+    );
+    await waitFor(() =>
+      expect(rdpApi.input).toHaveBeenLastCalledWith("desktop", 2, {
+        kind: "resize",
+        width: 1000,
+        height: 700,
+      }),
+    );
+    view.rerender(
+      <RdpSurface sessionId="desktop" generation={2} active visible display="1280x800" />,
+    );
+    expect(disconnect).toHaveBeenCalledOnce();
+    await waitFor(() =>
+      expect(rdpApi.input).toHaveBeenLastCalledWith("desktop", 2, {
+        kind: "resize",
+        width: 1280,
+        height: 800,
+      }),
+    );
+  });
   it("sends text and IME once, preserves shortcut key releases and releases on focus loss", async () => {
     open();
     const keyboard = screen.getByLabelText("Remote desktop keyboard input");

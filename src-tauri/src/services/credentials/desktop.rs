@@ -1,0 +1,211 @@
+//! Private desktop login state. Only the vault holds passwords; safe options
+//! are scoped to a saved destination and cleared when its identity changes.
+use super::*;
+use crate::{db, models::Host};
+use rusqlite::OptionalExtension;
+use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
+
+#[derive(Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct Target {
+    pub host_id: String,
+    pub protocol: String,
+    pub host: String,
+    pub port: u16,
+    pub username: String,
+}
+
+impl Target {
+    fn check(&self, conn: &rusqlite::Connection) -> AppResult<Host> {
+        let host = db::hosts::find_host(conn, &self.host_id)?;
+        if !matches!(self.protocol.as_str(), "rdp" | "vnc")
+            || host.protocol != self.protocol
+            || host.host != self.host
+            || host.port != self.port
+            || host.username != self.username
+        {
+            return Err(crate::error::AppError::validation("credentials.changed"));
+        }
+        Ok(host)
+    }
+}
+
+fn window_size() -> String {
+    "window".into()
+}
+fn fit_view() -> bool {
+    true
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct Options {
+    #[serde(default)]
+    pub domain: String,
+    #[serde(default = "window_size")]
+    pub display: String,
+    #[serde(default = "fit_view")]
+    pub fit: bool,
+}
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            domain: String::new(),
+            display: window_size(),
+            fit: true,
+        }
+    }
+}
+impl Options {
+    fn validate(&self) -> AppResult<()> {
+        if self.domain.len() > 255
+            || self.domain.contains('\0')
+            || ![
+                "window",
+                "1280x800",
+                "1366x768",
+                "1920x1080",
+                "2560x1440",
+                "3840x2160",
+            ]
+            .contains(&self.display.as_str())
+        {
+            return Err(crate::error::AppError::validation("rdp.invalidInput"));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(
+    tag = "action",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub(crate) enum Request {
+    Load {
+        target: Target,
+    },
+    Save {
+        target: Target,
+        password: Option<Zeroizing<String>>,
+        options: Options,
+    },
+}
+impl Request {
+    pub(crate) fn target(&self) -> &Target {
+        match self {
+            Self::Load { target } | Self::Save { target, .. } => target,
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Profile {
+    password: Option<Zeroizing<String>>,
+    options: Options,
+}
+
+pub(crate) async fn execute(
+    app: AppHandle,
+    request: Request,
+    access: impl Fn() -> AppResult<()> + Send + 'static,
+) -> AppResult<Profile> {
+    let target = request.target().clone();
+    let security_generation = app.state::<AppState>().vault.security().admit()?;
+    // Capture the original binding/configuration before waiting for a worker.
+    access()?;
+    let authority = app.state::<AppState>().db.with(|conn| {
+        target.check(conn)?;
+        authority::HostAuthority::capture(conn, &target.host_id)
+    })?;
+    let cleanup = app.clone();
+    let result = checked(move |job| {
+        let state = app.state::<AppState>();
+        let service = native::Service::new(&state.db, &state.vault, state.credentials.run)?;
+        let captured = service.capture(
+            bindings::Owner::host(&target.host_id)?,
+            || {
+                access()?;
+                state.vault.security().verify(security_generation)
+            },
+            |conn| {
+                target.check(conn)?;
+                authority.check(conn)
+            },
+        )?;
+        service.require_binding(&captured, &authority.binding)?;
+        match request {
+            Request::Load { .. } => {
+                job.commit()?;
+                let options = state.db.with(|conn| {
+                    authority.check(conn)?;
+                    load_options(conn, &target.host_id)
+                })?;
+                // Read last: publication repeats access, lock-generation,
+                // destination and immutable binding checks after OS access.
+                let password = service.read_after_admission(&captured)?.map(Zeroizing::new);
+                Ok(Profile { password, options })
+            }
+            Request::Save {
+                password, options, ..
+            } => {
+                options.validate()?;
+                job.commit()?;
+                if let Some(password) = password {
+                    if password.is_empty() || password.len() > 4096 || password.contains('\0') {
+                        return Err(crate::error::AppError::validation("rdp.invalidCredentials"));
+                    }
+                    service.save_after_admission(&captured, &password)?;
+                }
+                access()?;
+                state.vault.security().verify(security_generation)?;
+                state.db.with(|conn| {
+                    // Password publication changes the binding revision itself.
+                    // Check the destination before writing nonsecret options.
+                    target.check(conn)?;
+                    authority.check(conn)?;
+                    conn.execute(
+                        "INSERT INTO desktop_host_options(host_id, options) VALUES (?1, ?2)
+                        ON CONFLICT(host_id) DO UPDATE SET options=excluded.options",
+                        rusqlite::params![target.host_id, serde_json::to_string(&options)?],
+                    )?;
+                    Ok(())
+                })?;
+                Ok(Profile {
+                    password: None,
+                    options,
+                })
+            }
+        }
+    })
+    .await;
+    schedule_cleanup(&cleanup);
+    result
+}
+
+fn load_options(conn: &rusqlite::Connection, id: &str) -> AppResult<Options> {
+    let encoded: Option<String> = conn
+        .query_row(
+            "SELECT options FROM desktop_host_options WHERE host_id=?1",
+            [id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let options: Options = encoded
+        .map(|value| serde_json::from_str(&value))
+        .transpose()?
+        .unwrap_or_default();
+    options.validate()?;
+    Ok(options)
+}
+
+#[tauri::command]
+pub(crate) async fn desktop_host_profile(app: AppHandle, request: Request) -> AppResult<Profile> {
+    execute(app, request, || Ok(())).await
+}
+
+#[cfg(test)]
+mod tests;

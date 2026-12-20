@@ -1,6 +1,16 @@
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import type { NativePanelIdentity, PanelLease } from "@/lib/panels/native/windowProtocol";
-import type { RdpCredentials, RdpInputRequest, RdpSessionSnapshot } from "@/lib/api/rdp";
+import type {
+  RdpConnectionTarget,
+  RdpCredentials,
+  RdpInputRequest,
+  RdpSessionSnapshot,
+} from "@/lib/api/rdp";
+import type {
+  DesktopHostProfile,
+  DesktopHostRequest,
+  DesktopHostTarget,
+} from "@/lib/api/desktopHosts";
 
 export type RdpViewTarget = { kind: "owned"; lease: PanelLease } | { kind: "staged"; id: string };
 
@@ -14,7 +24,8 @@ export function createRdpWindowClient(identity: NativePanelIdentity) {
   };
   return {
     close: (sessionId: string) => request<void>({ action: "close", sessionId }),
-    bind: (sessionId: string) => request<PanelLease>({ action: "bind", sessionId }),
+    bind: (sessionId: string, savedTarget?: DesktopHostTarget) =>
+      request<PanelLease>({ action: "bind", sessionId, ...(savedTarget ? { savedTarget } : {}) }),
     session: (target: RdpViewTarget) =>
       request<RdpSessionSnapshot | null>({ action: "session", target }),
     readPassword: (target: RdpViewTarget) => request<string>({ action: "readPassword", target }),
@@ -22,6 +33,10 @@ export function createRdpWindowClient(identity: NativePanelIdentity) {
       request<void>({ action: "writePassword", lease, value }),
     connect: (lease: PanelLease, credentials: RdpCredentials) =>
       request<RdpSessionSnapshot>({ action: "connect", lease, request: credentials }),
+    probe: (lease: PanelLease, target: RdpConnectionTarget) =>
+      request<RdpSessionSnapshot>({ action: "probe", lease, target }),
+    profile: (lease: PanelLease, profile: DesktopHostRequest) =>
+      request<DesktopHostProfile>({ action: "profile", lease, request: profile }),
     disconnect: (lease: PanelLease) => request<RdpSessionSnapshot>({ action: "disconnect", lease }),
     trustCertificate: (lease: PanelLease, generation: number, fingerprint: string) =>
       request<RdpSessionSnapshot>({ action: "trustCertificate", lease, generation, fingerprint }),

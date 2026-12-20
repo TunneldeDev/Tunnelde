@@ -16,6 +16,7 @@ struct Binding {
     session: String,
     password: Zeroizing<String>,
     input_owner: Option<(String, Lease)>,
+    saved_target: Option<crate::services::credentials::desktop::Target>,
 }
 
 #[derive(Default)]
@@ -29,6 +30,7 @@ impl Ownership {
         window: &str,
         document: &str,
         session: &str,
+        saved_target: Option<crate::services::credentials::desktop::Target>,
     ) -> Result<Lease, &'static str> {
         self.main(window, document)?;
         let session = uuid::Uuid::parse_str(session)
@@ -50,6 +52,7 @@ impl Ownership {
                     session,
                     password: Zeroizing::new(String::new()),
                     input_owner: None,
+                    saved_target,
                 },
             );
         }
@@ -142,6 +145,20 @@ impl Ownership {
             .session
             .clone())
     }
+
+    fn rdp_profile_for_action(
+        &self,
+        window: &str,
+        document: &str,
+        lease: &Lease,
+        target: &crate::services::credentials::desktop::Target,
+    ) -> Result<(), &'static str> {
+        self.rdp_session_for_action(window, document, lease)?;
+        if self.rdp.views[&lease.panel_id].saved_target.as_ref() != Some(target) {
+            return Err("credentials.changed");
+        }
+        Ok(())
+    }
 }
 
 #[derive(Deserialize)]
@@ -157,6 +174,7 @@ pub(crate) enum Request {
     },
     Bind {
         session_id: String,
+        saved_target: Option<crate::services::credentials::desktop::Target>,
     },
     Session {
         target: Target,
@@ -171,6 +189,14 @@ pub(crate) enum Request {
     Connect {
         lease: Lease,
         request: rdp::ConnectRequest,
+    },
+    Probe {
+        lease: Lease,
+        target: rdp::ConnectionTarget,
+    },
+    Profile {
+        lease: Lease,
+        request: crate::services::credentials::desktop::Request,
     },
     Disconnect {
         lease: Lease,
@@ -192,11 +218,33 @@ pub(crate) fn clear_passwords(app: &tauri::AppHandle) {
 }
 
 #[tauri::command]
-pub(crate) fn panel_window_rdp(
+pub(crate) async fn panel_window_rdp(
     window: WebviewWindow,
     document: String,
     request: Request,
 ) -> AppResult<Value> {
+    if let Request::Profile { lease, request } = request {
+        if request.target().protocol != "rdp" {
+            return Err(native::invalid("credentials.changed"));
+        }
+        let app = window.app_handle().clone();
+        let access_app = app.clone();
+        let caller = window.label().to_string();
+        let target = request.target().clone();
+        let access = move || {
+            native::lock(&access_app.state::<native::Registry>())
+                .rdp_profile_for_action(&caller, &document, &lease, &target)
+                .map_err(native::invalid)?;
+            Ok(())
+        };
+        return Ok(serde_json::to_value(
+            crate::services::credentials::desktop::execute(app, request, access).await?,
+        )?);
+    }
+    dispatch(window, document, request)
+}
+
+fn dispatch(window: WebviewWindow, document: String, request: Request) -> AppResult<Value> {
     let app = window.app_handle();
     let registry = app.state::<native::Registry>();
     let mut owner = native::lock(&registry);
@@ -207,6 +255,7 @@ pub(crate) fn panel_window_rdp(
     let caller = window.label();
     let reply = Ok;
     match request {
+        Request::Profile { .. } => unreachable!("profile uses the bounded credential worker"),
         Request::Close { session_id } => {
             owner.main(caller, &document).map_err(native::invalid)?;
             let session = uuid::Uuid::parse_str(&session_id)
@@ -223,9 +272,12 @@ pub(crate) fn panel_window_rdp(
             native::changed(app);
             reply(Value::Null)
         }
-        Request::Bind { session_id } => {
+        Request::Bind {
+            session_id,
+            saved_target,
+        } => {
             let lease = owner
-                .bind_rdp(caller, &document, &session_id)
+                .bind_rdp(caller, &document, &session_id, saved_target)
                 .map_err(native::invalid)?;
             drop(owner);
             native::changed(app);
@@ -263,6 +315,17 @@ pub(crate) fn panel_window_rdp(
             owner.rdp.views.get_mut(&lease.panel_id).unwrap().password =
                 Zeroizing::new(String::new());
             reply(json!(rdp::rdp_connect(app.clone(), app.state(), request)?))
+        }
+        Request::Probe { lease, target } => {
+            let id = owner
+                .rdp_session_for_action(caller, &document, &lease)
+                .map_err(native::invalid)?;
+            reply(json!(rdp::preflight::rdp_probe(
+                app.clone(),
+                app.state(),
+                id,
+                target
+            )?))
         }
         Request::Disconnect { lease } => {
             let id = owner

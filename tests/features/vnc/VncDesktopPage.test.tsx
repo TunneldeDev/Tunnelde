@@ -1,9 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
 import { VncDesktopPage } from "@/features/vnc/VncDesktopPage";
 import { useSecurity, type SecurityStatus } from "@/features/security/api";
 import { viewIsBusy } from "@/lib/session/workspace/viewState";
+import { desktopHostProfile } from "@/lib/api/desktopHosts";
+vi.mock("@/lib/api/desktopHosts", () => ({ desktopHostProfile: vi.fn() }));
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), open: vi.fn(), close: vi.fn() }));
 vi.mock("@novnc/novnc", () => ({
@@ -43,11 +45,53 @@ beforeEach(async () => {
   client = new Client();
   mocks.create.mockReturnValue(client);
   mocks.open.mockResolvedValue(undefined);
+  vi.mocked(desktopHostProfile).mockResolvedValue({
+    password: "vault-secret",
+    options: { domain: "", display: "window", fit: false },
+  });
 });
 const connect = () => fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("VNC desktop lifecycle", () => {
+  it("loads saved credentials for double click, remembers successful authentication and keeps fit current", async () => {
+    const target = { ...props.target, hostId: "saved", username: "alex" };
+    render(<VncDesktopPage {...props} target={target} />);
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create).toHaveBeenLastCalledWith(expect.any(HTMLElement), expect.any(Object), {
+      shared: true,
+      credentials: { username: "alex", password: "vault-secret" },
+    });
+    expect(client.scaleViewport).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Fit to view" }));
+    act(() => client.dispatchEvent(new Event("connect")));
+    await waitFor(() =>
+      expect(desktopHostProfile).toHaveBeenLastCalledWith({
+        action: "save",
+        target: { ...target, protocol: "vnc" },
+        password: "vault-secret",
+        options: { domain: "", display: "window", fit: true },
+      }),
+    );
+  });
+
+  it("ignores saved credentials returned after the destination was edited", async () => {
+    let finish!: (value: Awaited<ReturnType<typeof desktopHostProfile>>) => void;
+    vi.mocked(desktopHostProfile).mockReturnValueOnce(
+      new Promise((r) => {
+        finish = r;
+      }),
+    );
+    render(<VncDesktopPage {...props} target={{ ...props.target, hostId: "saved" }} />);
+    fireEvent.change(screen.getByLabelText("Host"), { target: { value: "other.test" } });
+    await act(async () =>
+      finish({ password: "wrong-target", options: { domain: "", display: "window" } }),
+    );
+    expect(screen.getByLabelText("Password (if required)")).toHaveProperty("value", "");
+    expect(mocks.create).not.toHaveBeenCalled();
+    connect();
+    expect(mocks.create).toHaveBeenCalled();
+  });
   it("clears submitted passwords and cleans up the client on unmount", () => {
     const mounted = render(<VncDesktopPage {...props} />);
     fireEvent.change(screen.getByLabelText("Password (if required)"), {

@@ -7,9 +7,9 @@ export function vncTab(target: VncTarget): WorkspaceTab {
     id: `vnc:${crypto.randomUUID()}`,
     kind: "vnc",
     title: `${target.host.includes(":") ? `[${target.host}]` : target.host}:${target.port}`,
-    hostId: null,
+    hostId: target.hostId ?? null,
     pinned: false,
-    vnc: { host: target.host, port: target.port },
+    vnc: { host: target.host, port: target.port, hostId: target.hostId, username: target.username },
   };
 }
 

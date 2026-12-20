@@ -3576,7 +3576,7 @@
     "certificateRequired": "Verify the server certificate before reconnecting.",
     "certificateUnknown": "Unverified server certificate",
     "certificateChanged": "Server certificate changed",
-    "certificateHint": "Verify this SHA-256 fingerprint with the administrator of {{host}} on port {{port}}. After trusting it, enter your password again to connect.",
+    "certificateHint": "Verify this SHA-256 fingerprint with the administrator of {{host}} on port {{port}}. After approval, the connection continues with the credentials you entered.",
     "fingerprint": "Certificate fingerprint",
     "previousFingerprint": "Previous fingerprint",
     "trustCertificate": "Trust certificate",
@@ -3586,8 +3586,11 @@
       "connected": "Connected",
       "connecting": "Connecting",
       "disconnected": "Disconnected",
-      "error": "Connection failed"
-    }
+      "error": "Connection failed",
+      "probing": "Checking server certificate"
+    },
+    "resolution": "Resolution",
+    "followWindow": "Follow window"
   },
   "vnc": {
     "title": "VNC desktop",

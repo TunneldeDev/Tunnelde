@@ -3576,7 +3576,7 @@
     "certificateRequired": "서버 인증서를 확인한 후 다시 연결하세요.",
     "certificateUnknown": "확인되지 않은 서버 인증서",
     "certificateChanged": "서버 인증서가 변경됨",
-    "certificateHint": "{{host}} 관리자에게 포트 {{port}}의 SHA-256 지문을 확인하세요. 신뢰한 후 암호를 다시 입력하고 연결하세요.",
+    "certificateHint": "{{host}}의 포트 {{port}} 관리자에게 SHA-256 지문을 확인하세요. 승인하면 입력한 자격 증명으로 연결을 계속합니다.",
     "fingerprint": "인증서 지문",
     "previousFingerprint": "이전 지문",
     "trustCertificate": "인증서 신뢰",
@@ -3586,8 +3586,11 @@
       "connected": "연결됨",
       "connecting": "연결 중",
       "disconnected": "연결 끊김",
-      "error": "연결 실패"
-    }
+      "error": "연결 실패",
+      "probing": "서버 인증서 확인 중"
+    },
+    "resolution": "해상도",
+    "followWindow": "창 크기에 맞춤"
   },
   "vnc": {
     "title": "VNC 데스크톱",

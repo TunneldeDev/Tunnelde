@@ -3576,7 +3576,7 @@
     "certificateRequired": "サーバー証明書を確認して再接続してください。",
     "certificateUnknown": "未確認のサーバー証明書",
     "certificateChanged": "サーバー証明書が変更されました",
-    "certificateHint": "{{host}} の管理者にポート {{port}} の SHA-256 フィンガープリントを確認してください。信頼後、パスワードを再入力して接続してください。",
+    "certificateHint": "{{host}} のポート {{port}} の管理者に SHA-256 フィンガープリントを確認してください。承認後、入力済みの認証情報で接続を続行します。",
     "fingerprint": "証明書のフィンガープリント",
     "previousFingerprint": "以前のフィンガープリント",
     "trustCertificate": "証明書を信頼",
@@ -3586,8 +3586,11 @@
       "connected": "接続済み",
       "connecting": "接続中",
       "disconnected": "切断済み",
-      "error": "接続失敗"
-    }
+      "error": "接続失敗",
+      "probing": "サーバー証明書を確認中"
+    },
+    "resolution": "解像度",
+    "followWindow": "ウィンドウに合わせる"
   },
   "vnc": {
     "title": "VNC デスクトップ",

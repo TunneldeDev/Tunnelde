@@ -1,6 +1,7 @@
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
+import { desktopHostProfile } from "./desktopHosts";
 
-export type RdpStatus = "connecting" | "connected" | "disconnected" | "error";
+export type RdpStatus = "probing" | "connecting" | "connected" | "disconnected" | "error";
 
 export interface RdpSessionSnapshot {
   sessionId: string;
@@ -24,6 +25,7 @@ export interface RdpConnectionTarget {
   host: string;
   port: number;
   username?: string;
+  hostId?: string;
 }
 
 export interface RdpCredentials extends RdpConnectionTarget {
@@ -54,6 +56,9 @@ export type RdpInputRequest =
     };
 
 export const rdpApi = {
+  profile: desktopHostProfile,
+  probe: (sessionId: string, target: RdpConnectionTarget) =>
+    invoke<RdpSessionSnapshot>("rdp_probe", { sessionId, target }),
   connect: (request: RdpCredentials) => invoke<RdpSessionSnapshot>("rdp_connect", { request }),
   trustCertificate: (sessionId: string, generation: number, fingerprint: string) =>
     invoke<RdpSessionSnapshot>("rdp_trust_certificate", { sessionId, generation, fingerprint }),

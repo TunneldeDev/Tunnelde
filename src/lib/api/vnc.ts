@@ -3,6 +3,8 @@ import { diagnosticInvoke } from "./diagnosticInvoke";
 export interface VncTarget {
   host: string;
   port: number;
+  hostId?: string;
+  username?: string;
 }
 
 export const vncApi = {

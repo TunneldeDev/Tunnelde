@@ -100,7 +100,20 @@ export async function startPanelWindows(signal: AbortSignal) {
     ],
     registerPanel: (id) =>
       id.startsWith("rdp:")
-        ? current.rdp.bind(id.slice(4))
+        ? current.rdp.bind(
+            id.slice(4),
+            (() => {
+              const target = useWorkspace.getState().tabs.find((tab) => tab.id === id)?.rdp;
+              return target?.hostId
+                ? {
+                    ...target,
+                    hostId: target.hostId,
+                    username: target.username ?? "",
+                    protocol: "rdp" as const,
+                  }
+                : undefined;
+            })(),
+          )
         : settingsWindowTabId(id)
           ? bindSettingsWindow(current, id)
           : hostDetailTabId(id)

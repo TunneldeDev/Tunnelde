@@ -67,21 +67,67 @@ pub(super) fn verifier(
 
 fn trust(db: &Database, challenge: &Challenge) -> AppResult<()> {
     db.with(|conn| crate::db::atomic(conn, |conn| {
-        let current: Option<String> = conn.query_row(
-            "SELECT revision FROM rdp_certificates WHERE host = ?1 AND port = ?2",
-            rusqlite::params![challenge.host, challenge.port], |row| row.get(0),
+        let current: Option<(String, i64)> = conn.query_row(
+            "SELECT revision, updated_at FROM rdp_certificates WHERE host = ?1 AND port = ?2",
+            rusqlite::params![challenge.host, challenge.port], |row| Ok((row.get(0)?, row.get(1)?)),
         ).optional()?;
-        if current != challenge.previous_revision {
+        if current.as_ref().map(|(revision, _)| revision) != challenge.previous_revision.as_ref() {
             return Err(AppError::validation("rdp.certificateStale"));
         }
         conn.execute(
-            "INSERT INTO rdp_certificates(host, port, fingerprint, revision) VALUES (?1, ?2, ?3, ?4)
+            "INSERT INTO rdp_certificates(host, port, fingerprint, revision, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
              ON CONFLICT(host, port) DO UPDATE SET fingerprint = excluded.fingerprint,
-                 revision = excluded.revision",
-            rusqlite::params![challenge.host, challenge.port, challenge.fingerprint, uuid::Uuid::new_v4().to_string()],
+                 revision = excluded.revision, updated_at = excluded.updated_at",
+            rusqlite::params![challenge.host, challenge.port, challenge.fingerprint, uuid::Uuid::new_v4().to_string(),
+                crate::models::now_ms().max(current.map(|(_, time)| time.saturating_add(1)).unwrap_or(0))],
         )?;
         Ok(())
     }))
+}
+
+/// The private desktop trust center keeps the SSH API's five display fields.
+/// Its protocol discriminator never enters SSH key lookup or plugin APIs.
+pub(crate) fn list(
+    conn: &rusqlite::Connection,
+) -> AppResult<Vec<crate::db::known_hosts::KnownHostEntry>> {
+    let mut statement = conn.prepare(
+        "SELECT host, port, fingerprint, updated_at FROM rdp_certificates ORDER BY updated_at DESC",
+    )?;
+    let rows = statement.query_map([], |row| {
+        Ok(crate::db::known_hosts::KnownHostEntry {
+            host: row.get(0)?,
+            port: row.get(1)?,
+            algorithm: "rdp-tls".into(),
+            fingerprint: row.get(2)?,
+            updated_at: row.get(3)?,
+        })
+    })?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+}
+
+pub(crate) fn forget_expected(
+    conn: &rusqlite::Connection,
+    entry: &crate::db::known_hosts::KnownHostEntry,
+) -> AppResult<bool> {
+    crate::db::atomic(conn, |conn| {
+        if entry.algorithm != "rdp-tls" {
+            return Err(AppError::validation("settings.knownHostsChanged"));
+        }
+        let removed = conn.execute("DELETE FROM rdp_certificates WHERE host=?1 AND port=?2 AND fingerprint=?3 AND updated_at=?4",
+            rusqlite::params![entry.host, entry.port, entry.fingerprint, entry.updated_at])?;
+        if removed == 0 && known_row_exists(conn, &entry.host, entry.port)? {
+            return Err(AppError::validation("settings.knownHostsChanged"));
+        }
+        Ok(removed > 0)
+    })
+}
+
+fn known_row_exists(conn: &rusqlite::Connection, host: &str, port: i64) -> AppResult<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM rdp_certificates WHERE host=?1 AND port=?2)",
+        rusqlite::params![host, port],
+        |row| row.get(0),
+    )?)
 }
 
 #[tauri::command]
@@ -109,7 +155,11 @@ pub(crate) fn rdp_trust_certificate(
     session.state.status = "disconnected";
     session.state.revision += 1;
     let state = session.state.clone();
+    let retry = session.retry.take();
     drop(sessions);
+    if let Some(request) = retry {
+        return super::rdp_connect(app, registry, request);
+    }
     super::publish(&app, &state);
     Ok(state)
 }
@@ -117,6 +167,94 @@ pub(crate) fn rdp_trust_certificate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn trust_center_keeps_ssh_and_rdp_distinct_and_fences_stale_removal() {
+        let db = Database::in_memory().unwrap();
+        let observation = Observation::default();
+        let check = verifier(db.clone(), "desktop.test".into(), 3389, observation.clone());
+        assert!(!check(b"first", "desktop.test:3389", "invalid"));
+        trust(&db, &observation.lock().unwrap().clone().unwrap()).unwrap();
+        let first = db
+            .with(|conn| {
+                crate::db::known_hosts::upsert(
+                    conn,
+                    "desktop.test",
+                    3389,
+                    "ssh-ed25519",
+                    "ssh-key",
+                )?;
+                let entries = crate::services::known_hosts::list(conn)?;
+                assert_eq!(entries.len(), 2);
+                let rdp = entries.iter().find(|e| e.algorithm == "rdp-tls").unwrap();
+                Ok(rdp.clone())
+            })
+            .unwrap();
+        assert!(!check(b"replacement", "desktop.test:3389", "invalid"));
+        trust(&db, &observation.lock().unwrap().clone().unwrap()).unwrap();
+        db.with(|conn| {
+            assert!(crate::services::known_hosts::forget(
+                conn,
+                &first.host,
+                first.port,
+                Some(&first)
+            )
+            .is_err());
+            let current = list(conn)?.remove(0);
+            assert_ne!(first.updated_at, current.updated_at);
+            assert!(crate::services::known_hosts::forget(
+                conn,
+                &current.host,
+                current.port,
+                Some(&current)
+            )?);
+            let remaining = crate::services::known_hosts::list(conn)?;
+            assert_eq!(remaining.len(), 1);
+            assert_eq!(remaining[0].algorithm, "ssh-ed25519");
+            Ok(())
+        })
+        .unwrap();
+        assert!(!check(b"replacement", "desktop.test:3389", "invalid"));
+    }
+
+    #[test]
+    fn a_certificate_challenge_keeps_one_private_retry_and_other_endings_drop_it() {
+        let registry = Registry::default();
+        let (input, _) = ironrdp_client::rdp::RdpInputSender::channel(1);
+        registry.register("retry".into(), input, None).unwrap();
+        let mut sessions = registry.sessions();
+        let session = sessions.get_mut("retry").unwrap();
+        let request = || {
+            serde_json::from_value(serde_json::json!({
+                "sessionId":uuid::Uuid::new_v4().to_string(), "host":"desktop.test", "port":3389,
+                "username":"alex", "password":"private-retry", "width":1280, "height":800
+            }))
+            .unwrap()
+        };
+        session.retry = Some(request());
+        let state = session.finish_attempt(
+            Some(super::super::FAILED),
+            Some(Challenge {
+                host: "desktop.test".into(),
+                port: 3389,
+                fingerprint: "SHA256:observed".into(),
+                previous_fingerprint: None,
+                previous_revision: None,
+            }),
+        );
+        assert!(session.retry.is_some());
+        assert!(!serde_json::to_string(&state)
+            .unwrap()
+            .contains("private-retry"));
+        assert!(session.retry.take().is_some());
+        assert!(session.retry.take().is_none());
+        session.retry = Some(request());
+        session.finish_attempt(Some(super::super::FAILED), None);
+        assert!(session.retry.is_none());
+        session.retry = Some(request());
+        session.finish(None);
+        assert!(session.retry.is_none());
+    }
 
     #[test]
     fn certificate_exceptions_require_native_observation_and_compare_previous_value() {

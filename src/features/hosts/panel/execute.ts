@@ -343,7 +343,7 @@ export async function executeHostPanelCommand(
         if (command.operation === "processes") useWorkspace.getState().openProcesses(session);
         else if (command.operation === "monitor") useWorkspace.getState().openMonitor(session);
         else useWorkspace.getState().openSftp(session);
-      } else useDialogs.getState().openConnect(host, command.operation);
+      } else await connectHostDirectly(host, command.operation);
       break;
     }
     case "installKey":

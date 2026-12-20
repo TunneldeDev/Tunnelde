@@ -61,7 +61,9 @@ const open = () => render(<ConnectionMethodsDialog onClose={close} />);
 const choose = async (name: string) => {
   fireEvent.click(radio(name));
   if (name === "VNC") {
-    fireEvent.click(screen.getByRole("switch", { name: "Use an external VNC client for this connection" }));
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Use an external VNC client for this connection" }),
+    );
   }
   await screen.findByText(/handles sign-in/);
 };
@@ -92,7 +94,9 @@ describe("connection methods", () => {
 
   it("keeps SSH built in without an external-client opt-in", () => {
     open();
-    expect(screen.queryByRole("switch", { name: "Use an external SSH client for this connection" })).toBeNull();
+    expect(
+      screen.queryByRole("switch", { name: "Use an external SSH client for this connection" }),
+    ).toBeNull();
     expect(invoke()).not.toHaveBeenCalled();
   });
 
@@ -159,7 +163,9 @@ describe("connection methods", () => {
   });
 
   it("opens VNC in an embedded desktop without requiring an external client", () => {
-    const desktop = vi.spyOn(useWorkspace.getState(), "openVncDesktop").mockImplementation(() => undefined);
+    const desktop = vi
+      .spyOn(useWorkspace.getState(), "openVncDesktop")
+      .mockImplementation(() => undefined);
     open();
     fireEvent.click(radio("VNC"));
     fireEvent.change(input("Host"), { target: { value: " desktop.example " } });
@@ -237,7 +243,9 @@ describe("connection methods", () => {
       .mockResolvedValueOnce({ ...client, installed: false });
     open();
     fireEvent.click(radio("VNC"));
-    fireEvent.click(screen.getByRole("switch", { name: "Use an external VNC client for this connection" }));
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Use an external VNC client for this connection" }),
+    );
     await screen.findByRole("alert");
     fireEvent.change(input("Host"), { target: { value: "example.com" } });
     fireEvent.click(button("Refresh"));

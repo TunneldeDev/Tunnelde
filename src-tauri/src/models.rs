@@ -178,6 +178,7 @@ impl HostInput {
         let ssh = protocol == "ssh";
         let serial = protocol == "serial";
         let rdp = protocol == "rdp";
+        let vnc = protocol == "vnc";
         let host = self.host.trim().to_owned();
         let (serial_device, baud_rate, serial_options) = if serial {
             let device = self.serial_device.as_deref().unwrap_or(&host).trim();
@@ -261,7 +262,11 @@ impl HostInput {
             host,
             port,
             protocol,
-            username: if ssh || rdp { username } else { String::new() },
+            username: if ssh || rdp || vnc {
+                username
+            } else {
+                String::new()
+            },
             auth_method: if ssh { auth_method } else { "agent".into() },
             key_path: if ssh {
                 clean_optional(self.key_path, 1024)

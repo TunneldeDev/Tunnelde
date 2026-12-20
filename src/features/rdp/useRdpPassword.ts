@@ -75,5 +75,5 @@ export function useRdpPassword(transport?: RdpPasswordTransport) {
       ),
     [controller, transport],
   );
-  return { password, setPassword, ready, error };
+  return { password, setPassword, ready, error, securityEpoch };
 }

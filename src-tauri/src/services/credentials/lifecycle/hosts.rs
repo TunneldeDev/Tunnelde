@@ -22,6 +22,10 @@ pub(crate) fn host_changed(conn: &Connection, previous: &Host, next: &Host) -> A
         || previous.key_path != next.key_path
     {
         identities::clear(conn, &previous.id)?;
+        conn.execute(
+            "DELETE FROM desktop_host_options WHERE host_id=?1",
+            [&previous.id],
+        )?;
         // Destination/authentication identity changed: keep no implicit secret.
         bindings::invalidate(conn, &Owner::host(&previous.id)?)?;
     }

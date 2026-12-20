@@ -1,4 +1,5 @@
 use super::*;
+mod desktop;
 mod migration;
 use crate::{
     db::{self, Database},

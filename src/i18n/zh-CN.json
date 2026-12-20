@@ -3576,7 +3576,7 @@
     "certificateRequired": "请验证服务器证书后重新连接。",
     "certificateUnknown": "服务器证书尚未验证",
     "certificateChanged": "服务器证书已更改",
-    "certificateHint": "请向 {{host}} 的管理员核对端口 {{port}} 的 SHA-256 指纹。信任后请重新输入密码并连接。",
+    "certificateHint": "请向 {{host}}（端口 {{port}}）的管理员核对 SHA-256 指纹。信任后将使用已输入的凭据继续连接。",
     "fingerprint": "证书指纹",
     "previousFingerprint": "原证书指纹",
     "trustCertificate": "信任证书",
@@ -3586,8 +3586,11 @@
       "connected": "已连接",
       "connecting": "正在连接",
       "disconnected": "已断开",
-      "error": "连接失败"
-    }
+      "error": "连接失败",
+      "probing": "正在验证服务器证书"
+    },
+    "resolution": "分辨率",
+    "followWindow": "跟随窗口"
   },
   "vnc": {
     "title": "VNC 桌面",
