@@ -8,6 +8,7 @@ import { matchesHostQuery, parseHostQuery } from "@/lib/hosts/query";
 import { useSsh } from "@/store/session/ssh";
 import { useHostPanel } from "../panel/context";
 import { serverAddress, serverRows, type ServerBatch, type ServerRow } from "./serverBatch";
+import { CommandDialog } from "../commands/CommandDialog";
 import { BatchReview } from "./BatchReview";
 import { ServerLoad } from "./ServerLoad";
 import "./serverOverview.css";
@@ -42,6 +43,11 @@ export function ServerOverview({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [selection, setSelection] = useState(new Set<string>());
   const [batch, setBatch] = useState<ServerBatch | null>(null);
+
+  const [commands, setCommands] = useState<ServerRow[] | null>(null);
+
+  if (commands)
+    return <CommandDialog rows={commands} onBack={() => setCommands(null)} onClose={onClose} />;
 
   if (batch)
     return (
@@ -96,6 +102,13 @@ export function ServerOverview({ onClose }: { onClose: () => void }) {
             </Button>
             <span role="status">{t("connections.selected", { count: selected.length })}</span>
           </div>
+          <Button
+            variant="secondary"
+            disabled={!selected.length}
+            onClick={() => setCommands(selected)}
+          >
+            {t("batchCommand.title")} ({selected.length})
+          </Button>
           <Button
             variant="ghost-danger"
             disabled={!disconnect.length}

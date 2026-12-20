@@ -394,6 +394,8 @@ pub fn run() {
             commands::key_import,
             commands::key_pick,
             commands::ssh_probe,
+            commands::connection_review::ssh_batch_execute,
+            commands::connection_review::ssh_batch_stop,
             commands::connection_review::connection_review_prepare,
             commands::connection_review::connection_review_probe,
             commands::connection_review::connection_review_trust,
