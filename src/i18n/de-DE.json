@@ -3547,7 +3547,8 @@
     "externalSsh": "Für diese Verbindung einen externen SSH-Client verwenden",
     "checking": "Client wird gesucht…",
     "started": "Installation gestartet. Folge den Paketmanager-Hinweisen und suche danach erneut.",
-    "externalRdp": "Für diese Verbindung einen externen RDP-Client verwenden"
+    "externalRdp": "Für diese Verbindung einen externen RDP-Client verwenden",
+    "externalVnc": "Für diese Verbindung einen externen VNC-Client verwenden"
   },
   "rdp": {
     "sendCtrlAltDelete": "Strg+Alt+Entf senden",
@@ -3583,5 +3584,26 @@
       "disconnected": "Getrennt",
       "error": "Verbindung fehlgeschlagen"
     }
+  },
+  "vnc": {
+    "title": "VNC-Desktop",
+    "disconnected": "Getrennt",
+    "connecting": "Verbindung wird hergestellt",
+    "connected": "Verbunden",
+    "error": "Verbindung fehlgeschlagen",
+    "connectionFailed": "Der VNC-Desktop ist nicht erreichbar. Adresse, Anmeldung und Servereinstellungen prüfen.",
+    "alreadyConnected": "Dieser VNC-Desktop ist bereits verbunden.",
+    "sessionLimit": "Es können bis zu acht VNC-Desktops gleichzeitig geöffnet sein.",
+    "busy": "Die VNC-Verbindung ist beschäftigt.",
+    "fit": "Ansicht anpassen",
+    "disconnect": "Trennen",
+    "username": "Benutzername (falls erforderlich)",
+    "password": "Passwort (falls erforderlich)",
+    "target": "Anmeldeziel",
+    "transportHint": "Ein vertrauenswürdiges Netzwerk oder einen SSH-Tunnel verwenden. Einige VNC-Anmeldeverfahren verschlüsseln den Desktop-Datenverkehr nicht.",
+    "connect": "Verbinden",
+    "verifyServer": "Vor dem Fortfahren den SHA-256-Fingerabdruck des öffentlichen Serverschlüssels prüfen.",
+    "trustOnce": "Für diese Verbindung vertrauen",
+    "desktop": "Entfernter VNC-Desktop"
   }
 }

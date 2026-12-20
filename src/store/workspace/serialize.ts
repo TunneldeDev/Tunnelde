@@ -23,6 +23,9 @@ export function serializeWorkspace({
     activePaneId,
     hiddenTabIds: tabs.filter((tab) => tab.kind === "sidebar" && tab.hidden).map((tab) => tab.id),
     previewTabIds: tabs.filter((tab) => tab.preview).map((tab) => tab.id),
+    vncDesktops: Object.fromEntries(tabs.flatMap((tab) =>
+      tab.kind === "vnc" && tab.vnc ? [[tab.id, { host: tab.vnc.host, port: tab.vnc.port }]] : [],
+    )),
     localFilePanes: Object.fromEntries(
       tabs.flatMap((tab) =>
         tab.filePane?.source.kind === "local" && tab.filePane.path

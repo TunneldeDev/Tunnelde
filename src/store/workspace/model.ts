@@ -6,6 +6,7 @@ import type { EditorDraft } from "@/lib/editor/recovery/contracts";
 import type { SidebarView } from "@/store/workspace/navigation";
 import type { LayoutSize } from "@/lib/session/workspace/sidebarDock";
 import type { RdpConnectionTarget } from "@/lib/api/rdp";
+import type { VncTarget } from "@/lib/api/vnc";
 
 export interface WorkspaceTab {
   id: string;
@@ -24,6 +25,7 @@ export interface WorkspaceTab {
   fileSessionIds?: string[];
   /** Endpoint metadata only. Passwords are never stored in workspace records. */
   rdp?: RdpConnectionTarget;
+  vnc?: VncTarget;
 }
 
 export interface FilePaneOptions {
@@ -70,6 +72,7 @@ export const SUPPORTED_KINDS: TabKind[] = [
   "knownHosts",
   "sidebar",
   "rdp",
+  "vnc",
 ];
 
 export const FIRST_PANE = "pane-1";
@@ -94,6 +97,7 @@ export interface WorkspaceStore {
   openHost: (host: Host, options?: OpenTabOptions) => void;
   openTerminal: (session: SshSession, options?: { replaceHostPreview?: boolean }) => void;
   openRemoteDesktop: (target: RdpConnectionTarget) => void;
+  openVncDesktop: (target: VncTarget) => void;
   openSftp: (session: SshSession) => void;
   openFilePane: (options: FilePaneOptions, title: string) => string;
   retainFilePane: (tabId: string, options: FilePaneOptions, title: string) => void;

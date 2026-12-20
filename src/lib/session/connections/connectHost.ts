@@ -9,7 +9,7 @@ import { toast } from "@/store/ui/toasts";
 
 export function externalConnectionRequest(host: Host) {
   const protocol = host.protocol ?? "ssh";
-  if (protocol === "ssh" || protocol === "rdp") return null;
+  if (protocol === "ssh" || protocol === "rdp" || protocol === "vnc") return null;
   if (protocol === "serial") {
     return {
       method: "serial" as const,
@@ -27,6 +27,10 @@ export async function connectHostDirectly(host: Host): Promise<void> {
     useWorkspace
       .getState()
       .openRemoteDesktop({ host: host.host, port: host.port, username: host.username });
+    return;
+  }
+  if (host.protocol === "vnc") {
+    useWorkspace.getState().openVncDesktop({ host: host.host, port: host.port });
     return;
   }
   const external = externalConnectionRequest(host);

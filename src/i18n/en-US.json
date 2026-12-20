@@ -3547,7 +3547,8 @@
     "externalSsh": "Use an external SSH client for this connection",
     "checking": "Checking client…",
     "started": "Installation started. Follow package manager prompts, then detect again.",
-    "externalRdp": "Use an external RDP client for this connection"
+    "externalRdp": "Use an external RDP client for this connection",
+    "externalVnc": "Use an external VNC client for this connection"
   },
   "rdp": {
     "sendCtrlAltDelete": "Send Ctrl+Alt+Del",
@@ -3583,5 +3584,26 @@
       "disconnected": "Disconnected",
       "error": "Connection failed"
     }
+  },
+  "vnc": {
+    "title": "VNC desktop",
+    "disconnected": "Disconnected",
+    "connecting": "Connecting",
+    "connected": "Connected",
+    "error": "Connection failed",
+    "connectionFailed": "Could not connect to the VNC desktop. Check the address, authentication and server settings.",
+    "alreadyConnected": "This VNC desktop is already connected.",
+    "sessionLimit": "Up to eight VNC desktops can be open at once.",
+    "busy": "The VNC connection is busy.",
+    "fit": "Fit to view",
+    "disconnect": "Disconnect",
+    "username": "Username (if required)",
+    "password": "Password (if required)",
+    "target": "Authentication target",
+    "transportHint": "Use a trusted network or an SSH tunnel. Some VNC authentication modes do not encrypt desktop traffic.",
+    "connect": "Connect",
+    "verifyServer": "Verify this server’s SHA-256 public-key fingerprint before continuing.",
+    "trustOnce": "Trust for this connection",
+    "desktop": "Remote VNC desktop"
   }
 }

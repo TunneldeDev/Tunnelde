@@ -39,6 +39,28 @@ new sign-in. RDP connects directly using its own credentials.
 
 External sessions follow the external client's lifecycle.
 
+## VNC desktop
+
+VNC hosts and the VNC connection form open an embedded desktop tab. Enter the
+actual TCP port, then choose **Connect**. Username and password fields support the
+server's authentication challenge. Passwords stay in memory and clear after
+submission or disconnection. Locking the workspace or changing its security
+generation closes the desktop and clears credential drafts and server approval.
+Restoring a tab restores its endpoint and
+requires connecting again. To open a configured external VNC client, enable
+**Use an external VNC client for this connection** in **Connection methods**.
+
+The desktop forwards keyboard and mouse input while visible and active. Use the
+toolbar to fit the image, send Ctrl+Alt+Del or disconnect. Closing the tab, locking
+or quitting the application closes its transport. A server verification request
+shows the public-key fingerprint for explicit trust for this connection. Cancelling
+while connecting also cancels the pending TCP setup. Moving the tab into a local
+floating pane keeps its renderer and connection alive.
+
+Some VNC authentication modes do not encrypt the desktop traffic. Use a trusted
+network or an SSH tunnel with those servers. The embedded connection dials the
+entered endpoint directly and does not inherit a saved SSH route or proxy.
+
 ## External clients
 
 Open **Settings → Network → External connection clients** to see the detected status and path for all five methods. Choose a trusted executable with the native file picker, restore automatic detection, or detect again. Choices are saved per method on this computer and are not included in host exports or portable settings.

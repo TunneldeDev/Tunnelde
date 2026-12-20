@@ -3562,7 +3562,8 @@
     "externalSsh": "Usar um cliente SSH externo nesta conexão",
     "checking": "Verificando cliente…",
     "started": "A instalação foi iniciada. Siga as instruções e detecte novamente.",
-    "externalRdp": "Usar um cliente RDP externo para esta conexão"
+    "externalRdp": "Usar um cliente RDP externo para esta conexão",
+    "externalVnc": "Usar um cliente VNC externo para esta conexão"
   },
   "rdp": {
     "sendCtrlAltDelete": "Enviar Ctrl+Alt+Del",
@@ -3598,5 +3599,26 @@
       "disconnected": "Desconectado",
       "error": "Falha na conexão"
     }
+  },
+  "vnc": {
+    "title": "Área de trabalho VNC",
+    "disconnected": "Desconectado",
+    "connecting": "Conectando",
+    "connected": "Conectado",
+    "error": "Falha na conexão",
+    "connectionFailed": "Não foi possível conectar à área de trabalho VNC. Verifique o endereço, a autenticação e as configurações do servidor.",
+    "alreadyConnected": "Esta área de trabalho VNC já está conectada.",
+    "sessionLimit": "Você pode abrir até oito áreas de trabalho VNC simultaneamente.",
+    "busy": "A conexão VNC está ocupada.",
+    "fit": "Ajustar à visualização",
+    "disconnect": "Desconectar",
+    "username": "Usuário (se necessário)",
+    "password": "Senha (se necessária)",
+    "target": "Destino de autenticação",
+    "transportHint": "Use uma rede confiável ou um túnel SSH. Alguns modos de autenticação VNC não criptografam o tráfego da área de trabalho.",
+    "connect": "Conectar",
+    "verifyServer": "Verifique a impressão digital SHA-256 da chave pública do servidor antes de continuar.",
+    "trustOnce": "Confiar nesta conexão",
+    "desktop": "Área de trabalho VNC remota"
   }
 }

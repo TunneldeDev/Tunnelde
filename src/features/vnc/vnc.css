@@ -1,0 +1,77 @@
+.vnc-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.vnc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--td-border);
+}
+
+.vnc-toolbar [role="status"] {
+  flex: 1;
+  color: var(--td-muted);
+}
+
+.vnc-login {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+  padding: 20px;
+}
+
+.vnc-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--td-muted);
+}
+
+.vnc-login > button {
+  justify-self: start;
+}
+
+.vnc-surface {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 200px;
+  overflow: auto;
+  background: #000;
+}
+
+.vnc-verification {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+}
+
+.vnc-verification code {
+  overflow-wrap: anywhere;
+}
+.vnc-verification p,
+.vnc-verification code {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.vnc-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 12px 12px;
+  padding: 10px 12px;
+}
+
+.vnc-error svg {
+  flex: 0 0 auto;
+}

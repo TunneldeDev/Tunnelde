@@ -13,6 +13,7 @@ pub mod menu;
 pub mod regular_file;
 pub mod system;
 pub mod tray;
+pub(crate) mod vnc;
 pub mod window;
 
 pub mod restart;

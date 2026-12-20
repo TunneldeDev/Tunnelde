@@ -3562,7 +3562,8 @@
     "externalSsh": "Utiliser un client SSH externe pour cette connexion",
     "checking": "Vérification du client…",
     "started": "Installation démarrée. Suivez les instructions, puis relancez la détection.",
-    "externalRdp": "Utiliser un client RDP externe pour cette connexion"
+    "externalRdp": "Utiliser un client RDP externe pour cette connexion",
+    "externalVnc": "Utiliser un client VNC externe pour cette connexion"
   },
   "rdp": {
     "sendCtrlAltDelete": "Envoyer Ctrl+Alt+Suppr",
@@ -3598,5 +3599,26 @@
       "disconnected": "Déconnecté",
       "error": "Échec de connexion"
     }
+  },
+  "vnc": {
+    "title": "Bureau VNC",
+    "disconnected": "Déconnecté",
+    "connecting": "Connexion en cours",
+    "connected": "Connecté",
+    "error": "Échec de la connexion",
+    "connectionFailed": "Impossible de se connecter au bureau VNC. Vérifiez l’adresse, l’authentification et les paramètres du serveur.",
+    "alreadyConnected": "Ce bureau VNC est déjà connecté.",
+    "sessionLimit": "Vous pouvez ouvrir jusqu’à huit bureaux VNC simultanément.",
+    "busy": "La connexion VNC est occupée.",
+    "fit": "Adapter à la vue",
+    "disconnect": "Déconnecter",
+    "username": "Nom d’utilisateur (si nécessaire)",
+    "password": "Mot de passe (si nécessaire)",
+    "target": "Cible d’authentification",
+    "transportHint": "Utilisez un réseau de confiance ou un tunnel SSH. Certains modes d’authentification VNC ne chiffrent pas le trafic du bureau.",
+    "connect": "Connecter",
+    "verifyServer": "Vérifiez l’empreinte SHA-256 de la clé publique du serveur avant de continuer.",
+    "trustOnce": "Faire confiance pour cette connexion",
+    "desktop": "Bureau VNC distant"
   }
 }

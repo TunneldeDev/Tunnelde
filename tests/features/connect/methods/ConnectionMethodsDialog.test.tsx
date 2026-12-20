@@ -60,6 +60,9 @@ const close = vi.fn();
 const open = () => render(<ConnectionMethodsDialog onClose={close} />);
 const choose = async (name: string) => {
   fireEvent.click(radio(name));
+  if (name === "VNC") {
+    fireEvent.click(screen.getByRole("switch", { name: "Use an external VNC client for this connection" }));
+  }
   await screen.findByText(/handles sign-in/);
 };
 
@@ -164,6 +167,17 @@ describe("connection methods", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it("opens VNC in an embedded desktop without requiring an external client", () => {
+    const desktop = vi.spyOn(useWorkspace.getState(), "openVncDesktop").mockImplementation(() => undefined);
+    open();
+    fireEvent.click(radio("VNC"));
+    fireEvent.change(input("Host"), { target: { value: " desktop.example " } });
+    fireEvent.click(button("Connect"));
+    expect(desktop).toHaveBeenCalledWith({ host: "desktop.example", port: 5900 });
+    expect(invoke()).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
   it("keeps external RDP launch available as an explicit option", async () => {
     open();
     fireEvent.click(radio("RDP"));
@@ -180,24 +194,24 @@ describe("connection methods", () => {
     });
   });
 
-  it("associates errors with invalid fields and keeps per-protocol ports", async () => {
+  it("associates errors with invalid fields and keeps per-protocol ports", () => {
     open();
-    await choose("VNC");
+    fireEvent.click(radio("VNC"));
     fireEvent.change(input("Host"), { target: { value: "user:password@host" } });
-    fireEvent.click(button("Open client"));
+    fireEvent.click(button("Connect"));
     expect(document.activeElement).toBe(input("Host"));
     expect(input("Host").getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
     fireEvent.change(input("Host"), { target: { value: "localhost" } });
     fireEvent.change(input("Port"), { target: { value: "5900.1" } });
-    fireEvent.click(button("Open client"));
+    fireEvent.click(button("Connect"));
     expect(document.activeElement).toBe(input("Port"));
     expect(input("Port").getAttribute("aria-invalid")).toBe("true");
     fireEvent.change(input("Port"), { target: { value: "5908" } });
     fireEvent.click(radio("RDP"));
     expect(input("Port").value).toBe("3389");
-    await choose("VNC");
+    fireEvent.click(radio("VNC"));
     expect(input("Port").value).toBe("5908");
-    expect(invoke()).toHaveBeenCalledTimes(2);
+    expect(invoke()).not.toHaveBeenCalled();
   });
 
   it("requires a detected port, handles unplug and clears the stale choice on refresh", async () => {
@@ -232,6 +246,7 @@ describe("connection methods", () => {
       .mockResolvedValueOnce({ ...client, installed: false });
     open();
     fireEvent.click(radio("VNC"));
+    fireEvent.click(screen.getByRole("switch", { name: "Use an external VNC client for this connection" }));
     await screen.findByRole("alert");
     fireEvent.change(input("Host"), { target: { value: "example.com" } });
     fireEvent.click(button("Refresh"));
