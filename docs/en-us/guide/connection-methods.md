@@ -9,6 +9,36 @@ Use the arrow keys to change methods. Selecting a method does not start a connec
 **Connect** for the usual host key and sign-in prompts, or choose **New host**. To open a one-time endpoint in the selected external client, explicitly enable **Use an external SSH client**. The external client handles its own sign-in. Saved hosts continue to use Tunnelde's reviewed connection flow.
 Existing hosts, shortcuts, SSH routes and SFTP still work as before.
 
+## RDP desktop in Tunnelde
+
+Create a host with protocol **RDP** and optionally save its username. Open it from
+Hosts or quick access, or select **RDP** in **Connection methods** and choose
+**Open desktop**. The remote desktop appears in a workspace tab. Enter the
+username, optional domain and password in that tab. Passwords are cleared after
+connection admission and are excluded from saved hosts and workspace snapshots.
+To launch a configured external RDP client instead, enable **Use an external RDP client**
+for that connection.
+
+The native client uses TLS and CredSSP. Normal TLS validation checks the server
+certificate and name. If that validation fails, connection stops before sign-in
+and the tab shows the SHA-256 certificate fingerprint. Verify it through the
+server administrator before choosing **Trust certificate**. Exceptions are stored
+for that host and port. A changed unverified certificate shows both fingerprints
+and requires **Replace trusted certificate**. Enter the password again and connect
+after approving the certificate. Concurrent changes require a fresh review.
+
+Click the desktop to direct keyboard and mouse input to it. Text input supports
+IME composition and pasted text. Local workbench shortcuts yield while desktop
+input has focus. Use **Send Ctrl+Alt+Del** for Windows sign-in and security screens.
+Resizing the visible panel requests a matching remote resolution.
+Switching tabs, splitting or moving the tab retains the connection. **Disconnect**
+or **Cancel** stops the current connection. Closing the tab, closing other tabs,
+locking the workspace, reloading the main window or quitting releases its native
+session. Restoring a saved workspace restores the endpoint form and requires a
+new sign-in. RDP connects directly using its own credentials.
+
+External sessions follow the external client's lifecycle.
+
 ## External clients
 
 Open **Settings → Network → External connection clients** to see the detected status and path for all five methods. Choose a trusted executable with the native file picker, restore automatic detection, or detect again. Choices are saved per method on this computer and are not included in host exports or portable settings.

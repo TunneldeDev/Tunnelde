@@ -26,6 +26,8 @@ fn allowed(label: &str, command: &str, registered: bool) -> bool {
                     | "panel_window_backup"
                     | "panel_window_files"
                     | "panel_window_terminal"
+                    | "panel_window_rdp"
+                    | "panel_window_rdp_frame"
                     | "panel_window_terminal_attach"
                     | "panel_window_focus"
                     | "panel_window_plugin_view"

@@ -10,6 +10,7 @@ import { runWorkbenchCommand } from "@/lib/keyboard/actions";
 import { shortcutCommands } from "@/lib/keyboard/registry";
 import { useHosts } from "@/store/hosts/hosts";
 import { useDialogs } from "@/store/ui/dialogs";
+import { useWorkspace } from "@/store/workspace";
 import { useToasts } from "@/store/ui/toasts";
 
 const client: ConnectionClient = {
@@ -88,7 +89,9 @@ describe("connection methods", () => {
 
   it("starts an external SSH client only after an explicit opt-in", async () => {
     open();
-    fireEvent.click(screen.getByRole("switch", { name: "Use an external SSH client for this connection" }));
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Use an external SSH client for this connection" }),
+    );
     await screen.findByText(/handles sign-in/);
     expect(invoke()).toHaveBeenCalledWith("connection_client", { method: "ssh" });
     fireEvent.change(input("Host"), { target: { value: "lab.example" } });
@@ -136,7 +139,6 @@ describe("connection methods", () => {
   it.each([
     ["VNC", "5900"],
     ["TELNET", "23"],
-    ["RDP", "3389"],
   ])("launches only a typed %s endpoint", async (name, port) => {
     open();
     await choose(name);
@@ -149,6 +151,33 @@ describe("connection methods", () => {
       request: { method: name.toLowerCase(), host: "2001:db8::2", port: Number(port) },
     });
     expect(useToasts.getState().items[0]?.message).toContain("Launch requested");
+  });
+
+  it("opens an embedded RDP tab from connection methods without client discovery", async () => {
+    const desktop = vi.spyOn(useWorkspace.getState(), "openRemoteDesktop");
+    open();
+    fireEvent.click(radio("RDP"));
+    fireEvent.change(input("Host"), { target: { value: "rdp.test" } });
+    fireEvent.click(button("Open desktop"));
+    expect(desktop).toHaveBeenCalledWith({ host: "rdp.test", port: 3389 });
+    expect(invoke()).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("keeps external RDP launch available as an explicit option", async () => {
+    open();
+    fireEvent.click(radio("RDP"));
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Use an external RDP client for this connection" }),
+    );
+    await screen.findByText(/handles sign-in/);
+    expect(invoke()).toHaveBeenCalledWith("connection_client", { method: "rdp" });
+    fireEvent.change(input("Host"), { target: { value: "rdp.test" } });
+    fireEvent.click(button("Open client"));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(invoke()).toHaveBeenLastCalledWith("connection_launch", {
+      request: { method: "rdp", host: "rdp.test", port: 3389 },
+    });
   });
 
   it("associates errors with invalid fields and keeps per-protocol ports", async () => {
@@ -164,11 +193,11 @@ describe("connection methods", () => {
     expect(document.activeElement).toBe(input("Port"));
     expect(input("Port").getAttribute("aria-invalid")).toBe("true");
     fireEvent.change(input("Port"), { target: { value: "5908" } });
-    await choose("RDP");
+    fireEvent.click(radio("RDP"));
     expect(input("Port").value).toBe("3389");
     await choose("VNC");
     expect(input("Port").value).toBe("5908");
-    expect(invoke()).toHaveBeenCalledTimes(3);
+    expect(invoke()).toHaveBeenCalledTimes(2);
   });
 
   it("requires a detected port, handles unplug and clears the stale choice on refresh", async () => {
@@ -215,7 +244,7 @@ describe("connection methods", () => {
 
   it("blocks repeated submissions and late dismissal after replacement", async () => {
     const mounted = open();
-    await choose("RDP");
+    await choose("VNC");
     const launch = deferred<void>();
     invoke().mockReturnValueOnce(launch.promise);
     fireEvent.change(input("Host"), { target: { value: "desk.example" } });

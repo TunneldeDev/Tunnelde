@@ -8,6 +8,7 @@ import {
   Home,
   Info,
   List,
+  Monitor,
   PanelLeft,
   Server,
   Settings as SettingsIcon,
@@ -52,6 +53,7 @@ export const ICONS: Record<WorkspaceTab["kind"], ComponentType<{ size?: number }
   processes: List,
   pluginView: Blocks,
   pluginDetail: Blocks,
+  rdp: Monitor,
   knownHosts: ShieldCheck,
   sidebar: PanelLeft,
 };
@@ -66,6 +68,7 @@ export const NAMED: WorkspaceTab["kind"][] = [
   "processes",
   "pluginView",
   "pluginDetail",
+  "rdp",
 ];
 
 export const NAV_KEYS = {

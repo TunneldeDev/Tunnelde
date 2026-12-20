@@ -3546,6 +3546,42 @@
     "installing": "正在啟動安裝…",
     "externalSsh": "本次連線使用外部 SSH 用戶端",
     "checking": "正在偵測用戶端…",
-    "started": "已啟動安裝。請依照套件管理員提示操作，然後重新偵測。"
+    "started": "已啟動安裝。請依照套件管理員提示操作，然後重新偵測。",
+    "externalRdp": "此連線使用外部 RDP 用戶端"
+  },
+  "rdp": {
+    "sendCtrlAltDelete": "傳送 Ctrl+Alt+Del",
+    "title": "RDP 桌面",
+    "open": "開啟桌面",
+    "embeddedHint": "在 Tunnelde 分頁中開啟遠端桌面。",
+    "signIn": "登入遠端桌面",
+    "domain": "網域（選填）",
+    "connect": "連線",
+    "disconnect": "中斷連線",
+    "connecting": "正在連線…",
+    "desktop": "遠端桌面",
+    "keyboardInput": "遠端桌面鍵盤輸入",
+    "credentialsRequired": "請輸入使用者名稱和密碼。",
+    "invalidCredentials": "請檢查使用者名稱、網域和密碼。",
+    "invalidInput": "桌面輸入或解析度無效。",
+    "connectionFailed": "連線失敗，請檢查伺服器、網路和登入資訊。",
+    "frameUnavailable": "桌面暫時無法使用，請重新連線。",
+    "alreadyConnected": "此桌面工作階段正在連線或已連線。",
+    "sessionLimit": "請關閉其他桌面後再開啟更多連線。",
+    "certificateRequired": "請驗證伺服器憑證後重新連線。",
+    "certificateUnknown": "伺服器憑證尚未驗證",
+    "certificateChanged": "伺服器憑證已變更",
+    "certificateHint": "請向 {{host}} 的管理員核對連接埠 {{port}} 的 SHA-256 指紋。信任後請重新輸入密碼並連線。",
+    "fingerprint": "憑證指紋",
+    "previousFingerprint": "原憑證指紋",
+    "trustCertificate": "信任憑證",
+    "replaceCertificate": "取代信任的憑證",
+    "certificateStale": "憑證確認已過期，請重新連線以核對目前憑證。",
+    "status": {
+      "connected": "已連線",
+      "connecting": "正在連線",
+      "disconnected": "已中斷",
+      "error": "連線失敗"
+    }
   }
 }

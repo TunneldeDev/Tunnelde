@@ -3546,6 +3546,42 @@
     "installing": "インストールを開始しています…",
     "externalSsh": "この接続で外部SSHクライアントを使用",
     "checking": "クライアントを確認しています…",
-    "started": "インストールを開始しました。案内に従い、再検出してください。"
+    "started": "インストールを開始しました。案内に従い、再検出してください。",
+    "externalRdp": "この接続で外部 RDP クライアントを使用"
+  },
+  "rdp": {
+    "sendCtrlAltDelete": "Ctrl+Alt+Del を送信",
+    "title": "RDP デスクトップ",
+    "open": "デスクトップを開く",
+    "embeddedHint": "Tunnelde のタブでリモートデスクトップを開きます。",
+    "signIn": "リモートデスクトップにサインイン",
+    "domain": "ドメイン（任意）",
+    "connect": "接続",
+    "disconnect": "切断",
+    "connecting": "接続中…",
+    "desktop": "リモートデスクトップ",
+    "keyboardInput": "リモートデスクトップのキーボード入力",
+    "credentialsRequired": "ユーザー名とパスワードを入力してください。",
+    "invalidCredentials": "ユーザー名、ドメイン、パスワードを確認してください。",
+    "invalidInput": "デスクトップの入力または解像度が無効です。",
+    "connectionFailed": "接続できません。サーバー、ネットワーク、認証情報を確認してください。",
+    "frameUnavailable": "デスクトップを利用できません。再接続してください。",
+    "alreadyConnected": "このデスクトップは接続中または接続済みです。",
+    "sessionLimit": "ほかのデスクトップを閉じてから接続してください。",
+    "certificateRequired": "サーバー証明書を確認して再接続してください。",
+    "certificateUnknown": "未確認のサーバー証明書",
+    "certificateChanged": "サーバー証明書が変更されました",
+    "certificateHint": "{{host}} の管理者にポート {{port}} の SHA-256 フィンガープリントを確認してください。信頼後、パスワードを再入力して接続してください。",
+    "fingerprint": "証明書のフィンガープリント",
+    "previousFingerprint": "以前のフィンガープリント",
+    "trustCertificate": "証明書を信頼",
+    "replaceCertificate": "信頼する証明書を置換",
+    "certificateStale": "証明書の確認が期限切れです。再接続して現在の証明書を確認してください。",
+    "status": {
+      "connected": "接続済み",
+      "connecting": "接続中",
+      "disconnected": "切断済み",
+      "error": "接続失敗"
+    }
   }
 }

@@ -1,4 +1,5 @@
 import { NativeHostView, useNativeHostTitles } from "@/features/hosts/detail/NativeHostPage";
+import { NativeRdpView } from "@/features/rdp/NativeRdpPage";
 import {
   NativeEditorView,
   useNativeEditorTitles,
@@ -473,7 +474,9 @@ export function SatelliteApp() {
                       ? (terminalTitles[record.panelId] ?? "Terminal")
                       : undefined,
             key: record.key,
-            content: record.panelId.startsWith("settings-view:") ? (
+            content: record.panelId.startsWith("rdp:") ? (
+              <NativeRdpView client={client} record={record} presented={presented} />
+            ) : record.panelId.startsWith("settings-view:") ? (
               <NativeSettingsView client={client} record={record} presented={presented} />
             ) : record.panelId.startsWith("editor-view:") ? (
               <NativeEditorView client={client} record={record} presented={presented} />

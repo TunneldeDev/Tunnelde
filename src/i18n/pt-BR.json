@@ -3561,6 +3561,42 @@
     "installing": "Iniciando instalação…",
     "externalSsh": "Usar um cliente SSH externo nesta conexão",
     "checking": "Verificando cliente…",
-    "started": "A instalação foi iniciada. Siga as instruções e detecte novamente."
+    "started": "A instalação foi iniciada. Siga as instruções e detecte novamente.",
+    "externalRdp": "Usar um cliente RDP externo para esta conexão"
+  },
+  "rdp": {
+    "sendCtrlAltDelete": "Enviar Ctrl+Alt+Del",
+    "title": "Área de trabalho RDP",
+    "open": "Abrir área de trabalho",
+    "embeddedHint": "Abrir a área de trabalho remota em uma aba do Tunnelde.",
+    "signIn": "Entrar na área de trabalho remota",
+    "domain": "Domínio (opcional)",
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
+    "connecting": "Conectando…",
+    "desktop": "Área de trabalho remota",
+    "keyboardInput": "Entrada de teclado da área de trabalho remota",
+    "credentialsRequired": "Informe o nome de usuário e a senha.",
+    "invalidCredentials": "Confira o usuário, o domínio e a senha.",
+    "invalidInput": "A entrada ou resolução da área de trabalho é inválida.",
+    "connectionFailed": "Não foi possível conectar. Confira o servidor, a rede e as credenciais.",
+    "frameUnavailable": "A área de trabalho está indisponível. Conecte novamente.",
+    "alreadyConnected": "Esta área de trabalho já está conectada ou conectando.",
+    "sessionLimit": "Feche outra área de trabalho antes de abrir mais conexões.",
+    "certificateRequired": "Verifique o certificado do servidor antes de conectar novamente.",
+    "certificateUnknown": "Certificado do servidor não verificado",
+    "certificateChanged": "O certificado do servidor mudou",
+    "certificateHint": "Confira esta impressão digital SHA-256 com o administrador de {{host}} para a porta {{port}}. Após confiar, digite a senha novamente para conectar.",
+    "fingerprint": "Impressão digital do certificado",
+    "previousFingerprint": "Impressão digital anterior",
+    "trustCertificate": "Confiar no certificado",
+    "replaceCertificate": "Substituir certificado confiável",
+    "certificateStale": "A revisão do certificado expirou. Conecte novamente para verificar o certificado atual.",
+    "status": {
+      "connected": "Conectado",
+      "connecting": "Conectando",
+      "disconnected": "Desconectado",
+      "error": "Falha na conexão"
+    }
   }
 }

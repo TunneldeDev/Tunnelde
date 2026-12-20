@@ -120,6 +120,7 @@
         "output",
         "plugins",
         "quickAccess",
+        "rdp",
         "security",
         "settings",
         "sftp",

@@ -30,6 +30,7 @@ pub fn run() {
         .manage(automation::transport::Lifecycle::default())
         .manage(window::StartupWindow::default())
         .manage(platform::panel_windows::native::Registry::default())
+        .manage(platform::rdp::Registry::default())
         .manage(window::close::Registry::default())
         .manage(platform::application_actions::Registry::default())
         .manage(platform::background::BackgroundWindow::default())
@@ -107,6 +108,7 @@ pub fn run() {
             if webview.label() == "main"
                 && matches!(payload.event(), tauri::webview::PageLoadEvent::Started)
             {
+                platform::rdp::reset(webview.app_handle());
                 platform::window::close::reset(webview.app_handle());
                 platform::application_actions::reset(webview.app_handle());
             }
@@ -121,6 +123,7 @@ pub fn run() {
                 );
             }
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                platform::rdp::reset(window.app_handle());
                 platform::application_actions::reset(window.app_handle());
                 window.state::<preview::Registry>().clear();
                 window
@@ -219,6 +222,13 @@ pub fn run() {
             platform::connection_clients::connection_client,
             platform::connection_clients::connection_client_settings,
             platform::connection_clients::connection_launch,
+            platform::rdp::rdp_connect,
+            platform::rdp::rdp_disconnect,
+            platform::rdp::rdp_close,
+            platform::rdp::rdp_session,
+            platform::rdp::rdp_frame,
+            platform::rdp::input::rdp_input,
+            platform::rdp::certificate::rdp_trust_certificate,
             platform::panel_windows::plugin_views::gateway::panel_window_plugin_view,
             plugins::chat_dialog::plugin_chat_connect_reply,
             plugins::chat_dialog::plugin_chat_dialog_reply,
@@ -233,6 +243,8 @@ pub fn run() {
             platform::panel_windows::native::panel_window_disconnect,
             platform::panel_windows::forwarding::panel_window_forwarding,
             platform::panel_windows::terminal::panel_window_terminal,
+            platform::panel_windows::rdp::panel_window_rdp,
+            platform::panel_windows::rdp::panel_window_rdp_frame,
             platform::panel_windows::file_pages::panel_window_files,
             platform::panel_windows::terminal::panel_window_terminal_attach,
             platform::panel_windows::native::panel_window_focus,
@@ -504,6 +516,7 @@ pub fn run() {
                 window::show_main(app);
             }
             if matches!(event, tauri::RunEvent::Exit) {
+                platform::rdp::reset(app);
                 #[cfg(all(feature = "debugger", debug_assertions))]
                 debugger::stop(app);
                 automation::transport::stop(app);

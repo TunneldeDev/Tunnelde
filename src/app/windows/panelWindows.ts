@@ -84,6 +84,10 @@ export async function startPanelWindows(signal: AbortSignal) {
       ...settingsWindowIds(),
       ...useWorkspace
         .getState()
+        .tabs.filter((tab) => tab.kind === "rdp" && tab.rdp)
+        .map((tab) => tab.id),
+      ...useWorkspace
+        .getState()
         .tabs.filter(
           (tab) =>
             tab.kind === "terminal" &&
@@ -95,17 +99,19 @@ export async function startPanelWindows(signal: AbortSignal) {
         .map((tab) => tab.id),
     ],
     registerPanel: (id) =>
-      settingsWindowTabId(id)
-        ? bindSettingsWindow(current, id)
-        : hostDetailTabId(id)
-          ? bindHostDetail(current, id)
-          : editorWindowTabId(id)
-            ? bindEditorWindow(current, id)
-            : id.startsWith("terminal:")
-              ? current.terminals.bind(id.slice("terminal:".length))
-              : fileWindowTabs().some((tab) => tab.id === id)
-                ? bindFileWindow(current, id)
-                : current.control({ action: "addPanel", panelId: id }),
+      id.startsWith("rdp:")
+        ? current.rdp.bind(id.slice(4))
+        : settingsWindowTabId(id)
+          ? bindSettingsWindow(current, id)
+          : hostDetailTabId(id)
+            ? bindHostDetail(current, id)
+            : editorWindowTabId(id)
+              ? bindEditorWindow(current, id)
+              : id.startsWith("terminal:")
+                ? current.terminals.bind(id.slice("terminal:".length))
+                : fileWindowTabs().some((tab) => tab.id === id)
+                  ? bindFileWindow(current, id)
+                  : current.control({ action: "addPanel", panelId: id }),
     synchronize: async (snapshot) => {
       revealReturnedWorkspaceTabs(snapshot);
       await synchronizeFileWindows(current);

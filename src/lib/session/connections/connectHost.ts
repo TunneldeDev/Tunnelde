@@ -9,7 +9,7 @@ import { toast } from "@/store/ui/toasts";
 
 export function externalConnectionRequest(host: Host) {
   const protocol = host.protocol ?? "ssh";
-  if (protocol === "ssh") return null;
+  if (protocol === "ssh" || protocol === "rdp") return null;
   if (protocol === "serial") {
     return {
       method: "serial" as const,
@@ -23,6 +23,12 @@ export function externalConnectionRequest(host: Host) {
 
 /** The backend verifies the actual server key before authenticating with the vault. */
 export async function connectHostDirectly(host: Host): Promise<void> {
+  if (host.protocol === "rdp") {
+    useWorkspace
+      .getState()
+      .openRemoteDesktop({ host: host.host, port: host.port, username: host.username });
+    return;
+  }
   const external = externalConnectionRequest(host);
   if (external) {
     const launch = async () => {

@@ -140,3 +140,21 @@ fn serial_options_survive_database_reload_and_clear_on_protocol_change() {
        Ok(())
     }).unwrap();
 }
+
+#[test]
+fn rdp_username_survives_create_update_and_reload() {
+    Database::in_memory()
+        .unwrap()
+        .with(|conn| {
+            let mut input: HostInput = serde_json::from_value(serde_json::json!({
+                "name": "Desktop", "host": "rdp.test", "protocol": "rdp", "username": "alex"
+            }))?;
+            let saved = create_host(conn, &input.clone().validate()?)?;
+            assert_eq!(find_host(conn, &saved.id)?.username, "alex");
+            input.username = Some("DOMAIN\\alex".into());
+            update_host(conn, &saved.id, &input.validate()?)?;
+            assert_eq!(find_host(conn, &saved.id)?.username, "DOMAIN\\alex");
+            Ok(())
+        })
+        .unwrap();
+}

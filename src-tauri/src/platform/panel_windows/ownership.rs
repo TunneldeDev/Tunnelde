@@ -133,6 +133,7 @@ pub(super) struct Ownership {
     pub(super) forwarding_tests: super::forwarding::diagnostics::Registry,
     pub(super) preview_resources: super::preview::Resources,
     pub(super) terminals: super::terminal::Resources,
+    pub(super) rdp: super::rdp::Resources,
     pub(super) file_pages: super::file_pages::Resources,
     pub(super) host_pages: super::host_pages::Resources,
     pub(super) settings_pages: super::settings_pages::Resources,
@@ -159,6 +160,7 @@ impl Ownership {
         if window == MAIN {
             self.preview_placeholder = None;
             self.clear_settings_drafts();
+            self.clear_rdp_passwords();
             self.clear_declarative_secrets();
         }
         self.save_pending_source(window);
@@ -421,6 +423,7 @@ impl Ownership {
         self.retire_editor_page(panel_id);
         self.retire_host_page(panel_id);
         self.retire_settings_page(panel_id);
+        self.retire_rdp(panel_id);
         self.transfers
             .retain(|_, pending| pending.lease.panel_id != panel_id);
         self.drags

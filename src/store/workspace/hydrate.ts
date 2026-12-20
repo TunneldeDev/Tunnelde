@@ -39,6 +39,7 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
   );
   let localFilePanes: Record<string, unknown> = {};
   let remoteFilePanes: Record<string, unknown> = {};
+  let remoteDesktopTargets: Record<string, unknown> = {};
   try {
     const metadata = records.find((record) => record.state)?.state;
     const parsed: unknown = metadata ? JSON.parse(metadata) : null;
@@ -61,6 +62,15 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
       !Array.isArray(parsed.remoteFilePanes)
     )
       remoteFilePanes = parsed.remoteFilePanes as Record<string, unknown>;
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "remoteDesktopTargets" in parsed &&
+      parsed.remoteDesktopTargets &&
+      typeof parsed.remoteDesktopTargets === "object" &&
+      !Array.isArray(parsed.remoteDesktopTargets)
+    )
+      remoteDesktopTargets = parsed.remoteDesktopTargets as Record<string, unknown>;
   } catch {
     /* Older or malformed snapshots do not restore file panels. */
   }
@@ -93,11 +103,30 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
       !filePath.includes("\0") &&
       (/^[a-zA-Z]:[\\/]/.test(filePath) || filePath.startsWith("/") || filePath.startsWith("\\\\"));
     const settingsEditor = record.kind === "editor" && record.id === SETTINGS_EDITOR_ID;
+    const desktopTarget = remoteDesktopTargets[record.id];
+    const desktop =
+      desktopTarget && typeof desktopTarget === "object"
+        ? (desktopTarget as Record<string, unknown>)
+        : null;
+    const remoteDesktop =
+      record.kind === "rdp" &&
+      /^rdp:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(record.id) &&
+      desktop &&
+      typeof desktop.host === "string" &&
+      desktop.host.length > 0 &&
+      desktop.host.length <= 253 &&
+      !desktop.host.includes("\0") &&
+      Number.isInteger(desktop.port) &&
+      Number(desktop.port) >= 1 &&
+      Number(desktop.port) <= 65535 &&
+      (desktop.username === undefined ||
+        (typeof desktop.username === "string" && desktop.username.length <= 512));
     if (
-      !SUPPORTED_KINDS.includes(record.kind) &&
+      (!SUPPORTED_KINDS.includes(record.kind) || (record.kind === "rdp" && !remoteDesktop)) &&
       !localFilePane &&
       !remoteFilePane &&
-      !settingsEditor
+      !settingsEditor &&
+      !remoteDesktop
     ) {
       continue;
     }
@@ -136,6 +165,15 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
                 hostId: candidate.hostId as string,
                 address: candidate.address as string,
               },
+            },
+          }
+        : {}),
+      ...(remoteDesktop && desktop
+        ? {
+            rdp: {
+              host: desktop.host as string,
+              port: Number(desktop.port),
+              username: desktop.username as string,
             },
           }
         : {}),

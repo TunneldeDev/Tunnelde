@@ -241,7 +241,7 @@ export function HostDialog({
       host: form.protocol === "serial" ? form.serialDevice.trim() : form.host.trim(),
       port,
       protocol: form.protocol,
-      username: form.protocol === "ssh" ? form.username.trim() : "",
+      username: form.protocol === "ssh" || form.protocol === "rdp" ? form.username.trim() : "",
       authMethod: form.protocol === "ssh" ? form.authMethod : "agent",
       groupId: form.groupId || null,
       keyPath: form.protocol === "ssh" ? keyPath : null,
@@ -351,7 +351,7 @@ export function HostDialog({
             setRouteError("");
           }}
         />
-        {form.protocol === "ssh" && (
+        {(form.protocol === "ssh" || form.protocol === "rdp") && (
           <div className="form-row">
             <Field label={t("host.username")} htmlFor="host-user" className="grow">
               <Input
@@ -362,18 +362,20 @@ export function HostDialog({
                 onChange={(event) => set("username", event.target.value)}
               />
             </Field>
-            <Field label={t("host.authMethod")} htmlFor="host-auth" className="grow">
-              <Select
-                id="host-auth"
-                label={t("host.authMethod")}
-                value={form.authMethod}
-                options={AUTH_METHODS.map((method) => ({
-                  value: method,
-                  label: t(AUTH_LABELS[method]),
-                }))}
-                onChange={(value) => set("authMethod", value as AuthMethod)}
-              />
-            </Field>
+            {form.protocol === "ssh" && (
+              <Field label={t("host.authMethod")} htmlFor="host-auth" className="grow">
+                <Select
+                  id="host-auth"
+                  label={t("host.authMethod")}
+                  value={form.authMethod}
+                  options={AUTH_METHODS.map((method) => ({
+                    value: method,
+                    label: t(AUTH_LABELS[method]),
+                  }))}
+                  onChange={(value) => set("authMethod", value as AuthMethod)}
+                />
+              </Field>
+            )}
           </div>
         )}
 

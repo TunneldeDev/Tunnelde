@@ -93,6 +93,16 @@ platform installer or official manual guidance, automatic-detection restore and 
 recheck. Paths remain local. Independent Settings windows dispatch only the closed method
 and action through the current main-owner lease.
 
+VNC, TELNET and serial clients own their external windows and disconnect actions. RDP opens
+`features/rdp/RdpDesktopPage.tsx` in a workspace tab. Its endpoint/login form,
+connecting/cancel, connected canvas, disconnect, error and certificate-review states
+remain available in narrow split panels. Certificate review shows native endpoint
+and fingerprints and requires explicit trust before a new password entry. The hidden
+keyboard textarea supports composition and paste, while the canvas maps scaled mouse
+coordinates. Focus loss releases input. Hidden tabs suspend paint/resize while keeping
+the native session. An explicit switch can launch the configured external RDP client instead.
+Normal close and Close others release the desktop.
+
 ## Settings navigation depth
 
 General exposes `settingsNavigationDepth` with string values `1`, `2`, `3` and
@@ -440,7 +450,7 @@ action shows the main unlock screen, and failures appear beside the action.
 
 ### Saved host protocols
 
-HostDialog selects SSH, RDP, VNC, Telnet or serial. Only SSH exposes keys, credentials and routes. Serial discovery can be refreshed and the native client validates the selected device again before handoff. Host search accepts `@protocol:rdp` and other protocol IDs. Older entries default to SSH.
+HostDialog selects SSH, RDP, VNC, Telnet or serial. SSH exposes keys, saved credentials and routes. RDP also saves an optional username and asks for its password in the desktop tab. Serial discovery can be refreshed and the native client validates the selected device again before handoff. Host search accepts `@protocol:rdp` and other protocol IDs. Older entries default to SSH.
 
 ### Server load cards
 

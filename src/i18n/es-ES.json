@@ -3561,6 +3561,42 @@
     "installing": "Iniciando instalación…",
     "externalSsh": "Usar un cliente SSH externo para esta conexión",
     "checking": "Comprobando cliente…",
-    "started": "Se inició la instalación. Sigue las indicaciones y vuelve a detectar."
+    "started": "Se inició la instalación. Sigue las indicaciones y vuelve a detectar.",
+    "externalRdp": "Usar un cliente RDP externo para esta conexión"
+  },
+  "rdp": {
+    "sendCtrlAltDelete": "Enviar Ctrl+Alt+Supr",
+    "title": "Escritorio RDP",
+    "open": "Abrir escritorio",
+    "embeddedHint": "Abrir el escritorio remoto en una pestaña de Tunnelde.",
+    "signIn": "Iniciar sesión en el escritorio remoto",
+    "domain": "Dominio (opcional)",
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
+    "connecting": "Conectando…",
+    "desktop": "Escritorio remoto",
+    "keyboardInput": "Entrada de teclado del escritorio remoto",
+    "credentialsRequired": "Introduce un nombre de usuario y una contraseña.",
+    "invalidCredentials": "Comprueba el usuario, el dominio y la contraseña.",
+    "invalidInput": "La entrada o resolución del escritorio no es válida.",
+    "connectionFailed": "No se pudo conectar. Comprueba el servidor, la red y las credenciales.",
+    "frameUnavailable": "El escritorio no está disponible. Vuelve a conectarte.",
+    "alreadyConnected": "Este escritorio ya está conectado o conectándose.",
+    "sessionLimit": "Cierra otro escritorio antes de abrir más conexiones.",
+    "certificateRequired": "Verifica el certificado del servidor antes de volver a conectarte.",
+    "certificateUnknown": "Certificado del servidor sin verificar",
+    "certificateChanged": "El certificado del servidor ha cambiado",
+    "certificateHint": "Verifica esta huella SHA-256 con el administrador de {{host}} para el puerto {{port}}. Tras confiar en ella, vuelve a introducir la contraseña para conectarte.",
+    "fingerprint": "Huella del certificado",
+    "previousFingerprint": "Huella anterior",
+    "trustCertificate": "Confiar en el certificado",
+    "replaceCertificate": "Sustituir el certificado de confianza",
+    "certificateStale": "La revisión del certificado ha caducado. Vuelve a conectarte para verificar el certificado actual.",
+    "status": {
+      "connected": "Conectado",
+      "connecting": "Conectando",
+      "disconnected": "Desconectado",
+      "error": "Error de conexión"
+    }
   }
 }

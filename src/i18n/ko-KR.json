@@ -3546,6 +3546,42 @@
     "installing": "설치 시작 중…",
     "externalSsh": "이 연결에 외부 SSH 클라이언트 사용",
     "checking": "클라이언트 확인 중…",
-    "started": "설치를 시작했습니다. 안내에 따른 후 다시 감지하세요."
+    "started": "설치를 시작했습니다. 안내에 따른 후 다시 감지하세요.",
+    "externalRdp": "이 연결에 외부 RDP 클라이언트 사용"
+  },
+  "rdp": {
+    "sendCtrlAltDelete": "Ctrl+Alt+Del 보내기",
+    "title": "RDP 데스크톱",
+    "open": "데스크톱 열기",
+    "embeddedHint": "Tunnelde 탭에서 원격 데스크톱을 엽니다.",
+    "signIn": "원격 데스크톱 로그인",
+    "domain": "도메인(선택 사항)",
+    "connect": "연결",
+    "disconnect": "연결 끊기",
+    "connecting": "연결 중…",
+    "desktop": "원격 데스크톱",
+    "keyboardInput": "원격 데스크톱 키보드 입력",
+    "credentialsRequired": "사용자 이름과 암호를 입력하세요.",
+    "invalidCredentials": "사용자 이름, 도메인 및 암호를 확인하세요.",
+    "invalidInput": "데스크톱 입력 또는 해상도가 올바르지 않습니다.",
+    "connectionFailed": "연결할 수 없습니다. 서버, 네트워크 및 로그인 정보를 확인하세요.",
+    "frameUnavailable": "데스크톱을 사용할 수 없습니다. 다시 연결하세요.",
+    "alreadyConnected": "이 데스크톱은 연결 중이거나 이미 연결되었습니다.",
+    "sessionLimit": "다른 데스크톱을 닫은 후 연결을 추가하세요.",
+    "certificateRequired": "서버 인증서를 확인한 후 다시 연결하세요.",
+    "certificateUnknown": "확인되지 않은 서버 인증서",
+    "certificateChanged": "서버 인증서가 변경됨",
+    "certificateHint": "{{host}} 관리자에게 포트 {{port}}의 SHA-256 지문을 확인하세요. 신뢰한 후 암호를 다시 입력하고 연결하세요.",
+    "fingerprint": "인증서 지문",
+    "previousFingerprint": "이전 지문",
+    "trustCertificate": "인증서 신뢰",
+    "replaceCertificate": "신뢰하는 인증서 교체",
+    "certificateStale": "인증서 검토가 만료되었습니다. 다시 연결하여 현재 인증서를 확인하세요.",
+    "status": {
+      "connected": "연결됨",
+      "connecting": "연결 중",
+      "disconnected": "연결 끊김",
+      "error": "연결 실패"
+    }
   }
 }

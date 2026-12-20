@@ -20,3 +20,4 @@ pub mod restart;
 pub(crate) mod panel_windows;
 
 pub(crate) mod protocol_origin;
+pub(crate) mod rdp;

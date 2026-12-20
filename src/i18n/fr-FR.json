@@ -3561,6 +3561,42 @@
     "installing": "Démarrage de l’installation…",
     "externalSsh": "Utiliser un client SSH externe pour cette connexion",
     "checking": "Vérification du client…",
-    "started": "Installation démarrée. Suivez les instructions, puis relancez la détection."
+    "started": "Installation démarrée. Suivez les instructions, puis relancez la détection.",
+    "externalRdp": "Utiliser un client RDP externe pour cette connexion"
+  },
+  "rdp": {
+    "sendCtrlAltDelete": "Envoyer Ctrl+Alt+Suppr",
+    "title": "Bureau RDP",
+    "open": "Ouvrir le bureau",
+    "embeddedHint": "Ouvrir le bureau distant dans un onglet Tunnelde.",
+    "signIn": "Se connecter au bureau distant",
+    "domain": "Domaine (facultatif)",
+    "connect": "Se connecter",
+    "disconnect": "Déconnecter",
+    "connecting": "Connexion…",
+    "desktop": "Bureau distant",
+    "keyboardInput": "Saisie clavier du bureau distant",
+    "credentialsRequired": "Saisissez un nom d’utilisateur et un mot de passe.",
+    "invalidCredentials": "Vérifiez le nom d’utilisateur, le domaine et le mot de passe.",
+    "invalidInput": "La saisie ou la résolution du bureau est invalide.",
+    "connectionFailed": "Connexion impossible. Vérifiez le serveur, le réseau et les identifiants.",
+    "frameUnavailable": "Le bureau est indisponible. Reconnectez-vous.",
+    "alreadyConnected": "Ce bureau est déjà connecté ou en cours de connexion.",
+    "sessionLimit": "Fermez un autre bureau avant d’ouvrir davantage de connexions.",
+    "certificateRequired": "Vérifiez le certificat du serveur avant de vous reconnecter.",
+    "certificateUnknown": "Certificat du serveur non vérifié",
+    "certificateChanged": "Le certificat du serveur a changé",
+    "certificateHint": "Vérifiez cette empreinte SHA-256 auprès de l’administrateur de {{host}} pour le port {{port}}. Après confirmation, ressaisissez votre mot de passe pour vous connecter.",
+    "fingerprint": "Empreinte du certificat",
+    "previousFingerprint": "Empreinte précédente",
+    "trustCertificate": "Approuver le certificat",
+    "replaceCertificate": "Remplacer le certificat approuvé",
+    "certificateStale": "La vérification du certificat a expiré. Reconnectez-vous pour vérifier le certificat actuel.",
+    "status": {
+      "connected": "Connecté",
+      "connecting": "Connexion",
+      "disconnected": "Déconnecté",
+      "error": "Échec de connexion"
+    }
   }
 }
