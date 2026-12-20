@@ -85,11 +85,11 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     if (!active || !visible) {
       loginAttempt.current?.abort();
       loginAttempt.current = null;
-      setPending(false);
     }
   }, [active, visible]);
+  const effectivePending = pending && active && visible;
   useBackgroundGuard(
-    pending ||
+    effectivePending ||
       trustPending ||
       !!password ||
       snapshot.status === "connecting" ||
