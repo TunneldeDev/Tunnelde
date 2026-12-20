@@ -106,7 +106,7 @@ fn protocol_validation_separates_ssh_auth_and_serial_options() {
         assert_eq!(draft.port, port);
         assert!(draft.key_path.is_none());
         if method == "rdp" {
-            assert_eq!(draft.username, base().username.unwrap());
+            assert_eq!(draft.username, "root");
         } else {
             assert!(draft.username.is_empty());
         }

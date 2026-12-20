@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RdpDesktopPage } from "@/features/rdp/RdpDesktopPage";
 import { rdpApi, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import { nativeEvents } from "@/lib/events/native";
+import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/state/viewState";
 import "@/i18n/i18n";
 
 vi.mock("@/lib/api/rdp", () => ({
@@ -51,6 +52,117 @@ beforeEach(() => {
 });
 
 describe("embedded RDP desktop", () => {
+  it("admits one submission while the current native session is being checked", async () => {
+    let finish!: (value: null) => void;
+    const preflight = new Promise<null>((resolve) => {
+      finish = resolve;
+    });
+    const view = render(
+      <PanelViewStateScope controller={createPanelViewState()}>
+        <RdpDesktopPage sessionId={sessionId} target={target} active visible />
+      </PanelViewStateScope>,
+    );
+    await waitFor(() => expect(rdpApi.session).toHaveBeenCalled());
+    vi.mocked(rdpApi.session).mockReturnValue(preflight);
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    const form = view.container.querySelector("form")!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await act(async () => {
+      finish(null);
+    });
+    await waitFor(() => expect(rdpApi.connect).toHaveBeenCalledOnce());
+  });
+
+  it("abandons a pending login preflight when its view is removed", async () => {
+    let finish!: (value: null) => void;
+    const preflight = new Promise<null>((resolve) => {
+      finish = resolve;
+    });
+    const view = render(
+      <PanelViewStateScope controller={createPanelViewState()}>
+        <RdpDesktopPage sessionId={sessionId} target={target} active visible />
+      </PanelViewStateScope>,
+    );
+    await waitFor(() => expect(rdpApi.session).toHaveBeenCalled());
+    vi.mocked(rdpApi.session).mockReturnValue(preflight);
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    fireEvent.submit(view.container.querySelector("form")!);
+    view.unmount();
+    await act(async () => {
+      finish(null);
+    });
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+  });
+
+  it("abandons preflight after hiding the view and surfaces a failed session check", async () => {
+    let finish!: (value: null) => void;
+    const controller = createPanelViewState();
+    const contents = (visible: boolean) => (
+      <PanelViewStateScope controller={controller}>
+        <RdpDesktopPage sessionId={sessionId} target={target} active={visible} visible={visible} />
+      </PanelViewStateScope>
+    );
+    const view = render(contents(true));
+    await waitFor(() => expect(rdpApi.session).toHaveBeenCalled());
+    vi.mocked(rdpApi.session).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    fireEvent.submit(view.container.querySelector("form")!);
+    view.rerender(contents(false));
+    await act(async () => {
+      finish(null);
+    });
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+    view.rerender(contents(true));
+    vi.mocked(rdpApi.session).mockRejectedValue(new Error("Session check failed"));
+    fireEvent.submit(view.container.querySelector("form")!);
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Session check failed");
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Connect" })).toHaveProperty("disabled", false);
+  });
+
+  it("does not clear a newer login attempt when an abandoned preflight completes", async () => {
+    let finishOld!: (value: null) => void;
+    let finishCurrent!: (value: null) => void;
+    let calls = 0;
+    vi.mocked(rdpApi.session).mockImplementation(() => {
+      calls++;
+      if (calls === 1) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        if (calls === 2) finishOld = resolve;
+        else finishCurrent = resolve;
+      });
+    });
+    const controller = createPanelViewState();
+    const contents = (visible: boolean) => (
+      <PanelViewStateScope controller={controller}>
+        <RdpDesktopPage sessionId={sessionId} target={target} active={visible} visible={visible} />
+      </PanelViewStateScope>
+    );
+    const view = render(contents(true));
+    await waitFor(() => expect(rdpApi.session).toHaveBeenCalledOnce());
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    fireEvent.submit(view.container.querySelector("form")!);
+    await waitFor(() => expect(finishOld).toBeTypeOf("function"));
+    view.rerender(contents(false));
+    view.rerender(contents(true));
+    fireEvent.submit(view.container.querySelector("form")!);
+    await waitFor(() => expect(finishCurrent).toBeTypeOf("function"));
+    await act(async () => {
+      finishOld(null);
+    });
+    fireEvent.submit(view.container.querySelector("form")!);
+    expect(calls).toBe(3);
+    await act(async () => {
+      finishCurrent(null);
+    });
+    await waitFor(() => expect(rdpApi.connect).toHaveBeenCalledOnce());
+  });
+
   it("opens the saved endpoint login and clears the password after admission", async () => {
     open();
     expect((screen.getByLabelText("User") as HTMLInputElement).value).toBe("alex");

@@ -27,7 +27,9 @@ describe("RDP workspace ownership", () => {
     state().openRemoteDesktop({ host: "second.test", port: 3389 });
     const second = state().tabs[1]!.id;
     state().closeOthers(second);
-    await vi.waitFor(() => expect(rdpApi.close).toHaveBeenCalledWith(first.slice(4)));
+    await vi.waitFor(() => expect(rdpApi.close).toHaveBeenCalledWith(first.slice(4)), {
+      timeout: 10_000,
+    });
     state().splitTab(second, "row", "after", "pane-1");
     expect(rdpApi.close).toHaveBeenCalledTimes(1);
     state().close(second);

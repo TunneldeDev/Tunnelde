@@ -310,6 +310,9 @@ The frontend keeps ordered input, translates contained coordinates and releases
   main-window-only. A transfer stages the same native session, privately moves an unsent
   password draft, and freezes input until ownership commits. Hiding, moving and returning
   preserve the session generation. Passwords never enter panel capsules or models.
+Login preflight admits one attempt per view. Hiding or closing the view retires an
+attempt before it starts a native connection. A failed input enqueue cancels the
+session to prevent stuck keys or text sent with incomplete modifier transitions.
 
 Normal TLS certificate/name validation precedes endpoint-scoped certificate
 exceptions. Only an observed failed handshake can create a review. Trust commits

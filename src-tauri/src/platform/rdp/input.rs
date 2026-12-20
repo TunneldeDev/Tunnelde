@@ -45,6 +45,7 @@ pub(crate) enum InputRequest {
 
 #[tauri::command]
 pub(crate) fn rdp_input(
+    app: tauri::AppHandle,
     registry: tauri::State<'_, Registry>,
     session_id: String,
     generation: u64,
@@ -57,34 +58,37 @@ pub(crate) fn rdp_input(
     if !session.live(generation) || session.state.status != "connected" {
         return Err(AppError::validation(FRAME_FAILED));
     }
-    let input = session
-        .input
-        .as_ref()
-        .ok_or_else(|| AppError::validation(FRAME_FAILED))?;
+    let result = apply_input(session, request);
+    let ended = session.input.is_none().then(|| session.state.clone());
+    drop(sessions);
+    if let Some(ended) = ended {
+        publish(&app, &ended);
+    }
+    result
+}
+
+fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
     let mut held = None;
     let event = match request {
         InputRequest::SecureAttention => {
-            return input
-                .try_send(RdpInputEvent::FastPath(secure_attention_events()))
-                .map_err(|_| AppError::validation(FRAME_FAILED));
+            return send_input(session, RdpInputEvent::FastPath(secure_attention_events()));
         }
         InputRequest::Text { text } => {
-            return input
-                .try_send(RdpInputEvent::FastPath(text_events(&text)?))
-                .map_err(|_| AppError::validation(FRAME_FAILED));
+            return send_input(session, RdpInputEvent::FastPath(text_events(&text)?));
         }
         InputRequest::Resize { width, height } => {
             if !valid_size(width, height) {
                 return Err(AppError::validation("rdp.invalidInput"));
             }
-            return input
-                .try_send(RdpInputEvent::Resize {
+            return send_input(
+                session,
+                RdpInputEvent::Resize {
                     width,
                     height,
                     scale_factor: 100,
                     physical_size: None,
-                })
-                .map_err(|_| AppError::validation(FRAME_FAILED));
+                },
+            );
         }
         InputRequest::PointerMove { x, y } => {
             if !session.frame.contains(x, y) {
@@ -171,15 +175,27 @@ pub(crate) fn rdp_input(
             event
         }
     };
-    input
-        .try_send(RdpInputEvent::FastPath(smallvec![event]))
-        .map_err(|_| AppError::validation(FRAME_FAILED))?;
+    send_input(session, RdpInputEvent::FastPath(smallvec![event]))?;
     if let Some((id, pressed, release)) = held {
         if pressed {
             session.held.insert(id, release);
         } else {
             session.held.remove(&id);
         }
+    }
+    Ok(())
+}
+
+fn send_input(session: &mut Session, event: RdpInputEvent) -> AppResult<()> {
+    if session
+        .input
+        .as_ref()
+        .is_none_or(|input| input.try_send(event).is_err())
+    {
+        // Continuing after dropped input can leave a key held or a text commit
+        // under the wrong modifiers. Cancellation bypasses the bounded queue.
+        session.finish(Some(FRAME_FAILED));
+        return Err(AppError::validation(FRAME_FAILED));
     }
     Ok(())
 }
@@ -254,6 +270,95 @@ fn text_events(text: &str) -> AppResult<smallvec::SmallVec<[FastPathInputEvent; 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn control(pressed: bool) -> InputRequest {
+        InputRequest::Key {
+            code: "ControlLeft".into(),
+            key: "Control".into(),
+            pressed,
+            ctrl: true,
+            alt: false,
+            meta: false,
+            shift: false,
+        }
+    }
+
+    #[test]
+    fn accepted_key_events_retain_and_remove_the_native_release() {
+        let registry = Registry::default();
+        let (input, mut received) = RdpInputSender::channel(1);
+        registry.register("session".into(), input, None).unwrap();
+        let mut sessions = registry.sessions();
+        let session = sessions.get_mut("session").unwrap();
+        apply_input(session, control(true)).unwrap();
+        assert_eq!(session.held.len(), 1);
+        assert!(
+            matches!(received.try_recv().unwrap(), RdpInputEvent::FastPath(events)
+            if matches!(events[0], FastPathInputEvent::KeyboardEvent(flags, 0x1d)
+                if !flags.contains(KeyboardFlags::RELEASE)))
+        );
+        apply_input(session, control(false)).unwrap();
+        assert!(session.held.is_empty());
+        assert!(
+            matches!(received.try_recv().unwrap(), RdpInputEvent::FastPath(events)
+            if matches!(events[0], FastPathInputEvent::KeyboardEvent(flags, 0x1d)
+                if flags.contains(KeyboardFlags::RELEASE)))
+        );
+    }
+
+    #[test]
+    fn saturated_input_cancels_instead_of_leaving_held_modifiers_or_partial_text() {
+        for request in [
+            control(false),
+            InputRequest::Text {
+                text: "text".into(),
+            },
+            InputRequest::SecureAttention,
+            InputRequest::Resize {
+                width: 1280,
+                height: 800,
+            },
+        ] {
+            let registry = Registry::default();
+            let (input, mut received) = RdpInputSender::channel(1);
+            let (state, cancelled) = registry.register("session".into(), input, None).unwrap();
+            let mut sessions = registry.sessions();
+            let session = sessions.get_mut("session").unwrap();
+            session.state.status = "connected";
+            apply_input(session, control(true)).unwrap();
+            received.try_recv().unwrap();
+            apply_input(
+                session,
+                InputRequest::Text {
+                    text: "pending".into(),
+                },
+            )
+            .unwrap();
+            assert!(apply_input(session, request).is_err());
+            assert_eq!(session.state.status, "error");
+            assert_eq!(session.state.error, Some(FRAME_FAILED));
+            assert!(session.state.revision > state.revision);
+            assert!(!session.live(state.generation));
+            assert!(session.held.is_empty());
+            assert!(*cancelled.borrow());
+        }
+    }
+
+    #[test]
+    fn closed_input_stops_the_session_but_invalid_text_keeps_it_usable() {
+        let registry = Registry::default();
+        let (input, received) = RdpInputSender::channel(1);
+        let (state, cancelled) = registry.register("session".into(), input, None).unwrap();
+        let mut sessions = registry.sessions();
+        let session = sessions.get_mut("session").unwrap();
+        assert!(apply_input(session, InputRequest::Text { text: "\0".into() }).is_err());
+        assert!(session.live(state.generation));
+        assert!(!*cancelled.borrow());
+        drop(received);
+        assert!(apply_input(session, control(true)).is_err());
+        assert!(!session.live(state.generation));
+        assert!(*cancelled.borrow());
+    }
 
     #[test]
     fn secure_attention_uses_one_ordered_batch_and_releases_all_keys() {

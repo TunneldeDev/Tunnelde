@@ -460,4 +460,6 @@ fn validate_host(host: &str) -> AppResult<String> {
 }
 
 #[cfg(test)]
+mod acceptance;
+#[cfg(test)]
 mod tests;

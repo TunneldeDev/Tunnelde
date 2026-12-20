@@ -294,7 +294,7 @@ pub(crate) fn panel_window_rdp(
             let id = owner
                 .rdp_session_for_action(caller, &document, &lease)
                 .map_err(native::invalid)?;
-            rdp::input::rdp_input(app.state(), id, generation, request)?;
+            rdp::input::rdp_input(app.clone(), app.state(), id, generation, request)?;
             owner
                 .rdp
                 .views

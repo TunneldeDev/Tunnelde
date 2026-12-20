@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Monitor, RefreshCw, Unplug } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
@@ -71,8 +71,23 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       value.domain.length <= 255,
   );
   const [pending, setPending] = useState(false);
+  const loginAttempt = useRef<AbortController | null>(null);
   const [trustPending, setTrustPending] = useState(false);
   const [formError, setFormError] = useState("");
+  useEffect(
+    () => () => {
+      loginAttempt.current?.abort();
+      loginAttempt.current = null;
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!active || !visible) {
+      loginAttempt.current?.abort();
+      loginAttempt.current = null;
+      setPending(false);
+    }
+  }, [active, visible]);
   useBackgroundGuard(
     pending ||
       trustPending ||
@@ -119,7 +134,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   const connect = async (event: FormEvent) => {
     event.preventDefault();
-    if (pending) return;
+    if (loginAttempt.current) return;
     if (!validHost(draft.host) || !validPort(draft.port)) {
       setFormError(
         t(
@@ -134,17 +149,21 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       setFormError(t("rdp.credentialsRequired"));
       return;
     }
-    if (panelController) {
-      const current = await api.session(sessionId).catch(() => null);
-      if (current?.status === "connected" || current?.status === "connecting") {
-        setFormError(t("rdp.alreadyConnected"));
-        return;
-      }
-    }
+    const attempt = new AbortController();
+    loginAttempt.current = attempt;
     setPending(true);
     setFormError("");
     try {
+      if (panelController) {
+        const current = await api.session(sessionId);
+        if (attempt.signal.aborted) return;
+        if (current?.status === "connected" || current?.status === "connecting") {
+          setFormError(t("rdp.alreadyConnected"));
+          return;
+        }
+      }
       await services?.password.write(password);
+      if (attempt.signal.aborted) return;
       const next = await api.connect({
         sessionId,
         host: draft.host.trim(),
@@ -163,10 +182,15 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       applySnapshot(next);
       setPassword("");
     } catch (reason) {
-      setFormError(presentError(reason));
-      setPassword("");
+      if (!attempt.signal.aborted) {
+        setFormError(presentError(reason));
+        setPassword("");
+      }
     } finally {
-      setPending(false);
+      if (loginAttempt.current === attempt) {
+        loginAttempt.current = null;
+        setPending(false);
+      }
     }
   };
 
