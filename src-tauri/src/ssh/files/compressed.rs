@@ -118,6 +118,23 @@ fn quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 
+/// Read the bounded remote compression samples together. Each explicit-offset
+/// request is independent, so issuing the three reads as one batch removes two
+/// avoidable RTTs without allowing the sampler to read outside the file.
+pub(super) async fn remote_sample_regions(
+    remote: &super::range_io::SampleReader<'_>,
+    offsets: &[u64],
+    width: usize,
+) -> AppResult<Vec<Vec<u8>>> {
+    futures_util::future::try_join_all(
+        offsets
+            .iter()
+            .copied()
+            .map(|offset| remote.region(offset, width)),
+    )
+    .await
+}
+
 /// Sample before selecting compression. Raw SSH ranges do not need a sample.
 pub(super) async fn worthwhile(
     source: &Endpoint,
@@ -152,16 +169,20 @@ pub(super) async fn worthwhile(
         let mut offsets = vec![0, tail / 2, tail];
         offsets.sort_unstable();
         offsets.dedup();
-        for offset in offsets {
-            let bytes = if let Some(remote) = &remote {
-                remote.region(offset, width as usize).await?
-            } else {
+        let samples = if let Some(remote) = &remote {
+            remote_sample_regions(remote, &offsets, width as usize).await?
+        } else {
+            let mut samples = Vec::with_capacity(offsets.len());
+            for offset in offsets {
                 let local = local.as_mut().expect("local sample source");
                 local.seek(std::io::SeekFrom::Start(offset)).await?;
                 let mut bytes = vec![0; width as usize];
                 local.read_exact(&mut bytes).await?;
-                bytes
-            };
+                samples.push(bytes);
+            }
+            samples
+        };
+        for bytes in samples {
             let helpful = tokio::task::spawn_blocking(move || {
                 encode(bytes).map(|(_, compressed)| compressed)
             })
