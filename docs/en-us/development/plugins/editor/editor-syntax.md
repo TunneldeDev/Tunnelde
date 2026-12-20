@@ -39,7 +39,12 @@ Opening a matching document or source preview prefers a running syntax-only
 provider. If none is running, the host starts the first eligible provider with
 existing grants for all its permissions, including `editor.read`. Disabled and
 manually stopped providers are skipped. Restricted mode or missing grants leave
-the text plain. A new edit or viewport request can wake an idle provider.
+the text plain. Once activated, a syntax provider stays resident until explicit stop,
+disablement, revocation, restricted mode or application shutdown. Window blur and
+idle time do not retire it. Returning to a visible window or focusing it retries
+an unchanged document/preview through the same provider selection and grants;
+hidden-window focus events do not wake providers. Retirement alone does not loop
+activation, and manual stops and exhausted automatic starts remain respected.
 
 ## Command contract
 
