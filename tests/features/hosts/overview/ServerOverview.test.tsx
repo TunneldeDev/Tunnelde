@@ -277,6 +277,35 @@ it("limits concurrency to four and can stop queued hosts while admitted operatio
   expect(openTerminal).toHaveBeenCalledTimes(5);
 });
 
+it("keeps the unsent command while correcting targets and discards it on overview close", async () => {
+  const view = render(<ServerOverview onClose={vi.fn()} />);
+  fireEvent.click(check("a"));
+  fireEvent.click(button("Batch command (1)"));
+  const input = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Shell command" });
+  const command = "hostname\nuptime";
+  fireEvent.change(input(), { target: { value: command } });
+  fireEvent.click(button("Back to overview"));
+  fireEvent.click(check("a"));
+  fireEvent.click(check("b"));
+  fireEvent.click(button("Batch command (1)"));
+  expect(input().value).toBe(command);
+  expect(invoke).not.toHaveBeenCalled();
+  fireEvent.click(button("Review targets (1)"));
+  await screen.findByRole("button", { name: "Confirm and run (1)" });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("connection_review_prepare", {
+    displayed: expect.objectContaining({ id: "b" }),
+  });
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(input().value).toBe(command);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(check("b").checked).toBe(true);
+  view.unmount();
+  render(<ServerOverview onClose={vi.fn()} />);
+  fireEvent.click(check("b"));
+  fireEvent.click(button("Batch command (1)"));
+  expect(input().value).toBe("");
+});
+
 it("reviews each selected command target and attributes SSH output to its host", async () => {
   invoke.mockImplementation(async (command, args) => {
     if (command === "connection_review_prepare")
@@ -335,6 +364,8 @@ it("reviews each selected command target and attributes SSH output to its host",
       .map(([, args]) => args.review.hostId)
       .sort(),
   ).toEqual(["a", "b"]);
+  fireEvent.click(button("Back to overview"));
+  expect(screen.getByText("0 selected")).toBeTruthy();
 });
 
 it("requires a fresh review to retry a failed command and preserves successful output", async () => {
@@ -416,6 +447,9 @@ it("rejects a changed command host at confirmation while other selected hosts co
       .filter(([command]) => command === "ssh_batch_execute")
       .map(([, args]) => args.review.hostId),
   ).toEqual(["b"]);
+  fireEvent.click(button("Back to overview"));
+  expect(screen.queryByText("Server a")).toBeNull();
+  expect(check("b").checked).toBe(false);
 });
 
 it("recovers a failed stop in the owning host row while retaining other results", async () => {
@@ -462,6 +496,12 @@ it("recovers a failed stop in the owning host row while retaining other results"
     within(screen.getByRole("region", { name: "Server b" })).getByText("partial b"),
   ).toBeTruthy();
   expect(button("Retry failed or stopped (2)")).toBeTruthy();
+  fireEvent.click(button("Back to overview"));
+  expect(screen.getByText("2 selected")).toBeTruthy();
+  fireEvent.click(button("Batch command (2)"));
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Shell command" }).value).toBe(
+    "",
+  );
 });
 
 it("samples one matching SSH session per visible server and skips stale and dedicated connections", async () => {

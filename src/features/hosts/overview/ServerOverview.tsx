@@ -45,9 +45,25 @@ export function ServerOverview({ onClose }: { onClose: () => void }) {
   const [batch, setBatch] = useState<ServerBatch | null>(null);
 
   const [commands, setCommands] = useState<ServerRow[] | null>(null);
+  const [commandDraft, setCommandDraft] = useState("");
 
   if (commands)
-    return <CommandDialog rows={commands} onBack={() => setCommands(null)} onClose={onClose} />;
+    return (
+      <CommandDialog
+        rows={commands}
+        initialCommand={commandDraft}
+        onBack={(result) => {
+          if ("retry" in result) {
+            setSelection(new Set(result.retry));
+            setCommandDraft("");
+          } else {
+            setCommandDraft(result.draft);
+          }
+          setCommands(null);
+        }}
+        onClose={onClose}
+      />
+    );
 
   if (batch)
     return (
