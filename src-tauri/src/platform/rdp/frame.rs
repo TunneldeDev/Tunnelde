@@ -34,7 +34,9 @@ impl Frame {
         for (y, row) in (r.top..=r.bottom).zip(pixels.chunks_exact(stride)) {
             let start = self.offset(r.left, y);
             for (dst, word) in self.pixels[start..start + stride * 4]
-                .chunks_exact_mut(4)
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
                 .zip(row)
             {
                 let [_, red, green, blue] = word.to_be_bytes();
