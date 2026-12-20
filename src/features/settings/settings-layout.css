@@ -268,6 +268,50 @@
 .settings-preference-group__body > .settings-row:last-child {
   border-bottom: 0;
 }
+.settings-client {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-block: 14px;
+  overflow-wrap: anywhere;
+}
+.settings-client + .settings-client {
+  border-top: 1px solid var(--td-border);
+}
+.settings-client__head,
+.settings-client__status,
+.settings-client__error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings-client__head {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.settings-client__head > h4 {
+  margin: 0;
+}
+.settings-client__error {
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.settings-client__error > svg,
+.settings-client__status > .td-dot {
+  flex-shrink: 0;
+}
+.settings-client__path {
+  font: 12px/1.5 var(--td-mono);
+  user-select: text;
+}
+.settings-client .settings-actions {
+  margin-top: 4px;
+}
+.settings-client .td-btn {
+  white-space: normal;
+  height: auto;
+  min-height: 24px;
+}
 .settings-preference-group--collapsible > summary {
   display: flex;
   align-items: center;

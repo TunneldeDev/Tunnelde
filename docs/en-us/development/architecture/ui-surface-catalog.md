@@ -81,20 +81,29 @@ host prompt or host editor. The other methods show a host and port or detected s
 device and baud rate, the required client and a visible TELNET warning where applicable.
 Choices and footer actions wrap. Fields stack in narrow dialogs. Refresh repeats discovery
 and clears device selection. Loading, missing client, no devices, invalid input and
-startup failure have distinct states. Launch disables dismissal until the handoff settles.
-The client owns the external window and disconnect action. An explicit SSH switch launches
+startup failure have distinct states. External-client launches disable dismissal until the
+handoff settles, and the client owns its window and disconnect action. VNC and RDP default
+to embedded workspace desktops and offer explicit switches to their configured external clients.
+An explicit SSH switch launches
 one-time endpoints with the selected SSH client while saved hosts keep the reviewed flow.
 
 ## External connection client settings
 
-Settings → Network → External connection clients displays all five protocols with current
-detection state and path. Shared controls use the native executable chooser, confirmed
-platform installer or official manual guidance, automatic-detection restore and per-client
-recheck. Paths remain local. Independent Settings windows dispatch only the closed method
-and action through the current main-owner lease.
+Settings → Network & proxies → External connection clients
+(`features/settings/components/ConnectionClientsView.tsx`) lists five protocols.
+Each row shows detection status, executable path and installation source above shared
+actions for choosing an executable, restoring automatic detection, installing or opening
+the official guide, and checking again. Paths, sources and actions wrap in narrow panels.
+Rechecking replaces the previous status with progress. Failures and invalid selections
+show an icon and reason in the affected row. Retrying one protocol preserves other rows'
+errors. The native chooser keeps paths local. Installation and guide requests require
+confirmation and show distinct results. Cancellation shows no success message.
+Independent Settings windows dispatch only the closed method and action through
+the current main-owner lease.
 
-VNC, TELNET and serial clients own their external windows and disconnect actions. RDP opens
-`features/rdp/RdpDesktopPage.tsx` in a workspace tab. Its endpoint/login form,
+TELNET and serial clients own their external windows and disconnect actions. VNC and RDP
+default to embedded desktops in workspace tabs. RDP uses `features/rdp/RdpDesktopPage.tsx`.
+Its endpoint/login form,
 connecting/cancel, connected canvas, disconnect, error and certificate-review states
 remain available in narrow split panels. Certificate review shows native endpoint
 and fingerprints and requires explicit trust before a new password entry. The hidden
