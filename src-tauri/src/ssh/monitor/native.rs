@@ -16,7 +16,7 @@ pub(super) fn script(platform: Platform) -> String {
     match platform {
         Platform::Macos => format!("{}\n{MACOS}", platform.script(false)),
         Platform::Windows => platform::powershell_collector(&format!(
-            "{}\n{WINDOWS}",
+            "$tunneldeCollectListeners=$false;\n{}\n{WINDOWS}",
             include_str!("../processes/windows.ps1")
         )),
         Platform::Linux => unreachable!("Linux retains its procfs collector"),

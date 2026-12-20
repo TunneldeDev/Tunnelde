@@ -88,12 +88,19 @@ pub(in crate::ssh) async fn detect(app: &AppHandle, session: &str) -> AppResult<
 
 pub(in crate::ssh) fn powershell_collector(script: &str) -> String {
     use std::io::Write;
+    let normalized = script
+        .lines()
+        .filter(|line| !line.trim_start().starts_with('#'))
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
     // OpenSSH often starts cmd.exe, whose command line is limited to 8191
     // characters. Compress larger collectors before UTF-16/Base64 expansion.
     let compressed;
-    let script = if script.len() > 2500 {
+    let script = if normalized.len() > 2500 {
         let mut gzip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
-        gzip.write_all(script.as_bytes())
+        gzip.write_all(normalized.as_bytes())
             .expect("in-memory script compression");
         let payload = base64::engine::general_purpose::STANDARD
             .encode(gzip.finish().expect("in-memory script compression"));
@@ -106,7 +113,7 @@ pub(in crate::ssh) fn powershell_collector(script: &str) -> String {
         );
         &compressed
     } else {
-        script
+        &normalized
     };
     powershell(script)
 }

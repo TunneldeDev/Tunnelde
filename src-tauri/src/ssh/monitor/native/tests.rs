@@ -195,5 +195,6 @@ fn samples_the_real_native_host_without_elevation() {
 
 #[test]
 fn encoded_windows_collector_fits_the_default_openssh_cmd_shell() {
-    assert!(script(Platform::Windows).len() < 8191);
+    let command = script(Platform::Windows);
+    assert!(command.len() < 8100, "command length: {}", command.len());
 }
