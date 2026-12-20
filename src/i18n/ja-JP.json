@@ -410,7 +410,7 @@
     "terminalScrollOnInput": "入力時に一番下までスクロールします",
     "terminalScrollOnInputHint": "入力するとライブ プロンプトに戻ります。新しい出力だけでは、古い行の読み取りが中断されることはありません。",
     "terminalCommandSuggestions": "ターミナルのコマンド候補を表示",
-    "terminalCommandSuggestionsHint": "このホストの履歴から内蔵コマンド、サブコマンド、最近のコマンドを表示します。Tab キーで実行せずに補完できます。",
+    "terminalCommandSuggestionsHint": "デフォルトで有効です。内蔵コマンド、サブコマンド、アプリとリモートシェルの履歴を提案します。リモート履歴はメモリ内に保持されます。Tab キーで実行せずに補完できます。",
     "terminalCopyOnSelect": "テキスト選択時にコピー",
     "terminalApplicationClipboard": "端末アプリケーションにテキストのコピーを許可する",
     "terminalApplicationClipboardHint": "アクティブ端末での最近の選択またはコピー ジェスチャの後の OSC 52 クリップボードへの書き込みを受け入れます。選択時のコピーとは独立しています。クリップボードの読み取りアクセスを決して許可しません。",

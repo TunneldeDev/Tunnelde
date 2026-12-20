@@ -410,7 +410,7 @@
     "terminalScrollOnInput": "輸入時捲動到底部",
     "terminalScrollOnInputHint": "鍵入內容將會回到即時提示。新輸出本身不會中斷讀取舊行。",
     "terminalCommandSuggestions": "終端機命令建議",
-    "terminalCommandSuggestionsHint": "顯示符合的內建命令、子命令和目前主機的近期命令記錄。按 Tab 補全，不會執行命令。",
+    "terminalCommandSuggestionsHint": "預設開啟。顯示內建命令、子命令、應用程式及遠端 Shell 歷史候選。遠端歷史僅保存在記憶體中。按 Tab 補全，不會執行命令。",
     "terminalCopyOnSelect": "選擇文字時複製",
     "terminalApplicationClipboard": "允許終端應用程式複製文本",
     "terminalApplicationClipboardHint": "在活動終端中最近的選擇或複製手勢後接受 OSC 52 剪貼簿寫入。獨立於選擇的副本；從不授予剪貼簿讀取權限。",

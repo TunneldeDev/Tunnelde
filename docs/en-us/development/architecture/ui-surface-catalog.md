@@ -380,13 +380,18 @@ System monitoring selects native remote collectors for Linux, Windows and macOS.
 Command suggestions are on by default under Settings → Terminal → Input. After a recognized prompt
 and matching keyboard echo, the active terminal shows up to eight distinct matches beside the
 cursor. It combines built-in commands and subcommands with the current host's last 100 saved
-application history entries. Only single-line commands up to 160 characters without control or
-formatting characters qualify. History recording still requires separate opt-in.
+application history entries and recent remote Bash, Zsh or PowerShell PSReadLine history.
+The existing authenticated SSH session performs a read-only, bounded collection. Bash and
+Zsh reads cover at most 16 KiB per standard history file and discard the first partial line.
+PowerShell reads the last 100 entries from standard PSReadLine paths. Unsupported or denied
+reads leave built-in and application suggestions available. Remote results remain in the
+terminal view's memory. Only single-line commands up to 160 characters without control or
+formatting characters qualify. Application history recording still requires separate opt-in.
 
 Type more to narrow the list, use Up/Down to select a candidate, or Escape to dismiss it.
 Plain Tab inserts the selected visible candidate's suffix without submitting the line.
 The shell handles these keys when suggestions are off or no match is visible.
-The matcher never queries the remote shell. Editing, composition, selection, alternate screens,
+Typing uses the collected candidates locally. Editing, composition, selection, alternate screens,
 resizing and moving a session dismiss suggestions.
 
 ## Terminal panel resize

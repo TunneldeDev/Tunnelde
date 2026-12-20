@@ -6,6 +6,7 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "host_create",
         "ssh_connect",
         "ssh_disconnect",
+        "ssh_suggestion_history",
         "connection_client",
         "connection_client_settings",
         "connection_launch",
