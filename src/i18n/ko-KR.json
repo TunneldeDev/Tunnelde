@@ -147,6 +147,7 @@
     "tagline": "SSH 및 SFTP 워크스테이션"
   },
   "common": {
+    "actions": "작업",
     "save": "저장",
     "cancel": "취소",
     "delete": "삭제",

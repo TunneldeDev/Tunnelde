@@ -16,7 +16,6 @@ import {
   RefreshCw,
   RotateCcw,
   Shield,
-  ShieldCheck,
   Sparkles,
   Terminal,
   Wrench,
@@ -57,7 +56,6 @@ const BUILTIN_ICONS = {
   hosts: Server,
   forwarding: Network,
   tasks: ListTodo,
-  knownHosts: ShieldCheck,
   plugins: Blocks,
 };
 

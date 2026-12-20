@@ -239,6 +239,7 @@
     "tagline": "SSH 与 SFTP 工作台"
   },
   "common": {
+    "actions": "操作",
     "save": "保存",
     "cancel": "取消",
     "delete": "删除",

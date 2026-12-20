@@ -170,6 +170,8 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
   const handlers: OwnerHandlers = useMemo(
     () => ({
       connectionClient: connectionClientSettings,
+      knownHosts_list: () => api.knownHostsList(),
+      knownHosts_forget: (entry) => api.knownHostsForget(entry.host, entry.port, entry),
       habitsReset: resetHabits,
       habitsDetails: loadHabitDetails,
       openJson: () => mainSettingsPageServices.openJson(),

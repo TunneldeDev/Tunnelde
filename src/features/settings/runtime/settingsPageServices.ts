@@ -30,7 +30,8 @@ export type SettingsSpecialSection =
   | "storage"
   | "logs"
   | "habits"
-  | "security";
+  | "security"
+  | "knownHosts";
 /** Document-local view services, not a serializable IPC or whole-store proxy.
  * A native owner must implement every section/effect before admitting a page. */
 export interface SettingsPageServices {

@@ -10,6 +10,10 @@ pub(crate) struct SettingsCommand {
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub(crate) enum SettingsOperation {
+    #[serde(rename = "knownHosts_list")]
+    KnownHostsList,
+    #[serde(rename = "knownHosts_forget")]
+    KnownHostsForget,
     #[serde(rename = "habitsDetails")]
     HabitsDetails,
     #[serde(rename = "habitsReset")]
@@ -165,6 +169,15 @@ pub(crate) enum SettingsOperation {
 }
 impl SettingsCommand {
     pub fn valid(&self) -> bool {
+        if matches!(self.operation, SettingsOperation::KnownHostsList) {
+            return self.args.is_empty();
+        }
+        if matches!(self.operation, SettingsOperation::KnownHostsForget) {
+            return matches!(self.args.as_slice(), [entry] if entry.is_object()
+                && entry.get("host").and_then(Value::as_str).is_some_and(|v| !v.is_empty() && v.len() <= 1024)
+                && entry.get("port").and_then(Value::as_u64).is_some_and(|v| (1..=65535).contains(&v))
+                && ["algorithm", "fingerprint"].iter().all(|key| entry.get(key).and_then(Value::as_str).is_some_and(|v| !v.is_empty() && v.len() <= 4096)));
+        }
         if matches!(self.operation, SettingsOperation::ConnectionClient) {
             use crate::platform::connection_clients::{ClientAction, Method};
             return matches!(self.args.as_slice(), [method, action]

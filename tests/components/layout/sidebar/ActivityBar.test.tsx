@@ -29,17 +29,12 @@ describe("activity sidebar navigation", () => {
     render(<ActivityBar />);
     expect(screen.queryByRole("button", { name: "Welcome" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Output" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Trusted hosts" }));
-    expect(useNavigation.getState().activeSidebar).toBe("knownHosts");
-    expect(screen.getByRole("button", { name: "Trusted hosts" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(screen.getByRole("button", { name: "Hosts" }).getAttribute("aria-pressed")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Trusted hosts" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Plugins" }));
     expect(useNavigation.getState().activeSidebar).toBe("plugins");
     expect(useNavigation.getState().settingsSection).toBe("general");
     expect(useWorkspace.getState().tabs).toEqual([]);
-    expect(useNavigation.getState().visitedSidebars).toEqual(["hosts", "knownHosts", "plugins"]);
+    expect(useNavigation.getState().visitedSidebars).toEqual(["hosts", "plugins"]);
   });
 
   it("clears the highlight when collapsed and restores it when reopened", () => {

@@ -7,7 +7,6 @@ export const ACTIVITY_VIEWS = [
   "hosts",
   "forwarding",
   "tasks",
-  "knownHosts",
   "plugins",
 ] as const satisfies readonly BuiltinSidebarView[];
 export type ActivityItem =

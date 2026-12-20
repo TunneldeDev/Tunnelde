@@ -1,3 +1,4 @@
+import { KnownHostsSettingsWindow } from "../knownHosts/KnownHostsSettings";
 import { SecuritySettings } from "@/features/security/SecuritySettings";
 import { ReleaseHistoryPanel } from "../components/ReleaseHistoryPanel";
 import { ConnectionClientsView } from "../components/ConnectionClientsView";
@@ -453,7 +454,15 @@ function composition(
     const live = useContext(LiveSettings);
     switch (section) {
       case "connectionClients":
-        return <ConnectionClientsView live={live} run={method("connectionClient")} useBusyGuard={useSettingsBusyGuard} />;
+        return (
+          <ConnectionClientsView
+            live={live}
+            run={method("connectionClient")}
+            useBusyGuard={useSettingsBusyGuard}
+          />
+        );
+      case "knownHosts":
+        return <KnownHostsSettingsWindow call={adapter.call} expanded={expanded} />;
       case "security":
         return <SecuritySettings services={adapter.security} useBusyGuard={useSettingsBusyGuard} />;
       case "habits":

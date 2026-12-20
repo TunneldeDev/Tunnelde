@@ -147,6 +147,7 @@
     "tagline": "SSH 和 SFTP 工作站"
   },
   "common": {
+    "actions": "操作",
     "save": "儲存",
     "cancel": "取消",
     "delete": "刪除",
