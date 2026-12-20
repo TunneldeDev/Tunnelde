@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Monitor, RefreshCw, Unplug } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useStore } from "zustand";
+import { createStore } from "zustand/vanilla";
 import { Button } from "@/components/ui/form/Button";
 import { Field, Input } from "@/components/ui/form/Field";
 import { validHost, validPort } from "@/features/connect/methods/validation";
@@ -70,23 +72,20 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       value.username.length <= 512 &&
       value.domain.length <= 255,
   );
-  const [pending, setPending] = useState(false);
-  const loginAttempt = useRef<AbortController | null>(null);
+  const [loginAttempt] = useState(() => createStore<AbortController | null>(() => null));
+  const pending = useStore(loginAttempt, (attempt) => attempt !== null);
   const [trustPending, setTrustPending] = useState(false);
   const [formError, setFormError] = useState("");
-  useEffect(
-    () => () => {
-      loginAttempt.current?.abort();
-      loginAttempt.current = null;
-    },
-    [],
-  );
+  const cancelLoginAttempt = useCallback(() => {
+    const attempt = loginAttempt.getState();
+    if (!attempt) return;
+    attempt.abort();
+    loginAttempt.setState(null, true);
+  }, [loginAttempt]);
+  useEffect(() => cancelLoginAttempt, [cancelLoginAttempt]);
   useEffect(() => {
-    if (!active || !visible) {
-      loginAttempt.current?.abort();
-      loginAttempt.current = null;
-    }
-  }, [active, visible]);
+    if (!active || !visible) cancelLoginAttempt();
+  }, [active, visible, cancelLoginAttempt]);
   const effectivePending = pending && active && visible;
   useBackgroundGuard(
     effectivePending ||
@@ -134,7 +133,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   const connect = async (event: FormEvent) => {
     event.preventDefault();
-    if (loginAttempt.current) return;
+    if (loginAttempt.getState()) return;
     if (!validHost(draft.host) || !validPort(draft.port)) {
       setFormError(
         t(
@@ -150,8 +149,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       return;
     }
     const attempt = new AbortController();
-    loginAttempt.current = attempt;
-    setPending(true);
+    loginAttempt.setState(attempt, true);
     setFormError("");
     try {
       if (panelController) {
@@ -187,10 +185,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         setPassword("");
       }
     } finally {
-      if (loginAttempt.current === attempt) {
-        loginAttempt.current = null;
-        setPending(false);
-      }
+      if (loginAttempt.getState() === attempt) loginAttempt.setState(null, true);
     }
   };
 

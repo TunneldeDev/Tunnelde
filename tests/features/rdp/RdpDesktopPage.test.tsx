@@ -111,15 +111,19 @@ describe("embedded RDP desktop", () => {
       }),
     );
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
-    fireEvent.submit(view.container.querySelector("form")!);
+    const connect = screen.getByRole("button", { name: "Connect" });
+    fireEvent.click(connect);
+    expect(connect).toHaveProperty("disabled", true);
     view.rerender(contents(false));
     await act(async () => {
       finish(null);
     });
     expect(rdpApi.connect).not.toHaveBeenCalled();
     view.rerender(contents(true));
+    const retry = screen.getByRole("button", { name: "Connect" });
+    expect(retry).toHaveProperty("disabled", false);
     vi.mocked(rdpApi.session).mockRejectedValue(new Error("Session check failed"));
-    fireEvent.submit(view.container.querySelector("form")!);
+    fireEvent.click(retry);
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Session check failed");
     expect(rdpApi.connect).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Connect" })).toHaveProperty("disabled", false);
@@ -146,15 +150,18 @@ describe("embedded RDP desktop", () => {
     const view = render(contents(true));
     await waitFor(() => expect(rdpApi.session).toHaveBeenCalledOnce());
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
-    fireEvent.submit(view.container.querySelector("form")!);
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
     await waitFor(() => expect(finishOld).toBeTypeOf("function"));
     view.rerender(contents(false));
     view.rerender(contents(true));
-    fireEvent.submit(view.container.querySelector("form")!);
+    const retry = screen.getByRole("button", { name: "Connect" });
+    expect(retry).toHaveProperty("disabled", false);
+    fireEvent.click(retry);
     await waitFor(() => expect(finishCurrent).toBeTypeOf("function"));
     await act(async () => {
       finishOld(null);
     });
+    expect(retry).toHaveProperty("disabled", true);
     fireEvent.submit(view.container.querySelector("form")!);
     expect(calls).toBe(3);
     await act(async () => {
