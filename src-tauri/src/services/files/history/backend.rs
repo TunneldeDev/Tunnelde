@@ -135,8 +135,15 @@ impl Native {
                 || root.starts_with(&format!("{path}/"))
         } else {
             #[cfg(windows)]
-            let (path, root) = (path.to_lowercase(), root.to_lowercase());
-            Path::new(&path).starts_with(root) || Path::new(&root).starts_with(path)
+            {
+                let (path, root) = (path.to_lowercase(), root.to_lowercase());
+                Path::new(&path).starts_with(root.as_str())
+                    || Path::new(&root).starts_with(path.as_str())
+            }
+            #[cfg(not(windows))]
+            {
+                Path::new(path).starts_with(root) || Path::new(root).starts_with(path)
+            }
         };
         if overlaps {
             return Err(failed("sftp.fileChanged"));
