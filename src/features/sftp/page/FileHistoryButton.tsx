@@ -95,6 +95,7 @@ export function FileHistoryButton({
       </IconButton>
       <Dialog
         open={open}
+        className="file-history-dialog"
         title={t("sftp.fileHistory")}
         closeLabel={t("common.close")}
         onClose={() => {

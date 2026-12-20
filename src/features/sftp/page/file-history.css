@@ -1,3 +1,13 @@
+.file-history-dialog .td-dialog__foot {
+  flex-wrap: wrap;
+}
+.file-history-dialog .td-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .file-history-list {
   max-height: min(50vh, 420px);
   overflow: auto;
