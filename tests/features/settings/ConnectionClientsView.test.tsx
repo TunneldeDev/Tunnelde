@@ -4,7 +4,7 @@ import { ConnectionClientsView } from "@/features/settings/components/Connection
 import i18n from "@/i18n/i18n";
 import type { ClientAction, ClientSettings, ExternalMethod } from "@/lib/api/connections/clients";
 
-const methods: ExternalMethod[] = ["ssh", "vnc", "telnet", "rdp", "serial"];
+const methods: ExternalMethod[] = ["vnc", "telnet", "rdp", "serial"];
 const busyGuard = vi.fn();
 
 function result(method: ExternalMethod, action: ClientAction): ClientSettings {
@@ -40,19 +40,19 @@ describe("external connection client settings", () => {
   it("keeps failed checks with each protocol until that protocol recovers", async () => {
     const { run } = fixture();
     run
-      .mockRejectedValueOnce(new Error("SSH check failed"))
-      .mockRejectedValueOnce(new Error("VNC check failed"));
+      .mockRejectedValueOnce(new Error("VNC check failed"))
+      .mockRejectedValueOnce(new Error("TELNET check failed"));
     render(<ConnectionClientsView run={run} useBusyGuard={busyGuard} />);
     await screen.findByText("/usr/bin/serial");
-    const ssh = within(screen.getByRole("region", { name: "SSH" }));
+    const telnet = within(screen.getByRole("region", { name: "TELNET" }));
     const vnc = within(screen.getByRole("region", { name: "VNC" }));
-    expect(ssh.queryByText("Checking client…")).toBeNull();
-    expect(ssh.getByRole("alert").textContent).toContain("SSH check failed");
+    expect(telnet.queryByText("Checking client…")).toBeNull();
+    expect(telnet.getByRole("alert").textContent).toContain("TELNET check failed");
     expect(vnc.getByRole("alert").textContent).toContain("VNC check failed");
 
-    fireEvent.click(ssh.getByRole("button", { name: "Detect again" }));
-    await ssh.findByText("/usr/bin/ssh");
-    expect(ssh.queryByRole("alert")).toBeNull();
+    fireEvent.click(telnet.getByRole("button", { name: "Detect again" }));
+    await telnet.findByText("/usr/bin/telnet");
+    expect(telnet.queryByRole("alert")).toBeNull();
     expect(vnc.getByRole("alert").textContent).toContain("VNC check failed");
     expect(run).toHaveBeenCalledTimes(methods.length + 1);
     expect(busyGuard).toHaveBeenLastCalledWith(false);
@@ -62,9 +62,9 @@ describe("external connection client settings", () => {
     const { run } = fixture();
     render(<ConnectionClientsView run={run} useBusyGuard={busyGuard} />);
     await screen.findByText("/usr/bin/serial");
-    const ssh = within(screen.getByRole("region", { name: "SSH" }));
-    fireEvent.click(ssh.getByRole("button", { name: "Install client…" }));
-    await ssh.findByText(/Installation started/);
+    const telnet = within(screen.getByRole("region", { name: "TELNET" }));
+    fireEvent.click(telnet.getByRole("button", { name: "Install client…" }));
+    await telnet.findByText(/Installation started/);
 
     let fail!: (reason: Error) => void;
     run.mockReturnValueOnce(
@@ -72,13 +72,13 @@ describe("external connection client settings", () => {
         fail = reject;
       }),
     );
-    fireEvent.click(ssh.getByRole("button", { name: "Detect again" }));
-    expect(ssh.queryByText(/Installation started/)).toBeNull();
-    expect(ssh.getByRole("status").textContent).toContain("Checking client");
+    fireEvent.click(telnet.getByRole("button", { name: "Detect again" }));
+    expect(telnet.queryByText(/Installation started/)).toBeNull();
+    expect(telnet.getByRole("status").textContent).toContain("Checking client");
     expect(busyGuard).toHaveBeenLastCalledWith(true);
     await act(async () => fail(new Error("Could not check path")));
-    expect(ssh.getByRole("alert").textContent).toContain("Could not check path");
-    expect(ssh.queryByText(/Detected PuTTY|Checking client|Installation started/)).toBeNull();
+    expect(telnet.getByRole("alert").textContent).toContain("Could not check path");
+    expect(telnet.queryByText(/Detected PuTTY|Checking client|Installation started/)).toBeNull();
     expect(busyGuard).toHaveBeenLastCalledWith(false);
   });
 
@@ -104,16 +104,16 @@ describe("external connection client settings", () => {
     const { run } = fixture();
     render(<ConnectionClientsView run={run} useBusyGuard={busyGuard} />);
     await screen.findByText("/usr/bin/serial");
-    const ssh = within(screen.getByRole("region", { name: "SSH" }));
+    const telnet = within(screen.getByRole("region", { name: "TELNET" }));
     run.mockRejectedValueOnce({ code: "internal", message: "connectionClients.installFailed" });
-    fireEvent.click(ssh.getByRole("button", { name: "Install client…" }));
-    const alert = await ssh.findByRole("alert");
+    fireEvent.click(telnet.getByRole("button", { name: "Install client…" }));
+    const alert = await telnet.findByRole("alert");
     expect(alert.textContent).toContain("Could not");
     expect(alert.textContent).not.toContain("connectionClients.installFailed");
-    expect(ssh.getByText("/usr/bin/ssh")).toBeTruthy();
-    fireEvent.click(ssh.getByRole("button", { name: "Choose and use executable" }));
-    await ssh.findByText("/custom/ssh");
-    expect(ssh.queryByRole("alert")).toBeNull();
+    expect(telnet.getByText("/usr/bin/telnet")).toBeTruthy();
+    fireEvent.click(telnet.getByRole("button", { name: "Choose and use executable" }));
+    await telnet.findByText("/custom/telnet");
+    expect(telnet.queryByRole("alert")).toBeNull();
   });
 
   it("finishes detection after the settings view becomes inactive and active again", async () => {
@@ -144,13 +144,13 @@ describe("external connection client settings", () => {
     );
     await waitFor(() => expect(owner.run).toHaveBeenCalledTimes(methods.length + 1));
     expect(screen.queryByText("old")).toBeNull();
-    const ssh = within(screen.getByRole("region", { name: /SSH/ }));
+    const telnet = within(screen.getByRole("region", { name: /TELNET/ }));
     expect(
-      (ssh.getByRole("button", { name: "Choose and use executable" }) as HTMLButtonElement)
+      (telnet.getByRole("button", { name: "Choose and use executable" }) as HTMLButtonElement)
         .disabled,
     ).toBe(false);
-    fireEvent.click(ssh.getByRole("button", { name: "Choose and use executable" }));
-    await waitFor(() => expect(owner.run).toHaveBeenLastCalledWith("ssh", "choose"));
+    fireEvent.click(telnet.getByRole("button", { name: "Choose and use executable" }));
+    await waitFor(() => expect(owner.run).toHaveBeenLastCalledWith("telnet", "choose"));
   });
 
   it("detects and displays every protocol path and install source", async () => {
@@ -161,23 +161,25 @@ describe("external connection client settings", () => {
       expect(owner.run).toHaveBeenCalledWith(method, "detect");
       expect(screen.getByText("/usr/bin/" + method)).toBeTruthy();
     }
-    expect(screen.getByText(/apt install ssh/)).toBeTruthy();
+    expect(screen.getByText(/apt install telnet/)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "SSH" })).toBeNull();
+    expect(owner.run).not.toHaveBeenCalledWith("ssh", expect.anything());
     expect(busyGuard).toHaveBeenCalledWith(true);
   });
 
   it("saves a selected executable, restores automatic detection and starts explicit install", async () => {
     const owner = fixture();
     render(<ConnectionClientsView run={owner.run} useBusyGuard={busyGuard} />);
-    const ssh = within(screen.getByRole("region", { name: /SSH/ }));
-    const choose = await ssh.findByRole("button", { name: "Choose and use executable" });
+    const telnet = within(screen.getByRole("region", { name: /TELNET/ }));
+    const choose = await telnet.findByRole("button", { name: "Choose and use executable" });
     fireEvent.click(choose);
-    await waitFor(() => expect(owner.run).toHaveBeenCalledWith("ssh", "choose"));
-    await waitFor(() => expect(screen.getByText("/custom/ssh")).toBeTruthy());
+    await waitFor(() => expect(owner.run).toHaveBeenCalledWith("telnet", "choose"));
+    await waitFor(() => expect(screen.getByText("/custom/telnet")).toBeTruthy());
 
-    fireEvent.click(ssh.getByRole("button", { name: "Use automatic detection" }));
-    await waitFor(() => expect(owner.run).toHaveBeenCalledWith("ssh", "automatic"));
-    fireEvent.click(ssh.getByRole("button", { name: "Install client…" }));
-    await waitFor(() => expect(owner.run).toHaveBeenCalledWith("ssh", "install"));
-    expect(await ssh.findByText(/Installation started/)).toBeTruthy();
+    fireEvent.click(telnet.getByRole("button", { name: "Use automatic detection" }));
+    await waitFor(() => expect(owner.run).toHaveBeenCalledWith("telnet", "automatic"));
+    fireEvent.click(telnet.getByRole("button", { name: "Install client…" }));
+    await waitFor(() => expect(owner.run).toHaveBeenCalledWith("telnet", "install"));
+    expect(await telnet.findByText(/Installation started/)).toBeTruthy();
   });
 });

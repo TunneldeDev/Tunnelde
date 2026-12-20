@@ -3576,7 +3576,7 @@
     "certificateRequired": "Vor dem erneuten Verbinden das Serverzertifikat prüfen.",
     "certificateUnknown": "Ungeprüftes Serverzertifikat",
     "certificateChanged": "Serverzertifikat geändert",
-    "certificateHint": "Den SHA-256-Fingerabdruck für Port {{port}} mit der Administration von {{host}} abgleichen. Nach dem Bestätigen das Passwort erneut eingeben und verbinden.",
+    "certificateHint": "Prüfen Sie diesen SHA-256-Fingerabdruck mit der Administration von {{host}} an Port {{port}}. Nach der Bestätigung wird die Verbindung mit den eingegebenen Anmeldedaten fortgesetzt.",
     "fingerprint": "Zertifikat-Fingerabdruck",
     "previousFingerprint": "Vorheriger Fingerabdruck",
     "trustCertificate": "Zertifikat vertrauen",
@@ -3586,8 +3586,11 @@
       "connected": "Verbunden",
       "connecting": "Verbindungsaufbau",
       "disconnected": "Getrennt",
-      "error": "Verbindung fehlgeschlagen"
-    }
+      "error": "Verbindung fehlgeschlagen",
+      "probing": "Serverzertifikat wird geprüft"
+    },
+    "resolution": "Auflösung",
+    "followWindow": "Fenstergröße folgen"
   },
   "vnc": {
     "title": "VNC-Desktop",

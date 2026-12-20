@@ -176,7 +176,7 @@ describe("host protocol changes", () => {
     render(<DialogHost />);
     await waitFor(() => expect(save().disabled).toBe(false));
     fireEvent.click(screen.getByText(/Proxy & jump hosts/, { selector: "summary" }));
-  fireEvent.click(screen.getByRole("button", { name: "Proxy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Proxy" }));
     fireEvent.click(screen.getByRole("option", { name: "Direct connection" }));
     fireEvent.change(screen.getByLabelText("Port"), { target: { value: "2222" } });
     selectProtocol("SSH");
@@ -203,24 +203,27 @@ describe("host protocol changes", () => {
 });
 
 describe("host password editing", () => {
-  it("saves an RDP username through the host editor", async () => {
-    useDialogs.setState({
-      dialog: { kind: "host", host: { ...host, protocol: "rdp", port: 3389 } },
-    });
-    render(<DialogHost />);
-    expect(screen.queryByLabelText("Password")).toBeNull();
-    expect(screen.queryByLabelText("Authentication")).toBeNull();
-    fireEvent.change(screen.getByLabelText("User"), { target: { value: "remote-user" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(apiMock.saveHostEditor).toHaveBeenCalledWith(
-        expect.objectContaining({
-          input: expect.objectContaining({ protocol: "rdp", username: "remote-user", port: 3389 }),
-          credential: { action: "keep" },
-        }),
-      ),
-    );
-  });
+  it.each(["rdp", "vnc"] as const)(
+    "saves a %s username and password through the private host editor",
+    async (protocol) => {
+      useDialogs.setState({
+        dialog: { kind: "host", host: { ...host, protocol, port: 3389 } },
+      });
+      render(<DialogHost />);
+      fireEvent.change(screen.getByLabelText("Password"), { target: { value: "desktop-secret" } });
+      expect(screen.queryByLabelText("Authentication")).toBeNull();
+      fireEvent.change(screen.getByLabelText("User"), { target: { value: "remote-user" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(apiMock.saveHostEditor).toHaveBeenCalledWith(
+          expect.objectContaining({
+            input: expect.objectContaining({ protocol, username: "remote-user", port: 3389 }),
+            credential: { action: "save", password: "desktop-secret" },
+          }),
+        ),
+      );
+    },
+  );
 
   it("keeps saved passwords hidden and preserves them when editing metadata", async () => {
     render(<DialogHost />);

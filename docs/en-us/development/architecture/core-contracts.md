@@ -171,7 +171,6 @@ locked.
 >   - !case `policy_rejects_out_of_range_custom_values`
 >   - !case `managed_key_reference_reads_encrypted_content_and_cleans_failed_publication`
 >   - !case `migration_protects_existing_managed_key_and_keeps_it_readable`
->
 > - !check [rust-tests](../../../../src-tauri/src/platform/ipc_authority/tests.rs)
 >   - !case `locked_workspace_admits_unlock_and_rejects_product_commands`
 >
@@ -301,22 +300,22 @@ alone do not establish it.
 The main window owns private RDP sessions in `platform/rdp`. Session UUIDs and
 native generations reject late input, frame reads and stale certificate decisions.
 Each session owns a cancellable client worker, bounded output queue and framebuffer.
-  Snapshots carry safe status, endpoint identity and certificate observations. Frame reads reconstruct a
+Snapshots carry safe status, endpoint identity and certificate observations. Frame reads reconstruct a
 full image after missed delivery and return an empty payload when unchanged.
 The frontend keeps ordered input, translates contained coordinates and releases
-  pressed keys/buttons when focus is lost. Hidden tabs suspend rendering and resizing.
-  RDP views transfer through the native panel lease protocol. The panel gateway binds
-  each request to its current document and lease while the original RDP commands remain
-  main-window-only. A transfer stages the same native session, privately moves an unsent
-  password draft, and freezes input until ownership commits. Hiding, moving and returning
-  preserve the session generation. Passwords never enter panel capsules or models.
+pressed keys/buttons when focus is lost. Hidden tabs suspend rendering and resizing.
+RDP views transfer through the native panel lease protocol. The panel gateway binds
+each request to its current document and lease while the original RDP commands remain
+main-window-only. A transfer stages the same native session, privately moves an unsent
+password draft, and freezes input until ownership commits. Hiding, moving and returning
+preserve the session generation. Passwords never enter panel capsules or models.
 Login preflight admits one attempt per view. Hiding or closing the view retires an
 attempt before it starts a native connection. A failed input enqueue cancels the
 session to prevent stuck keys or text sent with incomplete modifier transitions.
 
 Normal TLS certificate/name validation precedes endpoint-scoped certificate
-exceptions. Only an observed failed handshake can create a review. Trust commits
-compare the previous exception revision under a database transaction. Passwords remain
+exceptions. A credential-free negotiation/TLS preflight can observe a failed handshake before login; the actual authenticated connection independently verifies its certificate. Only an observed failed handshake can create a review. Trust commits
+compare the previous exception revision under a database transaction. Approval consumes at most one native private retry. Cancellation, successful authentication and noncertificate failures drop that retry. Saved RDP/VNC passwords use immutable vault bindings with destination and security-generation checks; nonsecret domain/display/fit options live in a separate host-owned table. Moved RDP views can access only the saved credential target admitted by main and must still hold the current active lease. Passwords remain
 inside the login attempt and native client, and never enter snapshots, workspace
 persistence or protocol diagnostics. Tab movement retains session ownership. Explicit
 close, cancellation, vault lock, page reload and app exit cancel the worker, including

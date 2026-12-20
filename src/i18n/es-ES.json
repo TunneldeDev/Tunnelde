@@ -3591,7 +3591,7 @@
     "certificateRequired": "Verifica el certificado del servidor antes de volver a conectarte.",
     "certificateUnknown": "Certificado del servidor sin verificar",
     "certificateChanged": "El certificado del servidor ha cambiado",
-    "certificateHint": "Verifica esta huella SHA-256 con el administrador de {{host}} para el puerto {{port}}. Tras confiar en ella, vuelve a introducir la contraseña para conectarte.",
+    "certificateHint": "Verifique esta huella SHA-256 con el administrador de {{host}} en el puerto {{port}}. Tras aprobarla, la conexión continúa con las credenciales introducidas.",
     "fingerprint": "Huella del certificado",
     "previousFingerprint": "Huella anterior",
     "trustCertificate": "Confiar en el certificado",
@@ -3601,8 +3601,11 @@
       "connected": "Conectado",
       "connecting": "Conectando",
       "disconnected": "Desconectado",
-      "error": "Error de conexión"
-    }
+      "error": "Error de conexión",
+      "probing": "Comprobando el certificado del servidor"
+    },
+    "resolution": "Resolución",
+    "followWindow": "Seguir ventana"
   },
   "vnc": {
     "title": "Escritorio VNC",

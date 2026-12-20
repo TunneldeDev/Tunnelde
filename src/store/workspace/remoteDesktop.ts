@@ -11,7 +11,12 @@ export function retainRemoteDesktopTarget(sessionId: string, target: RdpConnecti
         ? {
             ...tab,
             title: `${host}:${target.port}`,
-            rdp: { host: target.host, port: target.port, username: target.username },
+            rdp: {
+              host: target.host,
+              port: target.port,
+              username: target.username,
+              hostId: target.hostId,
+            },
           }
         : tab,
     ),
@@ -24,9 +29,9 @@ export function remoteDesktopTab(target: RdpConnectionTarget): WorkspaceTab {
     id: `rdp:${crypto.randomUUID()}`,
     kind: "rdp",
     title: `${host}:${target.port}`,
-    hostId: null,
+    hostId: target.hostId ?? null,
     pinned: false,
-    rdp: { host: target.host, port: target.port, username: target.username },
+    rdp: { host: target.host, port: target.port, username: target.username, hostId: target.hostId },
   };
 }
 

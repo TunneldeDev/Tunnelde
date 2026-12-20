@@ -20,6 +20,7 @@ pub(crate) mod certificate;
 mod frame;
 pub(crate) mod input;
 mod keyboard;
+pub(crate) mod preflight;
 use frame::Frame;
 use keyboard::keyboard_event;
 
@@ -39,12 +40,15 @@ pub(crate) struct SessionSnapshot {
     target: Option<ConnectionTarget>,
 }
 
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ConnectionTarget {
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct ConnectionTarget {
     host: String,
     port: u16,
+    #[serde(default)]
     username: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    host_id: Option<String>,
 }
 
 struct Session {
@@ -53,9 +57,26 @@ struct Session {
     input: Option<RdpInputSender>,
     held: HashMap<String, ironrdp_pdu::input::fast_path::FastPathInputEvent>,
     cancel: tokio::sync::watch::Sender<bool>,
+    retry: Option<ConnectRequest>,
 }
 
 impl Session {
+    fn finish_attempt(
+        &mut self,
+        error: Option<&'static str>,
+        challenge: Option<certificate::Challenge>,
+    ) -> SessionSnapshot {
+        let retry = self.retry.take();
+        self.finish(error);
+        if let Some(challenge) = challenge {
+            self.state.status = "error";
+            self.state.error = Some("rdp.certificateRequired");
+            self.state.certificate = Some(challenge);
+            self.retry = retry;
+        }
+        self.state.clone()
+    }
+
     fn finish(&mut self, error: Option<&'static str>) -> SessionSnapshot {
         let _ = self.cancel.send(true);
         if let Some(input) = self.input.take() {
@@ -63,6 +84,7 @@ impl Session {
         }
         self.frame = Frame::default();
         self.held.clear();
+        self.retry = None;
         self.state.status = if error.is_some() {
             "error"
         } else {
@@ -133,13 +155,14 @@ impl Registry {
                 input: Some(input),
                 held: HashMap::new(),
                 cancel,
+                retry: None,
             },
         );
         Ok((state, cancelled))
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ConnectRequest {
     pub(crate) session_id: String,
@@ -150,6 +173,7 @@ pub(crate) struct ConnectRequest {
     domain: Option<String>,
     width: u16,
     height: u16,
+    host_id: Option<String>,
 }
 
 #[tauri::command]
@@ -173,12 +197,19 @@ pub(crate) fn rdp_connect(
         host: request.host.clone(),
         port: request.port,
         username: request.username.clone(),
+        host_id: request.host_id.clone(),
     };
-    let config = build_config(request, verifier)?;
+    let config = build_config(request.clone(), verifier)?;
     let (tx, mut rx) = ironrdp_client::output_channel::output_channel(8);
     let client = RdpClient::new(config, tx).with_desktop_updates();
     let (state, mut cancelled) =
         registry.register(id.clone(), client.input_sender(), Some(target))?;
+    registry
+        .sessions()
+        .get_mut(&id)
+        .filter(|s| s.live(state.generation))
+        .ok_or_else(|| AppError::validation("rdp.invalidInput"))?
+        .retry = Some(request);
     // Close the race with vault locking after IPC admission.
     if app
         .state::<crate::state::AppState>()
@@ -232,6 +263,7 @@ pub(crate) fn rdp_connect(
                                     let first_frame = waiting;
                                     waiting = false;
                                     session.state.status = "connected";
+                                    session.retry = None;
                                     session.state.revision += 1;
                                     first_frame.then(|| session.state.clone())
                                 };
@@ -266,15 +298,10 @@ pub(crate) fn rdp_connect(
             .get_mut(&id)
             .filter(|s| s.live(generation))
             .map(|s| {
-                let mut ended = s.finish(result.unwrap_or(Some(FAILED)));
-                if let Some(challenge) =
-                    observation.lock().unwrap_or_else(|e| e.into_inner()).take()
-                {
-                    ended.error = Some("rdp.certificateRequired");
-                    ended.certificate = Some(challenge);
-                    s.state = ended.clone();
-                }
-                ended
+                s.finish_attempt(
+                    result.unwrap_or(Some(FAILED)),
+                    observation.lock().unwrap_or_else(|e| e.into_inner()).take(),
+                )
             });
         if let Some(ended) = ended {
             publish(&app, &ended);

@@ -105,7 +105,8 @@ fn protocol_validation_separates_ssh_auth_and_serial_options() {
         let draft = input.validate().unwrap();
         assert_eq!(draft.port, port);
         assert!(draft.key_path.is_none());
-        if method == "rdp" {
+        assert_eq!(draft.auth_method, "agent");
+        if matches!(method, "rdp" | "vnc") {
             assert_eq!(draft.username, "root");
         } else {
             assert!(draft.username.is_empty());

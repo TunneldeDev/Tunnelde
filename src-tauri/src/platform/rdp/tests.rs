@@ -139,6 +139,7 @@ fn session_close_cancels_connecting_and_old_generations_cannot_affect_reconnect(
 fn request() -> super::ConnectRequest {
     super::ConnectRequest {
         session_id: uuid::Uuid::new_v4().to_string(),
+        host_id: None,
         host: "rdp.test".into(),
         port: 3389,
         username: "user".into(),

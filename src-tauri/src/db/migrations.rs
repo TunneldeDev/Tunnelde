@@ -112,4 +112,11 @@ CREATE TABLE rdp_certificates (
     PRIMARY KEY (host, port)
 );
 "#,
+    r#"
+ALTER TABLE rdp_certificates ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE desktop_host_options (
+    host_id TEXT PRIMARY KEY REFERENCES hosts(id) ON DELETE CASCADE,
+    options TEXT NOT NULL
+);
+"#,
 ];

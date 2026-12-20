@@ -12,6 +12,7 @@ import { presentError } from "@/lib/api/errors";
 import { paintFrame, remotePoint, resizedDimension } from "./frame";
 import { usePanelViewController } from "@/lib/panels/state/viewState";
 import type { RdpDesktopApi } from "./windowServices";
+import { fixedDesktopSize, type RdpDisplay } from "./display";
 
 type KeyRequest = Extract<RdpInputRequest, { kind: "key" }>;
 
@@ -21,12 +22,14 @@ export function RdpSurface({
   visible,
   active,
   api = rdpApi,
+  display = "window",
 }: {
   sessionId: string;
   generation: number;
   visible: boolean;
   active: boolean;
   api?: RdpDesktopApi;
+  display?: RdpDisplay;
 }) {
   const { t } = useTranslation();
   const controller = usePanelViewController();
@@ -120,8 +123,12 @@ export function RdpSurface({
 
   useEffect(() => {
     if (!visible || !surface.current) return;
+    if (display !== "window") {
+      send({ kind: "resize", ...fixedDesktopSize(display) });
+      return;
+    }
     let timer = 0;
-    let requested = "1280x800";
+    let requested = "";
     const observer = new ResizeObserver(([entry]) => {
       window.clearTimeout(timer);
       if (!entry || entry.contentRect.width < 1 || entry.contentRect.height < 1) return;
@@ -139,7 +146,7 @@ export function RdpSurface({
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [send, visible]);
+  }, [send, visible, display]);
 
   const text = (value: string) => {
     const modifiers = [...keys.current.values()].filter((request) =>

@@ -3591,7 +3591,7 @@
     "certificateRequired": "Verifique o certificado do servidor antes de conectar novamente.",
     "certificateUnknown": "Certificado do servidor não verificado",
     "certificateChanged": "O certificado do servidor mudou",
-    "certificateHint": "Confira esta impressão digital SHA-256 com o administrador de {{host}} para a porta {{port}}. Após confiar, digite a senha novamente para conectar.",
+    "certificateHint": "Verifique esta impressão digital SHA-256 com o administrador de {{host}} na porta {{port}}. Após a aprovação, a conexão continua com as credenciais informadas.",
     "fingerprint": "Impressão digital do certificado",
     "previousFingerprint": "Impressão digital anterior",
     "trustCertificate": "Confiar no certificado",
@@ -3601,8 +3601,11 @@
       "connected": "Conectado",
       "connecting": "Conectando",
       "disconnected": "Desconectado",
-      "error": "Falha na conexão"
-    }
+      "error": "Falha na conexão",
+      "probing": "Verificando certificado do servidor"
+    },
+    "resolution": "Resolução",
+    "followWindow": "Acompanhar janela"
   },
   "vnc": {
     "title": "Área de trabalho VNC",

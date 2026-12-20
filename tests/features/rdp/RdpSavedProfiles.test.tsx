@@ -1,0 +1,157 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RdpDesktopPage } from "@/features/rdp/RdpDesktopPage";
+import { rdpApi, type RdpSessionSnapshot } from "@/lib/api/rdp";
+import type { DesktopHostProfile } from "@/lib/api/desktopHosts";
+import { nativeEvents } from "@/lib/events/native";
+import "@/i18n/i18n";
+
+vi.mock("@/lib/api/rdp", () => ({
+  rdpApi: {
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    close: vi.fn(),
+    session: vi.fn(),
+    frame: vi.fn(),
+    input: vi.fn(),
+    trustCertificate: vi.fn(),
+    probe: vi.fn(),
+    profile: vi.fn(),
+  },
+}));
+vi.mock("@/lib/events/native", () => ({ nativeEvents: { on: vi.fn() } }));
+vi.mock("@/features/rdp/RdpSurface", () => ({ RdpSurface: () => <div>Desktop pixels</div> }));
+
+const sessionId = "416573a0-0137-4c66-b569-11bb829b91c3";
+const target = { hostId: "saved", host: "rdp.test", port: 3389, username: "alex" };
+const profile: DesktopHostProfile = {
+  password: "vault-secret",
+  options: { domain: "QA", display: "1920x1080" },
+};
+const state = (extra: Partial<RdpSessionSnapshot> = {}): RdpSessionSnapshot => ({
+  sessionId,
+  generation: 1,
+  revision: 0,
+  status: "disconnected",
+  error: null,
+  certificate: null,
+  target,
+  ...extra,
+});
+let receive: (value: RdpSessionSnapshot) => void;
+const open = () => render(<RdpDesktopPage sessionId={sessionId} target={target} active visible />);
+
+beforeEach(() => {
+  vi.mocked(nativeEvents.on).mockImplementation((_name, callback) => {
+    receive = callback as typeof receive;
+    return Promise.resolve(() => {});
+  });
+  vi.mocked(rdpApi.session).mockResolvedValue(null);
+  vi.mocked(rdpApi.profile).mockResolvedValue(profile);
+  vi.mocked(rdpApi.probe).mockResolvedValue(state());
+  vi.mocked(rdpApi.connect).mockResolvedValue(state({ generation: 2, status: "connected" }));
+  vi.mocked(rdpApi.disconnect).mockResolvedValue(state({ revision: 1 }));
+  vi.mocked(rdpApi.trustCertificate).mockResolvedValue(state({ revision: 1 }));
+});
+
+describe("saved RDP connection workflow", () => {
+  it("probes without credentials, loads the vault and connects once with remembered options", async () => {
+    open();
+    await screen.findByText("Desktop pixels");
+    expect(rdpApi.probe).toHaveBeenCalledExactlyOnceWith(sessionId, target);
+    expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith({
+      ...target,
+      sessionId,
+      password: "vault-secret",
+      domain: "QA",
+      width: 1920,
+      height: 1080,
+    });
+    expect(rdpApi.profile).toHaveBeenCalledWith({
+      action: "save",
+      target: { ...target, protocol: "rdp" },
+      password: "vault-secret",
+      options: { domain: "QA", display: "1920x1080" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Resolution" }));
+    fireEvent.click(screen.getByRole("option", { name: "Follow window" }));
+    await waitFor(() =>
+      expect(rdpApi.profile).toHaveBeenLastCalledWith({
+        action: "save",
+        target: { ...target, protocol: "rdp" },
+        options: { domain: "QA", display: "window" },
+      }),
+    );
+    act(() => receive(state({ generation: 2, revision: 2, status: "connected" })));
+    expect(rdpApi.connect).toHaveBeenCalledOnce();
+  });
+
+  it("shows a certificate before login and continues once after approval without reentering a password", async () => {
+    vi.mocked(rdpApi.probe).mockResolvedValue(
+      state({
+        status: "error",
+        certificate: {
+          host: target.host,
+          port: target.port,
+          fingerprint: "SHA256:observed",
+          previousFingerprint: null,
+        },
+      }),
+    );
+    open();
+    const trust = await screen.findByRole("button", { name: "Trust certificate" });
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+    fireEvent.click(trust);
+    await screen.findByText("Desktop pixels");
+    expect(rdpApi.trustCertificate).toHaveBeenCalledExactlyOnceWith(
+      sessionId,
+      1,
+      "SHA256:observed",
+    );
+    expect(rdpApi.connect).toHaveBeenCalledOnce();
+    expect(vi.mocked(rdpApi.connect).mock.calls[0]![0].password).toBe("vault-secret");
+  });
+
+  it("does not reconnect when approval finishes after the tab is hidden", async () => {
+    vi.mocked(rdpApi.probe).mockResolvedValue(
+      state({
+        status: "error",
+        certificate: {
+          host: target.host,
+          port: target.port,
+          fingerprint: "SHA256:observed",
+          previousFingerprint: null,
+        },
+      }),
+    );
+    let finish!: (value: RdpSessionSnapshot) => void;
+    vi.mocked(rdpApi.trustCertificate).mockReturnValue(
+      new Promise((r) => {
+        finish = r;
+      }),
+    );
+    const view = open();
+    fireEvent.click(await screen.findByRole("button", { name: "Trust certificate" }));
+    view.rerender(
+      <RdpDesktopPage sessionId={sessionId} target={target} active={false} visible={false} />,
+    );
+    await act(async () => finish(state({ revision: 1 })));
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+  });
+
+  it("discards a late vault read when the endpoint changes and leaves manual login usable", async () => {
+    let finish!: (value: DesktopHostProfile) => void;
+    vi.mocked(rdpApi.profile).mockReturnValueOnce(
+      new Promise((r) => {
+        finish = r;
+      }),
+    );
+    open();
+    await waitFor(() => expect(rdpApi.profile).toHaveBeenCalledOnce());
+    fireEvent.change(screen.getByLabelText("Host"), { target: { value: "other.test" } });
+    await act(async () => finish(profile));
+    expect(screen.getByLabelText("Password")).toHaveProperty("value", "");
+    expect(screen.getByRole("button", { name: "Connect" })).toHaveProperty("disabled", false);
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+  });
+});

@@ -3576,7 +3576,7 @@
     "certificateRequired": "請驗證伺服器憑證後重新連線。",
     "certificateUnknown": "伺服器憑證尚未驗證",
     "certificateChanged": "伺服器憑證已變更",
-    "certificateHint": "請向 {{host}} 的管理員核對連接埠 {{port}} 的 SHA-256 指紋。信任後請重新輸入密碼並連線。",
+    "certificateHint": "請向 {{host}}（連接埠 {{port}}）的管理員核對 SHA-256 指紋。信任後將使用已輸入的憑證繼續連線。",
     "fingerprint": "憑證指紋",
     "previousFingerprint": "原憑證指紋",
     "trustCertificate": "信任憑證",
@@ -3586,8 +3586,11 @@
       "connected": "已連線",
       "connecting": "正在連線",
       "disconnected": "已中斷",
-      "error": "連線失敗"
-    }
+      "error": "連線失敗",
+      "probing": "正在驗證伺服器憑證"
+    },
+    "resolution": "解析度",
+    "followWindow": "跟隨視窗"
   },
   "vnc": {
     "title": "VNC 桌面",

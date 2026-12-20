@@ -114,7 +114,7 @@ export function KnownHostsList({
         </p>
       ) : null}
       {visible.map((entry) => (
-        <div className="known-host" key={`${entry.host}:${entry.port}`}>
+        <div className="known-host" key={`${entry.algorithm}:${entry.host}:${entry.port}`}>
           <span className="known-host__address" title={`${entry.host}:${entry.port}`}>
             {entry.host}:{entry.port}
           </span>

@@ -36,6 +36,7 @@ fn live_rdp_receives_desktop_accepts_input_and_closes() {
     let config = build_config(
         ConnectRequest {
             session_id: uuid::Uuid::new_v4().to_string(),
+            host_id: None,
             host,
             port,
             username: setting("TUNNELDE_RDP_TEST_USERNAME"),

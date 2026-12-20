@@ -72,10 +72,9 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
   const hosts = useHosts((state) => state.hosts).filter((h) => (h.protocol ?? "ssh") === "ssh");
   const id = useId();
   const [method, setMethod] = useState<Method>("ssh");
-  const [externalSsh, setExternalSsh] = useState(false);
   const [externalRdp, setExternalRdp] = useState(false);
   const [externalVnc, setExternalVnc] = useState(false);
-  const internal = method === "ssh" && !externalSsh;
+  const internal = method === "ssh";
   const embeddedRdp = method === "rdp" && !externalRdp;
   const embeddedVnc = method === "vnc" && !externalVnc;
   const local = internal || embeddedRdp || embeddedVnc;
@@ -247,17 +246,6 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
             setMethod(next);
           }}
         />
-        {method === "ssh" && (
-          <SwitchRow
-            label={t("connectionClients.externalSsh")}
-            checked={externalSsh}
-            disabled={pending}
-            onChange={(value) => {
-              resetClient();
-              setExternalSsh(value);
-            }}
-          />
-        )}
         {method === "vnc" && (
           <SwitchRow
             label={t("connectionClients.externalVnc")}

@@ -3591,7 +3591,7 @@
     "certificateRequired": "Vérifiez le certificat du serveur avant de vous reconnecter.",
     "certificateUnknown": "Certificat du serveur non vérifié",
     "certificateChanged": "Le certificat du serveur a changé",
-    "certificateHint": "Vérifiez cette empreinte SHA-256 auprès de l’administrateur de {{host}} pour le port {{port}}. Après confirmation, ressaisissez votre mot de passe pour vous connecter.",
+    "certificateHint": "Vérifiez cette empreinte SHA-256 auprès de l’administrateur de {{host}} sur le port {{port}}. Après approbation, la connexion reprend avec les identifiants saisis.",
     "fingerprint": "Empreinte du certificat",
     "previousFingerprint": "Empreinte précédente",
     "trustCertificate": "Approuver le certificat",
@@ -3601,8 +3601,11 @@
       "connected": "Connecté",
       "connecting": "Connexion",
       "disconnected": "Déconnecté",
-      "error": "Échec de connexion"
-    }
+      "error": "Échec de connexion",
+      "probing": "Vérification du certificat du serveur"
+    },
+    "resolution": "Résolution",
+    "followWindow": "Suivre la fenêtre"
   },
   "vnc": {
     "title": "Bureau VNC",

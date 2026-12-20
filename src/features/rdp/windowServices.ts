@@ -34,6 +34,8 @@ export function createRdpWindowServices(
   };
   return {
     api: {
+      probe: (_id, target) => client.rdp.probe(lease(), target),
+      profile: (request) => client.rdp.profile(lease(), request),
       connect: (request) => client.rdp.connect(lease(), request),
       session: () => client.rdp.session(target()),
       trustCertificate: (_id, generation, fingerprint) =>

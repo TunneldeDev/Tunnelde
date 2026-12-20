@@ -67,7 +67,12 @@ export function createKnownHostsSource() {
       version++;
       pending = undefined;
       store.setState(({ entries }) => ({
-        entries: entries.filter((item) => item.host !== entry.host || item.port !== entry.port),
+        entries: entries.filter(
+          (item) =>
+            item.host !== entry.host ||
+            item.port !== entry.port ||
+            item.algorithm !== entry.algorithm,
+        ),
       }));
       void refresh().catch(() => {});
     },

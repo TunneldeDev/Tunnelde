@@ -1,18 +1,37 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { apiMock, launchConnection, openTerminal, openRemoteDesktop, openVncDesktop } = vi.hoisted(
-  () => ({
-    apiMock: { sshConnect: vi.fn(), markHostUsed: vi.fn() },
-    launchConnection: vi.fn(),
-    openTerminal: vi.fn(),
-    openRemoteDesktop: vi.fn(),
-    openVncDesktop: vi.fn(),
-  }),
-);
+const {
+  apiMock,
+  launchConnection,
+  openTerminal,
+  openRemoteDesktop,
+  openVncDesktop,
+  openSftp,
+  openMonitor,
+  openProcesses,
+} = vi.hoisted(() => ({
+  apiMock: { sshConnect: vi.fn(), markHostUsed: vi.fn() },
+  launchConnection: vi.fn(),
+  openTerminal: vi.fn(),
+  openRemoteDesktop: vi.fn(),
+  openVncDesktop: vi.fn(),
+  openSftp: vi.fn(),
+  openMonitor: vi.fn(),
+  openProcesses: vi.fn(),
+}));
 vi.mock("@/lib/api/ipc", () => ({ api: apiMock }));
 vi.mock("@/lib/api/connections/clients", () => ({ launchConnection }));
 vi.mock("@/store/workspace", () => ({
-  useWorkspace: { getState: () => ({ openTerminal, openRemoteDesktop, openVncDesktop }) },
+  useWorkspace: {
+    getState: () => ({
+      openTerminal,
+      openRemoteDesktop,
+      openVncDesktop,
+      openSftp,
+      openMonitor,
+      openProcesses,
+    }),
+  },
 }));
 import "@/i18n/i18n";
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
@@ -30,6 +49,46 @@ beforeEach(() => {
 });
 
 describe("direct host connection", () => {
+  it("awaits each authentication fallback before starting the next selected host", async () => {
+    apiMock.sshConnect.mockRejectedValue({ code: "ssh", message: "ssh.passwordRequired" });
+    const second = { ...host, id: "h2" };
+    const pending = (async () => {
+      for (const selected of [host, second]) await connectHostDirectly(selected, "monitor");
+    })();
+    await vi.waitFor(() => expect(useDialogs.getState().dialog).toMatchObject({ host }));
+    expect(apiMock.sshConnect).toHaveBeenCalledOnce();
+    useDialogs.getState().close();
+    await vi.waitFor(() => expect(useDialogs.getState().dialog).toMatchObject({ host: second }));
+    useDialogs.getState().openHost();
+    await pending;
+    expect(apiMock.sshConnect).toHaveBeenCalledTimes(2);
+  });
+  it.each(["sftp", "monitor", "processes"] as const)(
+    "connects directly to %s and retains the destination after trust or authentication is required",
+    async (after) => {
+      const session = { id: "s1", hostId: host.id };
+      apiMock.sshConnect.mockResolvedValueOnce(session);
+      await connectHostDirectly(host, after);
+      expect(
+        { sftp: openSftp, monitor: openMonitor, processes: openProcesses }[after],
+      ).toHaveBeenCalledWith(session);
+      expect(useDialogs.getState().dialog.kind).toBe("none");
+      apiMock.sshConnect.mockRejectedValueOnce({ code: "ssh", message: "ssh.hostKeyUntrusted" });
+      const pending = connectHostDirectly(host, after);
+      await vi.waitFor(() =>
+        expect(useDialogs.getState().dialog).toMatchObject({ kind: "connect", host, after }),
+      );
+      let settled = false;
+      void pending.then(() => {
+        settled = true;
+      });
+      await Promise.resolve();
+      expect(settled).toBe(false);
+      useDialogs.getState().close();
+      await pending;
+      expect(settled).toBe(true);
+    },
+  );
   it("uses backend credential and host-key checks and opens the terminal without a dialog", async () => {
     const session = { id: "s1", hostId: host.id };
     apiMock.sshConnect.mockResolvedValue(session);
@@ -43,10 +102,13 @@ describe("direct host connection", () => {
     "falls back to the connection dialog on %s without opening a terminal",
     async (message) => {
       apiMock.sshConnect.mockRejectedValue({ code: "ssh", message });
-      await connectHostDirectly(host);
+      const pending = connectHostDirectly(host);
+      await vi.waitFor(() => expect(useDialogs.getState().dialog.kind).toBe("connect"));
       expect(useDialogs.getState().dialog).toEqual(
         expect.objectContaining({ kind: "connect", host, error: expect.any(String) }),
       );
+      useDialogs.getState().close();
+      await pending;
       expect(openTerminal).not.toHaveBeenCalled();
       expect(useSsh.getState().connectingHostIds).toEqual([]);
     },
@@ -61,6 +123,7 @@ describe("direct host connection", () => {
       username: "alex",
     });
     expect(openRemoteDesktop).toHaveBeenCalledWith({
+      hostId: "h1",
       host: "rdp.test",
       port: 3389,
       username: "alex",
@@ -71,7 +134,12 @@ describe("direct host connection", () => {
 
   it("opens saved VNC hosts in an embedded desktop", async () => {
     await connectHostDirectly({ ...host, protocol: "vnc", host: "desktop.example", port: 5901 });
-    expect(openVncDesktop).toHaveBeenCalledWith({ host: "desktop.example", port: 5901 });
+    expect(openVncDesktop).toHaveBeenCalledWith({
+      host: "desktop.example",
+      port: 5901,
+      hostId: "h1",
+      username: undefined,
+    });
     expect(apiMock.sshConnect).not.toHaveBeenCalled();
     expect(openTerminal).not.toHaveBeenCalled();
   });

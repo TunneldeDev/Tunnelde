@@ -1,6 +1,41 @@
 use super::*;
 
 #[test]
+fn desktop_profile_access_requires_the_saved_target_admitted_by_main() {
+    let mut owner = Ownership::default();
+    let document = owner.register(MAIN).unwrap();
+    owner.ready(MAIN, &document).unwrap();
+    let target: crate::services::credentials::desktop::Target = serde_json::from_value(json!({
+        "hostId":"saved", "protocol":"rdp", "host":"desktop.test", "port":3389, "username":"alex"
+    }))
+    .unwrap();
+    let lease = owner
+        .bind_rdp(
+            MAIN,
+            &document,
+            &uuid::Uuid::new_v4().to_string(),
+            Some(target.clone()),
+        )
+        .unwrap();
+    owner
+        .rdp_profile_for_action(MAIN, &document, &lease, &target)
+        .unwrap();
+    let substituted = crate::services::credentials::desktop::Target {
+        host_id: "another-host".into(),
+        ..target.clone()
+    };
+    assert!(owner
+        .rdp_profile_for_action(MAIN, &document, &lease, &substituted)
+        .is_err());
+    let unbound = owner
+        .bind_rdp(MAIN, &document, &uuid::Uuid::new_v4().to_string(), None)
+        .unwrap();
+    assert!(owner
+        .rdp_profile_for_action(MAIN, &document, &unbound, &target)
+        .is_err());
+}
+
+#[test]
 fn rdp_requires_main_admission_and_exact_live_document_and_lease() {
     let mut owner = Ownership::default();
     let main = owner.register(MAIN).unwrap();
@@ -8,9 +43,9 @@ fn rdp_requires_main_admission_and_exact_live_document_and_lease() {
     owner.ready(MAIN, &main).unwrap();
     owner.ready("child", &child).unwrap();
     let session = uuid::Uuid::new_v4().to_string();
-    assert!(owner.bind_rdp("child", &child, &session).is_err());
-    assert!(owner.bind_rdp(MAIN, &main, "arbitrary").is_err());
-    let lease = owner.bind_rdp(MAIN, &main, &session).unwrap();
+    assert!(owner.bind_rdp("child", &child, &session, None).is_err());
+    assert!(owner.bind_rdp(MAIN, &main, "arbitrary", None).is_err());
+    let lease = owner.bind_rdp(MAIN, &main, &session, None).unwrap();
     assert!(owner.transferable(&lease.panel_id));
     assert_eq!(
         owner.rdp_session_for_action(MAIN, &main, &lease).unwrap(),
@@ -26,7 +61,7 @@ fn rdp_requires_main_admission_and_exact_live_document_and_lease() {
     owner.ready(MAIN, &next).unwrap();
     assert!(!owner.rdp_registered(&lease.panel_id));
     assert!(owner.rdp_session_for_action(MAIN, &main, &lease).is_err());
-    let current = owner.bind_rdp(MAIN, &next, &session).unwrap();
+    let current = owner.bind_rdp(MAIN, &next, &session, None).unwrap();
     assert_eq!(
         owner.rdp_session_for_action(MAIN, &next, &current).unwrap(),
         session
@@ -41,7 +76,7 @@ fn moving_rdp_keeps_resource_identity_and_freezes_input_until_commit() {
     owner.ready(MAIN, &main).unwrap();
     owner.ready("child", &child).unwrap();
     let session = uuid::Uuid::new_v4().to_string();
-    let lease = owner.bind_rdp(MAIN, &main, &session).unwrap();
+    let lease = owner.bind_rdp(MAIN, &main, &session, None).unwrap();
     owner.rdp.views.get_mut(&lease.panel_id).unwrap().password =
         Zeroizing::new("private-draft".into());
     let now = Instant::now();
@@ -93,7 +128,7 @@ fn cancelled_move_and_retired_registration_cannot_grant_resource_access() {
     owner.ready(MAIN, &main).unwrap();
     owner.ready("child", &child).unwrap();
     let session = uuid::Uuid::new_v4().to_string();
-    let lease = owner.bind_rdp(MAIN, &main, &session).unwrap();
+    let lease = owner.bind_rdp(MAIN, &main, &session, None).unwrap();
     let now = Instant::now();
     let offer = owner
         .prepare(MAIN, &main, &lease, "child", Value::Null, now)
@@ -111,7 +146,7 @@ fn cancelled_move_and_retired_registration_cannot_grant_resource_access() {
     assert!(!owner.rdp_registered(&lease.panel_id));
     assert!(owner.rdp_session_for_action(MAIN, &main, &lease).is_err());
     owner.add_panel(MAIN, &main, &lease.panel_id).unwrap();
-    assert!(owner.bind_rdp(MAIN, &main, &session).is_err());
+    assert!(owner.bind_rdp(MAIN, &main, &session, None).is_err());
 }
 
 #[test]

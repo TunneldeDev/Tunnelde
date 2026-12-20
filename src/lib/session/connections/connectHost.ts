@@ -22,15 +22,30 @@ export function externalConnectionRequest(host: Host) {
 }
 
 /** The backend verifies the actual server key before authenticating with the vault. */
-export async function connectHostDirectly(host: Host): Promise<void> {
+export async function connectHostDirectly(
+  host: Host,
+  after: "terminal" | "sftp" | "monitor" | "processes" = "terminal",
+): Promise<void> {
   if (host.protocol === "rdp") {
     useWorkspace
       .getState()
-      .openRemoteDesktop({ host: host.host, port: host.port, username: host.username });
+      .openRemoteDesktop({
+        host: host.host,
+        port: host.port,
+        username: host.username,
+        ...(!host.source ? { hostId: host.id } : {}),
+      });
     return;
   }
   if (host.protocol === "vnc") {
-    useWorkspace.getState().openVncDesktop({ host: host.host, port: host.port });
+    useWorkspace
+      .getState()
+      .openVncDesktop({
+        host: host.host,
+        port: host.port,
+        ...(!host.source ? { hostId: host.id } : {}),
+        username: host.username,
+      });
     return;
   }
   const external = externalConnectionRequest(host);
@@ -54,13 +69,26 @@ export async function connectHostDirectly(host: Host): Promise<void> {
     return;
   }
   if (host.source) {
-    useDialogs.getState().openConnect(host, "terminal");
+    await new Promise<void>((resolve) =>
+      useDialogs.getState().openConnect(host, after, "connect", undefined, resolve),
+    );
     return;
   }
+  let prompt: Promise<void> | undefined;
   const session = await useSsh
     .getState()
-    .connect({ hostId: host.id, cols: 120, rows: 32 }, (error) =>
-      useDialogs.getState().openConnect(host, "terminal", "connect", presentError(error)),
-    );
-  if (session) useWorkspace.getState().openTerminal(session, { replaceHostPreview: true });
+    .connect({ hostId: host.id, cols: 120, rows: 32 }, (error) => {
+      prompt = new Promise<void>((resolve) =>
+        useDialogs.getState().openConnect(host, after, "connect", presentError(error), resolve),
+      );
+    });
+  if (!session) {
+    await prompt;
+    return;
+  }
+  const workspace = useWorkspace.getState();
+  if (after === "sftp") workspace.openSftp(session);
+  else if (after === "monitor") workspace.openMonitor(session);
+  else if (after === "processes") workspace.openProcesses(session);
+  else workspace.openTerminal(session, { replaceHostPreview: true });
 }

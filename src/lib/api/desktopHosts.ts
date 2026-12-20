@@ -1,0 +1,26 @@
+import { diagnosticInvoke } from "./diagnosticInvoke";
+import type { RdpDisplay } from "@/features/rdp/display";
+
+/** Private login transport; neither password nor this result belongs in models. */
+export interface DesktopHostTarget {
+  hostId: string;
+  protocol: "rdp" | "vnc";
+  host: string;
+  port: number;
+  username: string;
+}
+export interface DesktopHostOptions {
+  domain: string;
+  display: RdpDisplay;
+  fit?: boolean;
+}
+export interface DesktopHostProfile {
+  password: string | null;
+  options: DesktopHostOptions;
+}
+export type DesktopHostRequest =
+  | { action: "load"; target: DesktopHostTarget }
+  | { action: "save"; target: DesktopHostTarget; password?: string; options: DesktopHostOptions };
+export function desktopHostProfile(request: DesktopHostRequest) {
+  return diagnosticInvoke<DesktopHostProfile>("desktop_host_profile", { request });
+}
