@@ -86,9 +86,22 @@ it("keeps paginated task errors and page size when more than 256 rows are displa
   const task = lastTask(view.container);
   fireEvent.click(task.getByRole("button", { name: "Pause 269" }));
   await task.findByText("explicit action failure");
+  fireEvent.click(view.getByRole("button", { name: "Manage tasks" }));
+  fireEvent.click(view.getByRole("menuitemcheckbox", { name: "Select tasks" }));
+  fireEvent.click(view.getByRole("checkbox", { name: "Select Task 269" }));
   const snapshot = source.capture();
-  expect(Object.keys(snapshot.fields)).toEqual(["tasks.rows"]);
+  expect(Object.keys(snapshot.fields).sort()).toEqual([
+    "tasks.rows",
+    "tasks:selected",
+    "tasks:selectionMode",
+  ]);
+  expect(snapshot.fields["tasks:selectionMode"]).toBe(true);
+  expect(snapshot.fields["tasks:selected"]).toEqual(["task-269"]);
   view.unmount();
   const restored = render(content(createPanelViewState(snapshot)));
   expect(lastTask(restored.container).getByText("explicit action failure")).toBeTruthy();
+  expect(restored.getByRole("checkbox", { name: "Select Task 269" })).toHaveProperty(
+    "checked",
+    true,
+  );
 });
