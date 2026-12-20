@@ -63,6 +63,8 @@ export const CONNECTION_SEARCH_FIELDS = [
 export const HISTORY_SEARCH_FIELDS = [field("command"), field("date")];
 export const KNOWN_HOST_SEARCH_FIELDS = [field("host"), field("port"), field("algorithm")];
 export const PROCESS_SEARCH_FIELDS = [
+  field("port"),
+  field("protocol", "host.protocol", { tcp: "TCP", udp: "UDP" }),
   field("name"),
   field("pid"),
   field("user"),

@@ -68,6 +68,18 @@ fn windows_unicode_nullable_permissions_and_native_interval_cpu() {
 }
 
 #[test]
+fn windows_processes_survive_the_following_system_monitor_section() {
+    let raw = format!(
+        "{}#monitor-native\n{{\"cpu\":37.5,\"cores\":8,\"memoryTotal\":8388608}}\n",
+        windows(100, 1795831323000)
+    );
+    let sample = parse(&raw).unwrap();
+    assert_eq!(sample.items.len(), 2);
+    assert_eq!(sample.items[0].pid, 42);
+    assert_eq!(sample.memory, 8388608);
+}
+
+#[test]
 fn native_resets_stale_samples_and_platform_changes_do_not_spike() {
     let now = Instant::now();
     let mut first = parse(MAC).unwrap();
@@ -107,7 +119,10 @@ fn macos_collector_reads_real_processes_without_proc() {
 #[cfg(target_os = "windows")]
 #[test]
 fn windows_collector_reads_real_cim_processes() {
-    let command = Platform::Windows.script(false);
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let command = Platform::Windows.script(true);
+    assert!(command.len() < 8191, "Fits the default OpenSSH cmd shell");
     let args: Vec<_> = command.split_whitespace().collect();
     let output = std::process::Command::new(args[0])
         .args(&args[1..])
@@ -123,4 +138,13 @@ fn windows_collector_reads_real_cim_processes() {
     assert!(current.rss > 0);
     assert!(sample.counters.contains_key(&current.pid));
     assert_eq!(sample.platform, Platform::Windows);
+    assert!(
+        current.listeners.as_ref().is_some_and(|values| values
+            .iter()
+            .any(|value| value.protocol == "tcp"
+                && value.address == "127.0.0.1"
+                && value.port == port)),
+        "Current test listener missing: {:?}",
+        current.listeners
+    );
 }

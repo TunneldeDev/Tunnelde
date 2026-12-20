@@ -3,7 +3,7 @@ use base64::Engine;
 use tauri::{AppHandle, Manager};
 
 use super::super::monitor::exec;
-use super::{BASE_SCRIPT, OPTIONAL_SCRIPT};
+use super::{listeners, BASE_SCRIPT, OPTIONAL_SCRIPT};
 use crate::{
     error::{AppError, AppResult},
     state::AppState,
@@ -22,10 +22,26 @@ impl Platform {
         match self {
             Self::Linux => format!(
                 "{BASE_SCRIPT}\n{}",
-                if optional { OPTIONAL_SCRIPT } else { "" }
+                if optional {
+                    format!("{OPTIONAL_SCRIPT}\n{}", listeners::LINUX_SCRIPT)
+                } else {
+                    String::new()
+                }
             ),
-            Self::Macos => include_str!("macos.sh").to_owned(),
-            Self::Windows => powershell(include_str!("windows.ps1")),
+            Self::Macos => format!(
+                "{}\n{}",
+                include_str!("macos.sh"),
+                if optional {
+                    listeners::MACOS_SCRIPT
+                } else {
+                    ""
+                }
+            ),
+            Self::Windows => powershell_collector(&format!(
+                "$tunneldeCollectListeners=${};\n{}",
+                if optional { "true" } else { "false" },
+                include_str!("windows.ps1")
+            )),
         }
     }
 }

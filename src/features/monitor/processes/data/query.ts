@@ -28,8 +28,16 @@ export function queryProcesses(
           process.groupName,
           process.uid,
           process.gid,
+          ...(process.listeners ?? []).flatMap((listener) => [
+            listener.protocol,
+            listener.address,
+            listener.port,
+          ]),
         ].join(" "),
         {
+          port: (value) =>
+            (process.listeners ?? []).some((listener) => matchesSearchNumber(listener.port, value)),
+          protocol: (process.listeners ?? []).map((listener) => listener.protocol),
           name: (value) => process.name.toLocaleLowerCase().includes(value),
           pid: (value) => matchesSearchNumber(process.pid, value),
           user: [process.userName, process.uid],

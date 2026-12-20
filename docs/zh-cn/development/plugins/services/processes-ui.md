@@ -12,10 +12,13 @@
 文本有长度限制，`truncated` 表示字段被截短。未知或无效指标为 `null`，不当作零。
 CPU 总量按主机容量归一化；`cpuPerCore` 可以超过 100%。网络、磁盘和 GPU
 数据取决于远端采集工具与权限。
+可选 `listeners` 提供复制并冻结的 TCP/UDP 本地端点（`protocol`、`address`、
+`port`），每个进程最多 256 个，地址最多 1024 字符。工具或权限可能隐藏端口归属，
+缺少端点时表示未知。
 
 `setQuery`、`setSort`、`select`、`refresh` 和 `setPaused` 操作原生界面所用
 的同一宿主服务。字段筛选只接受 `@name:`、`@pid:`、`@user:`、`@group:`、
-`@cpu:`、`@memory:`；没有 @ 的 `name:` 保持普通文本含义。
+`@cpu:`、`@memory:`、`@port:`、`@protocol:`；没有 @ 的 `name:` 保持普通文本含义。
 记录 key 是当前修订内的不透明标识。动作要求当前连接、视图和已提交修订有效。
 提供者代次撤销前仍可读取保留的不可变快照；切走再切回不能复活旧代次。
 

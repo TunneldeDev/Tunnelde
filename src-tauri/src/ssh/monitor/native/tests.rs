@@ -181,6 +181,10 @@ fn samples_the_real_native_host_without_elevation() {
         String::from_utf8_lossy(&output.stderr)
     );
     let raw = String::from_utf8(output.stdout).unwrap();
+    let processes = crate::ssh::processes::ProcessCache::default()
+        .update("native-test", &raw, false)
+        .unwrap();
+    assert!(processes.iter().any(|item| item.pid == std::process::id()));
     let (stats, _) = parse(&raw, platform, &Counters::default(), Instant::now(), 1).unwrap();
     assert!(stats.cpu_percent.is_some(), "CPU source missing");
     assert!(stats.memory_total > 0 && stats.memory_used > 0);

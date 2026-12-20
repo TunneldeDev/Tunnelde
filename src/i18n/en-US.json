@@ -1152,6 +1152,10 @@
     "linuxHint": "Unprivileged remote system metrics. Linux uses procfs/sysfs, macOS uses native system statistics, and Windows uses CIM performance counters. File handles are Linux system file handles; link speed is reported capacity. Windows load averages and macOS per-core CPU/speed are unavailable here. Missing permissions, tools, drivers or interval samples show unavailable values."
   },
   "processes": {
+    "listeners": "Listening ports",
+    "listenersHint": "Endpoints visible to the remote account. Permissions or missing system tools may hide listeners. Termination verifies the process identity again.",
+    "filterPort": "Filter this port",
+
     "title": "Processes",
     "name": "Name",
     "pid": "PID",

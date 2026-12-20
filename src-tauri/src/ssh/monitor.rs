@@ -39,9 +39,19 @@ echo '#load'; cat /proc/loadavg
 echo '#nproc'; nproc
 "#;
 
+#[derive(Debug, Clone, Serialize, serde::Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProcessListener {
+    pub protocol: String,
+    pub address: String,
+    pub port: u16,
+}
+
 #[derive(Debug, Clone, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct RemoteProcess {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub listeners: Option<Vec<ProcessListener>>,
     pub pid: u32,
     pub name: String,
     pub cpu: f32,
@@ -398,13 +408,18 @@ fn parse_process(line: &str) -> Option<RemoteProcess> {
 pub async fn processes(app: &AppHandle, session_id: &str) -> AppResult<Vec<RemoteProcess>> {
     let _gate = app.state::<AppState>().monitor.gate(session_id).await?;
     let platform = platform::detect(app, session_id).await?;
+    let timeout = if platform == Platform::Windows {
+        Duration::from_secs(20)
+    } else {
+        SAMPLE_TIMEOUT
+    };
     let cache = &app.state::<AppState>().monitor.processes;
     if !cache.ready(session_id) {
-        let raw = exec(app, session_id, &platform.script(false)).await?;
+        let raw = exec_with_timeout(app, session_id, &platform.script(false), timeout).await?;
         cache.update(session_id, &raw, false)?;
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
-    let raw = exec(app, session_id, &platform.script(true)).await?;
+    let raw = exec_with_timeout(app, session_id, &platform.script(true), timeout).await?;
     cache.update(session_id, &raw, true)
 }
 

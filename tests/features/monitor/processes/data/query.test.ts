@@ -12,6 +12,19 @@ const row = (pid: number, name: string, userName?: string): RemoteProcess => ({
 });
 
 describe("process text sorting", () => {
+  it("finds TCP and UDP port owners without treating unknown listeners as port zero", () => {
+    const items: RemoteProcess[] = [
+      { ...row(2, "web"), listeners: [{ protocol: "tcp", address: "::", port: 8080 }] },
+      { ...row(3, "dns"), listeners: [{ protocol: "udp", address: "127.0.0.1", port: 53 }] },
+      row(4, "unknown"),
+    ];
+    const sort = { key: "pid", descending: false } as const;
+    expect(queryProcesses(items, "@port:8080 @protocol:tcp", sort).map((p) => p.pid)).toEqual([2]);
+    expect(queryProcesses(items, "@port:53 @protocol:udp", sort).map((p) => p.pid)).toEqual([3]);
+    expect(queryProcesses(items, "127.0.0.1", sort).map((p) => p.pid)).toEqual([3]);
+    expect(queryProcesses(items, "@port:0", sort)).toEqual([]);
+  });
+
   it.each(["name", "userName"] as const)("bounds locale setup for a full %s sort", (key) => {
     const items = Array.from({ length: 1000 }, (_, i) => {
       const id = (i * 137) % 1000;

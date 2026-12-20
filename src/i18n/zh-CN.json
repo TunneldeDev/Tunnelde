@@ -1152,6 +1152,10 @@
     "linuxHint": "无特权远端系统指标：Linux 使用 procfs/sysfs，macOS 使用原生系统统计，Windows 使用 CIM 性能计数器。文件句柄指 Linux 系统文件句柄，链路速率为报告的容量。此处不提供 Windows 负载均值及 macOS 每核 CPU 使用率和实时频率。权限、工具、驱动或有效采样间隔缺失时显示不可用。"
   },
   "processes": {
+    "listeners": "监听端口",
+    "listenersHint": "显示远程账户可见的端点；权限或系统工具缺失可能隐藏监听。终止前会再次核对进程身份。",
+    "filterPort": "筛选此端口",
+
     "title": "进程",
     "name": "名称",
     "pid": "PID",

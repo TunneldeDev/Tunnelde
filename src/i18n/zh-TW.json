@@ -1060,6 +1060,10 @@
     "linuxHint": "非特權遠端系統指標。 Linux 使用 procfs/sysfs，macOS 使用本機系統統計訊息，Windows 使用 CIM 效能計數器。文件句柄是Linux系統檔案句柄；連結速度是報告的容量。此處不提供 Windows 平均負載和 macOS 每核心 CPU/速度。缺少權限、工具、驅動程式或間隔範例會顯示不可用的值。"
   },
   "processes": {
+    "listeners": "監聽連接埠",
+    "listenersHint": "顯示遠端帳戶可見的端點；權限或系統工具缺失可能隱藏監聽。終止前會再次核對處理程序身分。",
+    "filterPort": "篩選此連接埠",
+
     "title": "流程",
     "name": "姓名",
     "pid": "PID",

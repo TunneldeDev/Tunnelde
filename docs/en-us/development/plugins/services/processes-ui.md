@@ -14,10 +14,13 @@ UTF-16 units per items array, including JSON escaping. Text is bounded and
 `truncated` identifies shortened fields. Unknown or invalid metrics are `null`,
 not zero. CPU total is normalized across the host; `cpuPerCore` may exceed 100%.
 Network, disk and GPU telemetry depend on remote collectors and permissions.
+Optional `listeners` contains copied, frozen TCP/UDP local endpoints (`protocol`,
+`address`, `port`), capped at 256 per process and 1024 address characters.
+Missing endpoints are unknown: tool availability and permissions can hide owners.
 
 Use `setQuery`, `setSort`, `select`, `refresh`, and `setPaused` to control the
 same host service as the native view. Only `@name:`, `@pid:`, `@user:`, `@group:`,
-`@cpu:`, and `@memory:` are field filters. Bare `name:` remains literal text.
+`@cpu:`, `@memory:`, `@port:`, and `@protocol:` are field filters. Bare `name:` remains literal text.
 Row keys are opaque and valid within one revision. Mutations require the current
 connected view and committed revision. Retained immutable reads are allowed until
 the provider generation is revoked; changing away and back cannot revive it.
