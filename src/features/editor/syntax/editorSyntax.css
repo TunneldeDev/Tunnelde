@@ -19,10 +19,16 @@
   color: var(--td-accent-strong);
 }
 
-.cm-editor-token-function,
-.cm-editor-token-property,
+.cm-editor-token-function {
+  color: var(--td-orange);
+}
+
+.cm-editor-token-property {
+  color: var(--td-cyan);
+}
+
 .cm-editor-token-variable {
-  color: var(--td-text);
+  color: var(--td-accent-strong);
 }
 
 .cm-editor-token-operator,

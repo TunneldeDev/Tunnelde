@@ -10,12 +10,12 @@ use crate::{
 const EDITOR_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 
 impl PluginsManager {
-    pub(super) fn editor_only(&self, id: &str) -> bool {
+    pub(super) fn editor_idle_reclaimable(&self, id: &str) -> bool {
         self.snapshots
             .read()
             .unwrap_or_else(|error| error.into_inner())
             .get(id)
-            .is_some_and(is_editor_only)
+            .is_some_and(is_idle_reclaimable)
     }
 
     pub(crate) fn cancel_idle_stop(&self, id: &str) {
@@ -26,7 +26,7 @@ impl PluginsManager {
     }
 
     pub(super) fn schedule_idle_stop(&self, app: &AppHandle, id: &str) {
-        if !self.editor_only(id) {
+        if !self.editor_idle_reclaimable(id) {
             return;
         }
         let generation = self
@@ -75,12 +75,53 @@ impl PluginsManager {
     }
 }
 
-fn is_editor_only(plugin: &PluginInfo) -> bool {
+// Reading a document is ongoing use even without token requests. Do not retire
+// syntax providers merely because the user is reading or the window is hidden.
+fn is_idle_reclaimable(plugin: &PluginInfo) -> bool {
     plugin.runtime == "node"
         && plugin.views.is_empty()
         && !plugin.commands.is_empty()
         && plugin
             .commands
             .iter()
-            .all(|command| command.editor.is_some())
+            .all(|command| command.editor.as_ref().is_some_and(|editor| !editor.syntax))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn syntax_providers_stay_resident_while_formatters_are_idle_reclaimable() {
+        let root = std::env::temp_dir().join(format!("tunnelde-idle-{}", uuid::Uuid::new_v4()));
+        for (id, commands) in [
+            (
+                "syntax",
+                serde_json::json!([{"id":"highlight","title":"Highlight","editor":{"extensions":["js"],"syntax":true}}]),
+            ),
+            (
+                "formatter",
+                serde_json::json!([{"id":"format","title":"Format","editor":{"extensions":["js"],"format":true}}]),
+            ),
+            (
+                "mixed",
+                serde_json::json!([{"id":"format","title":"Format","editor":{"extensions":["js"],"format":true}}, {"id":"highlight","title":"Highlight","editor":{"extensions":["js"],"syntax":true}}]),
+            ),
+        ] {
+            let dir = root.join(id);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("index.js"), "").unwrap();
+            std::fs::write(dir.join(crate::plugins::manifest::MANIFEST_FILE), serde_json::json!({
+                "id":id,"name":id,"version":"1.0.0","apiVersion":1,"runtime":"node",
+                "main":"index.js","permissions":["editor.read","editor.write"],"commands":commands
+            }).to_string()).unwrap();
+        }
+        let manager = PluginsManager::load(root.clone());
+        assert!(!manager.editor_idle_reclaimable("syntax"));
+        assert!(!manager.editor_idle_reclaimable("mixed"));
+        assert!(manager.editor_idle_reclaimable("formatter"));
+        assert!(!manager.editor_idle_reclaimable("missing"));
+        drop(manager);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }

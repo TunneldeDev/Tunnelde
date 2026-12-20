@@ -70,6 +70,7 @@ function setup(hostId: string | null) {
       await echo(text);
     },
     commands: () => [...view.container.querySelectorAll("code")].map((code) => code.textContent),
+    hints: () => view.container.querySelectorAll("kbd"),
     selected: () => view.container.querySelector('code[data-selected="true"]')?.textContent,
     accept: (key = "Tab") => controlsRef.current?.accept(new KeyboardEvent("keydown", { key })),
   };
@@ -80,6 +81,7 @@ it("highlights the candidate selected with the terminal arrow keys and dismisses
   const s = setup("one");
   await s.type("git ch");
   expect(s.selected()).toBe("git checkout");
+  expect(s.hints()).toHaveLength(0);
   act(() => expect(s.accept("ArrowDown")).toBe(true));
   expect(s.selected()).toBe("git cherry-pick");
   act(() => expect(s.accept("Escape")).toBe(true));
@@ -93,7 +95,7 @@ it("refreshes only this host's saved history and drops removed commands before a
   const s = setup("one");
   await s.type("git ch");
   expect(list).toHaveBeenCalledWith("one", 100);
-  expect(s.commands()).toEqual(["git checkout demo", "git checkout", "git cherry-pick"]);
+  expect(s.commands()).toEqual(["git checkout", "git cherry-pick"]);
   act(() => domainEvents.historyChanged("two"));
   expect(list).toHaveBeenCalledOnce();
   list.mockResolvedValue([]);
@@ -117,7 +119,7 @@ it("never displays or accepts another host's preview or late history", async () 
     .mockResolvedValueOnce([entry("three", "deploy public")]);
   const s = setup("one");
   await s.type("dep");
-  expect(s.commands()).toEqual(["deploy private"]);
+  expect(s.commands()).toEqual(["deploy"]);
   s.switchHost("two");
   expect(s.commands()).toEqual([]);
   expect(s.accept()).toBe(false);
@@ -125,7 +127,7 @@ it("never displays or accepts another host's preview or late history", async () 
   await s.type("dep");
   await act(async () => resolve([entry("two", "deploy stale")]));
   expect(list).toHaveBeenLastCalledWith("three", 100);
-  expect(s.commands()).toEqual(["deploy public"]);
+  expect(s.commands()).toEqual(["deploy"]);
 });
 
 it("keeps built-ins available without a host and on history read failure", async () => {
