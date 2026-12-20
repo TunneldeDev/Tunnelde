@@ -502,7 +502,7 @@
     "terminalScrollOnInput": "输入时滚动到底部",
     "terminalScrollOnInputHint": "输入时回到当前提示符；仅有新输出时不会打断历史记录阅读。",
     "terminalCommandSuggestions": "终端命令建议",
-    "terminalCommandSuggestionsHint": "仅从内置列表提供建议，不读取历史记录。按 Tab 补全命令，不会执行。",
+    "terminalCommandSuggestionsHint": "显示匹配的内置命令、子命令和当前主机的近期命令历史。按 Tab 补全，不会执行命令。",
     "terminalCopyOnSelect": "选中文字后自动复制",
     "terminalApplicationClipboard": "允许终端程序复制文本",
     "terminalApplicationClipboardHint": "在活动终端近期有选择或复制操作时接受 OSC 52 剪贴板写入。独立于选中自动复制设置，不允许程序读取剪贴板。",

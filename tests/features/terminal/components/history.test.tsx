@@ -111,6 +111,10 @@ function scopedServices(): TerminalViewServices {
     },
     disconnecting: false,
     settings: { read: () => settings, subscribe: vi.fn(() => vi.fn()) },
+    suggestionHistory: {
+      read: vi.fn().mockResolvedValue([]),
+      subscribe: vi.fn().mockResolvedValue(vi.fn()),
+    },
     io: {
       sshAttach: vi.fn().mockResolvedValue(undefined),
       sshDetach: vi.fn().mockResolvedValue(0),

@@ -410,7 +410,7 @@
     "terminalScrollOnInput": "입력 시 맨 아래로 스크롤",
     "terminalScrollOnInputHint": "입력하면 라이브 프롬프트로 돌아갑니다. 새 출력만으로는 이전 행 읽기를 중단하지 않습니다.",
     "terminalCommandSuggestions": "터미널 명령어 추천",
-    "terminalCommandSuggestionsHint": "기록을 읽지 않고 내장 목록에서 일치하는 명령어를 표시합니다. Tab 키를 누르면 명령어가 실행되지 않고 완성됩니다.",
+    "terminalCommandSuggestionsHint": "이 호스트의 기록에서 일치하는 내장 명령어, 하위 명령어와 최근 명령어를 표시합니다. Tab 키로 실행하지 않고 완성할 수 있습니다.",
     "terminalCopyOnSelect": "텍스트 선택 시 복사",
     "terminalApplicationClipboard": "터미널 애플리케이션이 텍스트를 복사하도록 허용",
     "terminalApplicationClipboardHint": "활성 터미널에서 최근 선택 또는 복사 동작 후에 OSC 52 클립보드 쓰기를 허용합니다. 선택 시 사본과 무관합니다. 클립보드 읽기 액세스 권한을 부여하지 않습니다.",

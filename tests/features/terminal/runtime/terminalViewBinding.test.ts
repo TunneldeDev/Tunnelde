@@ -196,3 +196,24 @@ it("relays only closed terminal actions without a caller-chosen host or session"
     command: { operation: "recordCommand", command: "echo hello" },
   });
 });
+
+it("reads suggestions through the current lease without forwarding host or limit selectors", async () => {
+  const f = fixture();
+  const read = f.binding.services.suggestionHistory.read;
+  await expect(read("other")).rejects.toThrow("staleOwner");
+  expect(f.client.action).not.toHaveBeenCalled();
+  vi.mocked(f.client.action).mockResolvedValueOnce({
+    hostId: "h1",
+    commands: ["git checkout demo"],
+  });
+  await expect(read("h1")).resolves.toEqual(["git checkout demo"]);
+  expect(f.client.action).toHaveBeenCalledWith(f.lease, {
+    kind: "terminal",
+    command: { operation: "suggestionHistory" },
+  });
+  vi.mocked(f.client.action).mockResolvedValueOnce({ hostId: "other", commands: ["other"] });
+  await expect(read("h1")).resolves.toEqual([]);
+  const pending = read("h1");
+  useWindowViews.setState({ entries: new Map() });
+  await expect(pending).rejects.toThrow("staleOwner");
+});

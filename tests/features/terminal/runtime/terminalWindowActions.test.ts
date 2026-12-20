@@ -5,8 +5,16 @@ const mock = vi.hoisted(() => ({
     openSftp: vi.fn(),
     openHistory: vi.fn(),
   },
-  ssh: { sessions: [{ id: "s1" }], disconnect: vi.fn().mockResolvedValue(undefined) },
-  settings: { settings: { recordTerminalHistory: false }, update: vi.fn() },
+  ssh: {
+    sessions: [{ id: "s1", hostId: "host1" }],
+    disconnectingSessionIds: [] as string[],
+    disconnect: vi.fn().mockResolvedValue(undefined),
+  },
+  settings: {
+    settings: { recordTerminalHistory: false, terminalCommandSuggestions: true },
+    update: vi.fn(),
+  },
+  historyList: vi.fn(),
   clipboardReadText: vi.fn().mockResolvedValue("clipboard"),
   clipboardWriteText: vi.fn(),
   record: vi.fn(),
@@ -24,6 +32,50 @@ const lease = { panelId: "terminal:s1", windowId: "satellite", generation: 2 };
 afterEach(() => {
   vi.clearAllMocks();
   mock.settings.settings.recordTerminalHistory = false;
+  mock.settings.settings.terminalCommandSuggestions = true;
+  mock.ssh.disconnectingSessionIds = [];
+});
+it("returns bounded, unique, single-line commands only from the bound live host", async () => {
+  const commands = ["git checkout demo", "git checkout demo", "deploy --prod"];
+  mock.historyList.mockResolvedValue([
+    { hostId: "host2", command: "other" },
+    ...[
+      ...commands,
+      "",
+      " hidden",
+      "echo a\rb",
+      "echo a\n",
+      "echo \t",
+      "echo \x1b[A",
+      "echo \x7f",
+      "echo \u0085",
+      "echo \u202e",
+      "echo \u2028a",
+      "x".repeat(161),
+    ].map((command) => ({ hostId: "host1", command })),
+    ...Array.from({ length: 100 }, () => ({ hostId: "host1", command: "recent" })),
+    { hostId: "host1", command: "too old" },
+  ]);
+  const request = () =>
+    executeTerminalWindowAction(lease, { operation: "suggestionHistory" }, vi.fn());
+  await expect(request()).resolves.toEqual({
+    hostId: "host1",
+    commands: ["git checkout demo", "deploy --prod", "recent"],
+  });
+  expect(mock.historyList).toHaveBeenCalledWith("host1", 100);
+  mock.settings.settings.terminalCommandSuggestions = false;
+  await expect(request()).resolves.toBeNull();
+  mock.settings.settings.terminalCommandSuggestions = true;
+  mock.ssh.disconnectingSessionIds = ["s1"];
+  await expect(request()).resolves.toBeNull();
+  expect(mock.historyList).toHaveBeenCalledOnce();
+});
+
+it("discards a history response if suggestions were disabled during the read", async () => {
+  mock.historyList.mockResolvedValue([{ hostId: "host1", command: "private" }]);
+  const pending = executeTerminalWindowAction(lease, { operation: "suggestionHistory" }, vi.fn());
+  mock.settings.settings.terminalCommandSuggestions = false;
+  await expect(pending).resolves.toBeNull();
 });
 it("derives the bound session and routes navigation through main", async () => {
   const show = vi.fn();

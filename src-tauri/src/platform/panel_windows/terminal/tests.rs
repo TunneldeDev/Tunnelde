@@ -148,6 +148,19 @@ async fn terminal_ui_actions_are_closed_and_bound_to_the_exact_panel_not_a_sessi
     )
     .is_err());
     assert!(serde_json::from_value::<ViewAction>(json!({"kind":"terminal","command":{"operation":"recordCommand","hostId":"other","command":"ls"}})).is_err());
+    let history = json!({"operation": "suggestionHistory"});
+    let request = serde_json::from_value(json!({"kind":"terminal","command":history})).unwrap();
+    assert!(registry
+        .request_action(MAIN, &main, &lease, request, now)
+        .is_ok());
+    for extra in ["hostId", "sessionId", "limit"] {
+        let mut command = history.clone();
+        command[extra] = json!("other");
+        assert!(
+            serde_json::from_value::<ViewAction>(json!({"kind":"terminal","command":command}))
+                .is_err()
+        );
+    }
     let invalid: ViewAction = serde_json::from_value(
         json!({"kind":"terminal","command":{"operation":"font","font":"arbitrary-css"}}),
     )

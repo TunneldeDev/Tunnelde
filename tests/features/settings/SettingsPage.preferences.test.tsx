@@ -382,14 +382,14 @@ describe("numeric preference drafts", () => {
   });
 });
 
-it("offers command suggestions separately from history and saves only the explicit opt-in", async () => {
+it("keeps command suggestions enabled separately from history and persists opting out", async () => {
   useNavigation.setState({ settingsSection: "terminal" });
   render(<SettingsPage />);
   const toggle = row("terminalCommandSuggestions").getByRole("switch");
-  expect(toggle.getAttribute("aria-checked")).toBe("false");
-  await act(async () => fireEvent.click(toggle));
-  expect(update).toHaveBeenLastCalledWith({ terminalCommandSuggestions: true });
   expect(toggle.getAttribute("aria-checked")).toBe("true");
+  await act(async () => fireEvent.click(toggle));
+  expect(update).toHaveBeenLastCalledWith({ terminalCommandSuggestions: false });
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
   expect(row("recordTerminalHistory").getByRole("switch").getAttribute("aria-checked")).toBe(
     "false",
   );

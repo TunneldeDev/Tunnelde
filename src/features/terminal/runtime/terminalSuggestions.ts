@@ -1,9 +1,10 @@
 import type { Terminal } from "@xterm/xterm";
 import { terminalUsesEnhancedKeyboard } from "./terminalState";
+import { isSuggestionCommand } from "./terminalSuggestionHistory";
 
-// Only literal command names and fixed subcommands. Never expand arguments,
-// enumerate the remote filesystem, or consult recorded terminal input.
-const commands = [
+const MAX_SUGGESTIONS = 8;
+
+const builtins = [
   "cat",
   "chmod",
   "chown",
@@ -19,10 +20,23 @@ const commands = [
   "exit",
   "find",
   "git",
+  "git add",
   "git branch",
+  "git checkout",
+  "git cherry-pick",
+  "git clone",
+  "git commit",
   "git diff",
+  "git fetch",
   "git log",
+  "git merge",
+  "git pull",
+  "git push",
+  "git rebase",
+  "git restore",
   "git status",
+  "git stash",
+  "git switch",
   "grep",
   "head",
   "history",
@@ -62,8 +76,23 @@ const commands = [
   "whoami",
 ];
 
+function suggestions(prefix: string, history: readonly string[]) {
+  // Leave shell Tab alone at a word boundary. Reserve space for short built-in
+  // completions even when many recent invocations have different arguments.
+  const completes = (value: string) =>
+    value.startsWith(prefix) && value.length > prefix.length && value[prefix.length] !== " ";
+  const words = builtins.filter((value) => completes(value) && !value.includes(" ", prefix.length));
+  const recent = history.filter(completes);
+  const matches = new Set(recent.slice(0, Math.max(1, MAX_SUGGESTIONS - words.length)));
+  for (const word of words) matches.add(word);
+  for (const command of recent) matches.add(command);
+  return [...matches].slice(0, MAX_SUGGESTIONS);
+}
+
 export interface CommandSuggestion {
   command: string;
+  candidates: string[];
+  prefix: string;
   suffix: string;
   column: number;
   row: number;
@@ -109,25 +138,28 @@ function emptyPrompt(text: string) {
   );
 }
 
-/** Keep only a position and a reference into the built-in vocabulary. xterm
- * fires onKey just before onData for keys, but not paste, IME commits or API
- * input. The latter invalidate the match even if they contain a single letter. */
+/** Keep only a position and a reference into the current command vocabulary.
+ * xterm fires onKey just before onData for keys, but not paste, IME commits or
+ * API input. The latter invalidate the match even when they contain one letter. */
 export function bindTerminalSuggestions(
   terminal: Terminal,
   element: HTMLElement,
   available: () => boolean,
   display: (value: CommandSuggestion | null) => void,
 ) {
+  let history: readonly string[] = [];
   let match: { command: string; length: number; column: number; row: number } | undefined;
   let keyboardInput = false;
   let composing = false;
   let preview: CommandSuggestion | null = null;
+  let selected: string | undefined;
   const hide = () => {
     if (preview) display(null);
     preview = null;
   };
   const clear = () => {
     match = undefined;
+    selected = undefined;
     keyboardInput = false;
     hide();
   };
@@ -141,6 +173,7 @@ export function bindTerminalSuggestions(
   };
 
   const keyListener = terminal.onKey(({ key, domEvent }) => {
+    selected = undefined;
     hide();
     if (
       composing ||
@@ -157,10 +190,8 @@ export function bindTerminalSuggestions(
     if (key === "\x7f" || key === "\b") {
       if (!match || match.length <= 1) return clear();
       match.length--;
-      const prefix = match.command.slice(0, match.length);
-      match.command = commands.find((entry) => entry.startsWith(prefix))!;
     } else {
-      if (!/^[a-z ]$/.test(key)) return clear();
+      if (!/^[ -~]$/.test(key)) return clear();
       if (!match) {
         const cursor = liveLine(terminal);
         if (!cursor || !emptyPrompt(cursor.line.translateToString(false, 0, cursor.column)))
@@ -168,7 +199,8 @@ export function bindTerminalSuggestions(
         match = { row: cursor.row, column: cursor.column, length: 0, command: "" };
       }
       const prefix = match.command.slice(0, match.length) + key;
-      const command = commands.find((entry) => entry.startsWith(prefix));
+      const starts = (value: string) => value.startsWith(prefix);
+      const command = builtins.find(starts) ?? history.find(starts);
       if (!command) return clear();
       match.command = command;
       match.length++;
@@ -205,21 +237,25 @@ export function bindTerminalSuggestions(
     // A packet may end in the middle of an echo. A previously visible
     // command that retreats without a local key is a shell edit instead.
     if (echoed !== length && preview) clear();
-    if (echoed !== length || length < 2 || command.length === length || command[length - 1] === " ")
-      return null;
-    return { command, suffix: command.slice(length), row, column };
+    if (echoed !== length || length < 2 || command[length - 1] === " ") return null;
+    const prefix = command.slice(0, length);
+    const candidates = suggestions(prefix, history);
+    const chosen = selected && candidates.includes(selected) ? selected : candidates[0];
+    if (!chosen) return null;
+    return { command: chosen, candidates, prefix, suffix: chosen.slice(length), row, column };
   };
 
+  const refresh = () => {
+    if (!match) return;
+    const next = candidate();
+    if (!next) return hide();
+    preview = next;
+    display(next);
+  };
   const listeners = [
     keyListener,
     dataListener,
-    terminal.onWriteParsed(() => {
-      if (!match) return;
-      const next = candidate();
-      if (!next) return hide();
-      preview = next;
-      display(next);
-    }),
+    terminal.onWriteParsed(refresh),
     terminal.onResize(clear),
     terminal.onScroll(clear),
     terminal.onSelectionChange(clear),
@@ -231,10 +267,16 @@ export function bindTerminalSuggestions(
   element.addEventListener("pointerdown", clear, true);
   return {
     clear,
+    setHistory(commands: readonly string[]) {
+      history = commands;
+      if (match && !builtins.includes(match.command) && !history.includes(match.command))
+        return clear();
+      refresh();
+    },
     accept(event: KeyboardEvent, visible: CommandSuggestion | null) {
       if (
         event.type !== "keydown" ||
-        event.key !== "Tab" ||
+        !["Tab", "ArrowUp", "ArrowDown", "Escape"].includes(event.key) ||
         event.defaultPrevented ||
         event.repeat ||
         event.shiftKey ||
@@ -249,11 +291,21 @@ export function bindTerminalSuggestions(
       )
         return false;
       const next = candidate();
-      clear();
-      if (!next || !/^[a-z]+$/.test(next.suffix)) return false;
+      if (!next || next.command !== visible.command || !isSuggestionCommand(next.command)) {
+        clear();
+        return false;
+      }
       event.preventDefault();
       event.stopPropagation();
-      terminal.input(next.suffix, true);
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        const direction = event.key === "ArrowDown" ? 1 : -1;
+        const index = next.candidates.indexOf(next.command);
+        selected = next.candidates[(index + direction + next.candidates.length) % next.candidates.length];
+        refresh();
+      } else {
+        clear();
+        if (event.key === "Tab") terminal.input(next.suffix, true);
+      }
       return true;
     },
     dispose() {

@@ -410,7 +410,7 @@
     "terminalScrollOnInput": "Role para baixo na entrada",
     "terminalScrollOnInputHint": "A digitação retorna ao prompt ao vivo. A nova saída por si só não interrompe a leitura das linhas mais antigas.",
     "terminalCommandSuggestions": "Sugerir comandos do terminal",
-    "terminalCommandSuggestionsHint": "Mostra sugestões de uma lista integrada sem ler o histórico. Pressione Tab para completar o comando sem executá-lo.",
+    "terminalCommandSuggestionsHint": "Mostra comandos integrados, subcomandos e comandos recentes do histórico deste host. Pressione Tab para completar sem executar.",
     "terminalCopyOnSelect": "Copiar ao selecionar texto",
     "terminalApplicationClipboard": "Permitir que aplicativos de terminal copiem texto",
     "terminalApplicationClipboardHint": "Aceita gravações da área de transferência do OSC 52 após uma seleção recente ou gesto de cópia no terminal ativo. Independente da cópia na seleção; nunca concede acesso de leitura à área de transferência.",

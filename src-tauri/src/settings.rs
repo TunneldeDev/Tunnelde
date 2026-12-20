@@ -199,7 +199,7 @@ impl Default for Settings {
             terminal_scroll_sensitivity: 1,
             terminal_smooth_scrolling: false,
             terminal_scroll_on_input: true,
-            terminal_command_suggestions: false,
+            terminal_command_suggestions: true,
             terminal_copy_on_select: false,
             terminal_application_clipboard: true,
             terminal_right_click: "menu".into(),

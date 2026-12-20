@@ -6,9 +6,9 @@
   position: absolute;
   z-index: 5;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  max-width: 100%;
+  max-width: min(100%, 48ch);
   padding: 4px 7px;
   border: 1px solid var(--td-border);
   border-radius: var(--td-radius-sm);
@@ -19,15 +19,33 @@
   user-select: none;
 }
 
+.terminal-command-suggestion__list {
+  position: relative;
+  min-width: 0;
+  max-height: inherit;
+  overflow: hidden;
+}
+
 .terminal-command-suggestion code {
+  display: block;
   min-width: 0;
   font: inherit;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
   color: var(--td-muted);
 }
 
-.terminal-command-suggestion strong {
+.terminal-command-suggestion code[data-selected="true"] {
+  background: var(--td-hover);
+}
+
+.terminal-command-suggestion code[data-selected="true"] strong {
   color: var(--td-text);
+}
+
+.terminal-command-suggestion__keys {
+  flex: none;
+  white-space: nowrap;
 }
 
 .terminal-command-suggestion kbd {
