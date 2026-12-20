@@ -80,6 +80,12 @@ Token types are limited to `keyword`, `string`, `number`, `comment`, `type`,
 classes and theme colors. Plugin-provided HTML, CSS, class names or arbitrary
 properties are rejected.
 
+Function identifiers, properties and variables (including parameters emitted as
+`variable`) have visible theme colors rather than the ordinary text color. These
+colors apply equally to editor buffers and source previews in light/dark themes;
+forced-colors mode keeps system text colors. Token classification remains the
+provider's responsibility; the host does not infer identifiers in unstyled text.
+
 Small documents up to 128 KiB UTF-8 receive their source inline. Larger
 documents use a bounded visible-window request: the host supplies the exact
 document identity/version and a window of at most 32K UTF-16 units, without
