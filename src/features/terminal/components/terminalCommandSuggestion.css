@@ -42,17 +42,3 @@
 .terminal-command-suggestion code[data-selected="true"] strong {
   color: var(--td-text);
 }
-
-.terminal-command-suggestion__keys {
-  flex: none;
-  white-space: nowrap;
-}
-
-.terminal-command-suggestion kbd {
-  flex: none;
-  padding: 0 4px;
-  border: 1px solid var(--td-border);
-  border-radius: var(--td-radius-sm);
-  background: var(--td-panel);
-  font: inherit;
-}

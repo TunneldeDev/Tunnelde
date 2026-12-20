@@ -403,9 +403,14 @@ formatting characters qualify. Application history recording still requires sepa
 
 Type more to narrow the list, use Up/Down to select a candidate, or Escape to dismiss it.
 Plain Tab inserts the selected visible candidate's suffix without submitting the line.
+Candidates complete one command or argument token at a time: `git ` offers `checkout`,
+then `git checkout ` offers the next argument. Quoted and escaped spaces remain within
+their argument. Duplicate historical tails do not occupy separate rows. The compact
+list omits key hints; held arrow keys continue navigating without reaching shell history.
 The shell handles these keys when suggestions are off or no match is visible.
-Typing uses the collected candidates locally. Editing, composition, selection, alternate screens,
-resizing and moving a session dismiss suggestions.
+Typing uses the collected candidates locally. Backspace, corrected unmatched input and
+retyped whitespace recompute candidates after echo. Cursor movement, composition,
+selection, alternate screens, resizing and moving a session dismiss suggestions.
 
 ## Terminal panel resize
 

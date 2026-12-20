@@ -4,6 +4,9 @@ import {
   bindTerminalSuggestions,
   type CommandSuggestion,
 } from "@/features/terminal/runtime/terminalSuggestions";
+import { bindTerminalKeys } from "@/features/terminal/runtime/terminalKeyBindings";
+import type { TerminalViewServices } from "@/features/terminal/runtime/terminalViewServices";
+import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 
 const dispose: (() => void)[] = [];
 afterEach(() => dispose.splice(0).forEach((release) => release()));
@@ -83,17 +86,14 @@ it("offers both git ch subcommands and completes only the current first match", 
   expect(s.sent.join("")).toBe("git cherry-pick");
 });
 
-it("bounds and deduplicates matches without crowding out built-in subcommands", async () => {
+it("deduplicates historical tails into the next token and retains built-in subcommands", async () => {
   const s = await shell();
   const recent = Array.from({ length: 20 }, (_, index) => "git checkout branch-" + index);
   s.setHistory(["git cherry-pick", ...recent]);
   s.type("git ch");
   await s.output("git ch");
   const matches = s.preview()!.candidates;
-  expect(matches).toHaveLength(8);
-  expect(new Set(matches).size).toBe(8);
-  expect(matches.slice(0, 2)).toEqual(["git cherry-pick", "git checkout branch-0"]);
-  expect(matches).toContain("git checkout");
+  expect(matches).toEqual(["git cherry-pick", "git checkout"]);
   expect(s.accept()).toBe(true);
   expect(s.sent.join("")).toBe("git cherry-pick");
 });
@@ -129,6 +129,119 @@ it("wraps candidate selection and dismisses with Escape before returning keys to
   expect(s.sent.join("")).toBe("git ch");
 });
 
+it("routes arrows, held arrows and Escape through the real terminal key entry point", async () => {
+  const s = await shell();
+  let route!: (event: KeyboardEvent) => boolean;
+  vi.spyOn(s.terminal, "attachCustomKeyEventHandler").mockImplementation((handler) => {
+    route = handler;
+  });
+  const stop = bindTerminalKeys({
+    instance: s.terminal,
+    element: s.element,
+    serviceRef: {
+      current: {
+        settings: { read: () => DEFAULT_SETTINGS },
+        dialogOpen: () => false,
+        isolatedShortcuts: true,
+      } as unknown as TerminalViewServices,
+    },
+    checkpointingRef: { current: false },
+    copy: vi.fn(),
+    paste: vi.fn(),
+    acceptSuggestion: (event) => s.accept(event),
+    isDisposed: () => false,
+    isEnded: () => false,
+  });
+  dispose.push(stop);
+  s.type("git ch");
+  await s.output("git ch");
+  for (const [key, repeat, selected] of [
+    ["ArrowDown", false, "git cherry-pick"],
+    ["ArrowDown", true, "git checkout"],
+    ["ArrowUp", false, "git cherry-pick"],
+  ] as const) {
+    expect(route(tab({ key, repeat }))).toBe(false);
+    expect(s.preview()?.command).toBe(selected);
+  }
+  expect(s.sent.join("")).toBe("git ch");
+  expect(route(tab({ key: "Escape" }))).toBe(false);
+  expect(s.preview()).toBeNull();
+  expect(route(tab({ key: "ArrowUp" }))).toBe(true);
+});
+
+it("keeps rapid arrow repeats in the candidate list before React commits the selection", async () => {
+  const s = await shell();
+  s.type("git ch");
+  await s.output("git ch");
+  const visible = s.preview();
+  expect(s.accept(tab({ key: "ArrowDown" }), visible)).toBe(true);
+  expect(s.accept(tab({ key: "ArrowDown", repeat: true }), visible)).toBe(true);
+  expect(s.preview()?.command).toBe("git checkout");
+  expect(s.sent.join("")).toBe("git ch");
+});
+
+it("retriggers after deleting whitespace and correcting an unmatched prefix", async () => {
+  const s = await shell();
+  s.type("git ");
+  await s.output("git ");
+  expect(s.preview()?.candidates).toContain("git checkout");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    s.key("\x7f");
+    await s.output("\b \b");
+    expect(s.preview()).toBeNull();
+    s.type("c");
+    await s.output("c");
+    expect(s.preview()).toBeNull();
+    s.key("\x7f");
+    await s.output("\b \b");
+    s.type(" ");
+    await s.output(" ");
+    expect(s.preview()?.candidates).toContain("git checkout");
+  }
+  for (let i = 0; i < 4; i++) {
+    s.key("\x7f");
+    await s.output("\b \b");
+  }
+  s.type("gix");
+  await s.output("gix");
+  expect(s.preview()).toBeNull();
+  s.key("\x7f");
+  await s.output("\b \b");
+  expect(s.preview()?.command).toBe("git");
+});
+
+it("accepts one token at a time and continues suggesting after completion", async () => {
+  const s = await shell();
+  s.setHistory(["git checkout .", 'git checkout "feature branch" --track']);
+  s.type("gi");
+  await s.output("gi");
+  expect(s.preview()?.candidates).toEqual(["git"]);
+  expect(s.accept()).toBe(true);
+  await s.output("t");
+  s.type(" ");
+  await s.output(" ");
+  expect(s.preview()?.command).toBe("git checkout");
+  expect(s.accept()).toBe(true);
+  await s.output("checkout");
+  s.type(" ");
+  await s.output(" ");
+  expect(s.preview()?.candidates).toEqual(["git checkout .", 'git checkout "feature branch"']);
+  expect(s.sent.join("")).toBe("git checkout ");
+});
+
+it("bounds next-argument candidates and never appends a shell operator or command tail", async () => {
+  const s = await shell();
+  s.setHistory([
+    "git checkout branch && echo done",
+    ...Array.from({ length: 20 }, (_, i) => `git checkout branch-${i} --force`),
+  ]);
+  s.type("git checkout ");
+  await s.output("git checkout ");
+  expect(s.preview()?.candidates).toHaveLength(8);
+  expect(s.preview()?.candidates[0]).toBe("git checkout branch");
+  expect(s.preview()?.candidates.every((value) => !value.includes(" --force"))).toBe(true);
+});
+
 it("rechecks the rendered suggestion after history invalidation", async () => {
   const s = await shell();
   s.type("git ch");
@@ -136,7 +249,7 @@ it("rechecks the rendered suggestion after history invalidation", async () => {
   const before = s.preview();
   s.setHistory(["git checkout feature-1"]);
   expect(s.accept(tab(), before)).toBe(false);
-  expect(s.preview()?.suffix).toBe("eckout feature-1");
+  expect(s.preview()?.suffix).toBe("eckout");
   s.setHistory([]);
   expect(s.preview()?.command).toBe("git checkout");
   expect(s.accept()).toBe(true);
@@ -150,12 +263,12 @@ it("inserts only the echoed history completion and leaves submission to the user
   await s.output("deploy");
   expect(s.accept()).toBe(false);
   await s.output("-t");
-  expect(s.preview()?.suffix).toBe("ool --env qa");
+  expect(s.preview()?.suffix).toBe("ool");
   expect(s.accept()).toBe(true);
-  expect(s.sent.join("")).toBe("deploy-tool --env qa");
+  expect(s.sent.join("")).toBe("deploy-tool");
 });
 
-it.each(["g", "git", "git "])("retains shell Tab at %j", async (input) => {
+it.each(["g", "git"])("retains shell Tab at %j", async (input) => {
   const s = await shell();
   s.setHistory(["git checkout next"]);
   s.type(input);

@@ -153,7 +153,7 @@ export function bindTerminalKeys({
             terminalCandidates(event),
             serviceRef.current.settings.read().shortcutRules,
           );
-    if (!result.handled && event.key === "Tab" && acceptSuggestion(event)) return false;
+    if (!result.handled && acceptSuggestion(event)) return false;
     return !result.consumed;
   });
 

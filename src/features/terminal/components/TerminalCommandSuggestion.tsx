@@ -96,7 +96,6 @@ export function TerminalCommandSuggestion({
           </code>
         ))}
       </div>
-      <span className="terminal-command-suggestion__keys"><kbd>↑ ↓</kbd> <kbd>Tab</kbd> <kbd>Esc</kbd></span>
     </div>
   );
 }
