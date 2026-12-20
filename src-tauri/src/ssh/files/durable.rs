@@ -132,6 +132,11 @@ fn write_row(conn: &rusqlite::Connection, row: &DurableTransfer) -> AppResult<()
     Ok(())
 }
 
+fn write_resume_row(conn: &rusqlite::Connection, row: &DurableTransfer) -> AppResult<()> {
+    management::require_visible(conn, &row.id)?;
+    write_row(conn, row)
+}
+
 fn write_move_intent(conn: &rusqlite::Connection, row: &DurableTransfer) -> AppResult<()> {
     if !conn.is_autocommit()
         || !row.deleting_source
@@ -228,6 +233,14 @@ impl Journal {
         app.state::<AppState>()
             .db
             .with(|conn| write_row(conn, &row))
+    }
+
+    /// Call after registering the worker: retirement either precedes this DB
+    /// admission and rejects it, or observes that worker and cancels it.
+    pub(in crate::ssh::files) fn resume(app: &AppHandle, row: &DurableTransfer) -> AppResult<()> {
+        app.state::<AppState>()
+            .db
+            .with(|conn| write_resume_row(conn, row))
     }
 
     pub(super) fn commit_move_intent(app: &AppHandle, row: DurableTransfer) -> AppResult<()> {

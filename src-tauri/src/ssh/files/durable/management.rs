@@ -243,4 +243,54 @@ mod tests {
         assert_eq!(read_row(&conn, "job").unwrap().status, "cleanupPending");
         require_visible(&conn, "job").unwrap();
     }
+
+    #[test]
+    fn retirement_after_resume_preflight_rejects_the_registered_workers_checkpoint() {
+        use std::sync::{atomic::AtomicBool, Arc};
+        for permanent in [false, true] {
+            let (conn, mut row, _) = fixture();
+            let registry = crate::ssh::files::TransferRegistry::default();
+            row.status = "paused".into();
+            row.cleanup_dismissed = false;
+            write_row(&conn, &row).unwrap();
+            // The command has passed its early check and retained this snapshot.
+            require_visible(&conn, &row.id).unwrap();
+            retire(&conn, &registry.inner.lock().unwrap(), &row.id, false).unwrap();
+            if permanent {
+                retire(&conn, &registry.inner.lock().unwrap(), &row.id, true).unwrap();
+            }
+            registry
+                .register(&row.id, Arc::new(AtomicBool::new(false)), None)
+                .unwrap();
+            row.status = "running".into();
+            let result = super::super::write_resume_row(&conn, &row);
+            // The production caller releases this reservation without spawning.
+            registry.release(&row.id);
+            assert!(result.is_err());
+            assert!(!registry.is_active(&row.id));
+            assert_eq!(read_row(&conn, &row.id).unwrap().status, "paused");
+            assert!(require_visible(&conn, &row.id).is_err());
+        }
+    }
+
+    #[test]
+    fn retirement_after_resume_admission_cancels_the_original_registered_worker() {
+        use std::sync::{atomic::AtomicBool, atomic::Ordering, Arc};
+        let (conn, mut row, _) = fixture();
+        let registry = crate::ssh::files::TransferRegistry::default();
+        let cancel = Arc::new(AtomicBool::new(false));
+        registry.register(&row.id, cancel.clone(), None).unwrap();
+        row.status = "running".into();
+        super::super::write_resume_row(&conn, &row).unwrap();
+        retire(&conn, &registry.inner.lock().unwrap(), &row.id, false).unwrap();
+        assert!(cancel.load(Ordering::SeqCst));
+        assert!(registry.is_active(&row.id));
+        // Retirement must still allow the original worker's terminal write.
+        row.status = "cancelled".into();
+        write_row(&conn, &row).unwrap();
+        let mut rows = vec![read_row(&conn, &row.id).unwrap()];
+        project(&conn, &mut rows).unwrap();
+        assert!(rows[0].cleanup_dismissed);
+        registry.release(&row.id);
+    }
 }
