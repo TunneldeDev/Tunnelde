@@ -285,8 +285,9 @@ reused bytes. The displayed rate can exceed the network throughput.
 **Compress transfer data automatically** is enabled by default with transfer
 optimization. For ordinary block transfers, tasks totaling less than 256 KiB keep
 the standard SFTP path. Larger tasks sample up to 16 KiB each from the beginning, middle and end of the first source file.
-Sampling stops at the first region that cannot save at least 10%. Remote samples use
-explicit-offset reads without speculative prefetch, up to 48 KiB of payload overall.
+Remote samples use explicit-offset reads without speculative prefetch and are issued together
+as one bounded batch, up to 48 KiB of payload overall. Local samples remain sequential.
+Sampling selection stops at the first region that cannot save at least 10%.
 Interrupted sampling closes its read-only channel and skips compression. When all regions are compressible,
 they try a temporary Python 3 worker over the existing authenticated SSH connection.
 Smaller incompressible files use SFTP unless block reuse or small-file batching applies.
