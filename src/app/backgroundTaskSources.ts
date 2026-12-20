@@ -120,16 +120,30 @@ export function registerBackgroundTaskSources(): () => void {
                 progress: item.retainedCreation
                   ? undefined
                   : { completed: item.transferred, total: item.total, unit: "bytes" },
-                actions: ["done", "cancelled", "failed"].includes(item.status)
-                  ? [
-                      {
-                        id: "clear",
-                        label: "",
-                        disabled: item.clearing,
-                        run: () => useTransfers.getState().clear(item.id),
-                      },
-                    ]
-                  : [],
+                actions: [
+                  ...(["done", "cancelled", "failed"].includes(item.status)
+                    ? [
+                        {
+                          id: "clear",
+                          label: "",
+                          disabled: item.clearing,
+                          run: () => useTransfers.getState().clear(item.id),
+                        },
+                      ]
+                    : []),
+                  {
+                    id: "forceRemove",
+                    label: "",
+                    disabled: item.clearing || item.changingVisibility,
+                    run: () => useTransfers.getState().removeTask(item.id, false),
+                  },
+                  {
+                    id: "delete",
+                    label: "",
+                    disabled: !item.cleanupDismissed || item.clearing || item.changingVisibility,
+                    run: () => useTransfers.getState().removeTask(item.id, true),
+                  },
+                ],
               }) as BackgroundTask,
           ),
       }),

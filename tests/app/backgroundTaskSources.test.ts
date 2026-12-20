@@ -30,7 +30,7 @@ it("unknown legacy mutation offers diagnostics without inventing a query or disc
     .getState()
     .items.find((item) => item.id === "native-legacy-original");
   expect(task?.status).toBe("attention");
-  expect(task?.actions?.map((action) => action.id)).toEqual(["logs"]);
+  expect(task?.actions?.map((action) => action.id)).toEqual(["logs", "forceRemove", "delete"]);
   await task?.actions?.[0]?.run();
   expect(log).toHaveBeenCalledOnce();
   expect(retry).not.toHaveBeenCalled();
@@ -75,7 +75,12 @@ it.each([
       message: "user@server · /scope/note.txt",
     });
     expect(task?.progress).toBeUndefined();
-    expect(task?.actions?.map((item) => item.id)).toEqual(["retry", "logs"]);
+    expect(task?.actions?.map((item) => item.id)).toEqual([
+      "retry",
+      "logs",
+      "forceRemove",
+      "delete",
+    ]);
     expect(task?.actions?.[0]?.label).toBe(i18n.t(label));
     await task?.actions?.[0]?.run();
     expect(retry).toHaveBeenCalledWith(pending.id);
@@ -164,7 +169,12 @@ it("keeps a failed recovery store visible alongside operations and offers a read
   expect(task?.status).toBe("attention");
   expect(task?.message).toBe("");
   expect(task?.error).toBe(i18n.t("editor.recoveryStoreUnavailable"));
-  expect(task?.actions?.map((action) => action.id)).toEqual(["retry", "logs"]);
+  expect(task?.actions?.map((action) => action.id)).toEqual([
+    "retry",
+    "logs",
+    "forceRemove",
+    "delete",
+  ]);
   expect(task?.actions?.[0]?.label).toBe("Reload recovery records");
 });
 
@@ -225,10 +235,15 @@ it("cancels only the active original native save and refreshes its journal snaps
   dispose = registerBackgroundTaskSources();
   const task = useBackgroundTasks.getState().items.find((item) => item.id === pending.id);
   expect(task?.status).toBe("running");
-  expect(task?.actions?.map((action) => action.id)).toEqual(["cancel", "logs"]);
+  expect(task?.actions?.map((action) => action.id)).toEqual([
+    "cancel",
+    "logs",
+    "forceRemove",
+    "delete",
+  ]);
   await task?.actions?.[0]?.run();
   expect(cancel).toHaveBeenCalledWith(pending.id);
   expect(retry).not.toHaveBeenCalled();
   const refreshed = useBackgroundTasks.getState().items.find((item) => item.id === pending.id);
-  expect(refreshed?.actions?.map((action) => action.id)).toEqual(["logs"]);
+  expect(refreshed?.actions?.map((action) => action.id)).toEqual(["logs", "forceRemove", "delete"]);
 });

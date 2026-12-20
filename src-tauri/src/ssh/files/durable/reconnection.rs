@@ -45,6 +45,13 @@ pub(crate) async fn on_reconnect(app: &AppHandle) {
     }
     let Ok(rows) = Journal::list(app) else { return };
     for row in rows {
+        if let Err(error) = management::prepare_cleanup(app, &row.id) {
+            tracing::debug!(%error, "Retired transfer cleanup preparation failed");
+            continue;
+        }
+        let Ok(row) = Journal::get(app, &row.id) else {
+            continue;
+        };
         let row = if row.plugin_id.is_some() {
             // Re-read under the registry lock: an old running snapshot must not
             // retire a just-completed task. New tasks claim this lock before

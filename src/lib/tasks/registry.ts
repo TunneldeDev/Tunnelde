@@ -7,16 +7,91 @@ export const useBackgroundTasks = create<{ items: readonly BackgroundTaskEntry[]
 
 const sources = new Map<string, { token: symbol; items: readonly BackgroundTask[] }>();
 const entries = new WeakMap<BackgroundTask, BackgroundTaskEntry>();
+const managedVisibility = new Map<string, { token: symbol; state: "removed" | "deleted" }>();
 function publish() {
+  for (const [key, override] of managedVisibility) {
+    const source = key.slice(0, key.indexOf(":"));
+    if (sources.get(source)?.token !== override.token) managedVisibility.delete(key);
+  }
   useBackgroundTasks.setState({
     items: [...sources].flatMap(([source, entry]) =>
-      entry.items.map((task) => {
+      entry.items.flatMap((task) => {
+        const key = `${source}:${task.id}`;
+        let override = managedVisibility.get(key);
+        if (override && override.token !== entry.token) {
+          managedVisibility.delete(key);
+          override = undefined;
+        }
+        const deleted = override?.state === "deleted";
+        if (
+          deleted &&
+          (task.execution !== "webview" || !["running", "paused"].includes(task.status))
+        )
+          return [];
         let published = entries.get(task);
-        if (!published) {
-          published = Object.freeze({ ...task, source, key: JSON.stringify([source, task.id]) });
+        const dismissed = override?.state === "removed" || task.dismissed;
+        const visible = deleted ? false : task.visible;
+        if (!published || published.dismissed !== dismissed || published.visible !== visible) {
+          const actions = visible === false ? [] : [...(task.actions ?? [])];
+          const currentToken = entry.token;
+          if (visible !== false && !actions.some((action) => action.id === "forceRemove"))
+            actions.push({
+              id: "forceRemove",
+              label: "",
+              run: async () => {
+                const current = useBackgroundTasks
+                  .getState()
+                  .items.find((item) => item.key === JSON.stringify([source, task.id]));
+                if (!current || backgroundSourceToken(source) !== currentToken)
+                  throw new Error("plugin.backgroundTasks.changed");
+                if (["running", "paused"].includes(current.status)) {
+                  const cancel = current.actions?.find(
+                    (action) => action.id === "cancel" && !action.disabled,
+                  );
+                  if (cancel) await runBackgroundTaskAction(current, "cancel");
+                }
+                if (backgroundSourceToken(source) !== currentToken)
+                  throw new Error("plugin.backgroundTasks.changed");
+                managedVisibility.set(`${source}:${task.id}`, {
+                  token: currentToken,
+                  state: "removed",
+                });
+                publish();
+              },
+            });
+          if (visible !== false && !actions.some((action) => action.id === "delete"))
+            actions.push({
+              id: "delete",
+              label: "",
+              disabled: !dismissed,
+              run: async () => {
+                const current = useBackgroundTasks
+                  .getState()
+                  .items.find((item) => item.key === JSON.stringify([source, task.id]));
+                if (
+                  !current ||
+                  !current.dismissed ||
+                  backgroundSourceToken(source) !== currentToken
+                )
+                  throw new Error("plugin.backgroundTasks.actionUnavailable");
+                managedVisibility.set(`${source}:${task.id}`, {
+                  token: currentToken,
+                  state: "deleted",
+                });
+                publish();
+              },
+            });
+          published = Object.freeze({
+            ...task,
+            actions: Object.freeze(actions),
+            dismissed,
+            visible,
+            source,
+            key: JSON.stringify([source, task.id]),
+          });
           entries.set(task, published);
         }
-        return published;
+        return [published];
       }),
     ),
   });

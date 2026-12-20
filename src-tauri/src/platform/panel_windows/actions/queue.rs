@@ -9,6 +9,17 @@ impl Ownership {
         request: &ViewAction,
     ) -> Result<(), &'static str> {
         match request {
+            ViewAction::Task {
+                action_id,
+                interaction,
+                ..
+            } if matches!(action_id.as_str(), "forceRemove" | "delete") => self
+                .require_interaction(
+                    window,
+                    document,
+                    lease,
+                    interaction.as_deref().ok_or("invalid panel action")?,
+                ),
             ViewAction::Transfer {
                 command: TransferControl::DismissCleanup { interaction },
                 ..

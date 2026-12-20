@@ -76,7 +76,7 @@ it("does not inspect a disconnected, changed or unidentified remote as a local p
   render(
     <TransferLocation item={item} side="from" path="/work/source.txt" label="Source" inspect />,
   );
-  const button = screen.getByRole("button", { name: "Open Source folder" });
+  const button = screen.getByRole("button", { name: "Open source location" });
   expect(button).toHaveProperty("disabled", true);
   fireEvent.click(button);
   expect(open).not.toHaveBeenCalled();
@@ -109,7 +109,7 @@ it("inspects only a live connection matching the recorded host and address", () 
   render(
     <TransferLocation item={item} side="from" path="/work/source.txt" label="Source" inspect />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Open Source folder" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open source location" }));
   expect(open).toHaveBeenCalledWith(
     {
       source: { kind: "remote", sessionId: "new" },
@@ -120,7 +120,7 @@ it("inspects only a live connection matching the recorded host and address", () 
     "Original",
   );
   act(() => useSsh.setState({ sessions: [{ ...session, address: "user@changed:22" }] }));
-  expect(screen.getByRole("button", { name: "Open Source folder" })).toHaveProperty(
+  expect(screen.getByRole("button", { name: "Open source location" })).toHaveProperty(
     "disabled",
     true,
   );

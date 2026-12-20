@@ -45,6 +45,7 @@ impl Fixture {
                     key: "private-task-identity".into(),
                     ticket: "opaque-ticket".into(),
                     action_id: "pause".into(),
+                    interaction: None,
                 },
                 self.now,
             )
@@ -268,7 +269,8 @@ fn closed_grammar_and_panel_binding_cannot_be_used_as_an_arbitrary_command_proxy
             ViewAction::Task {
                 key: "k".repeat(1025),
                 ticket: "t".into(),
-                action_id: "pause".into()
+                action_id: "pause".into(),
+                interaction: None,
             },
             f.now
         )
