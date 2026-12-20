@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { apiMock, openTerminal, openRemoteDesktop, openVncDesktop } = vi.hoisted(() => ({
-  apiMock: { sshConnect: vi.fn(), markHostUsed: vi.fn() },
-  openTerminal: vi.fn(),
-  openRemoteDesktop: vi.fn(),
-  openVncDesktop: vi.fn(),
-}));
+const { apiMock, launchConnection, openTerminal, openRemoteDesktop, openVncDesktop } = vi.hoisted(
+  () => ({
+    apiMock: { sshConnect: vi.fn(), markHostUsed: vi.fn() },
+    launchConnection: vi.fn(),
+    openTerminal: vi.fn(),
+    openRemoteDesktop: vi.fn(),
+    openVncDesktop: vi.fn(),
+  }),
+);
 vi.mock("@/lib/api/ipc", () => ({ api: apiMock }));
+vi.mock("@/lib/api/connections/clients", () => ({ launchConnection }));
 vi.mock("@/store/workspace", () => ({
   useWorkspace: { getState: () => ({ openTerminal, openRemoteDesktop, openVncDesktop }) },
 }));
@@ -68,6 +72,49 @@ describe("direct host connection", () => {
   it("opens saved VNC hosts in an embedded desktop", async () => {
     await connectHostDirectly({ ...host, protocol: "vnc", host: "desktop.example", port: 5901 });
     expect(openVncDesktop).toHaveBeenCalledWith({ host: "desktop.example", port: 5901 });
+    expect(apiMock.sshConnect).not.toHaveBeenCalled();
+    expect(openTerminal).not.toHaveBeenCalled();
+  });
+
+  it("requires explicit confirmation before launching a saved Telnet host", async () => {
+    await connectHostDirectly({
+      ...host,
+      name: "Console",
+      protocol: "telnet",
+      host: "console.example",
+      port: 2323,
+    });
+    expect(launchConnection).not.toHaveBeenCalled();
+    const dialog = useDialogs.getState().dialog;
+    expect(dialog).toMatchObject({ kind: "confirm", title: "Telnet · Console" });
+    if (dialog.kind !== "confirm") throw new Error("expected Telnet confirmation");
+    await dialog.onConfirm();
+    expect(launchConnection).toHaveBeenCalledWith({
+      method: "telnet",
+      host: "console.example",
+      port: 2323,
+    });
+    expect(apiMock.sshConnect).not.toHaveBeenCalled();
+    expect(openTerminal).not.toHaveBeenCalled();
+  });
+
+  it("passes saved serial settings to the external client", async () => {
+    const serialOptions = { dataBits: 7, stopBits: "2", parity: "e", flowControl: "R" } as const;
+    await connectHostDirectly({
+      ...host,
+      protocol: "serial",
+      host: "COM7",
+      port: 1,
+      serialDevice: "COM7",
+      baudRate: 9600,
+      serialOptions,
+    });
+    expect(launchConnection).toHaveBeenCalledWith({
+      method: "serial",
+      device: "COM7",
+      baud: 9600,
+      options: serialOptions,
+    });
     expect(apiMock.sshConnect).not.toHaveBeenCalled();
     expect(openTerminal).not.toHaveBeenCalled();
   });
