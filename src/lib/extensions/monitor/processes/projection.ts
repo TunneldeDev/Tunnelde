@@ -11,6 +11,19 @@ export function projectProcesses(items: readonly RemoteProcess[]) {
     items.map((process, index): Readonly<FrontendProcessEntry> =>
       Object.freeze({
         key: `process:${index}`,
+        ...(process.listeners
+          ? {
+              listeners: Object.freeze(
+                process.listeners.slice(0, 256).map((listener) =>
+                  Object.freeze({
+                    protocol: listener.protocol,
+                    address: listener.address.slice(0, 1024),
+                    port: listener.port,
+                  }),
+                ),
+              ),
+            }
+          : {}),
         pid: process.pid,
         name: text(process.name) ?? "",
         userName: text(process.userName, 256),
@@ -38,7 +51,9 @@ export function projectProcesses(items: readonly RemoteProcess[]) {
           process.name.length > 512 ||
           (process.userName?.length ?? 0) > 256 ||
           (process.groupName?.length ?? 0) > 256 ||
-          (process.state?.length ?? 0) > 64,
+          (process.state?.length ?? 0) > 64 ||
+          (process.listeners?.length ?? 0) > 256 ||
+          (process.listeners?.some((listener) => listener.address.length > 1024) ?? false),
       }),
     ),
   );

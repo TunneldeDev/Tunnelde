@@ -431,7 +431,13 @@ export interface TransferEvent {
   status: TransferStatus;
   error: string | null;
 }
+export interface ProcessListener {
+  protocol: "tcp" | "udp";
+  address: string;
+  port: number;
+}
 export interface RemoteProcess {
+  listeners?: ProcessListener[];
   pid: number;
   name: string;
   cpu: number;

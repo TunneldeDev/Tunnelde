@@ -72,6 +72,32 @@ afterEach(() => {
 });
 
 describe("process manager", () => {
+  it("filters listening ports and stops their owner through the identity-checked action", async () => {
+    remoteProcesses.mockResolvedValue([
+      process({ listeners: [{ protocol: "tcp", address: "::", port: 8080 }] }),
+      ...Array.from({ length: 100 }, (_, index) =>
+        process({ pid: index + 55, name: `other-worker-${index}` }),
+      ),
+    ]);
+    render(<ProcessesDialog sessionId="s" onClose={() => undefined} />);
+    fireEvent.click(await screen.findByText("worker"));
+    const details = screen.getByRole("region", { name: "Process details" });
+    expect(within(details).getByText("TCP [::]:8080")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("Page 2 of 2")).toBeTruthy();
+    fireEvent.click(within(details).getByRole("button", { name: "Filter this port" }));
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(
+      "@port:8080 @protocol:tcp",
+    );
+    expect(screen.getByText("Page 1 of 1")).toBeTruthy();
+    expect(screen.queryByText(/other-worker/)).toBeNull();
+    fireEvent.click(within(details).getByRole("button", { name: "Stop" }));
+    const confirmation = useDialogs.getState().dialog;
+    if (confirmation.kind !== "confirm") throw Error("missing confirmation");
+    await act(async () => confirmation.onConfirm());
+    expect(remoteKill).toHaveBeenCalledWith("s", 42, 123);
+  });
+
   it("does not show processes from a previous server or accept its late result", async () => {
     let first!: (items: RemoteProcess[]) => void;
     let second!: (items: RemoteProcess[]) => void;

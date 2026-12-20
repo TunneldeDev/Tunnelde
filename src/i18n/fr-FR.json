@@ -1063,6 +1063,10 @@
     "linuxHint": "Métriques du système distant non privilégié. Linux utilise procfs/sysfs, macOS utilise les statistiques système natives et Windows utilise les compteurs de performances CIM. Les descripteurs de fichiers sont des descripteurs de fichiers système Linux ; la vitesse de la liaison est la capacité signalée. Les moyennes de charge Windows et le processeur/vitesse par cœur macOS ne sont pas disponibles ici. Les autorisations, outils, pilotes ou échantillons d'intervalle manquants affichent des valeurs indisponibles."
   },
   "processes": {
+    "listeners": "Ports en écoute",
+    "listenersHint": "Points de terminaison visibles par le compte distant. Les droits ou les outils manquants peuvent masquer des écoutes. L’identité du processus est revérifiée avant l’arrêt.",
+    "filterPort": "Filtrer ce port",
+
     "title": "Processus",
     "name": "Nom",
     "pid": "PID",

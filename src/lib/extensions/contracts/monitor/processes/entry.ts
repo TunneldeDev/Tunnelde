@@ -2,6 +2,7 @@
 export interface FrontendProcessEntry {
   /** Opaque within one revision. Never use as a PID or across snapshots. */
   key: string;
+  listeners?: readonly Readonly<{ protocol: "tcp" | "udp"; address: string; port: number }>[];
   pid: number;
   name: string;
   userName: string | null;

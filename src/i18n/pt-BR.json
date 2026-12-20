@@ -1063,6 +1063,10 @@
     "linuxHint": "Métricas de sistema remoto sem privilégios. O Linux usa procfs/sysfs, o macOS usa estatísticas nativas do sistema e o Windows usa contadores de desempenho CIM. Identificadores de arquivo são identificadores de arquivo do sistema Linux; a velocidade do link é a capacidade relatada. As médias de carga do Windows e CPU/velocidade por núcleo do macOS não estão disponíveis aqui. Permissões, ferramentas, drivers ou amostras de intervalo ausentes mostram valores indisponíveis."
   },
   "processes": {
+    "listeners": "Portas em escuta",
+    "listenersHint": "Endpoints visíveis para a conta remota. Permissões ou ferramentas ausentes podem ocultar portas. A identidade do processo é verificada antes de encerrá-lo.",
+    "filterPort": "Filtrar esta porta",
+
     "title": "Processos",
     "name": "Nome",
     "pid": "PID",

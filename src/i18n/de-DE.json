@@ -1060,6 +1060,10 @@
     "linuxHint": "Metriken für nicht privilegierte Remote-Systeme. Linux verwendet procfs/sysfs, macOS verwendet native Systemstatistiken und Windows verwendet CIM-Leistungsindikatoren. Dateihandles sind Dateihandles des Linux-Systems. Die Verbindungsgeschwindigkeit ist die gemeldete Kapazität. Windows-Lastdurchschnitte und macOS pro Kern-CPU/Geschwindigkeit sind hier nicht verfügbar. Fehlende Berechtigungen, Tools, Treiber oder Intervallbeispiele zeigen nicht verfügbare Werte an."
   },
   "processes": {
+    "listeners": "Lauschende Ports",
+    "listenersHint": "Für das Remotekonto sichtbare Endpunkte. Berechtigungen oder fehlende Werkzeuge können Listener verbergen. Vor dem Beenden wird die Prozessidentität erneut geprüft.",
+    "filterPort": "Nach diesem Port filtern",
+
     "title": "Prozesse",
     "name": "Name",
     "pid": "PID",
