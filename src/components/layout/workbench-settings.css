@@ -481,6 +481,10 @@
 .known-hosts-table .known-host__fingerprint {
   overflow-wrap: anywhere;
 }
+.known-hosts-forget-dialog .dialog-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .settings-section__body > [data-settings-group="known-hosts"] {
   margin-top: 20px;
 }

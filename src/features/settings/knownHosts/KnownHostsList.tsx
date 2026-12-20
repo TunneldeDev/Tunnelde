@@ -168,6 +168,7 @@ export function KnownHostsList({
       )}
       {confirmation ? (
         <ConfirmDialog
+          className="known-hosts-forget-dialog"
           title={t("settings.knownHostsForgetTitle")}
           body={`${t("settings.knownHostsForgetBody", { host: confirmation.entry.host, port: confirmation.entry.port })}\n${confirmation.entry.algorithm} · ${confirmation.entry.fingerprint}`}
           confirmLabel={t("settings.knownHostsForget")}
