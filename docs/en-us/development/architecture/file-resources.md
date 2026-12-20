@@ -364,7 +364,9 @@ same destination can restore it. A different server identity cannot reuse it.
 
 Deletion retains the entry centrally under the application data `file-undo` directory
 for local files or `~/.tunnelde/file-undo` on the remote server. Each record has its own
-unique directory. A retention root and its ancestors cannot be moved or deleted by the
+unique directory, created with owner-only access (0700 on POSIX/SFTP) and validated
+before retaining bytes; an existing public record directory is rejected. Local Windows
+directories inherit the application-data ACL. A retention root and its ancestors cannot be moved or deleted by the
 file browser. Cross-filesystem/server rename limitations can reject retention safely;
 the browser never silently falls back to permanent deletion. Existing sibling backups
 from earlier versions remain recoverable through their original journal paths.

@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 use tauri::{AppHandle, Emitter, Manager};
 mod backend;
+mod directories;
 mod fingerprint;
 mod retention;
 mod stack;

@@ -313,7 +313,27 @@ impl Backend for Native {
                 }
                 current.push('/');
                 current.push_str(component);
-                ensure_remote_directory(self, sftp, &current).await?;
+                let private = current.starts_with(&format!("{root}/"));
+                let create = async {
+                    if private {
+                        files::mutations::mkdir_private(
+                            &self.app,
+                            self.session.as_deref().unwrap(),
+                            current.clone(),
+                            Policy,
+                        )
+                        .await
+                    } else {
+                        files::mutations::mkdir(
+                            &self.app,
+                            self.session.as_deref().unwrap(),
+                            current.clone(),
+                            Policy,
+                        )
+                        .await
+                    }
+                };
+                super::directories::remote(sftp, &current, private, create).await?;
             }
             return Ok(());
         }
@@ -336,11 +356,7 @@ impl Backend for Native {
                         return Err(failed("sftp.invalidName"));
                     }
                     current.push(component);
-                    match std::fs::create_dir(&current) {
-                        Ok(()) => (),
-                        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
-                        Err(e) => return Err(e.into()),
-                    }
+                    super::directories::local(&current)?;
                 }
                 let metadata = std::fs::symlink_metadata(&current)?;
                 if !metadata.is_dir() || metadata.file_type().is_symlink() {
@@ -422,36 +438,6 @@ impl Backend for Native {
             Ok(result)
         })
         .await
-    }
-}
-
-async fn ensure_remote_directory(native: &Native, sftp: &SftpSession, path: &str) -> AppResult<()> {
-    match sftp.symlink_metadata(path).await {
-        Ok(metadata) if metadata.is_dir() && !metadata.is_symlink() => Ok(()),
-        Ok(_) => Err(failed("sftp.typeConflict")),
-        Err(russh_sftp::client::error::Error::Status(status))
-            if status.status_code == StatusCode::NoSuchFile =>
-        {
-            match files::mutations::mkdir(
-                &native.app,
-                native.session.as_deref().unwrap(),
-                path.to_owned(),
-                Policy,
-            )
-            .await
-            {
-                Ok(()) => Ok(()),
-                Err(error) => {
-                    // The create may have raced another window or lost its reply.
-                    // Validate the exact directory; never follow an existing link.
-                    match sftp.symlink_metadata(path).await {
-                        Ok(metadata) if metadata.is_dir() && !metadata.is_symlink() => Ok(()),
-                        _ => Err(error),
-                    }
-                }
-            }
-        }
-        Err(error) => Err(files::map_sftp(error)),
     }
 }
 
