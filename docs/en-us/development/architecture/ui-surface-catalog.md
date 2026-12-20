@@ -506,3 +506,13 @@ single menu. Selection mode adds per-row checkboxes and contextual actions. Bulk
 removal and permanent deletion use a confirmation dialog. Expanded transfer rows
 offer separate source and target location actions that open their captured parent
 directory through the shared file pane.
+
+
+### File history commands
+
+- Location: file browser list context menu and toolbar history.
+- Actions: undo/redo via context menu or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z; permanent delete
+  via context menu or Shift added to the platform delete chord, with explicit confirmation.
+- Layout/states: menu actions use the shared overlay; history retains responsive dialog
+  wrapping, loading/error/empty states and disabled operations for uncertain work. Existing
+  retained data can be explicitly cleared to release space. No extra list toolbar row.

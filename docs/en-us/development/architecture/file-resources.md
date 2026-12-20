@@ -355,32 +355,44 @@ do not advertise complete native file-page support based on resource tests.
 ## File operation undo
 
 The built-in file browser records same-source moves, renames and deletions in a
-host-owned durable undo stack. The toolbar history button restores the latest
-operation for the selected filesystem. Local history survives application restart.
+host-owned durable undo stack. The toolbar history button, file-list context menu and Ctrl/Cmd+Z restore the latest
+operation for the selected filesystem. Ctrl/Cmd+Shift+Z (also Ctrl+Y on Windows/Linux)
+redoes the earliest undone operation. A new move or deletion discards fully undone
+redo records; partial or uncertain operations must settle first. Local history survives application restart.
 Remote history is keyed by host, address and SSH server key, so reconnecting to the
 same destination can restore it. A different server identity cannot reuse it.
 
-Deletion retains the entry under a unique `.tunnelde-undo-*` sibling name. File
-overwrite first retains the previous destination. Directory merges record each
-rename and preserve emptied source directories. Undo reverses acknowledged steps
-and stops at a conflict without replacing an existing entry. Successfully restored
-steps remain acknowledged when a later step conflicts, allowing another attempt.
-Retained files consume disk space and are never automatically expired or deleted.
-There is no fixed record-count eviction. A directory merge is limited to 10,000
-planned steps before mutation to bound preparation memory.
+Deletion retains the entry centrally under the application data `file-undo` directory
+for local files or `~/.tunnelde/file-undo` on the remote server. Each record has its own
+unique directory. A retention root and its ancestors cannot be moved or deleted by the
+file browser. Cross-filesystem/server rename limitations can reject retention safely;
+the browser never silently falls back to permanent deletion. Existing sibling backups
+from earlier versions remain recoverable through their original journal paths.
+File overwrite retains the previous destination. Directory merges record each rename
+and preserve emptied source directories. Undo and redo reverse acknowledged steps
+without replacing existing paths and retain partial progress after conflicts. Retained
+files consume disk space until restored or explicitly cleared from history. Clearing a
+settled record permanently deletes only its validated retained entries, never an ordinary
+move destination. Cleanup intent persists before deletion and remains retryable.
+There is no automatic retained-data expiration or fixed record-count eviction. A directory
+merge is limited to 10,000 planned steps before mutation to bound preparation memory.
+
+Shift+Delete, or Shift+Cmd+Backspace on macOS, adds Shift to ordinary deletion for
+permanent deletion. The context menu also offers this operation. The confirmation
+states that it cannot be undone; this route creates no retained copy or history entry.
 
 Each step persists intent before dispatch and its acknowledgement afterwards.
 Missing replies or interrupted receipt writes retain an uncertain record and never
 automatically replay the operation. New moves/deletions on that source stop until
 manual recovery. The dialog shows the rename plan, including inverse intent for
 an uncertain undo. After checking the paths, the user can explicitly confirm
-forgetting the latest entry. Forgetting changes only the journal and never deletes
-retained files. External edits, deletion or movement can prevent restoration.
+forgetting the latest entry. Forgetting an uncertain operation remains blocked. Clearing settled history
+requires explicit confirmation before permanently releasing its retained files. External edits, deletion or movement can prevent restoration.
 Local undo compares the persisted filesystem object identity before moving a retained
 entry. SFTP v3 exposes no durable object ID, so remote checks compare available type,
 size and modification metadata. These checks cannot exclude a concurrent external
 path replacement. Restoration never overwrites another destination entry.
-History reads show the latest 50 entries without evicting older records. The dialog
+History reads show the latest 50 entries plus the undo/redo cursor entries when older, without evicting records. The dialog
 includes only the active step of an uncertain operation to bound response size.
 Closing a view does not cancel admitted work. Journal IO uses bounded blocking
 workers and receipts survive origin retirement. Dedicated reader channels close on

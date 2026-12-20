@@ -17,6 +17,17 @@ describe("application keyboard registry", () => {
   it("uses Finder-style file shortcuts on macOS while preserving overrides and other platforms", () => {
     expect(bindingsFor("files.delete", {}, true)).toEqual(["Meta+Backspace"]);
     expect(bindingsFor("files.delete", {}, false)).toEqual(["Delete"]);
+    expect(bindingsFor("files.forceDelete", {}, true)).toEqual(["Meta+Shift+Backspace"]);
+    expect(bindingsFor("files.forceDelete", {}, false)).toEqual(["Shift+Delete"]);
+    expect(
+      shortcutMatches(
+        key({ key: "Backspace", metaKey: true, shiftKey: true }),
+        "Meta+Shift+Backspace",
+      ),
+    ).toBe(true);
+    expect(shortcutMatches(key({ key: "Backspace", metaKey: true }), "Meta+Shift+Backspace")).toBe(
+      false,
+    );
     expect(bindingsFor("files.delete", { "files.delete": ["F8"] }, true)).toEqual(["F8"]);
     expect(shortcutMatches(key({ key: "Backspace", metaKey: true }), "Meta+Backspace")).toBe(true);
     expect(shortcutMatches(key({ key: "Backspace" }), "Meta+Backspace")).toBe(false);
@@ -26,6 +37,15 @@ describe("application keyboard registry", () => {
     expect(bindingsFor("files.open", {}, true)).toContain("Meta+ArrowDown");
     expect(bindingsFor("files.hidden", {}, true)).toEqual(["Meta+Shift+Period"]);
     expect(bindingsFor("files.parent", {}, true)).not.toContain("Backspace");
+  });
+  it("keeps force delete on Shift plus a remapped delete chord unless explicitly configured", () => {
+    const remapped = { "files.delete": ["F8", "Ctrl+D"] };
+    expect(bindingsFor("files.forceDelete", remapped, false)).toEqual(["Shift+F8", "Ctrl+Shift+D"]);
+    expect(bindingsFor("files.forceDelete", { ...remapped, "files.forceDelete": ["F9"] })).toEqual([
+      "F9",
+    ]);
+    expect(bindingsFor("files.forceDelete", { "files.delete": [] })).toEqual([]);
+    expect(bindingsFor("files.forceDelete", { "files.delete": ["Shift+F8"] })).toEqual([]);
   });
   it("does not register formatting when no plugin contributes it", () => {
     expect(shortcutCommands().some((item) => item.id === "editor.format")).toBe(false);
