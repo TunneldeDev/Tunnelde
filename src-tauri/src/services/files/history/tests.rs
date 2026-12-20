@@ -180,6 +180,14 @@ fn only_the_latest_entry_for_a_source_can_be_restored_or_forgotten() {
     assert_eq!(head(&rows, &None, "second").unwrap(), 1);
 }
 
+#[test]
+fn uncertain_entries_cannot_be_forgotten() {
+    let mut row = record(vec![]);
+    row.pending = true;
+    let error = ensure_settled(&row).unwrap_err();
+    assert!(matches!(error, AppError::Validation(message) if message == "sftp.historyUncertain"));
+}
+
 #[tokio::test]
 async fn failed_receipt_write_keeps_uncertain_intent_in_memory_and_database() {
     let _guard = TEST_LOCK.lock().await;
