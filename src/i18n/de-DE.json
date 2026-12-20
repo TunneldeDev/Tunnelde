@@ -2857,7 +2857,7 @@
     "permissionRequired": "Hostfelddeklarationen erfordern die Berechtigung hosts.read."
   },
   "hostColumns": {
-    "view": "Hostansicht und Spalten",
+    "view": "Spalten",
     "tree": "Baumansicht",
     "table": "Tabellenansicht",
     "reset": "Spalten zurücksetzen",

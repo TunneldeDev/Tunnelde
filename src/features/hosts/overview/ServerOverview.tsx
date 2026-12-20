@@ -2,8 +2,10 @@ import { CheckCircle2, Circle, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { HostSearch } from "@/components/layout/hosts/HostSearch";
+import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
+import { closePanel } from "@/lib/panels/presentation/controller";
+import { ServerOverviewGrid } from "./ServerOverviewGrid";
 import { Button } from "@/components/ui/form/Button";
-import { Dialog } from "@/components/ui/overlay/Dialog";
 import { matchesHostQuery, parseHostQuery } from "@/lib/hosts/query";
 import { useSsh } from "@/store/session/ssh";
 import { useHostPanel } from "../panel/context";
@@ -35,9 +37,12 @@ function ServerStatus({ row }: { row: ServerRow }) {
   );
 }
 
-export function ServerOverview({ onClose }: { onClose: () => void }) {
+export function ServerOverview({
+  onClose = () => closePanel("serverOverview"),
+  active = true,
+}: { onClose?: () => void; active?: boolean } = {}) {
   const { t } = useTranslation();
-  const { data } = useHostPanel();
+  const { data, run } = useHostPanel();
   const sessions = useSsh((state) => state.sessions);
   const closing = useSsh((state) => state.disconnectingSessionIds);
   const [query, setQuery] = useState("");
@@ -92,101 +97,129 @@ export function ServerOverview({ onClose }: { onClose: () => void }) {
     setSelection(next);
   };
   return (
-    <Dialog
-      open
-      className="server-overview"
-      width={914}
-      title={t("serverOverview.title")}
-      help={t("serverOverview.scope")}
-      closeLabel={t("common.close")}
-      onClose={onClose}
-      footer={
-        <>
-          <div className="server-overview__selection">
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!available.length}
-              onClick={() =>
-                setSelection(new Set(allSelected ? [] : available.map((row) => row.revision)))
-              }
-            >
-              {t(
-                allSelected && available.length
-                  ? "connections.clearSelection"
-                  : "connections.selectVisible",
-              )}
-            </Button>
-            <span role="status">{t("connections.selected", { count: selected.length })}</span>
-          </div>
-          <Button
-            variant="secondary"
-            disabled={!selected.length}
-            onClick={() => setCommands(selected)}
-          >
-            {t("batchCommand.title")} ({selected.length})
-          </Button>
-          <Button
-            variant="ghost-danger"
-            disabled={!disconnect.length}
-            onClick={() => setBatch({ action: "disconnect", rows: disconnect })}
-          >
-            {t("terminal.disconnect")} ({disconnect.length})
-          </Button>
-          <Button
-            variant="primary"
-            disabled={!connect.length}
-            onClick={() => setBatch({ action: "connect", rows: connect })}
-          >
-            {t("terminal.connect")} ({connect.length})
-          </Button>
-        </>
-      }
-    >
-      <div className="server-overview__toolbar">
-        <HostSearch
-          query={query}
-          onChange={(next) => {
-            setQuery(next);
-            setSelection(new Set());
-          }}
-        />
-        <strong>
-          {t("serverOverview.summary", {
-            total: visible.length,
-            connected: visible.filter((row) => row.sessions.length).length,
-          })}
-        </strong>
-      </div>
-      <div className="server-overview__cards">
-        {visible.map((row) => (
-          <label className="server-overview__card" key={row.revision}>
-            <input
-              type="checkbox"
-              className="td-checkbox"
-              checked={!row.busy && selection.has(row.revision)}
-              disabled={!!row.busy}
-              onChange={() => toggle(row.revision)}
-            />
-            <span className="server-overview__identity">
-              <span className="server-overview__heading">
-                <strong>{row.host.name}</strong>
-                <ServerStatus row={row} />
-              </span>
-              {row.group && <span>{row.group}</span>}
-              <code>
-                {row.host.username && `${row.host.username}@`}
-                <wbr />
-                {serverEndpoint(row.host)}
-              </code>
-            </span>
-            <ServerLoad row={row} />
-          </label>
-        ))}
+    <div className="sidebar server-overview">
+      <PanelHeader view="serverOverview" />
+      <div className="sidebar__body server-overview__body">
+        <div className="server-overview__toolbar">
+          <HostSearch
+            query={query}
+            onChange={(next) => {
+              setQuery(next);
+              setSelection(new Set());
+            }}
+          />
+          <strong>
+            {t("serverOverview.summary", {
+              total: visible.length,
+              connected: visible.filter((row) => row.sessions.length).length,
+            })}
+          </strong>
+        </div>
+        <ServerOverviewGrid rows={rows} visible={new Set(visible.map((row) => row.host.id))}>
+          {(row) => (
+            <div className="server-overview__card">
+              <label className="server-overview__select">
+                <input
+                  type="checkbox"
+                  aria-label={row.host.name}
+                  className="td-checkbox"
+                  checked={!row.busy && selection.has(row.revision)}
+                  disabled={!!row.busy}
+                  onChange={() => toggle(row.revision)}
+                />
+                <span className="server-overview__identity">
+                  <span className="server-overview__heading">
+                    <strong>{row.host.name}</strong>
+                    <ServerStatus row={row} />
+                  </span>
+                  {row.group && <span>{row.group}</span>}
+                  <code>
+                    {row.host.username && `${row.host.username}@`}
+                    <wbr />
+                    {serverEndpoint(row.host)}
+                  </code>
+                </span>
+              </label>
+              <ServerLoad row={row} active={active} />
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={!!row.busy}
+                onClick={() =>
+                  void run({
+                    operation: "monitor",
+                    host: { id: row.host.id, revision: row.revision },
+                  })
+                }
+              >
+                {t("monitor.open")}
+              </Button>
+            </div>
+          )}
+        </ServerOverviewGrid>
         {!visible.length && (
           <p className="dialog-text">{t(rows.length ? "sidebar.noResults" : "sidebar.empty")}</p>
         )}
       </div>
-    </Dialog>
+      <div className="server-overview__footer">
+        <div className="server-overview__selection">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!available.length}
+            onClick={() =>
+              setSelection(new Set(allSelected ? [] : available.map((row) => row.revision)))
+            }
+          >
+            {t(
+              allSelected && available.length
+                ? "connections.clearSelection"
+                : "connections.selectVisible",
+            )}
+          </Button>
+          <span role="status">{t("connections.selected", { count: selected.length })}</span>
+        </div>
+        <Button
+          variant="secondary"
+          disabled={!selected.length}
+          onClick={() => setCommands(selected)}
+        >
+          {t("batchCommand.title")} ({selected.length})
+        </Button>
+        <Button
+          variant="ghost-danger"
+          disabled={!disconnect.length}
+          onClick={() => setBatch({ action: "disconnect", rows: disconnect })}
+        >
+          {t("terminal.disconnect")} ({disconnect.length})
+        </Button>
+        <Button
+          variant="primary"
+          disabled={!connect.length}
+          onClick={() => setBatch({ action: "connect", rows: connect })}
+        >
+          {t("terminal.connect")} ({connect.length})
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={!selected.length}
+          onClick={() => {
+            void (async () => {
+              for (const row of selected) {
+                if (
+                  !(await run({
+                    operation: "monitor",
+                    host: { id: row.host.id, revision: row.revision },
+                  }))
+                )
+                  break;
+              }
+            })();
+          }}
+        >
+          {t("monitor.open")} ({selected.length})
+        </Button>
+      </div>
+    </div>
   );
 }

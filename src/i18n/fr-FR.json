@@ -2866,7 +2866,7 @@
     "permissionRequired": "Les déclarations de champ hôte nécessitent l'autorisation hosts.read."
   },
   "hostColumns": {
-    "view": "Vue hôte et colonnes",
+    "view": "Colonnes",
     "tree": "Arborescence",
     "table": "Vue Tableau",
     "reset": "Réinitialiser les colonnes",

@@ -165,7 +165,7 @@ export function MonitorDashboard({
   );
 }
 
-function DashboardWidget({
+export function DashboardWidget<Id extends string>({
   widget,
   title,
   editing,
@@ -179,14 +179,14 @@ function DashboardWidget({
   dropOrder,
   children,
 }: {
-  widget: WidgetLayout;
+  widget: WidgetLayout<Id>;
   title: string;
   editing: boolean;
   width: number;
   dragging: boolean;
   earlier?: () => void;
   later?: () => void;
-  update: (next: WidgetLayout) => boolean;
+  update: (next: WidgetLayout<Id>) => boolean;
   startOrder: () => void;
   endOrder: () => void;
   dropOrder: () => void;
@@ -317,7 +317,7 @@ function DashboardWidget({
   );
 }
 
-function WidgetResizeHandle({
+function WidgetResizeHandle<Id extends string>({
   panel: ref,
   widget,
   title,
@@ -325,10 +325,10 @@ function WidgetResizeHandle({
   update,
 }: {
   panel: RefObject<HTMLElement | null>;
-  widget: WidgetLayout;
+  widget: WidgetLayout<Id>;
   title: string;
   width: number;
-  update: (next: WidgetLayout) => boolean;
+  update: (next: WidgetLayout<Id>) => boolean;
 }) {
   const { t } = useTranslation();
   const pointerDrag = usePointerDrag();

@@ -36,7 +36,7 @@ function usage(used: number | null | undefined, total: number | null | undefined
     : { value: null };
 }
 
-export function ServerLoad({ row }: { row: ServerRow }) {
+export function ServerLoad({ row, active = true }: { row: ServerRow; active?: boolean }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(typeof IntersectionObserver === "undefined");
@@ -53,7 +53,7 @@ export function ServerLoad({ row }: { row: ServerRow }) {
   const address = `${username}@${host}:${port}`;
   const session = row.busy ? undefined : row.sessions.find((s) => s.address === address);
   const id = session?.id ?? "";
-  useRemoteMonitor(id, visible && !!id);
+  useRemoteMonitor(id, active && visible && !!id);
   const entry = useMonitor((s) => (id ? s.entries[id] : undefined));
   const stats = entry?.error ? null : entry?.stats;
   return (

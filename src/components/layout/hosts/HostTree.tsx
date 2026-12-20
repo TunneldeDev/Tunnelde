@@ -417,12 +417,15 @@ function HostTreeView() {
         <IconButton size="sm" label={t("sidebar.newGroup")} onClick={() => openGroupDialog()}>
           <FolderPlus size={15} />
         </IconButton>
+        <IconButton
+          size="sm"
+          label={t("serverOverview.title")}
+          onClick={() => void run({ operation: "serverOverview" })}
+        >
+          <LayoutDashboard size={15} />
+        </IconButton>
         <HostListViewMenu columns={allColumns} />
       </PanelHeader>
-      <Button size="sm" variant="ghost" onClick={() => void run({ operation: "serverOverview" })}>
-        <LayoutDashboard size={14} />
-        {t("serverOverview.title")}
-      </Button>
       <div className="sidebar__search">
         <HostSearch
           query={query}

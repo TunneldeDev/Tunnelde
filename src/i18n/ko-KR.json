@@ -2857,7 +2857,7 @@
     "permissionRequired": "호스트 필드 선언에는 호스트.읽기 권한이 필요합니다."
   },
   "hostColumns": {
-    "view": "호스트 보기 및 열",
+    "view": "열 설정",
     "tree": "트리 보기",
     "table": "테이블 보기",
     "reset": "열 재설정",

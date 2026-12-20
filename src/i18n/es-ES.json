@@ -2866,7 +2866,7 @@
     "permissionRequired": "Las declaraciones de campos host requieren el permiso hosts.read."
   },
   "hostColumns": {
-    "view": "Vista de host y columnas",
+    "view": "Columnas",
     "tree": "Vista del árbol",
     "table": "Vista de tabla",
     "reset": "Restablecer columnas",

@@ -2857,7 +2857,7 @@
     "permissionRequired": "ホストフィールドの宣言にはhosts.read権限が必要です。"
   },
   "hostColumns": {
-    "view": "ホストビューと列",
+    "view": "列の設定",
     "tree": "ツリービュー",
     "table": "表の表示",
     "reset": "列をリセットする",

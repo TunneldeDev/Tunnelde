@@ -1,5 +1,6 @@
 import {
   Activity,
+  LayoutDashboard,
   Blocks,
   Download,
   FileText,
@@ -22,6 +23,8 @@ export function panelIconKind(panelId: string) {
   if (panelId.startsWith("terminal:")) return "terminal";
   if (panelId.startsWith("plugin:")) return "plugin";
   switch (panelId) {
+    case "serverOverview":
+      return "serverOverview";
     case "plugins":
       return "plugins";
     case "hosts":
@@ -41,6 +44,8 @@ export function panelIconKind(panelId: string) {
 
 export function panelIcon(panelId: string) {
   switch (panelIconKind(panelId)) {
+    case "serverOverview":
+      return <LayoutDashboard size={13} data-panel-icon="serverOverview" />;
     case "settings":
       return <SettingsIcon size={13} data-panel-icon="settings" />;
     case "editor":

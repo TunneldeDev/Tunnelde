@@ -176,7 +176,7 @@ it("uses projected hosts and bounded lease actions without hydrating writable sa
     }),
   );
   expect(useHosts.getState().hosts).toEqual([]);
-  fireEvent.click(screen.getByRole("button", { name: "Host view and columns" }));
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
   fireEvent.click(screen.getByRole("menuitemradio", { name: "Table view" }));
   expect(action).toHaveBeenCalledWith(lease, {
     kind: "hosts",
