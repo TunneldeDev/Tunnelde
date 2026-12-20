@@ -94,6 +94,7 @@ fn locked_workspace_admits_unlock_and_rejects_product_commands() {
     assert!(locked_allowed("security_command"));
     assert!(locked_allowed("security_status"));
     assert!(!locked_allowed("ssh_connect"));
+    assert!(!locked_allowed("ssh_suggestion_history"));
     assert!(!locked_allowed("rdp_connect"));
     assert!(!locked_allowed("rdp_input"));
     assert!(!locked_allowed("rdp_trust_certificate"));

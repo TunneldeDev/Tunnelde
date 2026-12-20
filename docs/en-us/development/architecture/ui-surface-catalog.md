@@ -383,7 +383,8 @@ cursor. It combines built-in commands and subcommands with the current host's la
 application history entries and recent remote Bash, Zsh or PowerShell PSReadLine history.
 The existing authenticated SSH session performs a read-only, bounded collection. Bash and
 Zsh reads cover at most 16 KiB per standard history file and discard the first partial line.
-PowerShell reads the last 100 entries from standard PSReadLine paths. Unsupported or denied
+PowerShell uses the last 100 lines from each standard PSReadLine file and checks one preceding
+line to recognize a continuation. Unsupported or denied
 reads leave built-in and application suggestions available. Remote results remain in the
 terminal view's memory. Only single-line commands up to 160 characters without control or
 formatting characters qualify. Application history recording still requires separate opt-in.
