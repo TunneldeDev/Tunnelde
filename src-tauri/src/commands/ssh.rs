@@ -11,6 +11,11 @@ pub fn ssh_sessions(state: State<'_, AppState>) -> Vec<SessionInfo> {
 }
 
 #[tauri::command]
+pub async fn ssh_suggestion_history(app: AppHandle, session_id: String) -> AppResult<Vec<String>> {
+    ssh::history::read(&app, &session_id).await
+}
+
+#[tauri::command]
 pub async fn ssh_probe(
     app: AppHandle,
     host_id: String,

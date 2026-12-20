@@ -410,7 +410,7 @@
     "terminalScrollOnInput": "Desplazarse hacia abajo al ingresar",
     "terminalScrollOnInputHint": "Al escribir se regresa al mensaje en vivo. La nueva salida por sí sola no interrumpe la lectura de líneas más antiguas.",
     "terminalCommandSuggestions": "Sugerir comandos de terminal",
-    "terminalCommandSuggestionsHint": "Muestra comandos integrados, subcomandos y comandos recientes del historial de este host. Pulsa Tab para completar sin ejecutar.",
+    "terminalCommandSuggestionsHint": "Activado de forma predeterminada. Sugiere comandos, subcomandos e historial de la aplicación y del shell remoto. El historial remoto permanece en memoria. Tab completa sin ejecutar.",
     "terminalCopyOnSelect": "Copiar al seleccionar texto",
     "terminalApplicationClipboard": "Permitir que las aplicaciones de terminal copien texto",
     "terminalApplicationClipboardHint": "Aceptar escrituras en el portapapeles OSC 52 después de una selección reciente o un gesto de copia en el terminal activo. Independiente de la copia al momento de la selección; nunca concede acceso de lectura al portapapeles.",

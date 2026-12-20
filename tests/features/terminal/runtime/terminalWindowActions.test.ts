@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const mock = vi.hoisted(() => ({
   workspace: {
     tabs: [{ id: "terminal:s1", kind: "terminal" }],
@@ -23,11 +23,16 @@ vi.mock("@/store/workspace", () => ({ useWorkspace: { getState: () => mock.works
 vi.mock("@/store/session/ssh", () => ({ useSsh: { getState: () => mock.ssh } }));
 vi.mock("@/store/preferences/settings", () => ({ useSettings: { getState: () => mock.settings } }));
 vi.mock("@/lib/api/ipc", () => ({ api: mock }));
+vi.mock("@/lib/api/connections/history", () => ({
+  shellSuggestionHistory: vi.fn().mockResolvedValue([]),
+}));
 vi.mock("@/lib/session/history", () => ({ recordTerminalCommand: mock.record }));
 vi.mock("@/features/terminal/runtime/terminalWindowPublication", () => ({
   terminalDisplaySession: () => ({ id: "s1", hostId: "host1" }),
 }));
 import { executeTerminalWindowAction } from "@/features/terminal/runtime/terminalWindowActions";
+import { shellSuggestionHistory } from "@/lib/api/connections/history";
+beforeEach(() => vi.mocked(shellSuggestionHistory).mockResolvedValue([]));
 const lease = { panelId: "terminal:s1", windowId: "satellite", generation: 2 };
 afterEach(() => {
   vi.clearAllMocks();
@@ -76,6 +81,20 @@ it("discards a history response if suggestions were disabled during the read", a
   const pending = executeTerminalWindowAction(lease, { operation: "suggestionHistory" }, vi.fn());
   mock.settings.settings.terminalCommandSuggestions = false;
   await expect(pending).resolves.toBeNull();
+});
+it("refreshes saved commands without reopening a remote channel for each change", async () => {
+  mock.ssh.sessions = [{ id: "s1", hostId: "host1" }];
+  vi.mocked(shellSuggestionHistory).mockResolvedValue(["git log"]);
+  mock.historyList.mockResolvedValue([]);
+  const read = () => executeTerminalWindowAction(lease, { operation: "suggestionHistory" }, vi.fn());
+  await expect(read()).resolves.toEqual({ hostId: "host1", commands: ["git log"] });
+  mock.historyList.mockResolvedValue([{ hostId: "host1", command: "pwd" }]);
+  await expect(read()).resolves.toEqual({ hostId: "host1", commands: ["pwd", "git log"] });
+  expect(shellSuggestionHistory).toHaveBeenCalledOnce();
+  mock.ssh.sessions = [{ id: "s1", hostId: "host1" }];
+  vi.mocked(shellSuggestionHistory).mockResolvedValue([]);
+  await expect(read()).resolves.toEqual({ hostId: "host1", commands: ["pwd"] });
+  expect(shellSuggestionHistory).toHaveBeenCalledTimes(2);
 });
 it("derives the bound session and routes navigation through main", async () => {
   const show = vi.fn();

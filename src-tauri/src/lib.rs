@@ -431,6 +431,7 @@ pub fn run() {
             commands::ssh_disconnect,
             commands::ssh_install_key,
             commands::ssh_sessions,
+            commands::ssh_suggestion_history,
             services::credentials::editor::host_editor_save,
             commands::credential_status,
             commands::sftp_list,

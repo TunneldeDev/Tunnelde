@@ -6,6 +6,7 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "host_create",
         "ssh_connect",
         "ssh_disconnect",
+        "ssh_suggestion_history",
         "connection_client",
         "connection_client_settings",
         "connection_launch",
@@ -93,6 +94,7 @@ fn locked_workspace_admits_unlock_and_rejects_product_commands() {
     assert!(locked_allowed("security_command"));
     assert!(locked_allowed("security_status"));
     assert!(!locked_allowed("ssh_connect"));
+    assert!(!locked_allowed("ssh_suggestion_history"));
     assert!(!locked_allowed("rdp_connect"));
     assert!(!locked_allowed("rdp_input"));
     assert!(!locked_allowed("rdp_trust_certificate"));
