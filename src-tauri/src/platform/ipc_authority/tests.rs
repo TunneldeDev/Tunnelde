@@ -16,6 +16,11 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "rdp_disconnect",
         "rdp_close",
         "rdp_trust_certificate",
+        "vnc_reserve",
+        "vnc_connect",
+        "vnc_read",
+        "vnc_write",
+        "vnc_close",
         "forwarding_save",
         "forwarding_stop",
         "forwarding_group_save",
@@ -94,6 +99,11 @@ fn locked_workspace_admits_unlock_and_rejects_product_commands() {
     assert!(!locked_allowed("connection_client"));
     assert!(!locked_allowed("connection_client_settings"));
     assert!(!locked_allowed("connection_launch"));
+    assert!(!locked_allowed("vnc_reserve"));
+    assert!(!locked_allowed("vnc_connect"));
+    assert!(!locked_allowed("vnc_read"));
+    assert!(!locked_allowed("vnc_write"));
+    assert!(!locked_allowed("vnc_close"));
     assert!(!locked_allowed("panel_window_files"));
     assert!(!locked_allowed("panel_window_rdp"));
     assert!(!locked_allowed("panel_window_security"));

@@ -3562,7 +3562,8 @@
     "externalSsh": "Usar un cliente SSH externo para esta conexión",
     "checking": "Comprobando cliente…",
     "started": "Se inició la instalación. Sigue las indicaciones y vuelve a detectar.",
-    "externalRdp": "Usar un cliente RDP externo para esta conexión"
+    "externalRdp": "Usar un cliente RDP externo para esta conexión",
+    "externalVnc": "Usar un cliente VNC externo para esta conexión"
   },
   "rdp": {
     "sendCtrlAltDelete": "Enviar Ctrl+Alt+Supr",
@@ -3598,5 +3599,26 @@
       "disconnected": "Desconectado",
       "error": "Error de conexión"
     }
+  },
+  "vnc": {
+    "title": "Escritorio VNC",
+    "disconnected": "Desconectado",
+    "connecting": "Conectando",
+    "connected": "Conectado",
+    "error": "Error de conexión",
+    "connectionFailed": "No se pudo conectar al escritorio VNC. Comprueba la dirección, la autenticación y la configuración del servidor.",
+    "alreadyConnected": "Este escritorio VNC ya está conectado.",
+    "sessionLimit": "Puedes abrir hasta ocho escritorios VNC a la vez.",
+    "busy": "La conexión VNC está ocupada.",
+    "fit": "Ajustar a la vista",
+    "disconnect": "Desconectar",
+    "username": "Usuario (si es necesario)",
+    "password": "Contraseña (si es necesaria)",
+    "target": "Destino de autenticación",
+    "transportHint": "Usa una red de confianza o un túnel SSH. Algunos modos de autenticación VNC no cifran el tráfico del escritorio.",
+    "connect": "Conectar",
+    "verifyServer": "Verifica la huella SHA-256 de la clave pública del servidor antes de continuar.",
+    "trustOnce": "Confiar para esta conexión",
+    "desktop": "Escritorio VNC remoto"
   }
 }

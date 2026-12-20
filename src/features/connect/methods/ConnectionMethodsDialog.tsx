@@ -74,9 +74,11 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
   const [method, setMethod] = useState<Method>("ssh");
   const [externalSsh, setExternalSsh] = useState(false);
   const [externalRdp, setExternalRdp] = useState(false);
+  const [externalVnc, setExternalVnc] = useState(false);
   const internal = method === "ssh" && !externalSsh;
   const embeddedRdp = method === "rdp" && !externalRdp;
-  const local = internal || embeddedRdp;
+  const embeddedVnc = method === "vnc" && !externalVnc;
+  const local = internal || embeddedRdp || embeddedVnc;
   const [hostId, setHostId] = useState("");
   const [host, setHost] = useState("");
   const [ports, setPorts] = useState(defaultPorts);
@@ -154,6 +156,12 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
         onClose();
         return;
       }
+      if (embeddedVnc) {
+        clearError();
+        useWorkspace.getState().openVncDesktop({ host: host.trim(), port: Number(port) });
+        onClose();
+        return;
+      }
       request = { method, host: host.trim(), port: Number(port) };
     }
     if (!client) return;
@@ -212,9 +220,11 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
                 : t("welcome.newHost")
               : embeddedRdp
                 ? t("rdp.open")
-                : pending
-                  ? t("connectionMethods.opening")
-                  : t("connectionMethods.launch")}
+                : embeddedVnc
+                  ? t("connect.connect")
+                  : pending
+                    ? t("connectionMethods.opening")
+                    : t("connectionMethods.launch")}
           </Button>
         </>
       }
@@ -245,6 +255,17 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
             onChange={(value) => {
               resetClient();
               setExternalSsh(value);
+            }}
+          />
+        )}
+        {method === "vnc" && (
+          <SwitchRow
+            label={t("connectionClients.externalVnc")}
+            checked={externalVnc}
+            disabled={pending}
+            onChange={(value) => {
+              resetClient();
+              setExternalVnc(value);
             }}
           />
         )}

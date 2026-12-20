@@ -1,0 +1,214 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "@/i18n/i18n";
+import { VncDesktopPage } from "@/features/vnc/VncDesktopPage";
+import { useSecurity, type SecurityStatus } from "@/features/security/api";
+import { viewIsBusy } from "@/lib/session/workspace/viewState";
+
+const mocks = vi.hoisted(() => ({ create: vi.fn(), open: vi.fn(), close: vi.fn() }));
+vi.mock("@novnc/novnc", () => ({
+  default: class {
+    constructor(...args: unknown[]) {
+      return mocks.create(...args);
+    }
+  },
+}));
+vi.mock("@/features/vnc/VncSocket", () => ({
+  VncSocket: class {
+    open = mocks.open;
+    close = mocks.close;
+  },
+}));
+
+class Client extends EventTarget {
+  viewOnly = false;
+  scaleViewport = false;
+  resizeSession = false;
+  disconnect = vi.fn();
+  blur = vi.fn();
+  focus = vi.fn();
+  sendCredentials = vi.fn();
+  approveServer = vi.fn();
+}
+const props = {
+  sessionId: "d6fffa48-41c7-4fba-ab48-b34f9f094962",
+  target: { host: "desktop.example", port: 5901 },
+  active: true,
+  visible: true,
+};
+let client: Client;
+beforeEach(async () => {
+  await i18n.changeLanguage("en-US");
+  useSecurity.setState({ status: null });
+  client = new Client();
+  mocks.create.mockReturnValue(client);
+  mocks.open.mockResolvedValue(undefined);
+});
+const connect = () => fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+afterEach(() => vi.unstubAllGlobals());
+
+describe("VNC desktop lifecycle", () => {
+  it("clears submitted passwords and cleans up the client on unmount", () => {
+    const mounted = render(<VncDesktopPage {...props} />);
+    fireEvent.change(screen.getByLabelText("Password (if required)"), {
+      target: { value: "temporary" },
+    });
+    connect();
+    expect(mocks.create).toHaveBeenCalledWith(expect.any(HTMLElement), expect.any(Object), {
+      shared: true,
+      credentials: { password: "temporary" },
+    });
+    expect(mocks.open).toHaveBeenCalledWith(props.target);
+    act(() =>
+      client.dispatchEvent(
+        new CustomEvent("credentialsrequired", { detail: { types: ["password"] } }),
+      ),
+    );
+    expect((screen.getByLabelText("Password (if required)") as HTMLInputElement).value).toBe("");
+    fireEvent.change(screen.getByLabelText("Password (if required)"), {
+      target: { value: "retry" },
+    });
+    connect();
+    expect(client.sendCredentials).toHaveBeenCalledWith({
+      username: "",
+      password: "retry",
+      target: "",
+    });
+    mounted.unmount();
+    expect(client.disconnect).toHaveBeenCalledOnce();
+    expect(mocks.close).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a hidden connection and disables its input without reconnecting", () => {
+    const mounted = render(<VncDesktopPage {...props} />);
+    connect();
+    act(() => client.dispatchEvent(new Event("connect")));
+    mounted.rerender(<VncDesktopPage {...props} active={false} visible={false} />);
+    expect(client.viewOnly).toBe(true);
+    expect(client.blur).toHaveBeenCalled();
+    expect(client.disconnect).not.toHaveBeenCalled();
+    mounted.rerender(<VncDesktopPage {...props} />);
+    expect(client.viewOnly).toBe(false);
+    expect(mocks.create).toHaveBeenCalledOnce();
+  });
+
+  it("recovers from a synchronous renderer failure", () => {
+    mocks.create.mockImplementationOnce(() => {
+      throw new Error("unsupported renderer");
+    });
+    render(<VncDesktopPage {...props} />);
+    connect();
+    expect(screen.getByRole("alert").textContent).toBeTruthy();
+    expect(mocks.close).toHaveBeenCalledOnce();
+    connect();
+    expect(mocks.open).toHaveBeenCalledOnce();
+  });
+
+  it("requires explicit server approval and removes pending verification on lock", async () => {
+    const digest = vi.fn().mockResolvedValue(new Uint8Array(32).fill(7).buffer);
+    vi.stubGlobal("crypto", { subtle: { digest } });
+    render(<VncDesktopPage {...props} />);
+    connect();
+    const verify = () =>
+      client.dispatchEvent(
+        new CustomEvent("serververification", {
+          detail: { publickey: new Uint8Array([1, 2, 3]) },
+        }),
+      );
+    await act(async () => {
+      verify();
+    });
+    expect(screen.getByText(new Array(32).fill("07").join(":"))).toBeTruthy();
+    expect(client.approveServer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Trust for this connection" }));
+    expect(client.approveServer).toHaveBeenCalledOnce();
+    let resolve!: (value: ArrayBuffer) => void;
+    digest.mockReturnValueOnce(
+      new Promise<ArrayBuffer>((done) => {
+        resolve = done;
+      }),
+    );
+    act(() => {
+      verify();
+    });
+    act(() => useSecurity.setState({ status: { locked: true, generation: 2 } as SecurityStatus }));
+    await act(async () => {
+      resolve(new Uint8Array(32).buffer);
+    });
+    expect(screen.queryByRole("button", { name: "Trust for this connection" })).toBeNull();
+    expect(client.approveServer).toHaveBeenCalledOnce();
+  });
+
+  it("clears password drafts on lock even when the workspace stays mounted", () => {
+    render(<VncDesktopPage {...props} />);
+    fireEvent.change(screen.getByLabelText("Password (if required)"), {
+      target: { value: "draft" },
+    });
+    expect(viewIsBusy()).toBe(true);
+    act(() => useSecurity.setState({ status: { locked: true, generation: 2 } as SecurityStatus }));
+    expect((screen.getByLabelText("Password (if required)") as HTMLInputElement).value).toBe("");
+    expect(viewIsBusy()).toBe(false);
+    connect();
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("retires a pending client on lock and ignores late callbacks after unlock", () => {
+    const mounted = render(<VncDesktopPage {...props} />);
+    connect();
+    const previous = client;
+    act(() => {
+      useSecurity.setState({ status: { locked: true, generation: 2 } as SecurityStatus });
+      useSecurity.setState({ status: { locked: false, generation: 3 } as SecurityStatus });
+    });
+    expect(previous.disconnect).toHaveBeenCalledOnce();
+    expect(mocks.close).toHaveBeenCalledOnce();
+    client = new Client();
+    mocks.create.mockReturnValue(client);
+    connect();
+    act(() => {
+      previous.dispatchEvent(new Event("connect"));
+      previous.dispatchEvent(
+        new CustomEvent("credentialsrequired", { detail: { types: ["password"] } }),
+      );
+      previous.dispatchEvent(new CustomEvent("disconnect", { detail: { clean: false } }));
+    });
+    expect(screen.getByRole("status").textContent).toBe(i18n.t("vnc.connecting"));
+    act(() => client.dispatchEvent(new Event("connect")));
+    expect(screen.getByRole("status").textContent).toBe(i18n.t("vnc.connected"));
+    mounted.unmount();
+    expect(client.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("clears drafts when status refresh skips an intermediate lock", () => {
+    useSecurity.setState({ status: { locked: false, generation: 1 } as SecurityStatus });
+    render(<VncDesktopPage {...props} />);
+    fireEvent.change(screen.getByLabelText("Password (if required)"), {
+      target: { value: "draft" },
+    });
+    act(() => useSecurity.setState({ status: { locked: false, generation: 3 } as SecurityStatus }));
+    expect((screen.getByLabelText("Password (if required)") as HTMLInputElement).value).toBe("");
+  });
+
+  it("retains a repeated synchronous credential challenge and recovers from failure", () => {
+    render(<VncDesktopPage {...props} />);
+    connect();
+    const challenge = () =>
+      client.dispatchEvent(
+        new CustomEvent("credentialsrequired", {
+          detail: { types: ["password"] },
+        }),
+      );
+    act(challenge);
+    client.sendCredentials.mockImplementationOnce(challenge);
+    fireEvent.change(screen.getByLabelText("Password (if required)"), {
+      target: { value: "retry" },
+    });
+    connect();
+    expect((screen.getByLabelText("Password (if required)") as HTMLInputElement).value).toBe("");
+    act(() => client.dispatchEvent(new CustomEvent("disconnect", { detail: { clean: false } })));
+    expect(screen.getByRole("alert").textContent).toBe(i18n.t("vnc.connectionFailed"));
+    connect();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mocks.open).toHaveBeenCalledTimes(2);
+  });
+});

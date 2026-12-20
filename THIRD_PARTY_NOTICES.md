@@ -22,6 +22,7 @@ their notices are reproduced or referenced as required.
 | russh-sftp                                                                       | MIT                                                    |
 | ring                                                                             | ISC-style license                                      |
 | xterm.js, @xterm/addon-fit, @xterm/addon-webgl                                   | MIT                                                    |
+| noVNC (`@novnc/novnc`), bundled RFB client | [MPL-2.0](https://github.com/novnc/noVNC/blob/v1.7.0/docs/LICENSE.MPL-2.0) with bundled dependency notices |
 | CodeMirror 6 (@codemirror/state, view, commands, language, search, autocomplete) | MIT                                                    |
 | arboard (native clipboard)                                                       | MIT OR Apache-2.0                                      |
 | base64                                                                           | MIT OR Apache-2.0                                      |

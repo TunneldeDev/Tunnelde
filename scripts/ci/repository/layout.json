@@ -126,6 +126,7 @@
         "sftp",
         "tasks",
         "terminal",
+        "vnc",
         "welcome"
       ],
       "files": {}

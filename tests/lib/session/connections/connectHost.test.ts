@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { apiMock, openTerminal, openRemoteDesktop } = vi.hoisted(() => ({
+const { apiMock, openTerminal, openRemoteDesktop, openVncDesktop } = vi.hoisted(() => ({
   apiMock: { sshConnect: vi.fn(), markHostUsed: vi.fn() },
   openTerminal: vi.fn(),
   openRemoteDesktop: vi.fn(),
+  openVncDesktop: vi.fn(),
 }));
 vi.mock("@/lib/api/ipc", () => ({ api: apiMock }));
 vi.mock("@/store/workspace", () => ({
-  useWorkspace: { getState: () => ({ openTerminal, openRemoteDesktop }) },
+  useWorkspace: { getState: () => ({ openTerminal, openRemoteDesktop, openVncDesktop }) },
 }));
 import "@/i18n/i18n";
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
@@ -60,6 +61,13 @@ describe("direct host connection", () => {
       port: 3389,
       username: "alex",
     });
+    expect(apiMock.sshConnect).not.toHaveBeenCalled();
+    expect(openTerminal).not.toHaveBeenCalled();
+  });
+
+  it("opens saved VNC hosts in an embedded desktop", async () => {
+    await connectHostDirectly({ ...host, protocol: "vnc", host: "desktop.example", port: 5901 });
+    expect(openVncDesktop).toHaveBeenCalledWith({ host: "desktop.example", port: 5901 });
     expect(apiMock.sshConnect).not.toHaveBeenCalled();
     expect(openTerminal).not.toHaveBeenCalled();
   });

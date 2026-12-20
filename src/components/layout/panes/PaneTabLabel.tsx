@@ -40,6 +40,7 @@ export function topCornerPane(layout: WorkspaceLayout, side: "left" | "right"): 
 }
 
 export const ICONS: Record<WorkspaceTab["kind"], ComponentType<{ size?: number }>> = {
+  vnc: Monitor,
   welcome: Home,
   host: Server,
   settings: SettingsIcon,
@@ -59,6 +60,7 @@ export const ICONS: Record<WorkspaceTab["kind"], ComponentType<{ size?: number }
 };
 
 export const NAMED: WorkspaceTab["kind"][] = [
+  "vnc",
   "host",
   "terminal",
   "sftp",

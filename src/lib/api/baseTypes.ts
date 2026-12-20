@@ -215,6 +215,7 @@ export interface HostsSnapshot {
 }
 
 export type TabKind =
+  | "vnc"
   | "sidebar"
   | "knownHosts"
   | "welcome"

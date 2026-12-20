@@ -19,6 +19,7 @@ import { insert, materializeSidebar } from "./insert";
 import { dropTab, pane, settle, withActiveTab } from "./layout";
 import { FIRST_PANE, PAGE_TITLES, type WorkspaceStore, type WorkspaceTab } from "./model";
 import { remoteDesktopTab, closeRemoteDesktop } from "./remoteDesktop";
+import { vncTab } from "./vnc";
 export { persistWorkspace, workspaceRecords } from "./persistence";
 
 export {
@@ -177,6 +178,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
     },
 
     openRemoteDesktop: (target) => set((state) => insert(state, remoteDesktopTab(target))),
+    openVncDesktop: (target) => set((state) => insert(state, vncTab(target))),
 
     openSftp: (session) => {
       set((state) =>

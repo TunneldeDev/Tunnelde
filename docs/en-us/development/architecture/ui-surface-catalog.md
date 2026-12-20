@@ -103,6 +103,28 @@ coordinates. Focus loss releases input. Hidden tabs suspend paint/resize while k
 the native session. An explicit switch can launch the configured external RDP client instead.
 Normal close and Close others release the desktop.
 
+## Embedded VNC desktop
+
+Saved VNC hosts and Connection methods open `features/vnc/VncDesktopPage.tsx` in
+a workspace tab. A responsive endpoint and credentials form precedes connection.
+The wrapping toolbar provides status, fit, Ctrl+Alt+Del and disconnect. Loading,
+authentication challenge, server fingerprint confirmation, connection failure and
+disconnected states are distinct. noVNC owns protocol negotiation, framebuffer
+decoding and input. The main-window TCP adapter bounds reads, queued writes and
+session count, and fences stale operations by generation. A reservation returns
+the generation before TCP setup so cancellation can retire a pending dial.
+Inactive or hidden
+surfaces stop forwarding input while retaining the connection. Closing or locking
+closes the transport. Security generation changes also clear credential drafts
+and pending server approval, including a lock/unlock between status refreshes.
+Local floating panes retain the same main-document DOM portal and noVNC owner.
+Workspace snapshots retain only host and port. Browser
+acceptance exercises a fragmented RFB fixture in wide/narrow, light/dark scenes
+and checks rendered pixels, returned input and German credential-failure forms.
+Native loopback tests cover the
+TCP transport separately. Live-server native interoperability remains external
+acceptance.
+
 ## Settings navigation depth
 
 General exposes `settingsNavigationDepth` with string values `1`, `2`, `3` and

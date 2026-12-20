@@ -13,6 +13,7 @@ import {
   type WorkspaceTab,
 } from "./model";
 import { layoutPanes, readLayout, settle } from "./layout";
+import { restoredVncTarget } from "./vnc";
 
 type SetWorkspace = (
   partial:
@@ -40,6 +41,7 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
   let localFilePanes: Record<string, unknown> = {};
   let remoteFilePanes: Record<string, unknown> = {};
   let remoteDesktopTargets: Record<string, unknown> = {};
+  let vncDesktops: Record<string, unknown> = {};
   try {
     const metadata = records.find((record) => record.state)?.state;
     const parsed: unknown = metadata ? JSON.parse(metadata) : null;
@@ -71,12 +73,23 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
       !Array.isArray(parsed.remoteDesktopTargets)
     )
       remoteDesktopTargets = parsed.remoteDesktopTargets as Record<string, unknown>;
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "vncDesktops" in parsed &&
+      parsed.vncDesktops &&
+      typeof parsed.vncDesktops === "object" &&
+      !Array.isArray(parsed.vncDesktops)
+    )
+      vncDesktops = parsed.vncDesktops as Record<string, unknown>;
   } catch {
     /* Older or malformed snapshots do not restore file panels. */
   }
   const tabs: WorkspaceTab[] = [];
   for (const record of records) {
     if (record.id === WORKSPACE_LAYOUT_RECORD_ID && record.kind === "welcome") continue;
+    const vnc = record.kind === "vnc" ? restoredVncTarget(record.id, vncDesktops[record.id]) : null;
+    if (record.kind === "vnc" && !vnc) continue;
     const filePath = localFilePanes[record.id];
     const remote = remoteFilePanes[record.id];
     const candidate =
@@ -145,6 +158,7 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
       title: record.title,
       hostId: record.hostId,
       pinned: record.pinned,
+      ...(vnc ? { vnc } : {}),
       ...(localFilePane
         ? {
             filePane: {

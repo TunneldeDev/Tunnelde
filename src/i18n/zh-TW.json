@@ -3547,7 +3547,8 @@
     "externalSsh": "本次連線使用外部 SSH 用戶端",
     "checking": "正在偵測用戶端…",
     "started": "已啟動安裝。請依照套件管理員提示操作，然後重新偵測。",
-    "externalRdp": "此連線使用外部 RDP 用戶端"
+    "externalRdp": "此連線使用外部 RDP 用戶端",
+    "externalVnc": "本次連線使用外部 VNC 用戶端"
   },
   "rdp": {
     "sendCtrlAltDelete": "傳送 Ctrl+Alt+Del",
@@ -3583,5 +3584,26 @@
       "disconnected": "已中斷",
       "error": "連線失敗"
     }
+  },
+  "vnc": {
+    "title": "VNC 桌面",
+    "disconnected": "已中斷",
+    "connecting": "正在連線",
+    "connected": "已連線",
+    "error": "連線失敗",
+    "connectionFailed": "無法連線至 VNC 桌面。請檢查位址、驗證方式與伺服器設定。",
+    "alreadyConnected": "此 VNC 桌面已連線。",
+    "sessionLimit": "最多可同時開啟八個 VNC 桌面。",
+    "busy": "VNC 連線忙碌中。",
+    "fit": "符合檢視大小",
+    "disconnect": "中斷連線",
+    "username": "使用者名稱（如需要）",
+    "password": "密碼（如需要）",
+    "target": "驗證目標",
+    "transportHint": "請使用可信任的網路或 SSH 通道。部分 VNC 驗證方式不會加密桌面流量。",
+    "connect": "連線",
+    "verifyServer": "繼續前請核對伺服器公開金鑰的 SHA-256 指紋。",
+    "trustOnce": "僅信任本次連線",
+    "desktop": "遠端 VNC 桌面"
   }
 }

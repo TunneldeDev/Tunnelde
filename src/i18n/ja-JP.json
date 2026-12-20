@@ -3547,7 +3547,8 @@
     "externalSsh": "この接続で外部SSHクライアントを使用",
     "checking": "クライアントを確認しています…",
     "started": "インストールを開始しました。案内に従い、再検出してください。",
-    "externalRdp": "この接続で外部 RDP クライアントを使用"
+    "externalRdp": "この接続で外部 RDP クライアントを使用",
+    "externalVnc": "この接続に外部 VNC クライアントを使用する"
   },
   "rdp": {
     "sendCtrlAltDelete": "Ctrl+Alt+Del を送信",
@@ -3583,5 +3584,26 @@
       "disconnected": "切断済み",
       "error": "接続失敗"
     }
+  },
+  "vnc": {
+    "title": "VNC デスクトップ",
+    "disconnected": "切断済み",
+    "connecting": "接続中",
+    "connected": "接続済み",
+    "error": "接続失敗",
+    "connectionFailed": "VNC デスクトップに接続できません。アドレス、認証、サーバー設定を確認してください。",
+    "alreadyConnected": "この VNC デスクトップは接続済みです。",
+    "sessionLimit": "VNC デスクトップは同時に 8 個まで開けます。",
+    "busy": "VNC 接続は処理中です。",
+    "fit": "画面に合わせる",
+    "disconnect": "切断",
+    "username": "ユーザー名（必要な場合）",
+    "password": "パスワード（必要な場合）",
+    "target": "認証先",
+    "transportHint": "信頼できるネットワークか SSH トンネルを使用してください。一部の VNC 認証方式はデスクトップ通信を暗号化しません。",
+    "connect": "接続",
+    "verifyServer": "続行する前にサーバー公開鍵の SHA-256 フィンガープリントを確認してください。",
+    "trustOnce": "この接続のみ信頼",
+    "desktop": "リモート VNC デスクトップ"
   }
 }

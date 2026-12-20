@@ -9,6 +9,9 @@ import { sidebarViewOf } from "@/lib/session/workspace/sidebarDock";
 const WelcomePage = lazy(() =>
   import("@/features/welcome/WelcomePage").then((m) => ({ default: m.WelcomePage })),
 );
+const VncDesktopPage = lazy(() =>
+  import("@/features/vnc/VncDesktopPage").then((m) => ({ default: m.VncDesktopPage })),
+);
 const MainNativeHostPage = lazy(() =>
   import("@/features/hosts/detail/NativeHostPage").then((m) => ({ default: m.MainNativeHostPage })),
 );
@@ -84,6 +87,8 @@ function TabBody({
 }) {
   const body = (() => {
     switch (tab.kind) {
+      case "vnc":
+        return tab.vnc ? <VncDesktopPage sessionId={tab.id.slice(4)} target={tab.vnc} active={active} visible={visible} /> : null;
       case "sidebar": {
         const view = sidebarViewOf(tab.id);
         return view ? <SidebarMount view={view} docked /> : null;
