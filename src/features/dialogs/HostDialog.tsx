@@ -40,6 +40,7 @@ import { ConnectionRouteEditor } from "@/features/hosts/ConnectionRouteEditor";
 import type { ConnectionRoute } from "@/lib/api/network";
 
 import { useSettings } from "@/store/preferences/settings";
+import "./hostDialog.css";
 
 export interface HostFormState {
   name: string;
@@ -118,11 +119,14 @@ export function HostDialog({
   const [form, setForm] = useState<HostFormState>(
     host ? fromHost(host) : { ...EMPTY, groupId: groupId ?? "" },
   );
-  const [route, setRoute] = useState<ConnectionRoute>({ proxy: "", jumpHosts: [] });
-  const [routeLoading, setRouteLoading] = useState(
-    Boolean(host && !host.source && (host.protocol ?? "ssh") === "ssh"),
+  const sshHostId = host && !host.source && (host.protocol ?? "ssh") === "ssh" ? host.id : null;
+  // An unread route must never be submitted as an empty proxy and jump list.
+  const [route, setRoute] = useState<ConnectionRoute | null>(
+    sshHostId === null ? { proxy: "", jumpHosts: [] } : null,
   );
   const [routeError, setRouteError] = useState("");
+  const [routeAttempt, setRouteAttempt] = useState(0);
+  const routeToSave = form.protocol === "ssh" ? route : { proxy: "", jumpHosts: [] };
   const [keySource, setKeySource] = useState<"file" | "content">("file");
   const [errors, setErrors] = useState<{
     name?: string;
@@ -134,18 +138,21 @@ export function HostDialog({
   const [password, setPassword] = useState("");
   const [savedPassword, setSavedPassword] = useState(false);
   const [removePassword, setRemovePassword] = useState(false);
-  const [credentialError, setCredentialError] = useState<string | null>(null);
+  const [credentialStatusError, setCredentialStatusError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const credentialError =
+    saveError ?? (form.protocol === "ssh" && !password ? credentialStatusError : null);
   // If credential storage fails after creating a host, retry updates that host.
-  const persistedHost = useRef<Host | null>(host?.source ? null : host);
+  const [persistedHost, setPersistedHost] = useState(host?.source ? null : host);
   const pendingSave = useRef(false);
   const tagInput = useRef<TagInputHandle>(null);
   const existingTags = useHosts((state) => state.hosts);
 
   useEffect(() => {
-    if (!host || host.source || (host.protocol ?? "ssh") !== "ssh") return;
+    if (sshHostId === null) return;
     let active = true;
     void api
-      .credentialStatus(host.id)
+      .credentialStatus(sshHostId)
       .then((saved) => {
         if (active) setSavedPassword(saved);
       })
@@ -155,19 +162,19 @@ export function HostDialog({
             domain: "hosts",
             operation: "credentialStatus",
           });
-          setCredentialError(failure.userMessage);
+          setCredentialStatusError(failure.userMessage);
         }
       });
     return () => {
       active = false;
     };
-  }, [host]);
+  }, [sshHostId]);
 
   useEffect(() => {
-    if (!host || host.source || (host.protocol ?? "ssh") !== "ssh") return;
+    if (sshHostId === null) return;
     let active = true;
     api
-      .connectionRoute(host.id)
+      .connectionRoute(sshHostId)
       .then((value) => {
         if (active) setRoute(value);
       })
@@ -176,21 +183,18 @@ export function HostDialog({
           const failure = captureError(cause, { domain: "hosts", operation: "routeLoad" });
           setRouteError(failure.userMessage);
         }
-      })
-      .finally(() => {
-        if (active) setRouteLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [host]);
+  }, [sshHostId, routeAttempt]);
 
   const set = <K extends keyof HostFormState>(key: K, value: HostFormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
   };
 
   const submit = async () => {
-    if (pendingSave.current || routeLoading || routeError) return;
+    if (pendingSave.current || !routeToSave) return;
     const nextErrors: typeof errors = {};
     if (!form.name.trim()) {
       nextErrors.name = t("error.required");
@@ -256,9 +260,9 @@ export function HostDialog({
 
     try {
       const result = await saveHostEditor({
-        id: persistedHost.current?.id ?? null,
+        id: persistedHost?.id ?? null,
         input,
-        route: form.protocol === "ssh" ? route : { proxy: "", jumpHosts: [] },
+        route: routeToSave,
         credential:
           form.protocol !== "ssh"
             ? { action: "keep" }
@@ -272,9 +276,9 @@ export function HostDialog({
                 : { action: "keep" },
       });
       const saved = result.host;
-      persistedHost.current = saved;
       if (result.credentialError != null) {
-        setCredentialError(
+        setPersistedHost(saved);
+        setSaveError(
           t("host.credentialSaveFailed", { error: presentError(result.credentialError) }),
         );
         return;
@@ -284,7 +288,7 @@ export function HostDialog({
       onClose();
     } catch (cause) {
       const failure = captureError(cause, { domain: "hosts", operation: "saveEditor" });
-      setCredentialError(failure.userMessage);
+      setSaveError(failure.userMessage);
     } finally {
       pendingSave.current = false;
       setSaving(false);
@@ -306,18 +310,14 @@ export function HostDialog({
           <Button variant="ghost" disabled={saving} onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button
-            variant="primary"
-            disabled={saving || routeLoading || Boolean(routeError)}
-            onClick={() => void submit()}
-          >
+          <Button variant="primary" disabled={saving || !routeToSave} onClick={() => void submit()}>
             {t("common.save")}
           </Button>
         </>
       }
     >
       <form
-        className="form-grid"
+        className="form-grid host-form"
         inert={saving}
         aria-busy={saving}
         onSubmit={(event) => {
@@ -339,16 +339,26 @@ export function HostDialog({
           form={form}
           set={set}
           errors={errors}
+          savedSsh={persistedHost !== null && (persistedHost.protocol ?? "ssh") === "ssh"}
+          routeLoad={
+            routeToSave
+              ? null
+              : {
+                  error: routeError,
+                  retry: () => {
+                    setRouteError("");
+                    setRouteAttempt((attempt) => attempt + 1);
+                  },
+                }
+          }
           changeProtocol={(protocol, port) => {
             setForm((current) => ({ ...current, protocol, port }));
             if (protocol !== "ssh") {
               setPassword("");
               setRemovePassword(false);
-              setCredentialError(null);
             }
             setErrors({});
-            setCredentialError(null);
-            setRouteError("");
+            setSaveError(null);
           }}
         />
         {(form.protocol === "ssh" || form.protocol === "rdp") && (
@@ -394,7 +404,7 @@ export function HostDialog({
             }
             error={credentialError ?? undefined}
           >
-            <div className="field-row">
+            <div className="field-row host-form__password">
               <Input
                 id="host-password"
                 type="password"
@@ -404,7 +414,7 @@ export function HostDialog({
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
-                  setCredentialError(null);
+                  setSaveError(null);
                   if (event.target.value) setRemovePassword(false);
                 }}
               />
@@ -416,7 +426,7 @@ export function HostDialog({
                   onClick={() => {
                     setRemovePassword(!removePassword);
                     setPassword("");
-                    setCredentialError(null);
+                    setSaveError(null);
                   }}
                 >
                   {removePassword ? t("common.undo") : t("host.removePassword")}
@@ -512,14 +522,9 @@ export function HostDialog({
           </p>
         ) : null}
 
-        {form.protocol === "ssh" && (
+        {form.protocol === "ssh" && route && (
           <ConnectionRouteEditor hostId={host?.id} value={route} onChange={setRoute} />
         )}
-        {routeError ? (
-          <p role="alert" className="td-field__error">
-            {routeError}
-          </p>
-        ) : null}
 
         <Field label={t("color.host")}>
           <div className="field-row">

@@ -1,0 +1,44 @@
+.host-form__protocol .td-segmented,
+.host-form__password {
+  flex-wrap: wrap;
+}
+
+.host-form .host-form__password > .td-input {
+  flex-basis: 10rem;
+}
+
+.host-form__protocol .td-segmented__item {
+  flex: 1 0 auto;
+}
+
+.host-form__notice {
+  --notice-color: var(--td-orange);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--notice-color);
+  border-radius: var(--td-radius-sm);
+  background: color-mix(in srgb, var(--notice-color) 8%, var(--td-panel));
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.host-form__notice.is-error {
+  --notice-color: var(--td-red);
+}
+
+.host-form__notice > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--notice-color);
+}
+
+.host-form__notice > span {
+  flex: 1;
+}
+
+.host-form__notice strong {
+  display: block;
+}

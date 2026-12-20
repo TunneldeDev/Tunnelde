@@ -209,6 +209,7 @@
   "host": {
     "protocol": "Protokoll",
     "invalidProtocol": "Protokoll für diese Aktion nicht unterstützt.",
+    "removeSshSettings": "Beim Speichern werden SSH-Proxy und Sprunghosts für diesen Host entfernt. Die Verknüpfungen mit dem gespeicherten SSH-Passwort und der Schlüsseldatei werden aufgehoben.",
     "serialBaud": "Baudrate",
     "dataBits": "Datenbits",
     "stopBits": "Stoppbits",

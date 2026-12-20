@@ -209,6 +209,7 @@
   "host": {
     "protocol": "通訊協定",
     "invalidProtocol": "此操作不支援此主機通訊協定。",
+    "removeSshSettings": "儲存後會清除此主機的 SSH 代理伺服器和跳板主機設定，並解除與已儲存的 SSH 密碼和金鑰檔案的關聯。",
     "serialBaud": "鮑率",
     "dataBits": "資料位元",
     "stopBits": "停止位元",

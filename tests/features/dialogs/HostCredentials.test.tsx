@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { apiMock } = vi.hoisted(() => ({
@@ -52,6 +52,154 @@ beforeEach(async () => {
   useWorkspace.setState({ renameHost: vi.fn(), openHost: vi.fn() });
   useSettings.setState({ settings: DEFAULT_SETTINGS });
   useDialogs.setState({ dialog: { kind: "host", host } });
+});
+
+describe("host protocol changes", () => {
+  const selectProtocol = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+  const save = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+
+  it.each(["SSH", "RDP"])(
+    "protects an unread SSH route after selecting %s and retries without losing edits",
+    async (protocol) => {
+      const route = { proxy: "system", jumpHosts: ["bastion"] };
+      apiMock.connectionRoute
+        .mockRejectedValueOnce(new Error("Cannot read route"))
+        .mockResolvedValueOnce(route);
+      render(<DialogHost />);
+      await screen.findByText("Cannot read route");
+      const name = screen.getByLabelText<HTMLInputElement>("Name");
+      fireEvent.change(name, { target: { value: "Renamed" } });
+      selectProtocol(protocol);
+      if (protocol !== "SSH") selectProtocol("SSH");
+
+      fireEvent.submit(name.form!);
+      expect(apiMock.saveHostEditor).not.toHaveBeenCalled();
+      expect(save().disabled).toBe(true);
+      expect(screen.getByRole("alert").textContent).toContain("Cannot read route");
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      await waitFor(() => expect(save().disabled).toBe(false));
+      expect(apiMock.connectionRoute).toHaveBeenNthCalledWith(2, host.id);
+      expect(apiMock.credentialStatus).toHaveBeenCalledTimes(1);
+      fireEvent.click(save());
+      await waitFor(() =>
+        expect(apiMock.saveHostEditor).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            id: host.id,
+            input: expect.objectContaining({ name: "Renamed", protocol: "ssh" }),
+            route,
+          }),
+        ),
+      );
+    },
+  );
+
+  it("keeps late SSH load errors out of the active RDP form and save request", async () => {
+    apiMock.connectionRoute.mockRejectedValueOnce(new Error("Cannot read route"));
+    apiMock.credentialStatus.mockRejectedValueOnce(new Error("Cannot read password status"));
+    render(<DialogHost />);
+    await act(async () => {
+      selectProtocol("RDP");
+    });
+    expect(screen.queryByText("Cannot read route")).toBeNull();
+    expect(screen.queryByText("Cannot read password status")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(i18n.t("host.removeSshSettings"));
+    selectProtocol("SSH");
+    expect(screen.getByText("Cannot read route")).toBeTruthy();
+    expect(screen.getByText("Cannot read password status")).toBeTruthy();
+    expect(save().disabled).toBe(true);
+    selectProtocol("RDP");
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    await waitFor(() =>
+      expect(apiMock.saveHostEditor).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          id: host.id,
+          input: expect.objectContaining({ protocol: "rdp", port: 3389 }),
+          credential: { action: "keep" },
+          route: { proxy: "", jumpHosts: [] },
+        }),
+      ),
+    );
+  });
+
+  it("only waits for a saved SSH route when editing SSH and restores it on return", async () => {
+    const route = { proxy: "direct", jumpHosts: ["bastion"] };
+    let resolveRoute!: (value: typeof route) => void;
+    apiMock.connectionRoute.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveRoute = resolve;
+      }),
+    );
+    render(<DialogHost />);
+    expect(save().disabled).toBe(true);
+    expect(screen.getByRole("status").textContent).toContain("Proxy & jump hosts");
+    expect(screen.queryByText("Proxy & jump hosts", { selector: "summary" })).toBeNull();
+    selectProtocol("VNC");
+    expect(save().disabled).toBe(false);
+    selectProtocol("SSH");
+    expect(save().disabled).toBe(true);
+    await act(async () => resolveRoute(route));
+    expect(save().disabled).toBe(false);
+    selectProtocol("Telnet");
+    selectProtocol("SSH");
+    fireEvent.click(save());
+    await waitFor(() =>
+      expect(apiMock.saveHostEditor).toHaveBeenCalledWith(expect.objectContaining({ route })),
+    );
+    expect(apiMock.connectionRoute).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a new host switch back to SSH with its own port and no saved route", async () => {
+    useDialogs.setState({ dialog: { kind: "host", host: null } });
+    render(<DialogHost />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "New" } });
+    fireEvent.change(screen.getByLabelText("Host"), { target: { value: "example.com" } });
+    fireEvent.change(screen.getByLabelText("Port"), { target: { value: "2222" } });
+    selectProtocol("RDP");
+    expect(screen.queryByRole("alert")).toBeNull();
+    selectProtocol("SSH");
+    fireEvent.click(save());
+    await waitFor(() =>
+      expect(apiMock.saveHostEditor).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: null,
+          input: expect.objectContaining({ protocol: "ssh", port: 2222 }),
+          route: { proxy: "", jumpHosts: [] },
+        }),
+      ),
+    );
+    expect(apiMock.connectionRoute).not.toHaveBeenCalled();
+  });
+
+  it("preserves edited SSH routes and custom ports across protocol changes", async () => {
+    apiMock.connectionRoute.mockResolvedValueOnce({ proxy: "system", jumpHosts: ["bastion"] });
+    render(<DialogHost />);
+    await waitFor(() => expect(save().disabled).toBe(false));
+    fireEvent.click(screen.getByText(/Proxy & jump hosts/, { selector: "summary" }));
+  fireEvent.click(screen.getByRole("button", { name: "Proxy" }));
+    fireEvent.click(screen.getByRole("option", { name: "Direct connection" }));
+    fireEvent.change(screen.getByLabelText("Port"), { target: { value: "2222" } });
+    selectProtocol("SSH");
+    expect(screen.getByLabelText<HTMLInputElement>("Port").value).toBe("2222");
+    selectProtocol("RDP");
+    fireEvent.change(screen.getByLabelText("Port"), { target: { value: "3390" } });
+    selectProtocol("VNC");
+    selectProtocol("RDP");
+    expect(screen.getByLabelText<HTMLInputElement>("Port").value).toBe("3390");
+    selectProtocol("SSH");
+    expect(screen.getByLabelText<HTMLInputElement>("Port").value).toBe("2222");
+    fireEvent.click(save());
+    await waitFor(() =>
+      expect(apiMock.saveHostEditor).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          id: host.id,
+          input: expect.objectContaining({ protocol: "ssh", port: 2222 }),
+          route: { proxy: "direct", jumpHosts: ["bastion"] },
+        }),
+      ),
+    );
+    expect(apiMock.connectionRoute).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("host password editing", () => {

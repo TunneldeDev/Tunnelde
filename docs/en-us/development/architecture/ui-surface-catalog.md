@@ -491,6 +491,8 @@ action shows the main unlock screen, and failures appear beside the action.
 
 HostDialog selects SSH, RDP, VNC, Telnet or serial. SSH exposes keys, saved credentials and routes. RDP also saves an optional username and asks for its password in the desktop tab. Serial discovery can be refreshed and the native client validates the selected device again before handoff. Host search accepts `@protocol:rdp` and other protocol IDs. Older entries default to SSH.
 
+In `features/dialogs/HostDialog.tsx`, protocol choices and the saved password action wrap on narrow screens. When editing a saved SSH host, the route must load before it can be edited or saved as SSH. A failed read shows the reason and Retry below the protocol choices. Switching away and back preserves this state and any loaded route edits. Other protocols can be saved independently. A warning explains that saving the switch clears the SSH route and unlinks the password and key file.
+
 ### Server load cards
 
 Visible cards share the monitor sampler for one ordinary SSH session matching the saved username, host and port. IPv6 brackets added for display do not affect matching. CPU, memory, disk and load are unknown when disconnected, unsupported or stale. Cards distinguish the initial sample from a failure, which shows an error icon and reason. Filtering or closing releases the subscription.
