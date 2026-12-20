@@ -32,6 +32,19 @@
   padding-block: 4px;
 }
 
+.server-overview__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.server-overview__toolbar .host-search {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
 .server-overview__summary {
   display: grid;
   gap: 3px;
@@ -39,6 +52,7 @@
   color: var(--td-muted);
 }
 
+.server-overview__toolbar strong,
 .server-overview__summary strong,
 .server-overview__identity strong {
   font-weight: 600;
@@ -89,7 +103,8 @@ label.server-overview__row:hover {
   flex: 1;
 }
 
-.server-overview__identity > span {
+.server-overview__row .server-overview__identity > span,
+.command-dialog__row .server-overview__identity > span {
   margin-inline-start: 8px;
 }
 
@@ -137,10 +152,22 @@ label.server-overview__row:hover {
   max-width: 52%;
 }
 
-@container (max-width: 480px) {
+@container (max-width: 660px) {
   .server-overview__selection {
     width: 100%;
     justify-content: space-between;
+  }
+}
+
+@container (max-width: 480px) {
+  .server-overview .td-dialog__foot:has(.server-overview__selection) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .server-overview__selection,
+  .server-overview__selection + .td-btn {
+    grid-column: 1 / -1;
   }
 
   .server-overview__row {
@@ -169,17 +196,28 @@ label.server-overview__row:hover {
   max-height: min(550px, 58vh);
   padding: 2px;
 }
+
+/* Let the dialog body scroll as a unit when its toolbar would crowd out the cards. */
+@media (max-height: 520px) {
+  .server-overview__cards {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
 .server-overview__card {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
   align-items: start;
-  padding: 14px;
-  gap: 10px;
+  padding: 12px;
+  gap: 12px 8px;
   border: 1px solid var(--td-border);
   border-radius: var(--td-radius-sm);
   cursor: pointer;
 }
-.server-overview__card:hover {
+.server-overview__card:not(:has(:disabled)):hover {
   background: var(--td-hover);
 }
 .server-overview__card:has(:checked) {
@@ -189,16 +227,27 @@ label.server-overview__row:hover {
 .server-overview__card:has(:disabled) {
   cursor: default;
 }
+.server-overview__card:has(:focus-visible) {
+  box-shadow: var(--td-focus);
+}
 .server-overview__card input {
   margin: 2px 0 0;
   accent-color: var(--td-accent);
 }
-.server-overview__card code {
+.server-overview__card .server-overview__identity {
   color: var(--td-muted);
-  margin-top: 3px;
+  display: grid;
+  gap: 3px;
 }
-.server-overview__card .server-overview__status {
-  max-width: 90px;
+.server-overview__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 8px;
+}
+.server-overview__heading .server-overview__status {
+  font-size: 12px;
 }
 .server-load {
   grid-column: 1/-1;
@@ -238,9 +287,17 @@ label.server-overview__row:hover {
 .server-load__fill[data-high="true"] {
   stroke: var(--td-red);
 }
+.server-load .server-overview__failure,
 .server-load__average {
   grid-column: 1/-1;
   text-align: start;
+}
+.server-load .server-overview__failure {
+  max-width: 100%;
+  font-size: 12px;
+  padding-block: 5px;
+}
+.server-load__average {
   border-top: 1px solid var(--td-border);
   padding-top: 9px;
 }

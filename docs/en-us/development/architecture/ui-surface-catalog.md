@@ -348,7 +348,7 @@ Monitoring dashboard: keep each resource’s chart, current reading and hardware
 
 ## Server overview
 
-Open Server overview from the host list view menu. Both docked and detached panels open the same main-window dialog. It shows saved hosts, groups, addresses and ordinary SSH sessions. Filtering clears the selection. A batch requires a second review of its destinations or the individual sessions to close.
+Open Server overview from the host panel or its view menu. Both docked and detached panels open the same main-window dialog. The search row counts saved SSH hosts and connected hosts. Title help explains the session scope. Each card shows the host, group, address and ordinary SSH session status. Long addresses can wrap after the username. Narrow footers group connection actions below the batch command. Short windows scroll the search row and cards together. Filtering clears the selection. A batch requires a second review of its destinations or the individual sessions to close.
 
 At most four hosts run concurrently. Stop skips queued hosts. A changed host or replaced session fails its own item. Dedicated forwarding, mount and proxy sessions stay open. New trust decisions or missing credentials require opening the individual connection. Returning to the overview selects unfinished and failed items for another review.
 
@@ -482,4 +482,4 @@ HostDialog selects SSH, RDP, VNC, Telnet or serial. SSH exposes keys, saved cred
 
 ### Server load cards
 
-The host panel opens Server overview directly. Visible cards share the monitor sampler for one matching ordinary SSH session. CPU, memory, disk and load are unknown when disconnected, unsupported or stale. Filtering or closing releases the subscription.
+Visible cards share the monitor sampler for one ordinary SSH session matching the saved username, host and port. IPv6 brackets added for display do not affect matching. CPU, memory, disk and load are unknown when disconnected, unsupported or stale. Cards distinguish the initial sample from a failure, which shows an error icon and reason. Filtering or closing releases the subscription.

@@ -7,7 +7,7 @@ import { Dialog } from "@/components/ui/overlay/Dialog";
 import { matchesHostQuery, parseHostQuery } from "@/lib/hosts/query";
 import { useSsh } from "@/store/session/ssh";
 import { useHostPanel } from "../panel/context";
-import { serverAddress, serverRows, type ServerBatch, type ServerRow } from "./serverBatch";
+import { serverEndpoint, serverRows, type ServerBatch, type ServerRow } from "./serverBatch";
 import { CommandDialog } from "../commands/CommandDialog";
 import { BatchReview } from "./BatchReview";
 import { ServerLoad } from "./ServerLoad";
@@ -81,6 +81,7 @@ export function ServerOverview({ onClose }: { onClose: () => void }) {
       className="server-overview"
       width={914}
       title={t("serverOverview.title")}
+      help={t("serverOverview.scope")}
       closeLabel={t("common.close")}
       onClose={onClose}
       footer={
@@ -126,21 +127,20 @@ export function ServerOverview({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <HostSearch
-        query={query}
-        onChange={(next) => {
-          setQuery(next);
-          setSelection(new Set());
-        }}
-      />
-      <div className="server-overview__summary">
+      <div className="server-overview__toolbar">
+        <HostSearch
+          query={query}
+          onChange={(next) => {
+            setQuery(next);
+            setSelection(new Set());
+          }}
+        />
         <strong>
           {t("serverOverview.summary", {
             total: visible.length,
             connected: visible.filter((row) => row.sessions.length).length,
           })}
         </strong>
-        <span>{t("serverOverview.scope")}</span>
       </div>
       <div className="server-overview__cards">
         {visible.map((row) => (
@@ -153,11 +153,17 @@ export function ServerOverview({ onClose }: { onClose: () => void }) {
               onChange={() => toggle(row.revision)}
             />
             <span className="server-overview__identity">
-              <strong>{row.host.name}</strong>
+              <span className="server-overview__heading">
+                <strong>{row.host.name}</strong>
+                <ServerStatus row={row} />
+              </span>
               {row.group && <span>{row.group}</span>}
-              <code>{serverAddress(row)}</code>
+              <code>
+                {row.host.username && `${row.host.username}@`}
+                <wbr />
+                {serverEndpoint(row.host)}
+              </code>
             </span>
-            <ServerStatus row={row} />
             <ServerLoad row={row} />
           </label>
         ))}
