@@ -15,11 +15,11 @@ export interface HostDocument {
     name: string;
     host: string;
     port: number;
-    protocol: HostProtocol;
+    protocol?: HostProtocol;
     username: string;
     authMethod: string;
-    serialDevice: string | null;
-    baudRate: number | null;
+    serialDevice?: string | null;
+    baudRate?: number | null;
     serialOptions?: SerialOptions | null;
     groupId: string | null;
     favorite: boolean;
