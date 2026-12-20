@@ -27,7 +27,10 @@ beforeEach(() => {
 const open = () => render(<RdpSurface sessionId="desktop" generation={2} active visible />);
 
 describe("RDP keyboard and mouse", () => {
-  it("switches between fixed desktop dimensions and debounced window following", async () => {
+  it.each([
+    [1000, 700],
+    [1280, 800],
+  ])("switches from fixed dimensions to a %i × %i window", async (width, height) => {
     let resize!: ResizeObserverCallback;
     const observe = vi.fn();
     const disconnect = vi.fn();
@@ -57,16 +60,13 @@ describe("RDP keyboard and mouse", () => {
     );
     expect(observe).toHaveBeenCalledOnce();
     act(() =>
-      resize(
-        [{ contentRect: { width: 1000, height: 700 } } as ResizeObserverEntry],
-        {} as ResizeObserver,
-      ),
+      resize([{ contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver),
     );
     await waitFor(() =>
       expect(rdpApi.input).toHaveBeenLastCalledWith("desktop", 2, {
         kind: "resize",
-        width: 1000,
-        height: 700,
+        width,
+        height,
       }),
     );
     view.rerender(

@@ -128,7 +128,7 @@ export function RdpSurface({
       return;
     }
     let timer = 0;
-    let requested = "1280x800";
+    let requested = "";
     const observer = new ResizeObserver(([entry]) => {
       window.clearTimeout(timer);
       if (!entry || entry.contentRect.width < 1 || entry.contentRect.height < 1) return;
