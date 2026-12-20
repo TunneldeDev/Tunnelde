@@ -37,7 +37,7 @@ describe("file history", () => {
     await waitFor(() => expect(screen.queryByText("/original-latest")).toBeNull());
     expect(fs.forget).not.toHaveBeenCalled();
   });
-  it("never retries uncertain work and requires explicit confirmation before forgetting", async () => {
+  it("never retries or forgets uncertain work", async () => {
     const fs = fixture([entry("uncertain", true)]);
     const refresh = vi.fn().mockResolvedValue(undefined);
     render(<FileHistoryButton fs={fs} source={source} refresh={refresh} disabled={false} />);
@@ -47,12 +47,10 @@ describe("file history", () => {
       (screen.getByRole("button", { name: "Undo last file operation" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Forget latest entry" }));
+    expect(
+      (screen.getByRole("button", { name: "Forget latest entry" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
     expect(fs.forget).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("No files will be deleted or restored");
-    fs.history.mockResolvedValue([]);
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    await waitFor(() => expect(fs.forget).toHaveBeenCalledWith(source, "uncertain"));
     expect(fs.undo).not.toHaveBeenCalled();
   });
   it("refreshes after a failed undo and keeps its conflict visible", async () => {

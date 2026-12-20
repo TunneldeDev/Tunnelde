@@ -106,7 +106,7 @@ export function FileHistoryButton({
               {t("sftp.refresh")}
             </Button>
             <Button
-              disabled={disabled || busy || !rows.length}
+              disabled={disabled || busy || !rows.length || rows[0]?.pending}
               onClick={() => {
                 if (forgetRequested) void undo(true);
                 else setForgetRequested(true);

@@ -101,6 +101,12 @@ fn head(records: &[Record], source: &Option<SessionIdentity>, id: &str) -> AppRe
     }
     Ok(index)
 }
+fn ensure_settled(row: &Record) -> AppResult<()> {
+    if row.pending {
+        return Err(failed("sftp.historyUncertain"));
+    }
+    Ok(())
+}
 fn retained(path: &str, id: &str, index: usize, remote: bool) -> AppResult<String> {
     let name = format!(".tunnelde-undo-{id}-{index}");
     if remote {
@@ -347,6 +353,7 @@ async fn run(app: &AppHandle, session: Option<String>, action: Action) -> AppRes
                 match action {
                     Action::Forget(id) => {
                         let index = head(&records, &native.identity, &id)?;
+                        ensure_settled(&records[index])?;
                         native.check()?;
                         records.remove(index);
                         store.save(&records).await
