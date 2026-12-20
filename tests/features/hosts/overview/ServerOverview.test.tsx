@@ -488,3 +488,31 @@ it("samples one matching SSH session per visible server and skips stale and dedi
   expect(api.remoteStats).toHaveBeenCalledExactlyOnceWith("overview-sample-a");
   view.unmount();
 });
+
+it("samples the native IPv6 endpoint while showing an unambiguous address and port", async () => {
+  const ipv6 = { ...host("a"), host: "2001:db8::10", port: 2222 };
+  useHosts.setState({ hosts: [ipv6] });
+  useSsh.setState({
+    sessions: [
+      { ...session("a", "old-port"), address: "ops@2001:db8::10:22" },
+      { ...session("a", "current-ipv6"), address: "ops@2001:db8::10:2222" },
+    ],
+  });
+  vi.mocked(api.remoteStats).mockResolvedValueOnce({
+    cpuPercent: 42,
+    sampledAt: Date.now(),
+  } as Awaited<ReturnType<typeof api.remoteStats>>);
+  render(<ServerOverview onClose={vi.fn()} />);
+  expect(screen.getByText("ops@[2001:db8::10]:2222")).toBeTruthy();
+  expect(api.remoteStats).toHaveBeenCalledExactlyOnceWith("current-ipv6");
+  expect(await screen.findByText("42%")).toBeTruthy();
+});
+
+it("distinguishes a sampling failure from a disconnected server in the card status", async () => {
+  useSsh.setState({ sessions: [session("a", "failed-sample")] });
+  vi.mocked(api.remoteStats).mockRejectedValueOnce(new Error("ssh.sessionBusy"));
+  render(<ServerOverview onClose={vi.fn()} />);
+  const card = within(check("a").closest("label")!);
+  expect((await card.findByRole("status")).textContent).toContain("The session is busy");
+  expect(within(check("b").closest("label")!).queryByRole("status")).toBeNull();
+});

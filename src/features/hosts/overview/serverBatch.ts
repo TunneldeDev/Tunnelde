@@ -14,10 +14,14 @@ export interface ServerRow {
   busy: "connecting" | "disconnecting" | null;
 }
 
-export function serverAddress({ host }: Pick<ServerRow, "host">) {
+export function serverEndpoint(host: Host) {
   const address =
     host.host.includes(":") && !host.host.startsWith("[") ? `[${host.host}]` : host.host;
-  return `${host.username ? host.username + "@" : ""}${address}:${host.port}`;
+  return `${address}:${host.port}`;
+}
+
+export function serverAddress({ host }: Pick<ServerRow, "host">) {
+  return `${host.username ? host.username + "@" : ""}${serverEndpoint(host)}`;
 }
 
 export type ServerAction = "connect" | "disconnect";

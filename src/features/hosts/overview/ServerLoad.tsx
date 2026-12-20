@@ -1,9 +1,10 @@
+import { CircleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRemoteMonitor } from "@/features/monitor/runtime/sampling";
 import { useMonitor } from "@/store/monitor/monitor";
 import { formatPercent, formatBytes } from "@/lib/text/format";
-import { serverAddress, type ServerRow } from "./serverBatch";
+import type { ServerRow } from "./serverBatch";
 
 function Gauge({ label, value, detail }: { label: string; value: number | null; detail?: string }) {
   const percent = value === null ? null : Math.max(0, Math.min(100, value));
@@ -47,8 +48,10 @@ export function ServerLoad({ row }: { row: ServerRow }) {
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, []);
-  // Avoid attributing an existing connection to an edited address.
-  const session = row.busy ? undefined : row.sessions.find((s) => s.address === serverAddress(row));
+  // SessionInfo uses the stored host verbatim. Only the display address adds IPv6 brackets.
+  const { username, host, port } = row.host;
+  const address = `${username}@${host}:${port}`;
+  const session = row.busy ? undefined : row.sessions.find((s) => s.address === address);
   const id = session?.id ?? "";
   useRemoteMonitor(id, visible && !!id);
   const entry = useMonitor((s) => (id ? s.entries[id] : undefined));
@@ -58,10 +61,19 @@ export function ServerLoad({ row }: { row: ServerRow }) {
       <Gauge label={t("panel.cpu")} value={stats?.cpuPercent ?? null} />
       <Gauge label={t("panel.memory")} {...usage(stats?.memoryUsed, stats?.memoryTotal)} />
       <Gauge label={t("panel.disk")} {...usage(stats?.diskUsed, stats?.diskTotal)} />
-      <span className="server-load__average">
-        {entry?.error ??
-          t("panel.load") + "  " + (stats?.load?.map((v) => v.toFixed(2)).join("  /  ") ?? "—")}
-      </span>
+      {entry?.error ? (
+        <span className="server-overview__failure" role="status">
+          <CircleAlert aria-hidden="true" size={14} />
+          <span>{entry.error}</span>
+        </span>
+      ) : (
+        <span className="server-load__average">
+          {t("panel.load")}{" "}
+          {entry?.loading && !stats
+            ? t("common.loading")
+            : (stats?.load?.map((v) => v.toFixed(2)).join(" / ") ?? "—")}
+        </span>
+      )}
     </span>
   );
 }
