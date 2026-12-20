@@ -85,13 +85,12 @@ and clears device selection. Loading, missing client, no devices, invalid input 
 startup failure have distinct states. External-client launches disable dismissal until the
 handoff settles, and the client owns its window and disconnect action. VNC and RDP default
 to embedded workspace desktops and offer explicit switches to their configured external clients.
-An explicit SSH switch launches
-one-time endpoints with the selected SSH client while saved hosts keep the reviewed flow.
+SSH always uses the built-in client, including one-time endpoints.
 
 ## External connection client settings
 
 Settings → Network & proxies → External connection clients
-(`features/settings/components/ConnectionClientsView.tsx`) lists five protocols.
+(`features/settings/components/ConnectionClientsView.tsx`) lists VNC, TELNET, RDP and serial clients. SSH uses the built-in client.
 Each row shows detection status, executable path and installation source above shared
 actions for choosing an executable, restoring automatic detection, installing or opening
 the official guide, and checking again. Paths, sources and actions wrap in narrow panels.

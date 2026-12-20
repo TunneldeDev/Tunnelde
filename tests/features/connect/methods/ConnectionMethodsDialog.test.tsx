@@ -90,19 +90,10 @@ describe("connection methods", () => {
     expect(useDialogs.getState().dialog.kind).toBe("connectionMethods");
   });
 
-  it("starts an external SSH client only after an explicit opt-in", async () => {
+  it("keeps SSH built in without an external-client opt-in", () => {
     open();
-    fireEvent.click(
-      screen.getByRole("switch", { name: "Use an external SSH client for this connection" }),
-    );
-    await screen.findByText(/handles sign-in/);
-    expect(invoke()).toHaveBeenCalledWith("connection_client", { method: "ssh" });
-    fireEvent.change(input("Host"), { target: { value: "lab.example" } });
-    fireEvent.click(button("Open client"));
-    await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(invoke()).toHaveBeenLastCalledWith("connection_launch", {
-      request: { method: "ssh", host: "lab.example", port: 22 },
-    });
+    expect(screen.queryByRole("switch", { name: "Use an external SSH client for this connection" })).toBeNull();
+    expect(invoke()).not.toHaveBeenCalled();
   });
 
   it("keeps SSH creation and reviewed terminal connection in their existing dialogs", () => {

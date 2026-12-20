@@ -7,9 +7,8 @@ import type { ClientAction, ClientSettings, ExternalMethod } from "@/lib/api/con
 import { presentError } from "@/lib/api/errors";
 import type { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 
-const methods: ExternalMethod[] = ["ssh", "vnc", "telnet", "rdp", "serial"];
+const methods = ["vnc", "telnet", "rdp", "serial"] as const;
 const methodLabels = {
-  ssh: "connectionClients.methods.ssh",
   vnc: "connectionClients.methods.vnc",
   telnet: "connectionClients.methods.telnet",
   rdp: "connectionClients.methods.rdp",
