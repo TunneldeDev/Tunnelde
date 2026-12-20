@@ -411,6 +411,7 @@ fn build_config(
         .with_destination(Destination::from_parts(host.clone(), request.port))
         .with_username(username)
         .with_password(std::mem::take(&mut *password))
+        .with_autologon(true)
         .with_client_name("Tunnelde")
         .with_client_build(1)
         .with_client_dir("Tunnelde")

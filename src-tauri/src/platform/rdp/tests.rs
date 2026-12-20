@@ -158,6 +158,7 @@ fn connection_request_requires_credentials_and_uses_strict_tls() {
         ironrdp_tls::CertificateValidation::Strict
     );
     assert!(config.certificate_validation_callback().is_some());
+    assert!(config.connector().autologon);
     let mut uppercase = request();
     uppercase.host = "RDP.TEST".into();
     let config = super::build_config(uppercase, reject.clone()).unwrap();
