@@ -74,14 +74,32 @@ export async function connectHostDirectly(
     );
     return;
   }
+  if (after === "monitor") {
+    const existing = useSsh.getState().sessions.find(
+      (item) =>
+        item.hostId === host.id && item.purpose !== "forwarding" && item.purpose !== "mounts",
+    );
+    if (existing) {
+      useWorkspace.getState().openMonitor(existing);
+      return;
+    }
+  }
   let prompt: Promise<void> | undefined;
   const session = await useSsh
     .getState()
-    .connect({ hostId: host.id, cols: 120, rows: 32 }, (error) => {
-      prompt = new Promise<void>((resolve) =>
-        useDialogs.getState().openConnect(host, after, "connect", presentError(error), resolve),
-      );
-    });
+    .connect(
+      {
+        hostId: host.id,
+        ...(after === "monitor" ? { background: true, purpose: "monitor" as const } : {}),
+        cols: 120,
+        rows: 32,
+      },
+      (error) => {
+        prompt = new Promise<void>((resolve) =>
+          useDialogs.getState().openConnect(host, after, "connect", presentError(error), resolve),
+        );
+      },
+    );
   if (!session) {
     await prompt;
     return;

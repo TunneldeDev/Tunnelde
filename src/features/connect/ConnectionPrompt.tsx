@@ -25,7 +25,7 @@ export interface ConnectionPromptProps {
   after?: "terminal" | "sftp" | "monitor" | "processes" | "background";
   intent?: "connect" | "installKey";
   initialError?: string;
-  purpose?: "forwarding";
+  purpose?: "forwarding" | "monitor";
   context?: ReactNode;
   /** A pinned acquisition owns consent/storage policy outside this prompt. */
   pinned?: boolean;

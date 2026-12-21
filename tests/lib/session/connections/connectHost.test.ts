@@ -72,7 +72,16 @@ describe("direct host connection", () => {
       expect(
         { sftp: openSftp, monitor: openMonitor, processes: openProcesses }[after],
       ).toHaveBeenCalledWith(session);
+      if (after === "monitor")
+        expect(apiMock.sshConnect).toHaveBeenCalledWith({
+          hostId: host.id,
+          background: true,
+          purpose: "monitor",
+          cols: 120,
+          rows: 32,
+        });
       expect(useDialogs.getState().dialog.kind).toBe("none");
+      useSsh.setState({ sessions: [] });
       apiMock.sshConnect.mockRejectedValueOnce({ code: "ssh", message: "ssh.hostKeyUntrusted" });
       const pending = connectHostDirectly(host, after);
       await vi.waitFor(() =>
@@ -201,5 +210,22 @@ describe("direct host connection", () => {
     resolve({ id: "s1", hostId: "h1" });
     await Promise.all([first, second]);
     expect(useSsh.getState().connectingHostIds).toEqual([]);
+  });
+
+  it("reuses an existing ordinary connection for a monitor without opening another SSH session", async () => {
+    const session = {
+      id: "existing",
+      hostId: host.id,
+      purpose: "terminal",
+      title: "Web",
+      address: "Web",
+      cols: 120,
+      rows: 32,
+      connectedAt: Date.now(),
+    } as const;
+    useSsh.setState({ sessions: [session] });
+    await connectHostDirectly(host, "monitor");
+    expect(openMonitor).toHaveBeenCalledExactlyOnceWith(session);
+    expect(apiMock.sshConnect).not.toHaveBeenCalled();
   });
 });

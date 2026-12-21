@@ -183,6 +183,16 @@ describe("embedded RDP desktop", () => {
         password: "test-password",
         width: 1280,
         height: 800,
+        colorDepth: 32,
+        redirectPrinters: false,
+        clipboardSync: true,
+        connectionSpeed: "broadband",
+        bitmapCache: true,
+        desktopComposition: false,
+        customWidth: 1600,
+        customHeight: 900,
+        applicationShortcuts: true,
+        cursorMode: "remote",
       }),
     );
     expect(await screen.findByRole("button", { name: "Cancel" })).toBeTruthy();

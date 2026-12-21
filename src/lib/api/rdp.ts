@@ -1,5 +1,6 @@
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import { desktopHostProfile } from "./desktopHosts";
+import type { RdpCursorMode } from "./desktopHosts";
 
 export type RdpStatus = "probing" | "connecting" | "connected" | "disconnected" | "error";
 
@@ -28,13 +29,26 @@ export interface RdpConnectionTarget {
   hostId?: string;
 }
 
-export interface RdpCredentials extends RdpConnectionTarget {
+export interface RdpCredentials extends RdpConnectionTarget, RdpConnectionOptionsPayload {
   username: string;
   sessionId: string;
   width: number;
   height: number;
   password: string;
   domain?: string;
+}
+
+export interface RdpConnectionOptionsPayload {
+  colorDepth: 16 | 32;
+  redirectPrinters: boolean;
+  clipboardSync: boolean;
+  connectionSpeed: "modem" | "broadband" | "lan";
+  bitmapCache: boolean;
+  desktopComposition: boolean;
+  customWidth: number;
+  customHeight: number;
+  applicationShortcuts: boolean;
+  cursorMode: RdpCursorMode;
 }
 
 export type RdpInputRequest =

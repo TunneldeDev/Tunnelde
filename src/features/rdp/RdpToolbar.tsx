@@ -1,4 +1,4 @@
-import { Monitor, Unplug } from "lucide-react";
+import { Maximize2, Minimize2, Monitor, Unplug } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Select } from "@/components/ui/form/Select";
@@ -12,6 +12,8 @@ export function RdpToolbar({
   onDisplayChange,
   onDisconnect,
   onSecureAttention,
+  fullscreen = false,
+  onToggleFullscreen,
 }: {
   endpoint: string;
   status: RdpStatus;
@@ -19,6 +21,8 @@ export function RdpToolbar({
   onDisplayChange(value: string): void;
   onDisconnect(): void;
   onSecureAttention(): void;
+  fullscreen?: boolean;
+  onToggleFullscreen?(): void;
 }) {
   const { t } = useTranslation();
   const connected = status === "connected";
@@ -39,6 +43,7 @@ export function RdpToolbar({
             value={display}
             options={[
               { value: "window", label: t("rdp.followWindow") },
+              { value: "custom", label: t("rdp.customResolution") },
               ...RDP_RESOLUTIONS.map((value) => ({ value, label: value.replace("x", " × ") })),
             ]}
             onChange={onDisplayChange}
@@ -46,6 +51,16 @@ export function RdpToolbar({
           {connected ? (
             <Button size="sm" variant="secondary" onClick={onSecureAttention}>
               {t("rdp.sendCtrlAltDelete")}
+            </Button>
+          ) : null}
+          {connected && onToggleFullscreen ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              leading={fullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+              onClick={onToggleFullscreen}
+            >
+              {t(fullscreen ? "rdp.exitFullscreen" : "rdp.fullscreen")}
             </Button>
           ) : null}
           <Button

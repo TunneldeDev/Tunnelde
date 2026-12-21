@@ -90,6 +90,7 @@ fn desktop_options_are_bounded_and_do_not_accept_secret_fields() {
     .is_err());
     for display in [
         "window",
+        "custom",
         "1280x800",
         "1366x768",
         "1920x1080",
@@ -103,4 +104,16 @@ fn desktop_options_are_bounded_and_do_not_accept_secret_fields() {
         .validate()
         .unwrap();
     }
+    assert!(Options {
+        custom_width: 639,
+        ..Default::default()
+    }
+    .validate()
+    .is_err());
+    assert!(Options {
+        custom_height: 4321,
+        ..Default::default()
+    }
+    .validate()
+    .is_err());
 }

@@ -2,10 +2,10 @@
 //! during tab moves. Passwords never enter snapshots or workspace persistence.
 use crate::error::{AppError, AppResult};
 use ironrdp_client::{
-    config::{Config, ConfigBuilder, Destination},
+    config::{ClipboardType, Config, ConfigBuilder, Destination},
     rdp::{RdpClient, RdpInputEvent, RdpInputSender, RdpOutputEvent},
 };
-use ironrdp_pdu::rdp::capability_sets::MajorPlatformType;
+use ironrdp_pdu::rdp::{capability_sets::MajorPlatformType, client_info::PerformanceFlags};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -27,6 +27,30 @@ use keyboard::keyboard_event;
 const FAILED: &str = "rdp.connectionFailed";
 const FRAME_FAILED: &str = "rdp.frameUnavailable";
 const MAX_FRAME_PIXELS: usize = 16 * 1024 * 1024;
+
+fn default_color_depth() -> u32 {
+    32
+}
+
+fn default_clipboard_sync() -> bool {
+    true
+}
+
+fn default_connection_speed() -> String {
+    "broadband".to_owned()
+}
+
+fn default_bitmap_cache() -> bool {
+    true
+}
+
+fn default_application_shortcuts() -> bool {
+    true
+}
+
+fn default_cursor_mode() -> String {
+    "remote".to_owned()
+}
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -174,6 +198,32 @@ pub(crate) struct ConnectRequest {
     width: u16,
     height: u16,
     host_id: Option<String>,
+    #[serde(default = "default_color_depth")]
+    color_depth: u32,
+    #[serde(default)]
+    redirect_printers: bool,
+    #[serde(default = "default_clipboard_sync")]
+    clipboard_sync: bool,
+    #[serde(default = "default_connection_speed")]
+    connection_speed: String,
+    #[serde(default = "default_bitmap_cache")]
+    bitmap_cache: bool,
+    #[serde(default)]
+    desktop_composition: bool,
+    // Custom dimensions are represented by width/height. Accept the persisted
+    // option fields here so the strict IPC schema remains forward compatible.
+    #[serde(default)]
+    _custom_width: Option<u16>,
+    #[serde(default)]
+    _custom_height: Option<u16>,
+    /// Input policy consumed by the surface; IronRDP has no server-side switch for this.
+    #[serde(default = "default_application_shortcuts")]
+    #[serde(rename = "applicationShortcuts")]
+    _application_shortcuts: bool,
+    /// Cursor rendering is owned by the desktop surface; keep the setting in
+    /// the strict connection contract so saved profiles can be passed intact.
+    #[serde(default = "default_cursor_mode", rename = "cursorMode")]
+    _cursor_mode: String,
 }
 
 #[tauri::command]
@@ -434,6 +484,35 @@ fn build_config(
     } else {
         MajorPlatformType::UNIX
     };
+    if !matches!(request.color_depth, 16 | 32)
+        || !matches!(
+            request.connection_speed.as_str(),
+            "modem" | "broadband" | "lan"
+        )
+        || !(640..=7680).contains(&request.width)
+        || !(480..=4320).contains(&request.height)
+        || u32::from(request.width) * u32::from(request.height) > MAX_FRAME_PIXELS as u32
+    {
+        return Err(AppError::validation("rdp.invalidInput"));
+    }
+    let mut performance = PerformanceFlags::default();
+    if request.desktop_composition {
+        performance.insert(PerformanceFlags::ENABLE_DESKTOP_COMPOSITION);
+    } else {
+        performance.remove(PerformanceFlags::ENABLE_DESKTOP_COMPOSITION);
+    }
+    if request.connection_speed == "modem" {
+        performance.insert(
+            PerformanceFlags::DISABLE_WALLPAPER
+                | PerformanceFlags::DISABLE_THEMING
+                | PerformanceFlags::DISABLE_CURSOR_SHADOW,
+        );
+    }
+    let compression = match request.connection_speed.as_str() {
+        "modem" => 0,
+        "lan" => 3,
+        _ => 2,
+    };
     let mut builder = ConfigBuilder::new()
         .with_destination(Destination::from_parts(host.clone(), request.port))
         .with_username(username)
@@ -445,6 +524,21 @@ fn build_config(
         .with_platform(platform)
         .with_desktop_width(request.width)
         .with_desktop_height(request.height)
+        .with_color_depth(request.color_depth)
+        .with_performance_flags(performance)
+        .with_compression_level(compression)
+        .with_clipboard(if request.clipboard_sync {
+            ClipboardType::Enable
+        } else {
+            ClipboardType::Disable
+        })
+        .with_rdpdr(request.redirect_printers)
+        .with_printers(request.redirect_printers)
+        .with_egfx_persistent_cache(if request.bitmap_cache {
+            ironrdp_client::egfx_cache::default_cache_path()
+        } else {
+            None
+        })
         .with_pointer_software_rendering(true)
         .with_certificate_validation(ironrdp_tls::CertificateValidation::Strict)
         .with_certificate_validation_callback(verifier)

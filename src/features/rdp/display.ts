@@ -5,13 +5,14 @@ export const RDP_RESOLUTIONS = [
   "2560x1440",
   "3840x2160",
 ] as const;
-export type RdpDisplay = "window" | (typeof RDP_RESOLUTIONS)[number];
+export type RdpDisplay = "window" | "custom" | (typeof RDP_RESOLUTIONS)[number];
 
 export function isRdpDisplay(value: unknown): value is RdpDisplay {
-  return value === "window" || RDP_RESOLUTIONS.some((size) => size === value);
+  return value === "window" || value === "custom" || RDP_RESOLUTIONS.some((size) => size === value);
 }
 
-export function fixedDesktopSize(display: RdpDisplay) {
-  const [width, height] = (display === "window" ? "1280x800" : display).split("x").map(Number);
+export function fixedDesktopSize(display: RdpDisplay, customWidth = 1600, customHeight = 900) {
+  const size = display === "window" ? "1280x800" : display === "custom" ? `${customWidth}x${customHeight}` : display;
+  const [width, height] = size.split("x").map(Number);
   return { width: width!, height: height! };
 }

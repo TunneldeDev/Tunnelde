@@ -3617,7 +3617,38 @@
       "probing": "正在验证服务器证书"
     },
     "resolution": "分辨率",
-    "followWindow": "跟随窗口"
+    "followWindow": "跟随窗口",
+    "advancedSettings": "RDP 高级设置",
+    "advancedHint": "展开设置分辨率、重定向和传输优化。",
+    "customResolution": "自定义分辨率",
+    "customWidth": "自定义宽度",
+    "customHeight": "自定义高度",
+    "colorDepth": "颜色深度",
+    "bits": "{{count}} 位",
+    "connectionSpeed": "连接速度",
+    "clipboardSync": "剪贴板同步",
+    "clipboardHint": "允许本地与远程桌面交换剪贴板内容。",
+    "redirectPrinters": "打印机重定向",
+    "printerHint": "将本地打印机提供给远程会话。",
+    "bitmapCache": "位图缓存",
+    "bitmapCacheHint": "重新连接时复用缓存的图像。",
+    "desktopComposition": "桌面组合",
+    "desktopCompositionHint": "允许远程桌面视觉组合效果。",
+    "applicationShortcuts": "应用组合键",
+    "applicationShortcutsHint": "将 Ctrl、Alt 和 Meta 组合键发送到远程桌面。",
+    "cursorMode": "光标显示",
+    "cursorModes": {
+      "remote": "显示远端光标",
+      "local": "显示本机光标",
+      "both": "显示两端光标"
+    },
+    "fullscreen": "全屏",
+    "exitFullscreen": "退出全屏",
+    "speeds": {
+      "modem": "调制解调器",
+      "broadband": "宽带",
+      "lan": "局域网"
+    }
   },
   "vnc": {
     "title": "VNC 桌面",
