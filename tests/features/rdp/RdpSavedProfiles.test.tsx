@@ -206,8 +206,7 @@ describe("saved RDP connection workflow", () => {
       }),
     );
     expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA");
-    expect(screen.getByRole("switch", { name: "Remember password" })).toHaveAttribute(
-      "aria-checked",
+    expect(screen.getByRole("switch", { name: "Remember password" }).getAttribute("aria-checked")).toBe(
       "false",
     );
   });
@@ -277,7 +276,7 @@ describe("saved RDP connection workflow", () => {
     fireEvent.click(screen.getByText("Advanced RDP settings"));
     fireEvent.change(screen.getByLabelText("Custom width"), { target: { value: "1920" } });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect((await screen.findByRole("alert")).textContent).toContain(
       "Could not save RDP host settings. profile storage unavailable",
     );
   });
