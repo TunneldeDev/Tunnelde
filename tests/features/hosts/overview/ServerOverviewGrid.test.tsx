@@ -59,7 +59,7 @@ it("drops unknown and duplicate stored hosts, bounds sizes and includes newly sa
 });
 
 it("lets the overview body own wheel scrolling over monitor cards", () => {
-  const css = readStylesheet("src/styles/app.css");
+  const css = readStylesheet("src/features/hosts/overview/serverOverview.css");
   const rule = css.match(/\.server-overview__dashboard \.monitor-widget__body\s*\{([^}]*)\}/s)?.[1];
   expect(rule).toMatch(/overflow:\s*visible;/);
   expect(rule).toMatch(/overscroll-behavior:\s*auto;/);
