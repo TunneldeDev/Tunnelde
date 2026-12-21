@@ -116,6 +116,9 @@
   padding: 4px 8px;
   border-bottom: 1px solid var(--td-border);
 }
+.background-panel__manage-menu {
+  width: min(320px, calc(100vw - 16px));
+}
 .background-panel__selection {
   min-width: 0;
   margin-left: auto;

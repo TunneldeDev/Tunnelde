@@ -3118,6 +3118,7 @@
     "progress": "処理済み {{done}} / {{total}} · 失敗 {{failed}}",
     "closed": "切断済み {{closed}} / {{total}}",
     "stop": "待機中のホストを停止",
+    "doubleClickMonitor": "ダブルクリックしてこのホストのモニターを開く",
     "back": "一覧に戻る"
   },
   "connections": {

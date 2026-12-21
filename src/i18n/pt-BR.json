@@ -3129,6 +3129,7 @@
     "progress": "Processados {{done}} / {{total}} · Falhas {{failed}}",
     "closed": "Sessões encerradas {{closed}} / {{total}}",
     "stop": "Parar hosts na fila",
+    "doubleClickMonitor": "Clique duas vezes para abrir o monitoramento deste host",
     "back": "Voltar à visão geral"
   },
   "connections": {

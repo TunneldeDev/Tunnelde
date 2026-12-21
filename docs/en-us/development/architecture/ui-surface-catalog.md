@@ -491,7 +491,7 @@ Visible cards share the monitor sampler for one ordinary SSH session matching th
 
 Files, Monitor and Processes first attempt the requested connection directly. Only actual authentication or trust requirements open the connection prompt. Multi-host monitor actions await each prompt before proceeding to the next host. The private trust center lists SSH keys and RDP TLS exceptions separately, including when they share an endpoint; removal compares the displayed protocol and revision fields.
 
-Server overview opens from an icon in the Hosts panel header as an integrated workbench panel. Column settings only configure the host view and columns. The overview reuses monitor dashboard ordering and resizing, persists host card layouts, and supports opening detailed monitors for one host or a selection. Hiding or moving the overview does not reconnect hosts; inactive content suspends sampling.
+Server overview opens from an icon in the Hosts panel header as an integrated workbench panel. Column settings only configure the host view and columns. The overview reuses monitor dashboard ordering and resizing, persists host card layouts, and opens a host monitor by double-clicking its dashboard card. The overview body owns scrolling across cards. Hiding or moving the overview does not reconnect hosts; inactive content suspends sampling.
 
 Settings → Network has nested destinations for the default route, proxy profiles, feature routes, plugin routes, connection test and external clients. Security has destinations for credential storage, app protection, authenticator settings and trusted hosts. Trusted hosts live in a default-collapsed table in Security with search/filter, refresh and revision-checked Forget; the activity bar no longer has a Trusted hosts button. Narrow tables scroll horizontally, and the same controls work in floating Settings. Forget confirmation wraps long host names and fingerprints within the dialog, with the reviewed identity on a separate line.
 
@@ -502,10 +502,11 @@ The shared process table displays TCP/UDP listening ports and supports `@port:` 
 ### Background task management
 
 The task panel keeps its finished-task action and groups batch management under a
-single menu. Selection mode adds per-row checkboxes and contextual actions. Bulk
-removal and permanent deletion use a confirmation dialog. Expanded transfer rows
-offer separate source and target location actions that open their captured parent
-directory through the shared file pane.
+single wide menu so localized destructive labels remain readable and accessible.
+Selection mode adds per-row checkboxes and contextual actions. Bulk removal and
+permanent deletion use a confirmation dialog. Expanded transfer rows offer separate
+source and target location actions that open their captured parent directory through
+the shared file pane.
 
 
 ### File history commands

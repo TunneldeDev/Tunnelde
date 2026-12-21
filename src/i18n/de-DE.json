@@ -3118,6 +3118,7 @@
     "progress": "Bearbeitet {{done}} / {{total}} · Fehlgeschlagen {{failed}}",
     "closed": "Geschlossen {{closed}} / {{total}}",
     "stop": "Wartende Hosts stoppen",
+    "doubleClickMonitor": "Doppelklicken, um die Überwachung dieses Hosts zu öffnen",
     "back": "Zurück zur Übersicht"
   },
   "connections": {

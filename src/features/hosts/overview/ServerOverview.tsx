@@ -117,7 +117,17 @@ export function ServerOverview({
         </div>
         <ServerOverviewGrid rows={rows} visible={new Set(visible.map((row) => row.host.id))}>
           {(row) => (
-            <div className="server-overview__card">
+            <div
+              className="server-overview__card"
+              title={t("serverOverview.doubleClickMonitor")}
+              onDoubleClick={(event) => {
+                if (row.busy || (event.target as HTMLElement).closest("input,button,a")) return;
+                void run({
+                  operation: "monitor",
+                  host: { id: row.host.id, revision: row.revision },
+                });
+              }}
+            >
               <label className="server-overview__select">
                 <input
                   type="checkbox"
@@ -141,19 +151,6 @@ export function ServerOverview({
                 </span>
               </label>
               <ServerLoad row={row} active={active} />
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!!row.busy}
-                onClick={() =>
-                  void run({
-                    operation: "monitor",
-                    host: { id: row.host.id, revision: row.revision },
-                  })
-                }
-              >
-                {t("monitor.open")}
-              </Button>
             </div>
           )}
         </ServerOverviewGrid>
@@ -199,25 +196,6 @@ export function ServerOverview({
           onClick={() => setBatch({ action: "connect", rows: connect })}
         >
           {t("terminal.connect")} ({connect.length})
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={!selected.length}
-          onClick={() => {
-            void (async () => {
-              for (const row of selected) {
-                if (
-                  !(await run({
-                    operation: "monitor",
-                    host: { id: row.host.id, revision: row.revision },
-                  }))
-                )
-                  break;
-              }
-            })();
-          }}
-        >
-          {t("monitor.open")} ({selected.length})
         </Button>
       </div>
     </div>
