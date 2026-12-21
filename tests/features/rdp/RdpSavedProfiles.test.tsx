@@ -26,7 +26,19 @@ const sessionId = "416573a0-0137-4c66-b569-11bb829b91c3";
 const target = { hostId: "saved", host: "rdp.test", port: 3389, username: "alex" };
 const profile: DesktopHostProfile = {
   password: "vault-secret",
-  options: { domain: "QA", display: "1920x1080" },
+  options: {
+    domain: "QA",
+    display: "custom",
+    customWidth: 1600,
+    customHeight: 900,
+    colorDepth: 16,
+    redirectPrinters: true,
+    clipboardSync: false,
+    connectionSpeed: "lan",
+    bitmapCache: false,
+    desktopComposition: true,
+    applicationShortcuts: true,
+  },
 };
 const state = (extra: Partial<RdpSessionSnapshot> = {}): RdpSessionSnapshot => ({
   sessionId,
@@ -64,14 +76,23 @@ describe("saved RDP connection workflow", () => {
       sessionId,
       password: "vault-secret",
       domain: "QA",
-      width: 1920,
-      height: 1080,
+      width: 1600,
+      height: 900,
+      colorDepth: 16,
+      redirectPrinters: true,
+      clipboardSync: false,
+      connectionSpeed: "lan",
+      bitmapCache: false,
+      desktopComposition: true,
+      customWidth: 1600,
+      customHeight: 900,
+      applicationShortcuts: true,
     });
     expect(rdpApi.profile).toHaveBeenCalledWith({
       action: "save",
       target: { ...target, protocol: "rdp" },
       password: "vault-secret",
-      options: { domain: "QA", display: "1920x1080" },
+      options: expect.objectContaining({ domain: "QA", display: "custom", customWidth: 1600 }),
     });
     fireEvent.click(screen.getByRole("button", { name: "Resolution" }));
     fireEvent.click(screen.getByRole("option", { name: "Follow window" }));
@@ -79,7 +100,7 @@ describe("saved RDP connection workflow", () => {
       expect(rdpApi.profile).toHaveBeenLastCalledWith({
         action: "save",
         target: { ...target, protocol: "rdp" },
-        options: { domain: "QA", display: "window" },
+        options: expect.objectContaining({ domain: "QA", display: "window", customWidth: 1600 }),
       }),
     );
     act(() => receive(state({ generation: 2, revision: 2, status: "connected" })));

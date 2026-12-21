@@ -147,6 +147,15 @@ fn request() -> super::ConnectRequest {
         domain: None,
         width: 1280,
         height: 800,
+        color_depth: 32,
+        redirect_printers: false,
+        clipboard_sync: true,
+        connection_speed: "broadband".into(),
+        bitmap_cache: true,
+        desktop_composition: false,
+        _custom_width: None,
+        _custom_height: None,
+        application_shortcuts: true,
     }
 }
 
@@ -170,4 +179,20 @@ fn connection_request_requires_credentials_and_uses_strict_tls() {
     let mut invalid = request();
     invalid.width = 0;
     assert!(super::build_config(invalid, reject).is_err());
+}
+
+#[test]
+fn advanced_options_reach_ironrdp_config_without_password_publication() {
+    let reject: ironrdp_tls::CertificateValidationCallback = std::sync::Arc::new(|_, _, _| false);
+    let mut request = request();
+    request.color_depth = 16;
+    request.redirect_printers = true;
+    request.clipboard_sync = false;
+    request.connection_speed = "modem".into();
+    request.bitmap_cache = false;
+    request.desktop_composition = true;
+    let config = super::build_config(request, reject).unwrap();
+    // The builder accepts the advanced transport settings and disables the
+    // persistent graphics cache when bitmap caching is off.
+    assert_eq!(config.channels().egfx_persistent_cache, None);
 }

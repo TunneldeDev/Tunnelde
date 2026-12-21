@@ -23,6 +23,9 @@ export function RdpSurface({
   active,
   api = rdpApi,
   display = "window",
+  customWidth = 1600,
+  customHeight = 900,
+  applicationShortcuts = true,
 }: {
   sessionId: string;
   generation: number;
@@ -30,6 +33,9 @@ export function RdpSurface({
   active: boolean;
   api?: RdpDesktopApi;
   display?: RdpDisplay;
+  customWidth?: number;
+  customHeight?: number;
+  applicationShortcuts?: boolean;
 }) {
   const { t } = useTranslation();
   const controller = usePanelViewController();
@@ -124,7 +130,7 @@ export function RdpSurface({
   useEffect(() => {
     if (!visible || !surface.current) return;
     if (display !== "window") {
-      send({ kind: "resize", ...fixedDesktopSize(display) });
+      send({ kind: "resize", ...fixedDesktopSize(display, customWidth, customHeight) });
       return;
     }
     let timer = 0;
@@ -146,7 +152,7 @@ export function RdpSurface({
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [send, visible, display]);
+  }, [send, visible, display, customWidth, customHeight]);
 
   const text = (value: string) => {
     const modifiers = [...keys.current.values()].filter((request) =>
@@ -165,6 +171,7 @@ export function RdpSurface({
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation();
     if (event.nativeEvent.isComposing || event.keyCode === 229 || composing.current) return;
+    if (!applicationShortcuts && (event.ctrlKey || event.altKey || event.metaKey)) return;
     // A new physical key starts a separate edit even when the previous IME
     // commit did not emit a trailing input event in this webview.
     compositionCommit.current = null;

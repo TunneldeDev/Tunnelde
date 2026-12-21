@@ -379,7 +379,7 @@ export interface SshSession {
 
 export interface SshConnectRequest {
   background?: boolean;
-  purpose?: "forwarding";
+  purpose?: "forwarding" | "monitor";
   jumpCredentials?: Record<string, { password?: string; passphrase?: string }>;
   hostId: string;
   password?: string | null;

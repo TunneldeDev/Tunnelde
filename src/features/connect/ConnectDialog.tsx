@@ -15,7 +15,7 @@ interface ConnectDialogProps {
   intent?: "connect" | "installKey";
   initialError?: string;
   onClose: () => void;
-  purpose?: "forwarding";
+  purpose?: "forwarding" | "monitor";
   context?: ReactNode;
   /** Optional exclusive host acquisition, with its own native lifetime. */
   connectSession?: (request: SshConnectRequest, review?: ConnectionReview) => Promise<SshSession>;

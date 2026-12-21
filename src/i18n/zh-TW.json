@@ -3617,7 +3617,32 @@
       "probing": "正在驗證伺服器憑證"
     },
     "resolution": "解析度",
-    "followWindow": "跟隨視窗"
+    "followWindow": "跟隨視窗",
+    "advancedSettings": "RDP 進階設定",
+    "advancedHint": "展開以設定解析度、重新導向與傳輸最佳化。",
+    "customResolution": "自訂解析度",
+    "customWidth": "自訂寬度",
+    "customHeight": "自訂高度",
+    "colorDepth": "色彩深度",
+    "bits": "{{count}} 位元",
+    "connectionSpeed": "連線速度",
+    "clipboardSync": "剪貼簿同步",
+    "clipboardHint": "允許本機與遠端桌面交換剪貼簿內容。",
+    "redirectPrinters": "印表機重新導向",
+    "printerHint": "讓遠端工作階段使用本機印表機。",
+    "bitmapCache": "點陣圖快取",
+    "bitmapCacheHint": "重新連線時重用快取圖像。",
+    "desktopComposition": "桌面合成",
+    "desktopCompositionHint": "允許遠端桌面視覺合成效果。",
+    "applicationShortcuts": "應用程式組合鍵",
+    "applicationShortcutsHint": "將 Ctrl、Alt 和 Meta 組合鍵傳送到遠端桌面。",
+    "fullscreen": "全螢幕",
+    "exitFullscreen": "退出全螢幕",
+    "speeds": {
+      "modem": "數據機",
+      "broadband": "寬頻",
+      "lan": "區域網路"
+    }
   },
   "vnc": {
     "title": "VNC 桌面",

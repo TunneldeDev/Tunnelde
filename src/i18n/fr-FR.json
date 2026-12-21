@@ -1068,7 +1068,6 @@
     "listeners": "Ports en écoute",
     "listenersHint": "Points de terminaison visibles par le compte distant. Les droits ou les outils manquants peuvent masquer des écoutes. L’identité du processus est revérifiée avant l’arrêt.",
     "filterPort": "Filtrer ce port",
-
     "title": "Processus",
     "name": "Nom",
     "pid": "PID",
@@ -3632,7 +3631,32 @@
       "probing": "Vérification du certificat du serveur"
     },
     "resolution": "Résolution",
-    "followWindow": "Suivre la fenêtre"
+    "followWindow": "Suivre la fenêtre",
+    "advancedSettings": "Advanced RDP settings",
+    "advancedHint": "Expand for display and transport options.",
+    "customResolution": "Custom resolution",
+    "customWidth": "Custom width",
+    "customHeight": "Custom height",
+    "colorDepth": "Color depth",
+    "bits": "{{count}}-bit",
+    "connectionSpeed": "Connection speed",
+    "clipboardSync": "Clipboard synchronization",
+    "clipboardHint": "Allow text and clipboard data to move between local and remote desktops.",
+    "redirectPrinters": "Printer redirection",
+    "printerHint": "Make local printers available in the remote session.",
+    "bitmapCache": "Persistent bitmap cache",
+    "bitmapCacheHint": "Reuse cached graphics when reconnecting.",
+    "desktopComposition": "Desktop composition",
+    "desktopCompositionHint": "Allow remote visual composition effects.",
+    "applicationShortcuts": "Application key combinations",
+    "applicationShortcutsHint": "Send Ctrl, Alt and Meta combinations to the remote desktop.",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "speeds": {
+      "modem": "Modem",
+      "broadband": "Broadband",
+      "lan": "LAN"
+    }
   },
   "vnc": {
     "title": "Bureau VNC",

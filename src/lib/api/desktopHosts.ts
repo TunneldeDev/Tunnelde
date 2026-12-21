@@ -13,6 +13,15 @@ export interface DesktopHostOptions {
   domain: string;
   display: RdpDisplay;
   fit?: boolean;
+  colorDepth?: 16 | 32;
+  redirectPrinters?: boolean;
+  clipboardSync?: boolean;
+  connectionSpeed?: "modem" | "broadband" | "lan";
+  bitmapCache?: boolean;
+  desktopComposition?: boolean;
+  customWidth?: number;
+  customHeight?: number;
+  applicationShortcuts?: boolean;
 }
 export interface DesktopHostProfile {
   password: string | null;

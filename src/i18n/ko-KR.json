@@ -1065,7 +1065,6 @@
     "listeners": "수신 대기 포트",
     "listenersHint": "원격 계정에서 볼 수 있는 엔드포인트입니다. 권한이나 도구에 따라 숨겨질 수 있습니다. 종료 전에 프로세스 ID를 다시 확인합니다.",
     "filterPort": "이 포트로 필터",
-
     "title": "프로세스",
     "name": "이름",
     "pid": "PID",
@@ -3617,7 +3616,32 @@
       "probing": "서버 인증서 확인 중"
     },
     "resolution": "해상도",
-    "followWindow": "창 크기에 맞춤"
+    "followWindow": "창 크기에 맞춤",
+    "advancedSettings": "Advanced RDP settings",
+    "advancedHint": "Expand for display and transport options.",
+    "customResolution": "Custom resolution",
+    "customWidth": "Custom width",
+    "customHeight": "Custom height",
+    "colorDepth": "Color depth",
+    "bits": "{{count}}-bit",
+    "connectionSpeed": "Connection speed",
+    "clipboardSync": "Clipboard synchronization",
+    "clipboardHint": "Allow text and clipboard data to move between local and remote desktops.",
+    "redirectPrinters": "Printer redirection",
+    "printerHint": "Make local printers available in the remote session.",
+    "bitmapCache": "Persistent bitmap cache",
+    "bitmapCacheHint": "Reuse cached graphics when reconnecting.",
+    "desktopComposition": "Desktop composition",
+    "desktopCompositionHint": "Allow remote visual composition effects.",
+    "applicationShortcuts": "Application key combinations",
+    "applicationShortcutsHint": "Send Ctrl, Alt and Meta combinations to the remote desktop.",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "speeds": {
+      "modem": "Modem",
+      "broadband": "Broadband",
+      "lan": "LAN"
+    }
   },
   "vnc": {
     "title": "VNC 데스크톱",

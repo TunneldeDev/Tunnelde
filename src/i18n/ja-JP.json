@@ -1065,7 +1065,6 @@
     "listeners": "待ち受けポート",
     "listenersHint": "リモートアカウントで確認できる接続先です。権限やツールにより表示されない場合があります。終了前にプロセスを再確認します。",
     "filterPort": "このポートで絞り込む",
-
     "title": "プロセス",
     "name": "名前",
     "pid": "PID",
@@ -3617,7 +3616,32 @@
       "probing": "サーバー証明書を確認中"
     },
     "resolution": "解像度",
-    "followWindow": "ウィンドウに合わせる"
+    "followWindow": "ウィンドウに合わせる",
+    "advancedSettings": "Advanced RDP settings",
+    "advancedHint": "Expand for display and transport options.",
+    "customResolution": "Custom resolution",
+    "customWidth": "Custom width",
+    "customHeight": "Custom height",
+    "colorDepth": "Color depth",
+    "bits": "{{count}}-bit",
+    "connectionSpeed": "Connection speed",
+    "clipboardSync": "Clipboard synchronization",
+    "clipboardHint": "Allow text and clipboard data to move between local and remote desktops.",
+    "redirectPrinters": "Printer redirection",
+    "printerHint": "Make local printers available in the remote session.",
+    "bitmapCache": "Persistent bitmap cache",
+    "bitmapCacheHint": "Reuse cached graphics when reconnecting.",
+    "desktopComposition": "Desktop composition",
+    "desktopCompositionHint": "Allow remote visual composition effects.",
+    "applicationShortcuts": "Application key combinations",
+    "applicationShortcutsHint": "Send Ctrl, Alt and Meta combinations to the remote desktop.",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "speeds": {
+      "modem": "Modem",
+      "broadband": "Broadband",
+      "lan": "LAN"
+    }
   },
   "vnc": {
     "title": "VNC デスクトップ",

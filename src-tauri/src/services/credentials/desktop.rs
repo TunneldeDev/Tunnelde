@@ -37,6 +37,27 @@ fn window_size() -> String {
 fn fit_view() -> bool {
     true
 }
+fn color_depth() -> u8 {
+    32
+}
+fn clipboard_sync() -> bool {
+    true
+}
+fn connection_speed() -> String {
+    "broadband".into()
+}
+fn bitmap_cache() -> bool {
+    true
+}
+fn custom_width() -> u16 {
+    1600
+}
+fn custom_height() -> u16 {
+    900
+}
+fn application_shortcuts() -> bool {
+    true
+}
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Options {
@@ -46,6 +67,24 @@ pub(crate) struct Options {
     pub display: String,
     #[serde(default = "fit_view")]
     pub fit: bool,
+    #[serde(default = "color_depth")]
+    pub color_depth: u8,
+    #[serde(default)]
+    pub redirect_printers: bool,
+    #[serde(default = "clipboard_sync")]
+    pub clipboard_sync: bool,
+    #[serde(default = "connection_speed")]
+    pub connection_speed: String,
+    #[serde(default = "bitmap_cache")]
+    pub bitmap_cache: bool,
+    #[serde(default)]
+    pub desktop_composition: bool,
+    #[serde(default = "custom_width")]
+    pub custom_width: u16,
+    #[serde(default = "custom_height")]
+    pub custom_height: u16,
+    #[serde(default = "application_shortcuts")]
+    pub application_shortcuts: bool,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -53,6 +92,15 @@ impl Default for Options {
             domain: String::new(),
             display: window_size(),
             fit: true,
+            color_depth: 32,
+            redirect_printers: false,
+            clipboard_sync: true,
+            connection_speed: connection_speed(),
+            bitmap_cache: true,
+            desktop_composition: false,
+            custom_width: 1600,
+            custom_height: 900,
+            application_shortcuts: true,
         }
     }
 }
@@ -62,6 +110,7 @@ impl Options {
             || self.domain.contains('\0')
             || ![
                 "window",
+                "custom",
                 "1280x800",
                 "1366x768",
                 "1920x1080",
@@ -69,6 +118,13 @@ impl Options {
                 "3840x2160",
             ]
             .contains(&self.display.as_str())
+            || !(self.color_depth == 16 || self.color_depth == 32)
+            || !matches!(
+                self.connection_speed.as_str(),
+                "modem" | "broadband" | "lan"
+            )
+            || !(640..=7680).contains(&self.custom_width)
+            || !(480..=4320).contains(&self.custom_height)
         {
             return Err(crate::error::AppError::validation("rdp.invalidInput"));
         }

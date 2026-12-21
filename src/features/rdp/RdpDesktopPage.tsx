@@ -7,16 +7,11 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import { Button } from "@/components/ui/form/Button";
-import { Field, Input } from "@/components/ui/form/Field";
 import { RdpToolbar } from "./RdpToolbar";
 import { RdpCertificateReview } from "./RdpCertificateReview";
-import { PasswordInput } from "@/components/ui/form/PasswordInput";
-import { SwitchRow } from "@/components/ui/form/Switch";
 import type { DesktopHostTarget } from "@/lib/api/desktopHosts";
 import { fixedDesktopSize, isRdpDisplay, type RdpDisplay } from "./display";
 import { validHost, validPort } from "@/features/connect/methods/validation";
@@ -30,6 +25,13 @@ import { useRdpPassword } from "./useRdpPassword";
 import type { RdpDesktopServices } from "./windowServices";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { isLoginDraft, isValidLoginDraft, type LoginDraft } from "./loginDraft";
+import { RdpLoginForm } from "./RdpLoginForm";
+import {
+  DEFAULT_RDP_OPTIONS,
+  isRdpConnectionOptions,
+  normalizeRdpOptions,
+  type RdpConnectionOptions,
+} from "./options";
 import "./rdp.css";
 
 interface Props {
@@ -82,12 +84,28 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     "window",
     isRdpDisplay,
   );
+  const [options, setOptions] = usePanelViewState<RdpConnectionOptions>(
+    "rdp.options",
+    DEFAULT_RDP_OPTIONS,
+    isRdpConnectionOptions,
+  );
   const [remember, setRemember] = useState(true);
   const [profileLoadedFor, setProfileLoadedFor] = useState<DesktopHostTarget | null>(null);
   const [restoredDraft] = useState(() => !!panelController?.read("rdp.login", isLoginDraft));
   const autoConnected = useRef(false);
   const loadedTarget = useRef<DesktopHostTarget | null>(null);
   const viewActive = useRef(active && visible);
+  const page = useRef<HTMLElement>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const toggleFullscreen = useCallback(async () => {
+    if (!page.current) return;
+    try {
+      if (document.fullscreenElement === page.current) await document.exitFullscreen();
+      else await page.current.requestFullscreen();
+    } catch (reason) {
+      setFormError(presentError(reason));
+    }
+  }, []);
   useLayoutEffect(() => {
     viewActive.current = active && visible;
     return () => {
@@ -141,6 +159,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
           setPassword(profile.password ?? "");
           setDraft((current) => ({ ...current, domain: profile.options.domain }));
           setDisplay(profile.options.display);
+          setOptions(normalizeRdpOptions(profile.options));
         }
       })
       .catch((reason) => {
@@ -152,7 +171,35 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     return () => {
       alive = false;
     };
-  }, [api, savedTarget, ready, restoredDraft, setPassword, setDraft, setDisplay, securityEpoch]);
+  }, [
+    api,
+    savedTarget,
+    ready,
+    restoredDraft,
+    setPassword,
+    setDraft,
+    setDisplay,
+    setOptions,
+    securityEpoch,
+  ]);
+  useEffect(() => {
+    const changed = () => setFullscreen(document.fullscreenElement === page.current);
+    document.addEventListener("fullscreenchange", changed);
+    return () => document.removeEventListener("fullscreenchange", changed);
+  }, []);
+  useEffect(() => {
+    if (!active || !visible || snapshot.status !== "connected") return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.altKey && event.key === "Enter") {
+        event.preventDefault();
+        void toggleFullscreen();
+      }
+    };
+    // RdpSurface stops bubbling key events after it has translated them for the
+    // remote desktop. Capture the escape shortcut before that translation.
+    window.addEventListener("keydown", shortcut, true);
+    return () => window.removeEventListener("keydown", shortcut, true);
+  }, [active, visible, snapshot.status, toggleFullscreen]);
   useEffect(() => {
     // A stored secret may never follow an edited endpoint or login identity.
     setPassword("");
@@ -335,7 +382,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
           action: "save",
           target: savedTarget,
           password,
-          options: { domain: draft.domain, display },
+          options: { domain: draft.domain, display, ...options },
         });
         if (attempt.signal.aborted) return;
       }
@@ -347,7 +394,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         domain: draft.domain.trim() || undefined,
         password,
         ...(savedTarget ? { hostId: savedTarget.hostId } : {}),
-        ...fixedDesktopSize(display),
+        ...fixedDesktopSize(display, options.customWidth, options.customHeight),
+        ...options,
       });
       (services?.retainTarget ?? retainRemoteDesktopTarget)(sessionId, {
         host: draft.host.trim(),
@@ -401,6 +449,18 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     }
   };
 
+  const saveOptions = (next: RdpConnectionOptions) => {
+    setOptions(next);
+    if (savedTarget && remember)
+      void api
+        .profile({
+          options: { domain: draft.domain, display, ...next },
+          action: "save",
+          target: savedTarget,
+        })
+        .catch((reason) => setFormError(presentError(reason)));
+  };
+
   const secureAttention = async () => {
     try {
       await api.input(sessionId, snapshot.generation, { kind: "secureAttention" });
@@ -414,7 +474,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const showLogin = snapshot.status !== "connected" && snapshot.status !== "connecting";
 
   return (
-    <section className="rdp-page" aria-label={t("rdp.title")}>
+    <section ref={page} className="rdp-page" aria-label={t("rdp.title")}>
       <RdpToolbar
         endpoint={`${draft.host || target.host}:${draft.port || target.port}`}
         status={snapshot.status}
@@ -427,12 +487,14 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
               .profile({
                 action: "save",
                 target: savedTarget,
-                options: { domain: draft.domain, display: value },
+                options: { domain: draft.domain, display: value, ...options },
               })
               .catch((reason) => setFormError(presentError(reason)));
         }}
         onDisconnect={() => void disconnect()}
         onSecureAttention={() => void secureAttention()}
+        fullscreen={fullscreen}
+        onToggleFullscreen={() => void toggleFullscreen()}
       />
 
       {formError && !showLogin ? (
@@ -455,6 +517,9 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
           visible={visible}
           active={active}
           display={display}
+          customWidth={options.customWidth}
+          customHeight={options.customHeight}
+          applicationShortcuts={options.applicationShortcuts}
         />
       ) : (
         <div className="rdp-connection">
@@ -477,108 +542,24 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
           ) : null}
 
           {showLogin ? (
-            <form
-              className="rdp-login"
-              onSubmit={(event) => void connect(event)}
-              aria-busy={pending}
-            >
-              <h2>{t("rdp.signIn")}</h2>
-              <div className="form-row">
-                <Field label={t("host.address")} htmlFor={`rdp-host-${sessionId}`} className="grow">
-                  <Input
-                    id={`rdp-host-${sessionId}`}
-                    value={draft.host}
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={(event) =>
-                      setDraft((current) => ({ ...current, host: event.target.value }))
-                    }
-                  />
-                </Field>
-                <Field label={t("host.port")} htmlFor={`rdp-port-${sessionId}`} className="port">
-                  <Input
-                    id={`rdp-port-${sessionId}`}
-                    inputMode="numeric"
-                    value={draft.port}
-                    onChange={(event) =>
-                      setDraft((current) => ({
-                        ...current,
-                        port: event.target.value.replace(/[^\d]/g, ""),
-                      }))
-                    }
-                  />
-                </Field>
-              </div>
-              <div className="form-row">
-                <Field
-                  label={t("host.username")}
-                  htmlFor={`rdp-username-${sessionId}`}
-                  className="grow"
-                >
-                  <Input
-                    id={`rdp-username-${sessionId}`}
-                    value={draft.username}
-                    autoComplete="username"
-                    spellCheck={false}
-                    onChange={(event) =>
-                      setDraft((current) => ({ ...current, username: event.target.value }))
-                    }
-                  />
-                </Field>
-                <Field label={t("rdp.domain")} htmlFor={`rdp-domain-${sessionId}`} className="grow">
-                  <Input
-                    id={`rdp-domain-${sessionId}`}
-                    value={draft.domain}
-                    autoComplete="organization"
-                    spellCheck={false}
-                    onChange={(event) =>
-                      setDraft((current) => ({ ...current, domain: event.target.value }))
-                    }
-                  />
-                </Field>
-              </div>
-              <Field label={t("connect.password")} htmlFor={`rdp-password-${sessionId}`}>
-                <PasswordInput
-                  id={`rdp-password-${sessionId}`}
-                  autoComplete="off"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-              </Field>
-              {savedTarget ? (
-                <SwitchRow
-                  label={t("connect.remember")}
-                  checked={remember}
-                  onChange={setRemember}
-                />
-              ) : null}
-              {snapshot.error ? (
-                <p className="rdp-error" role="alert">
-                  {t(snapshot.error)}
-                </p>
-              ) : null}
-              {formError ? (
-                <p className="rdp-error" role="alert">
-                  {formError}
-                </p>
-              ) : null}
-              <div className="rdp-login__actions">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={
-                    pending ||
-                    !ready ||
-                    !profileReady ||
-                    snapshot.status === "probing" ||
-                    !!snapshot.certificate
-                  }
-                  leading={pending ? <RefreshCw size={13} /> : undefined}
-                >
-                  {t(pending ? "rdp.connecting" : "rdp.connect")}
-                </Button>
-              </div>
-            </form>
+            <RdpLoginForm
+              sessionId={sessionId}
+              draft={draft}
+              setDraft={setDraft}
+              password={password}
+              setPassword={setPassword}
+              options={options}
+              saveOptions={saveOptions}
+              savedTarget={savedTarget}
+              remember={remember}
+              setRemember={setRemember}
+              snapshot={snapshot}
+              pending={pending}
+              ready={ready}
+              profileReady={profileReady}
+              formError={formError}
+              onConnect={(event) => void connect(event)}
+            />
           ) : null}
         </div>
       )}
