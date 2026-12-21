@@ -65,8 +65,8 @@
   min-width: 0;
 }
 .td-dialog {
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
 }
 .td-dialog__body {
   min-height: 0;
