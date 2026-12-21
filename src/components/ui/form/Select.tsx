@@ -35,17 +35,18 @@ const TAB_STOP_SELECTOR = [
 ].join(",");
 
 function focusAfter(element: HTMLElement) {
-  const nodes = Array.from(
-    element.ownerDocument.querySelectorAll<HTMLElement>(TAB_STOP_SELECTOR),
-  ).filter(
+  const dialog = element.closest<HTMLElement>(".td-dialog");
+  const scope = dialog ?? element.ownerDocument;
+  const nodes = Array.from(scope.querySelectorAll<HTMLElement>(TAB_STOP_SELECTOR)).filter(
     (node) =>
       node.tabIndex >= 0 &&
       !node.matches(":disabled") &&
+      !node.closest(".td-select__popup") &&
       !node.closest("[hidden], [aria-hidden='true'], [inert]") &&
       window.getComputedStyle(node).display !== "none" &&
       window.getComputedStyle(node).visibility !== "hidden",
   );
-  const next = nodes[nodes.indexOf(element) + 1];
+  const next = nodes[nodes.indexOf(element) + 1] ?? (dialog ? nodes[0] : element);
   (next ?? element).focus({ preventScroll: true });
 }
 

@@ -125,6 +125,40 @@ test("restores Select focus for footer dialogs and handles a Select inside Dialo
     await dialogTrigger.press("Tab");
     const nestedAction = page.getByRole("button", { name: "Open nested dialog" });
     await nestedAction.waitFor();
+    await assertActive(page, nestedAction, "Dialog Select trigger Tab reaches its footer action");
+    await nestedAction.press("Tab");
+    const afterDialogSelect = page.getByRole("button", { name: "After dialog select" });
+    await assertActive(
+      page,
+      afterDialogSelect,
+      "Dialog Select footer Tab stays in the Dialog focus order",
+    );
+    assert.equal(
+      await parentDialog.evaluate((node) => node.contains(document.activeElement)),
+      true,
+      "Dialog Select footer Tab does not leave the Dialog",
+    );
+    await dialogTrigger.click();
+    await page.getByRole("listbox").waitFor();
+    await dialogTrigger.press("Tab");
+    await nestedAction.waitFor();
+    await nestedAction.press("Shift+Tab");
+    await assertActive(
+      page,
+      dialogTrigger,
+      "Dialog Select footer Shift+Tab returns to its trigger",
+    );
+    assert.equal(
+      await page.getByRole("listbox").count(),
+      1,
+      "Dialog Shift+Tab keeps the popup open",
+    );
+    assert.equal(
+      await parentDialog.evaluate((node) => node.contains(document.activeElement)),
+      true,
+      "Dialog Select footer Shift+Tab does not leave the Dialog",
+    );
+    await dialogTrigger.press("Tab");
     await nestedAction.press("Enter");
     await page.getByRole("dialog", { name: "Nested dialog" }).waitFor();
     await page.getByRole("button", { name: "Close nested dialog" }).click();
