@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, Input } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
@@ -83,6 +83,8 @@ export function RdpDisplaySettings({
   onCustomHeightChange,
 }: Props) {
   const { t } = useTranslation();
+  const id = useId();
+  const presetId = `${id}-preset-resolution`;
   const mode = rdpDisplayMode(display);
   const preset = isRdpPreset(display) ? display : RDP_RESOLUTIONS[0];
 
@@ -106,9 +108,9 @@ export function RdpDisplaySettings({
         onChange={changeMode}
       />
       {mode === "preset" ? (
-        <Field label={t("rdp.presetResolution")} htmlFor="rdp-preset-resolution">
+        <Field label={t("rdp.presetResolution")} htmlFor={presetId}>
           <Select
-            id="rdp-preset-resolution"
+            id={presetId}
             label={t("rdp.presetResolution")}
             value={preset}
             options={RDP_RESOLUTIONS.map((value) => ({
@@ -124,7 +126,7 @@ export function RdpDisplaySettings({
       {mode === "custom" ? (
         <div className="form-row">
           <DimensionInput
-            id="rdp-custom-width"
+            id={`${id}-custom-width`}
             label={t("rdp.customWidth")}
             value={customWidth}
             range={RDP_CUSTOM_WIDTH_RANGE}
@@ -133,7 +135,7 @@ export function RdpDisplaySettings({
             onChange={onCustomWidthChange}
           />
           <DimensionInput
-            id="rdp-custom-height"
+            id={`${id}-custom-height`}
             label={t("rdp.customHeight")}
             value={customHeight}
             range={RDP_CUSTOM_HEIGHT_RANGE}
