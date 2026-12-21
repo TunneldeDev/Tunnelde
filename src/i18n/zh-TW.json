@@ -3636,6 +3636,12 @@
     "desktopCompositionHint": "允許遠端桌面視覺合成效果。",
     "applicationShortcuts": "應用程式組合鍵",
     "applicationShortcutsHint": "將 Ctrl、Alt 和 Meta 組合鍵傳送到遠端桌面。",
+    "cursorMode": "Cursor display",
+    "cursorModes": {
+      "remote": "Show remote cursor",
+      "local": "Show local cursor",
+      "both": "Show both cursors"
+    },
     "fullscreen": "全螢幕",
     "exitFullscreen": "退出全螢幕",
     "speeds": {

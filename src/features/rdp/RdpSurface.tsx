@@ -13,6 +13,7 @@ import { paintFrame, remotePoint, resizedDimension } from "./frame";
 import { usePanelViewController } from "@/lib/panels/state/viewState";
 import type { RdpDesktopApi } from "./windowServices";
 import { fixedDesktopSize, type RdpDisplay } from "./display";
+import type { RdpCursorMode } from "@/lib/api/desktopHosts";
 
 type KeyRequest = Extract<RdpInputRequest, { kind: "key" }>;
 
@@ -26,6 +27,7 @@ export function RdpSurface({
   customWidth = 1600,
   customHeight = 900,
   applicationShortcuts = true,
+  cursorMode = "remote",
 }: {
   sessionId: string;
   generation: number;
@@ -36,6 +38,7 @@ export function RdpSurface({
   customWidth?: number;
   customHeight?: number;
   applicationShortcuts?: boolean;
+  cursorMode?: RdpCursorMode;
 }) {
   const { t } = useTranslation();
   const controller = usePanelViewController();
@@ -50,6 +53,7 @@ export function RdpSurface({
   const compositionCommit = useRef<string | null>(null);
   const pointerSentAt = useRef(0);
   const queue = useRef(Promise.resolve());
+  const [cursorPosition, setCursorPosition] = useState<{ left: number; top: number } | null>(null);
   const send = useCallback(
     (request: RdpInputRequest) => {
       queue.current = queue.current
@@ -208,6 +212,7 @@ export function RdpSurface({
     if (event.button < 0 || event.button > 2) return;
     const point = remotePoint(event.currentTarget, event.clientX, event.clientY, !pressed);
     if (!point) return;
+    updateRemoteCursor(event.currentTarget, event.clientX, event.clientY);
     event.preventDefault();
     position.current = point;
     if (pressed) {
@@ -222,8 +227,20 @@ export function RdpSurface({
     send({ kind: "pointerButton", button: event.button, pressed, ...point });
   };
 
+  const updateRemoteCursor = (element: HTMLCanvasElement, clientX: number, clientY: number) => {
+    const bounds = element.getBoundingClientRect();
+    const parent = surface.current?.getBoundingClientRect();
+    if (!parent || !bounds.width || !bounds.height) return;
+    setCursorPosition({ left: clientX - parent.left, top: clientY - parent.top });
+  };
+
   return (
-    <div ref={surface} className="rdp-surface" data-remote-desktop>
+    <div
+      ref={surface}
+      className="rdp-surface"
+      data-remote-desktop
+      data-cursor-mode={cursorMode}
+    >
       <canvas
         ref={canvas}
         className="rdp-frame"
@@ -234,6 +251,7 @@ export function RdpSurface({
         onPointerCancel={releaseButtons}
         onLostPointerCapture={releaseButtons}
         onPointerMove={(event) => {
+          updateRemoteCursor(event.currentTarget, event.clientX, event.clientY);
           const now = performance.now();
           if (now - pointerSentAt.current < 16) return;
           const point = remotePoint(
@@ -247,6 +265,7 @@ export function RdpSurface({
           pointerSentAt.current = now;
           send({ kind: "pointerMove", ...point });
         }}
+        onPointerLeave={() => setCursorPosition(null)}
         onWheel={(event) => {
           const point = remotePoint(event.currentTarget, event.clientX, event.clientY);
           if (!point || !event.deltaY) return;
@@ -258,6 +277,13 @@ export function RdpSurface({
           send({ kind: "wheel", delta: -Math.sign(event.deltaY) * magnitude, ...point });
         }}
       />
+      {cursorMode !== "local" && cursorPosition ? (
+        <span
+          className="rdp-remote-cursor"
+          style={{ left: cursorPosition.left, top: cursorPosition.top }}
+          aria-hidden="true"
+        />
+      ) : null}
       <textarea
         ref={keyboard}
         className="rdp-keyboard-input"

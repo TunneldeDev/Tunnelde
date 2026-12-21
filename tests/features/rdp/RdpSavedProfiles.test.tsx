@@ -38,6 +38,7 @@ const profile: DesktopHostProfile = {
     bitmapCache: false,
     desktopComposition: true,
     applicationShortcuts: true,
+    cursorMode: "remote",
   },
 };
 const state = (extra: Partial<RdpSessionSnapshot> = {}): RdpSessionSnapshot => ({
@@ -87,6 +88,7 @@ describe("saved RDP connection workflow", () => {
       customWidth: 1600,
       customHeight: 900,
       applicationShortcuts: true,
+      cursorMode: "remote",
     });
     expect(rdpApi.profile).toHaveBeenCalledWith({
       action: "save",

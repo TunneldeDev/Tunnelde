@@ -3636,6 +3636,12 @@
     "desktopCompositionHint": "允许远程桌面视觉组合效果。",
     "applicationShortcuts": "应用组合键",
     "applicationShortcutsHint": "将 Ctrl、Alt 和 Meta 组合键发送到远程桌面。",
+    "cursorMode": "光标显示",
+    "cursorModes": {
+      "remote": "显示远端光标",
+      "local": "显示本机光标",
+      "both": "显示两端光标"
+    },
     "fullscreen": "全屏",
     "exitFullscreen": "退出全屏",
     "speeds": {

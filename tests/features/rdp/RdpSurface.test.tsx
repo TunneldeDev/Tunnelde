@@ -28,6 +28,19 @@ const open = () => render(<RdpSurface sessionId="desktop" generation={2} active 
 
 describe("RDP keyboard and mouse", () => {
   it.each([
+    ["remote", true],
+    ["local", false],
+    ["both", true],
+  ] as const)("renders the %s cursor mode", async (mode, remoteVisible) => {
+    render(<RdpSurface sessionId="desktop" generation={2} active visible cursorMode={mode} />);
+    const canvas = screen.getByLabelText("Remote desktop");
+    expect(canvas.parentElement).toHaveAttribute("data-cursor-mode", mode);
+    fireEvent.pointerMove(canvas, { clientX: 150, clientY: 75 });
+    await waitFor(() =>
+      expect(document.querySelector(".rdp-remote-cursor") !== null).toBe(remoteVisible),
+    );
+  });
+  it.each([
     [1000, 700],
     [1280, 800],
   ])("switches from fixed dimensions to a %i × %i window", async (width, height) => {

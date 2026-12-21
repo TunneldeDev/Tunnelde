@@ -1,4 +1,6 @@
-import type { DesktopHostOptions } from "@/lib/api/desktopHosts";
+import type { DesktopHostOptions, RdpCursorMode } from "@/lib/api/desktopHosts";
+
+export type { RdpCursorMode };
 
 export type RdpConnectionOptions = Required<
   Pick<
@@ -12,6 +14,7 @@ export type RdpConnectionOptions = Required<
     | "customWidth"
     | "customHeight"
     | "applicationShortcuts"
+    | "cursorMode"
   >
 >;
 
@@ -25,6 +28,7 @@ export const DEFAULT_RDP_OPTIONS: RdpConnectionOptions = {
   customWidth: 1600,
   customHeight: 900,
   applicationShortcuts: true,
+  cursorMode: "remote",
 };
 
 export function normalizeRdpOptions(options: DesktopHostOptions): RdpConnectionOptions {
@@ -41,6 +45,7 @@ export function normalizeRdpOptions(options: DesktopHostOptions): RdpConnectionO
     customWidth: validCustomWidth(options.customWidth) ? options.customWidth! : 1600,
     customHeight: validCustomHeight(options.customHeight) ? options.customHeight! : 900,
     applicationShortcuts: options.applicationShortcuts !== false,
+    cursorMode: isRdpCursorMode(options.cursorMode) ? options.cursorMode : "remote",
   };
 }
 
@@ -66,5 +71,10 @@ export function isRdpConnectionOptions(value: unknown): value is RdpConnectionOp
     validCustomWidth(options.customWidth) &&
     validCustomHeight(options.customHeight) &&
     typeof options.applicationShortcuts === "boolean"
+    && isRdpCursorMode(options.cursorMode)
   );
+}
+
+function isRdpCursorMode(value: unknown): value is RdpCursorMode {
+  return value === "remote" || value === "local" || value === "both";
 }

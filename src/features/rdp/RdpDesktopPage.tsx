@@ -520,6 +520,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
           customWidth={options.customWidth}
           customHeight={options.customHeight}
           applicationShortcuts={options.applicationShortcuts}
+          cursorMode={options.cursorMode}
         />
       ) : (
         <div className="rdp-connection">

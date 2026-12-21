@@ -109,6 +109,49 @@
   cursor: none;
 }
 
+.rdp-surface[data-cursor-mode="local"] .rdp-frame,
+.rdp-surface[data-cursor-mode="both"] .rdp-frame {
+  cursor: default;
+}
+
+.rdp-remote-cursor {
+  position: absolute;
+  z-index: 1;
+  width: 13px;
+  height: 17px;
+  transform: translate(-1px, -1px);
+  border-left: 2px solid #fff;
+  border-top: 2px solid #fff;
+  background: #111;
+  clip-path: polygon(0 0, 0 100%, 28% 73%, 47% 100%, 62% 92%, 43% 65%, 100% 65%);
+  pointer-events: none;
+}
+
+.rdp-cursor-mode {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rdp-cursor-mode legend {
+  margin-bottom: 6px;
+  color: var(--td-muted);
+  font-size: 12px;
+}
+
+.rdp-cursor-mode [role="radiogroup"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.rdp-cursor-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
 .rdp-placeholder {
   display: flex;
   max-width: min(440px, 90%);

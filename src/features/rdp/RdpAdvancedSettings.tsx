@@ -100,6 +100,23 @@ export function RdpAdvancedSettings({
           checked={value.desktopComposition}
           onChange={(checked) => update("desktopComposition", checked)}
         />
+        <fieldset className="rdp-cursor-mode">
+          <legend>{t("rdp.cursorMode")}</legend>
+          <div role="radiogroup" aria-label={t("rdp.cursorMode")}>
+            {(["remote", "local", "both"] as const).map((mode) => (
+              <label key={mode}>
+                <input
+                  type="radio"
+                  name="rdp-cursor-mode"
+                  value={mode}
+                  checked={value.cursorMode === mode}
+                  onChange={() => update("cursorMode", mode)}
+                />
+                <span>{t(`rdp.cursorModes.${mode}`)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </div>
     </Disclosure>
   );

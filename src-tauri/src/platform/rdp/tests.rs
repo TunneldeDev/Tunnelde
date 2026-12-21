@@ -156,6 +156,7 @@ fn request() -> super::ConnectRequest {
         _custom_width: None,
         _custom_height: None,
         _application_shortcuts: true,
+        _cursor_mode: "remote".into(),
     }
 }
 

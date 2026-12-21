@@ -192,6 +192,7 @@ describe("embedded RDP desktop", () => {
         customWidth: 1600,
         customHeight: 900,
         applicationShortcuts: true,
+        cursorMode: "remote",
       }),
     );
     expect(await screen.findByRole("button", { name: "Cancel" })).toBeTruthy();

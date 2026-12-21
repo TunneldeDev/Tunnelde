@@ -3650,6 +3650,12 @@
     "desktopCompositionHint": "Allow remote visual composition effects.",
     "applicationShortcuts": "Application key combinations",
     "applicationShortcutsHint": "Send Ctrl, Alt and Meta combinations to the remote desktop.",
+    "cursorMode": "Cursor display",
+    "cursorModes": {
+      "remote": "Show remote cursor",
+      "local": "Show local cursor",
+      "both": "Show both cursors"
+    },
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
     "speeds": {

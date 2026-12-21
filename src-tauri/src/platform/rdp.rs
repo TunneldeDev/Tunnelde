@@ -48,6 +48,10 @@ fn default_application_shortcuts() -> bool {
     true
 }
 
+fn default_cursor_mode() -> String {
+    "remote".to_owned()
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SessionSnapshot {
@@ -216,6 +220,10 @@ pub(crate) struct ConnectRequest {
     #[serde(default = "default_application_shortcuts")]
     #[serde(rename = "applicationShortcuts")]
     _application_shortcuts: bool,
+    /// Cursor rendering is owned by the desktop surface; keep the setting in
+    /// the strict connection contract so saved profiles can be passed intact.
+    #[serde(default = "default_cursor_mode", rename = "cursorMode")]
+    _cursor_mode: String,
 }
 
 #[tauri::command]

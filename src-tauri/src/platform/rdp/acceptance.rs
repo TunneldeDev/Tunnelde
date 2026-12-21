@@ -53,6 +53,7 @@ fn live_rdp_receives_desktop_accepts_input_and_closes() {
             _custom_width: None,
             _custom_height: None,
             _application_shortcuts: true,
+            _cursor_mode: "remote".into(),
         },
         verifier,
     )
