@@ -58,6 +58,9 @@ fn custom_height() -> u16 {
 fn application_shortcuts() -> bool {
     true
 }
+fn cursor_mode() -> String {
+    "remote".into()
+}
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Options {
@@ -85,6 +88,8 @@ pub(crate) struct Options {
     pub custom_height: u16,
     #[serde(default = "application_shortcuts")]
     pub application_shortcuts: bool,
+    #[serde(default = "cursor_mode")]
+    pub cursor_mode: String,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -101,6 +106,7 @@ impl Default for Options {
             custom_width: 1600,
             custom_height: 900,
             application_shortcuts: true,
+            cursor_mode: cursor_mode(),
         }
     }
 }
@@ -125,6 +131,7 @@ impl Options {
             )
             || !(640..=7680).contains(&self.custom_width)
             || !(480..=4320).contains(&self.custom_height)
+            || !matches!(self.cursor_mode.as_str(), "remote" | "local" | "both")
         {
             return Err(crate::error::AppError::validation("rdp.invalidInput"));
         }
