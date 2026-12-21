@@ -1,0 +1,201 @@
+/* global document */
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath, URLSearchParams } from "node:url";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright";
+import { build, preview } from "vite";
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const scene = "scripts/qa/rdp-toolbar/index.html";
+let output;
+let server;
+let browser;
+
+before(async () => {
+  await mkdir(join(root, ".tmp"), { recursive: true });
+  output = await mkdtemp(join(root, ".tmp/rdp-toolbar-"));
+  const main = await readFile(join(root, "src/main.tsx"), "utf8");
+  const styles = main.match(/^import "[^"\n]+\.css";/gm);
+  assert.ok(styles?.length, "Load the actual application stylesheet entry points");
+  await build({
+    root,
+    logLevel: "error",
+    plugins: [
+      {
+        name: "production-styles",
+        resolveId: (id) => (id === "virtual:production-styles" ? "\0production-styles" : undefined),
+        load: (id) => (id === "\0production-styles" ? styles.join("\n") : undefined),
+      },
+    ],
+    build: { outDir: output, rollupOptions: { input: join(root, scene) } },
+  });
+  server = await preview({
+    root,
+    logLevel: "error",
+    build: { outDir: output },
+    preview: { port: 0 },
+  });
+  browser = await chromium.launch();
+});
+
+after(async () => {
+  await browser?.close();
+  if (server)
+    await new Promise((resolve, reject) =>
+      server.httpServer.close((error) => (error ? reject(error) : resolve())),
+    );
+  if (output) await rm(output, { recursive: true, force: true });
+});
+
+async function geometry(page) {
+  return page.locator(".rdp-toolbar").evaluate((toolbar) => {
+    const rect = (node) => {
+      const { x, y, width, height, right, bottom } = node.getBoundingClientRect();
+      return { x, y, width, height, right, bottom };
+    };
+    const target = toolbar.querySelector(".rdp-target");
+    return {
+      toolbar: rect(toolbar),
+      target: rect(target),
+      actions: rect(toolbar.querySelector(".rdp-toolbar__actions")),
+      status: rect(target.querySelector('[role="status"]')),
+      endpoint: rect(target.querySelector("strong")),
+      icon: rect(target.querySelector("svg")),
+      controls: [...toolbar.querySelectorAll("button")].map(rect),
+      scrollWidth: toolbar.scrollWidth,
+      clientWidth: toolbar.clientWidth,
+    };
+  });
+}
+
+async function open(page, params) {
+  await page.goto(`${server.resolvedUrls.local[0]}${scene}?${new URLSearchParams(params)}`);
+  await page.locator(".rdp-toolbar").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+function assertBounded(layout, label) {
+  const { toolbar, target, status, endpoint, icon, controls } = layout;
+  const message = `${label}\n${JSON.stringify(layout)}`;
+  assert.ok(layout.scrollWidth <= layout.clientWidth + 1, message);
+  assert.ok(target.x >= toolbar.x && target.right <= toolbar.right + 1, message);
+  assert.ok(status.width > 0 && status.right <= target.right + 1, message);
+  assert.ok(endpoint.right <= status.x && icon.width >= 14, message);
+  for (const control of [status, ...controls]) {
+    assert.ok(control.width > 0 && control.height > 0, message);
+    assert.ok(control.x >= toolbar.x && control.right <= toolbar.right + 1, message);
+    assert.ok(control.y >= toolbar.y && control.bottom <= toolbar.bottom + 1, message);
+  }
+  for (let i = 0; i < controls.length; i++) {
+    for (const other of controls.slice(i + 1)) {
+      const control = controls[i];
+      assert.ok(
+        control.right <= other.x + 1 ||
+          other.right <= control.x + 1 ||
+          control.bottom <= other.y + 1 ||
+          other.bottom <= control.y + 1,
+        message,
+      );
+    }
+  }
+}
+
+test("RDP target, status and actions share one row when space is available", async (t) => {
+  // 1480 physical pixels at 125% scaling gives 1184 CSS pixels.
+  const page = await browser.newPage({
+    viewport: { width: 1184, height: 720 },
+    deviceScaleFactor: 1.25,
+  });
+  try {
+    for (const theme of ["dark", "light"]) {
+      for (const status of ["connecting", "connected"]) {
+        await t.test(`${theme} ${status}`, async () => {
+          await open(page, { theme, status });
+          const layout = await geometry(page);
+          console.log(`${theme} ${status} ${JSON.stringify(layout)}`);
+          if (process.env.TUNNELDE_RDP_SCREENSHOT_DIR) {
+            await mkdir(process.env.TUNNELDE_RDP_SCREENSHOT_DIR, { recursive: true });
+            await page.screenshot({
+              path: join(process.env.TUNNELDE_RDP_SCREENSHOT_DIR, `${theme}-${status}.png`),
+            });
+          }
+          assertBounded(layout, `${theme} ${status}`);
+          const centers = [layout.target, ...layout.controls].map((r) => r.y + r.height / 2);
+          assert.ok(Math.max(...centers) - Math.min(...centers) <= 1, JSON.stringify(layout));
+          assert.ok(layout.toolbar.height <= 48, JSON.stringify(layout));
+          assert.ok(layout.controls[0].width >= 128 && layout.controls[0].width <= 280);
+          await page.locator(".rdp-toolbar__actions > button").last().click();
+          assert.equal(await page.getByLabel("Mock action").textContent(), "disconnect");
+        });
+      }
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test("RDP actions wrap within narrow panels and keep custom resolution and fullscreen exit usable", async () => {
+  const page = await browser.newPage({ viewport: { width: 1184, height: 800 } });
+  page.setDefaultTimeout(10_000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  try {
+    for (const language of ["zh-CN", "de-DE"]) {
+      const messages = JSON.parse(await readFile(join(root, `src/i18n/${language}.json`), "utf8"));
+      for (const theme of ["dark", "light"]) {
+        for (const status of ["connecting", "connected"]) {
+          await open(page, { language, theme, status, long: "1", display: "custom" });
+          // Resize the panel without remounting, as in a split workspace.
+          for (const width of [1184, 640, 360, 240]) {
+            await page.locator(".rdp-page").evaluate((node, value) => {
+              node.style.width = `${value}px`;
+            }, width);
+            const layout = await geometry(page);
+            assertBounded(layout, `${language} ${theme} ${status} ${width}`);
+            assert.ok(layout.status.width >= 24, JSON.stringify(layout));
+            for (const button of await page.locator(".rdp-toolbar button").all()) {
+              await button.click({ trial: true });
+            }
+          }
+          const select = page.locator(".td-select__control");
+          assert.match(await select.textContent(), /3440 × 1440/);
+          await select.click();
+          const custom = page.getByRole("option", { name: /3440 × 1440/ });
+          assert.equal(await custom.getAttribute("aria-selected"), "true");
+          await page.getByRole("option", { name: "1280 × 800", exact: true }).click();
+          assert.equal(await page.getByLabel("Mock display").textContent(), "1280x800");
+          await select.click();
+          await custom.click();
+          assert.equal(await page.getByLabel("Mock display").textContent(), "custom");
+          if (status === "connected") {
+            const actions = page.locator(".rdp-toolbar__actions > button");
+            await actions.nth(0).click();
+            assert.equal(await page.getByLabel("Mock action").textContent(), "secure-attention");
+            await actions.nth(1).click();
+            await page.waitForFunction(() => document.fullscreenElement !== null);
+            await page
+              .getByRole("button", { name: messages.rdp.exitFullscreen, exact: true })
+              .waitFor();
+            assertBounded(await geometry(page), "fullscreen");
+            await actions.nth(1).click();
+            await page.waitForFunction(() => document.fullscreenElement === null);
+          }
+          await page.locator(".rdp-toolbar__actions > button").last().click();
+          assert.equal(await page.getByLabel("Mock action").textContent(), "disconnect");
+          if (process.env.TUNNELDE_RDP_SCREENSHOT_DIR)
+            await page.locator(".rdp-page").screenshot({
+              path: join(
+                process.env.TUNNELDE_RDP_SCREENSHOT_DIR,
+                `${language}-${theme}-${status}-narrow.png`,
+              ),
+            });
+        }
+      }
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
