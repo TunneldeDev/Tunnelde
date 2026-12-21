@@ -16,6 +16,7 @@ import type { DesktopHostTarget } from "@/lib/api/desktopHosts";
 import { fixedDesktopSize, isRdpDisplay, type RdpDisplay } from "./display";
 import { validHost, validPort } from "@/features/connect/methods/validation";
 import { rdpApi, type RdpConnectionTarget, type RdpSessionSnapshot } from "@/lib/api/rdp";
+import { api as ipcApi } from "@/lib/api/ipc";
 import { nativeEvents } from "@/lib/events/native";
 import { presentError } from "@/lib/api/errors";
 import { RdpSurface } from "./RdpSurface";
@@ -25,6 +26,8 @@ import { useRdpPassword } from "./useRdpPassword";
 import { useRdpFullscreen } from "./useRdpFullscreen";
 import type { RdpDesktopServices } from "./windowServices";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
+import { useHosts } from "@/store/hosts/hosts";
+import { matchesSavedRdpConnection } from "./savedHostUsage";
 import { isLoginDraft, isValidLoginDraft, type LoginDraft } from "./loginDraft";
 import { RdpLoginForm } from "./RdpLoginForm";
 import {
@@ -115,6 +118,9 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     endpoint.current = draft;
   }, [draft]);
   const currentConnect = useRef<() => Promise<void>>(async () => {});
+  const snapshotRef = useRef(snapshot);
+  const savedTargetRef = useRef<DesktopHostTarget | null>(null);
+  const markedGenerations = useRef(new Set<string>());
   const savedTarget = useMemo<DesktopHostTarget | null>(
     () =>
       target.hostId &&
@@ -138,6 +144,24 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       draft.port,
       draft.username,
     ],
+  );
+  useLayoutEffect(() => {
+    savedTargetRef.current = savedTarget;
+  }, [savedTarget]);
+
+  const markConnectedHost = useCallback(
+    (next: RdpSessionSnapshot) => {
+      if (next.status !== "connected" || next.sessionId !== sessionId || !next.target) return;
+      const expected = savedTargetRef.current;
+      if (!expected) return;
+      const host = useHosts.getState().hosts.find((item) => item.id === expected.hostId);
+      if (!host || !matchesSavedRdpConnection(expected, next.target, host)) return;
+      const key = `${sessionId}:${next.generation}`;
+      if (markedGenerations.current.has(key)) return;
+      markedGenerations.current.add(key);
+      void ipcApi.markHostUsed(host.id).catch(() => undefined);
+    },
+    [sessionId],
   );
 
   const profileReady = !savedTarget || profileLoadedFor === savedTarget;
@@ -201,21 +225,24 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       snapshot.status === "connecting" ||
       snapshot.status === "connected",
   );
-  const applySnapshot = useCallback((next: RdpSessionSnapshot) => {
-    if (
-      next.target &&
-      (next.target.host.toLowerCase() !== endpoint.current.host.trim().toLowerCase() ||
-        next.target.port !== Number(endpoint.current.port))
-    )
-      return;
-    setSnapshot((current) => {
-      if (next.sessionId !== current.sessionId) return current;
-      if (next.generation < current.generation) return current;
-      if (next.generation === current.generation && next.revision < current.revision)
-        return current;
-      return next;
-    });
-  }, []);
+  const applySnapshot = useCallback(
+    (next: RdpSessionSnapshot) => {
+      if (
+        next.target &&
+        (next.target.host.toLowerCase() !== endpoint.current.host.trim().toLowerCase() ||
+          next.target.port !== Number(endpoint.current.port))
+      )
+        return;
+      const current = snapshotRef.current;
+      if (next.sessionId !== current.sessionId) return;
+      if (next.generation < current.generation) return;
+      if (next.generation === current.generation && next.revision < current.revision) return;
+      snapshotRef.current = next;
+      setSnapshot(next);
+      markConnectedHost(next);
+    },
+    [markConnectedHost],
+  );
 
   useEffect(() => {
     let active = true;

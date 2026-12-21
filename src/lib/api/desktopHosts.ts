@@ -1,5 +1,6 @@
 import { diagnosticInvoke } from "./diagnosticInvoke";
 import type { RdpDisplay } from "@/features/rdp/display";
+import type { Host } from "./types";
 
 export type RdpCursorMode = "remote" | "local" | "both";
 
@@ -30,6 +31,19 @@ export interface DesktopHostProfile {
   password: string | null;
   options: DesktopHostOptions;
 }
+
+export function matchesSavedDesktopTarget(target: DesktopHostTarget, host: Host | undefined) {
+  return Boolean(
+    host &&
+    !host.source &&
+    host.id === target.hostId &&
+    host.protocol === target.protocol &&
+    host.host === target.host &&
+    host.port === target.port &&
+    host.username === target.username,
+  );
+}
+
 export type DesktopHostRequest =
   | { action: "load"; target: DesktopHostTarget }
   | { action: "save"; target: DesktopHostTarget; password?: string; options: DesktopHostOptions };

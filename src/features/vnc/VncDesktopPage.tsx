@@ -15,12 +15,18 @@ import { Button } from "@/components/ui/form/Button";
 import { Field, Input } from "@/components/ui/form/Field";
 import { PasswordInput } from "@/components/ui/form/PasswordInput";
 import { SwitchRow } from "@/components/ui/form/Switch";
-import { desktopHostProfile, type DesktopHostTarget } from "@/lib/api/desktopHosts";
+import {
+  desktopHostProfile,
+  matchesSavedDesktopTarget,
+  type DesktopHostTarget,
+} from "@/lib/api/desktopHosts";
 import { presentError } from "@/lib/api/errors";
+import { api as ipcApi } from "@/lib/api/ipc";
 import { validHost, validPort } from "@/features/connect/methods/validation";
 import { useSecurity } from "@/features/security/api";
 import type { VncTarget } from "@/lib/api/vnc";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
+import { useHosts } from "@/store/hosts/hosts";
 import { VncSocket } from "./VncSocket";
 import "./vnc.css";
 
@@ -60,6 +66,8 @@ export function VncDesktopPage({
   const loadedTarget = useRef<DesktopHostTarget | null>(null);
   const currentConnect = useRef<() => void>(() => {});
   const submittedPassword = useRef("");
+  const savedTargetRef = useRef<DesktopHostTarget | null>(null);
+  const markedClient = useRef<RFB | null>(null);
   const preferences = useRef({ remember, fit });
   useLayoutEffect(() => {
     preferences.current = { remember, fit };
@@ -80,12 +88,16 @@ export function VncDesktopPage({
         : null,
     [target.hostId, target.host, target.port, target.username, host, port, username],
   );
+  useLayoutEffect(() => {
+    savedTargetRef.current = savedTarget;
+  }, [savedTarget]);
   const locked = useSecurity((state) => state.status?.locked ?? false);
   const busy = status === "connecting" || status === "connected";
   useBackgroundGuard(busy || !!password);
 
   const release = useCallback(() => {
     submittedPassword.current = "";
+    markedClient.current = null;
     const previous = client.current;
     client.current = null;
     previous?.disconnect();
@@ -235,6 +247,19 @@ export function VncDesktopPage({
         }).catch((reason) => {
           if (client.current === rfb) setError(presentError(reason));
         });
+      const expected = savedTargetRef.current;
+      const host = expected
+        ? useHosts.getState().hosts.find((item) => item.id === expected.hostId)
+        : undefined;
+      if (
+        expected &&
+        host &&
+        markedClient.current !== rfb &&
+        matchesSavedDesktopTarget(expected, host)
+      ) {
+        markedClient.current = rfb;
+        void ipcApi.markHostUsed(host.id).catch(() => undefined);
+      }
     });
     rfb.addEventListener("disconnect", (event) => {
       if (client.current !== rfb) return;
