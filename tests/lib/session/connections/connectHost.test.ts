@@ -81,6 +81,7 @@ describe("direct host connection", () => {
           rows: 32,
         });
       expect(useDialogs.getState().dialog.kind).toBe("none");
+      useSsh.setState({ sessions: [] });
       apiMock.sshConnect.mockRejectedValueOnce({ code: "ssh", message: "ssh.hostKeyUntrusted" });
       const pending = connectHostDirectly(host, after);
       await vi.waitFor(() =>
@@ -212,7 +213,16 @@ describe("direct host connection", () => {
   });
 
   it("reuses an existing ordinary connection for a monitor without opening another SSH session", async () => {
-    const session = { id: "existing", hostId: host.id, purpose: "terminal" };
+    const session = {
+      id: "existing",
+      hostId: host.id,
+      purpose: "terminal",
+      title: "Web",
+      address: "Web",
+      cols: 120,
+      rows: 32,
+      connectedAt: Date.now(),
+    } as const;
     useSsh.setState({ sessions: [session] });
     await connectHostDirectly(host, "monitor");
     expect(openMonitor).toHaveBeenCalledExactlyOnceWith(session);
