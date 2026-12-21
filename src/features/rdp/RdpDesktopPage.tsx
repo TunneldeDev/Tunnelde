@@ -12,7 +12,7 @@ import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import { RdpToolbar } from "./RdpToolbar";
 import { RdpCertificateReview } from "./RdpCertificateReview";
-import { matchesSavedDesktopTarget, type DesktopHostTarget } from "@/lib/api/desktopHosts";
+import type { DesktopHostTarget } from "@/lib/api/desktopHosts";
 import { fixedDesktopSize, isRdpDisplay, type RdpDisplay } from "./display";
 import { validHost, validPort } from "@/features/connect/methods/validation";
 import { rdpApi, type RdpConnectionTarget, type RdpSessionSnapshot } from "@/lib/api/rdp";
@@ -27,6 +27,7 @@ import { useRdpFullscreen } from "./useRdpFullscreen";
 import type { RdpDesktopServices } from "./windowServices";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { useHosts } from "@/store/hosts/hosts";
+import { matchesSavedRdpConnection } from "./savedHostUsage";
 import { isLoginDraft, isValidLoginDraft, type LoginDraft } from "./loginDraft";
 import { RdpLoginForm } from "./RdpLoginForm";
 import {
@@ -57,17 +58,6 @@ function initialSession(sessionId: string): RdpSessionSnapshot {
 }
 
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
-
-function asDesktopTarget(target: RdpConnectionTarget): DesktopHostTarget | null {
-  if (!target.hostId) return null;
-  return {
-    hostId: target.hostId,
-    protocol: "rdp",
-    host: target.host,
-    port: target.port,
-    username: target.username ?? "",
-  };
-}
 
 export function RdpDesktopPage({ sessionId, target, active, visible, services }: Props) {
   const { t } = useTranslation();
@@ -163,16 +153,9 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     (next: RdpSessionSnapshot) => {
       if (next.status !== "connected" || next.sessionId !== sessionId || !next.target) return;
       const expected = savedTargetRef.current;
-      const actual = asDesktopTarget(next.target);
-      if (!expected || !actual) return;
+      if (!expected) return;
       const host = useHosts.getState().hosts.find((item) => item.id === expected.hostId);
-      if (
-        !host ||
-        !matchesSavedDesktopTarget(expected, host) ||
-        !matchesSavedDesktopTarget(actual, host)
-      ) {
-        return;
-      }
+      if (!host || !matchesSavedRdpConnection(expected, next.target, host)) return;
       const key = `${sessionId}:${next.generation}`;
       if (markedGenerations.current.has(key)) return;
       markedGenerations.current.add(key);
