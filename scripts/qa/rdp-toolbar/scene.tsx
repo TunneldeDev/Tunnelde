@@ -1,0 +1,55 @@
+// Use the application's complete stylesheet cascade, including shared controls.
+import "virtual:production-styles";
+import "@/features/rdp/rdp.css";
+import { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { setLanguage } from "@/i18n/i18n";
+import { RdpToolbar } from "@/features/rdp/RdpToolbar";
+import type { RdpDisplay } from "@/features/rdp/display";
+
+const params = new URLSearchParams(window.location.search);
+await setLanguage(params.get("language") === "de-DE" ? "de-DE" : "zh-CN");
+document.documentElement.dataset.theme = params.get("theme") ?? "dark";
+
+function Scene() {
+  const page = useRef<HTMLElement>(null);
+  const [display, setDisplay] = useState<RdpDisplay>(
+    params.get("display") === "custom" ? "custom" : "window",
+  );
+  const [fullscreen, setFullscreen] = useState(false);
+  const [action, setAction] = useState("");
+  useEffect(() => {
+    const changed = () => setFullscreen(document.fullscreenElement === page.current);
+    document.addEventListener("fullscreenchange", changed);
+    return () => document.removeEventListener("fullscreenchange", changed);
+  }, []);
+  return (
+    <section ref={page} className="rdp-page" style={{ height: "100%" }}>
+      <RdpToolbar
+        endpoint={
+          params.has("long")
+            ? `${"long-desktop-address-".repeat(10)}.example.invalid:3389`
+            : "192.0.2.10:3389"
+        }
+        status={params.get("status") === "connected" ? "connected" : "connecting"}
+        display={display}
+        customWidth={3440}
+        customHeight={1440}
+        onDisplayChange={(value) => setDisplay(value as RdpDisplay)}
+        onDisconnect={() => setAction("disconnect")}
+        onSecureAttention={() => setAction("secure-attention")}
+        fullscreen={fullscreen}
+        onToggleFullscreen={() => {
+          if (document.fullscreenElement) void document.exitFullscreen();
+          else void page.current?.requestFullscreen();
+        }}
+      />
+      <div className="rdp-surface">
+        <output aria-label="Mock action">{action}</output>
+        <output aria-label="Mock display">{display}</output>
+      </div>
+    </section>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<Scene />);

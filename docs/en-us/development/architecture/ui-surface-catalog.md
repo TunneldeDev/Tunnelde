@@ -110,7 +110,12 @@ and fingerprints before authentication, using a credential-free TLS preflight. A
 keyboard textarea supports composition and paste, while the canvas maps scaled mouse
 coordinates. Focus loss releases input. Hidden tabs suspend paint/resize while keeping
 the native session. An explicit switch can launch the configured external RDP client instead.
-The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. The default-collapsed advanced section keeps color depth, printer redirection, clipboard synchronization, connection speed optimization, persistent bitmap cache, desktop composition and application key combinations out of the basic form. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Domain, display and advanced preferences are saved for the exact saved host. Normal close and Close others release the desktop.
+The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. Target, status and actions share one row when space permits. The resolution selector reserves a readable width, long addresses truncate, and narrow panels wrap actions while keeping status and buttons visible. The default-collapsed advanced section keeps color depth, printer redirection, clipboard synchronization, connection speed optimization, persistent bitmap cache, desktop composition and application key combinations out of the basic form. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Domain, display and advanced preferences are saved for the exact saved host. Normal close and Close others release the desktop.
+
+Fullscreen belongs to this page and is released when its connection ends, fails,
+becomes inactive or hidden, or the page unmounts. `Ctrl+Alt+Enter` consumes its Enter
+press and release within the page while preserving ordinary remote input and
+modifier releases. A rejected exit keeps the explicit exit action available for retry.
 
 ## Embedded VNC desktop
 

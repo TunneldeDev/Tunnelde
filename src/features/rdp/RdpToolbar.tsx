@@ -30,6 +30,7 @@ export function RdpToolbar({
 }) {
   const { t } = useTranslation();
   const connected = status === "connected";
+  const hasSession = connected || status === "connecting";
   return (
     <header className="rdp-toolbar">
       <div className="rdp-target">
@@ -40,27 +41,29 @@ export function RdpToolbar({
           {t(`rdp.status.${status}`)}
         </span>
       </div>
-      {connected || status === "connecting" ? (
+      {hasSession || fullscreen ? (
         <div className="rdp-toolbar__actions">
-          <Select
-            label={t("rdp.resolution")}
-            value={display}
-            options={[
-              { value: "window", label: t("rdp.followWindow") },
-              {
-                value: "custom",
-                label: `${t("rdp.customResolution")} (${customWidth} × ${customHeight})`,
-              },
-              ...RDP_RESOLUTIONS.map((value) => ({ value, label: value.replace("x", " × ") })),
-            ]}
-            onChange={onDisplayChange}
-          />
+          {hasSession ? (
+            <Select
+              label={t("rdp.resolution")}
+              value={display}
+              options={[
+                { value: "window", label: t("rdp.followWindow") },
+                {
+                  value: "custom",
+                  label: `${t("rdp.customResolution")} (${customWidth} × ${customHeight})`,
+                },
+                ...RDP_RESOLUTIONS.map((value) => ({ value, label: value.replace("x", " × ") })),
+              ]}
+              onChange={onDisplayChange}
+            />
+          ) : null}
           {connected ? (
             <Button size="sm" variant="secondary" onClick={onSecureAttention}>
               {t("rdp.sendCtrlAltDelete")}
             </Button>
           ) : null}
-          {connected && onToggleFullscreen ? (
+          {(connected || fullscreen) && onToggleFullscreen ? (
             <Button
               size="sm"
               variant="secondary"
@@ -70,14 +73,16 @@ export function RdpToolbar({
               {t(fullscreen ? "rdp.exitFullscreen" : "rdp.fullscreen")}
             </Button>
           ) : null}
-          <Button
-            size="sm"
-            variant="secondary"
-            leading={<Unplug size={13} />}
-            onClick={onDisconnect}
-          >
-            {t(status === "connecting" ? "common.cancel" : "rdp.disconnect")}
-          </Button>
+          {hasSession ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              leading={<Unplug size={13} />}
+              onClick={onDisconnect}
+            >
+              {t(status === "connecting" ? "common.cancel" : "rdp.disconnect")}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </header>

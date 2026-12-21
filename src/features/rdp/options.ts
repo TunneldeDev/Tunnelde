@@ -1,4 +1,5 @@
 import type { DesktopHostOptions, RdpCursorMode } from "@/lib/api/desktopHosts";
+import { isRdpCustomSize, normalizeRdpCustomSize, RDP_DEFAULT_CUSTOM_SIZE } from "./display";
 
 export type { RdpCursorMode };
 
@@ -25,13 +26,14 @@ export const DEFAULT_RDP_OPTIONS: RdpConnectionOptions = {
   connectionSpeed: "broadband",
   bitmapCache: true,
   desktopComposition: false,
-  customWidth: 1600,
-  customHeight: 900,
+  customWidth: RDP_DEFAULT_CUSTOM_SIZE.width,
+  customHeight: RDP_DEFAULT_CUSTOM_SIZE.height,
   applicationShortcuts: true,
   cursorMode: "remote",
 };
 
 export function normalizeRdpOptions(options: DesktopHostOptions): RdpConnectionOptions {
+  const size = normalizeRdpCustomSize(options.customWidth, options.customHeight);
   return {
     colorDepth: options.colorDepth === 16 ? 16 : 32,
     redirectPrinters: options.redirectPrinters === true,
@@ -42,18 +44,11 @@ export function normalizeRdpOptions(options: DesktopHostOptions): RdpConnectionO
         : "broadband",
     bitmapCache: options.bitmapCache !== false,
     desktopComposition: options.desktopComposition === true,
-    customWidth: validCustomWidth(options.customWidth) ? options.customWidth! : 1600,
-    customHeight: validCustomHeight(options.customHeight) ? options.customHeight! : 900,
+    customWidth: size.width,
+    customHeight: size.height,
     applicationShortcuts: options.applicationShortcuts !== false,
     cursorMode: isRdpCursorMode(options.cursorMode) ? options.cursorMode : "remote",
   };
-}
-
-function validCustomWidth(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 640 && value <= 7680;
-}
-function validCustomHeight(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 480 && value <= 4320;
 }
 
 export function isRdpConnectionOptions(value: unknown): value is RdpConnectionOptions {
@@ -68,10 +63,9 @@ export function isRdpConnectionOptions(value: unknown): value is RdpConnectionOp
       options.connectionSpeed === "lan") &&
     typeof options.bitmapCache === "boolean" &&
     typeof options.desktopComposition === "boolean" &&
-    validCustomWidth(options.customWidth) &&
-    validCustomHeight(options.customHeight) &&
-    typeof options.applicationShortcuts === "boolean"
-    && isRdpCursorMode(options.cursorMode)
+    isRdpCustomSize(options.customWidth, options.customHeight) &&
+    typeof options.applicationShortcuts === "boolean" &&
+    isRdpCursorMode(options.cursorMode)
   );
 }
 

@@ -211,7 +211,7 @@ describe("saved RDP connection workflow", () => {
     );
   });
 
-  it("persists advanced settings even when password remembering is disabled", async () => {
+  it("saves custom dimensions on blur and immediately connects with them without remembering passwords", async () => {
     const controller = createPanelViewState({
       version: 1,
       fields: {
@@ -234,7 +234,17 @@ describe("saved RDP connection workflow", () => {
 
     fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
     fireEvent.click(screen.getByText("Advanced RDP settings"));
-    fireEvent.change(screen.getByLabelText("Custom width"), { target: { value: "1920" } });
+    const width = screen.getByLabelText("Custom width");
+    fireEvent.change(width, { target: { value: "1" } });
+    expect(
+      vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "save"),
+    ).toHaveLength(0);
+    fireEvent.change(width, { target: { value: "1920" } });
+    fireEvent.blur(width);
+    const height = screen.getByLabelText("Custom height");
+    fireEvent.change(height, { target: { value: "1080" } });
+    fireEvent.blur(height);
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
     await waitFor(() =>
       expect(rdpApi.profile).toHaveBeenLastCalledWith({
@@ -244,10 +254,21 @@ describe("saved RDP connection workflow", () => {
           domain: "QA",
           display: "custom",
           customWidth: 1920,
+          customHeight: 1080,
         }),
       }),
     );
     expect(vi.mocked(rdpApi.profile).mock.calls.at(-1)?.[0]).not.toHaveProperty("password");
+    await waitFor(() =>
+      expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          width: 1920,
+          height: 1080,
+          customWidth: 1920,
+          customHeight: 1080,
+        }),
+      ),
+    );
   });
 
   it("shows a translated error when advanced settings cannot be saved", async () => {
@@ -274,10 +295,39 @@ describe("saved RDP connection workflow", () => {
       expect(rdpApi.profile).toHaveBeenCalledWith(expect.objectContaining({ action: "load" })),
     );
     fireEvent.click(screen.getByText("Advanced RDP settings"));
-    fireEvent.change(screen.getByLabelText("Custom width"), { target: { value: "1920" } });
+    const width = screen.getByLabelText("Custom width");
+    fireEvent.change(width, { target: { value: "1920" } });
+    fireEvent.blur(width);
 
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Could not save RDP host settings. profile storage unavailable",
     );
+  });
+
+  it.each([
+    { customWidth: 1921, customHeight: 1117, width: 1600, height: 1117 },
+    { customWidth: 1920, customHeight: 0, width: 1920, height: 900 },
+    { customWidth: 7680, customHeight: 4320, width: 7680, height: 900 },
+  ])("restores old dimensions $customWidth × $customHeight before saving or connecting", async ({
+    customWidth,
+    customHeight,
+    width,
+    height,
+  }) => {
+    vi.mocked(rdpApi.profile).mockResolvedValueOnce({
+      ...profile,
+      options: { ...profile.options, customWidth, customHeight },
+    });
+    open();
+    await screen.findByText("Desktop pixels");
+    expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ width, height, customWidth: width, customHeight: height }),
+    );
+    expect(rdpApi.profile).toHaveBeenLastCalledWith({
+      action: "save",
+      target: { ...target, protocol: "rdp" },
+      password: profile.password,
+      options: { ...profile.options, customWidth: width, customHeight: height },
+    });
   });
 });

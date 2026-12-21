@@ -48,6 +48,7 @@
 
 .rdp-toolbar {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -75,9 +76,51 @@
   white-space: nowrap;
 }
 
+.rdp-target {
+  flex: 1 1 12em;
+}
+
+.rdp-target > svg,
+.rdp-status-label,
+.rdp-toolbar__actions .td-btn__icon {
+  flex-shrink: 0;
+}
+
 .rdp-toolbar__actions {
   flex-wrap: wrap;
   justify-content: flex-end;
+  max-width: 100%;
+}
+
+.rdp-toolbar__actions > .td-select {
+  /* Reserve a readable resolution label without consuming the action row. */
+  flex: 0 1 16em;
+  width: 16em;
+  min-width: 0;
+}
+
+.rdp-toolbar__actions > .td-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.rdp-toolbar__actions > .td-select .td-select__control {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@container (max-width: 480px) {
+  .rdp-target,
+  .rdp-toolbar__actions {
+    width: 100%;
+  }
+
+  .rdp-toolbar__actions {
+    justify-content: flex-start;
+  }
 }
 
 .rdp-status-label {

@@ -22,6 +22,7 @@ import { RdpSurface } from "./RdpSurface";
 import { retainRemoteDesktopTarget } from "@/store/workspace/remoteDesktop";
 import { usePanelViewState, usePanelViewController } from "@/lib/panels/state/viewState";
 import { useRdpPassword } from "./useRdpPassword";
+import { useRdpFullscreen } from "./useRdpFullscreen";
 import type { RdpDesktopServices } from "./windowServices";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { isLoginDraft, isValidLoginDraft, type LoginDraft } from "./loginDraft";
@@ -98,16 +99,11 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const loadedTarget = useRef<DesktopHostTarget | null>(null);
   const viewActive = useRef(active && visible);
   const page = useRef<HTMLElement>(null);
-  const [fullscreen, setFullscreen] = useState(false);
-  const toggleFullscreen = useCallback(async () => {
-    if (!page.current) return;
-    try {
-      if (document.fullscreenElement === page.current) await document.exitFullscreen();
-      else await page.current.requestFullscreen();
-    } catch (reason) {
-      setFormError(presentError(reason));
-    }
-  }, []);
+  const { fullscreen, toggleFullscreen } = useRdpFullscreen(
+    page,
+    active && visible && snapshot.status === "connected",
+    setFormError,
+  );
   useLayoutEffect(() => {
     viewActive.current = active && visible;
     return () => {
@@ -182,24 +178,6 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     setRemember,
     securityEpoch,
   ]);
-  useEffect(() => {
-    const changed = () => setFullscreen(document.fullscreenElement === page.current);
-    document.addEventListener("fullscreenchange", changed);
-    return () => document.removeEventListener("fullscreenchange", changed);
-  }, []);
-  useEffect(() => {
-    if (!active || !visible || snapshot.status !== "connected") return;
-    const shortcut = (event: KeyboardEvent) => {
-      if (event.ctrlKey && event.altKey && event.key === "Enter") {
-        event.preventDefault();
-        void toggleFullscreen();
-      }
-    };
-    // RdpSurface stops bubbling key events after it has translated them for the
-    // remote desktop. Capture the escape shortcut before that translation.
-    window.addEventListener("keydown", shortcut, true);
-    return () => window.removeEventListener("keydown", shortcut, true);
-  }, [active, visible, snapshot.status, toggleFullscreen]);
   useEffect(() => {
     // A stored secret may never follow an edited endpoint or login identity.
     setPassword("");
