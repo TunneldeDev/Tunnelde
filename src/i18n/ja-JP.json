@@ -3619,6 +3619,7 @@
     "followWindow": "ウィンドウに合わせる",
     "advancedSettings": "Advanced RDP settings",
     "advancedHint": "Expand for display and transport options.",
+    "profileSaveFailed": "RDP ホスト設定を保存できませんでした。{{error}}",
     "customResolution": "Custom resolution",
     "presetResolution": "プリセット解像度",
     "customWidth": "Custom width",

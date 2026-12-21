@@ -3620,6 +3620,7 @@
     "followWindow": "跟隨視窗",
     "advancedSettings": "RDP 進階設定",
     "advancedHint": "展開以設定解析度、重新導向與傳輸最佳化。",
+    "profileSaveFailed": "無法儲存 RDP 主機設定。{{error}}",
     "customResolution": "自訂解析度",
     "presetResolution": "預設解析度",
     "customWidth": "自訂寬度",

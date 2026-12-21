@@ -3620,6 +3620,7 @@
     "followWindow": "Follow window",
     "advancedSettings": "Advanced RDP settings",
     "advancedHint": "Expand for display and transport options.",
+    "profileSaveFailed": "Could not save RDP host settings. {{error}}",
     "customResolution": "Custom resolution",
     "presetResolution": "Preset resolution",
     "customWidth": "Custom width",

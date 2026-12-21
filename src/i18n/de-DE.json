@@ -3619,6 +3619,7 @@
     "followWindow": "Fenstergröße folgen",
     "advancedSettings": "Advanced RDP settings",
     "advancedHint": "Expand for display and transport options.",
+    "profileSaveFailed": "RDP-Hosteinstellungen konnten nicht gespeichert werden. {{error}}",
     "customResolution": "Custom resolution",
     "presetResolution": "Voreingestellte Auflösung",
     "customWidth": "Custom width",

@@ -3619,6 +3619,7 @@
     "followWindow": "창 크기에 맞춤",
     "advancedSettings": "Advanced RDP settings",
     "advancedHint": "Expand for display and transport options.",
+    "profileSaveFailed": "RDP 호스트 설정을 저장하지 못했습니다. {{error}}",
     "customResolution": "Custom resolution",
     "presetResolution": "사전 설정 해상도",
     "customWidth": "Custom width",

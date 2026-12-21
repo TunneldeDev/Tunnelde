@@ -53,6 +53,8 @@ function initialSession(sessionId: string): RdpSessionSnapshot {
   };
 }
 
+const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
+
 export function RdpDesktopPage({ sessionId, target, active, visible, services }: Props) {
   const { t } = useTranslation();
   const panelController = usePanelViewController();
@@ -89,7 +91,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     DEFAULT_RDP_OPTIONS,
     isRdpConnectionOptions,
   );
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = usePanelViewState<boolean>("rdp.remember", true, isBoolean);
   const [profileLoadedFor, setProfileLoadedFor] = useState<DesktopHostTarget | null>(null);
   const [restoredDraft] = useState(() => !!panelController?.read("rdp.login", isLoginDraft));
   const autoConnected = useRef(false);
@@ -142,9 +144,9 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     ],
   );
 
-  const profileReady = !savedTarget || restoredDraft || profileLoadedFor === savedTarget;
+  const profileReady = !savedTarget || profileLoadedFor === savedTarget;
   useEffect(() => {
-    if (!savedTarget || restoredDraft) return;
+    if (!savedTarget) return;
     if (!ready) return;
     loadedTarget.current = null;
     let alive = true;
@@ -154,13 +156,11 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       .then((profile) => {
         if (!alive || epoch !== securityEpoch.current) return;
         loadedTarget.current = savedTarget;
-        // An unsent private draft follows its native owner during a panel move.
-        if (!restoredDraft) {
-          setPassword(profile.password ?? "");
-          setDraft((current) => ({ ...current, domain: profile.options.domain }));
-          setDisplay(profile.options.display);
-          setOptions(normalizeRdpOptions(profile.options));
-        }
+        setPassword(profile.password ?? "");
+        setRemember(profile.password !== null);
+        setDraft((current) => ({ ...current, domain: profile.options.domain }));
+        setDisplay(profile.options.display);
+        setOptions(normalizeRdpOptions(profile.options));
       })
       .catch((reason) => {
         if (alive) setFormError(presentError(reason));
@@ -175,11 +175,11 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     api,
     savedTarget,
     ready,
-    restoredDraft,
     setPassword,
     setDraft,
     setDisplay,
     setOptions,
+    setRemember,
     securityEpoch,
   ]);
   useEffect(() => {
@@ -344,6 +344,37 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     savedTarget,
   ]);
 
+  const profileSaveQueue = useRef<Promise<void>>(Promise.resolve());
+  const saveProfile = useCallback(
+    async (
+      nextDisplay: RdpDisplay,
+      nextOptions: RdpConnectionOptions,
+      passwordToSave?: string,
+    ): Promise<boolean> => {
+      if (!savedTarget || !profileReady) return true;
+      const request = {
+        action: "save" as const,
+        target: savedTarget,
+        ...(passwordToSave === undefined ? {} : { password: passwordToSave }),
+        options: { domain: draft.domain, display: nextDisplay, ...nextOptions },
+      };
+      const previous = profileSaveQueue.current;
+      const current = previous
+        .catch(() => undefined)
+        .then(() => api.profile(request))
+        .then(() => undefined);
+      profileSaveQueue.current = current;
+      try {
+        await current;
+        return true;
+      } catch (reason) {
+        setFormError(t("rdp.profileSaveFailed", { error: presentError(reason) }));
+        return false;
+      }
+    },
+    [api, draft.domain, profileReady, savedTarget, t],
+  );
+
   const connect = async (event?: FormEvent, justTrusted = false) => {
     event?.preventDefault();
     if (!viewActive.current || !profileReady || !ready) return;
@@ -377,15 +408,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       }
       await services?.password.write(password);
       if (attempt.signal.aborted) return;
-      if (savedTarget && remember) {
-        await api.profile({
-          action: "save",
-          target: savedTarget,
-          password,
-          options: { domain: draft.domain, display, ...options },
-        });
-        if (attempt.signal.aborted) return;
-      }
+      if (!(await saveProfile(display, options, remember ? password : undefined))) return;
+      if (attempt.signal.aborted) return;
       const next = await api.connect({
         sessionId,
         host: draft.host.trim(),
@@ -451,26 +475,12 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   const saveOptions = (next: RdpConnectionOptions) => {
     setOptions(next);
-    if (savedTarget && remember)
-      void api
-        .profile({
-          options: { domain: draft.domain, display, ...next },
-          action: "save",
-          target: savedTarget,
-        })
-        .catch((reason) => setFormError(presentError(reason)));
+    void saveProfile(display, next);
   };
 
   const saveDisplay = (next: RdpDisplay) => {
     setDisplay(next);
-    if (savedTarget && remember)
-      void api
-        .profile({
-          options: { domain: draft.domain, display: next, ...options },
-          action: "save",
-          target: savedTarget,
-        })
-        .catch((reason) => setFormError(presentError(reason)));
+    void saveProfile(next, options);
   };
 
   const secureAttention = async () => {

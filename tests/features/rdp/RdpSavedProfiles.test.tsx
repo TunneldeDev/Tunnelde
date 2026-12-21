@@ -4,6 +4,7 @@ import { RdpDesktopPage } from "@/features/rdp/RdpDesktopPage";
 import { rdpApi, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import type { DesktopHostProfile } from "@/lib/api/desktopHosts";
 import { nativeEvents } from "@/lib/events/native";
+import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/state/viewState";
 import "@/i18n/i18n";
 
 vi.mock("@/lib/api/rdp", () => ({
@@ -176,5 +177,108 @@ describe("saved RDP connection workflow", () => {
     expect(screen.getByLabelText("Password")).toHaveProperty("value", "");
     expect(screen.getByRole("button", { name: "Connect" })).toHaveProperty("disabled", false);
     expect(rdpApi.connect).not.toHaveBeenCalled();
+  });
+
+  it("loads the saved profile when a panel carries a restored login draft", async () => {
+    vi.mocked(rdpApi.profile).mockResolvedValueOnce({ ...profile, password: null });
+    const controller = createPanelViewState({
+      version: 1,
+      fields: {
+        "rdp.login": {
+          host: target.host,
+          port: String(target.port),
+          username: target.username,
+          domain: "",
+        },
+        "rdp.remember": true,
+      },
+    });
+    render(
+      <PanelViewStateScope controller={controller}>
+        <RdpDesktopPage sessionId={sessionId} target={target} active visible />
+      </PanelViewStateScope>,
+    );
+
+    await waitFor(() =>
+      expect(rdpApi.profile).toHaveBeenCalledWith({
+        action: "load",
+        target: { ...target, protocol: "rdp" },
+      }),
+    );
+    expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA");
+    expect(screen.getByRole("switch", { name: "Remember password" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+  });
+
+  it("persists advanced settings even when password remembering is disabled", async () => {
+    const controller = createPanelViewState({
+      version: 1,
+      fields: {
+        "rdp.login": {
+          host: target.host,
+          port: String(target.port),
+          username: target.username,
+          domain: "",
+        },
+      },
+    });
+    render(
+      <PanelViewStateScope controller={controller}>
+        <RdpDesktopPage sessionId={sessionId} target={target} active visible />
+      </PanelViewStateScope>,
+    );
+    await waitFor(() =>
+      expect(rdpApi.profile).toHaveBeenCalledWith(expect.objectContaining({ action: "load" })),
+    );
+
+    fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
+    fireEvent.click(screen.getByText("Advanced RDP settings"));
+    fireEvent.change(screen.getByLabelText("Custom width"), { target: { value: "1920" } });
+
+    await waitFor(() =>
+      expect(rdpApi.profile).toHaveBeenLastCalledWith({
+        action: "save",
+        target: { ...target, protocol: "rdp" },
+        options: expect.objectContaining({
+          domain: "QA",
+          display: "custom",
+          customWidth: 1920,
+        }),
+      }),
+    );
+    expect(vi.mocked(rdpApi.profile).mock.calls.at(-1)?.[0]).not.toHaveProperty("password");
+  });
+
+  it("shows a translated error when advanced settings cannot be saved", async () => {
+    vi.mocked(rdpApi.profile)
+      .mockResolvedValueOnce(profile)
+      .mockRejectedValueOnce(new Error("profile storage unavailable"));
+    const controller = createPanelViewState({
+      version: 1,
+      fields: {
+        "rdp.login": {
+          host: target.host,
+          port: String(target.port),
+          username: target.username,
+          domain: "",
+        },
+      },
+    });
+    render(
+      <PanelViewStateScope controller={controller}>
+        <RdpDesktopPage sessionId={sessionId} target={target} active visible />
+      </PanelViewStateScope>,
+    );
+    await waitFor(() =>
+      expect(rdpApi.profile).toHaveBeenCalledWith(expect.objectContaining({ action: "load" })),
+    );
+    fireEvent.click(screen.getByText("Advanced RDP settings"));
+    fireEvent.change(screen.getByLabelText("Custom width"), { target: { value: "1920" } });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not save RDP host settings. profile storage unavailable",
+    );
   });
 });

@@ -3650,6 +3650,7 @@
     "followWindow": "По размеру окна",
     "advancedSettings": "Advanced RDP settings",
     "advancedHint": "Expand for display and transport options.",
+    "profileSaveFailed": "Не удалось сохранить настройки RDP-хоста. {{error}}",
     "customResolution": "Custom resolution",
     "presetResolution": "Предустановленное разрешение",
     "customWidth": "Custom width",

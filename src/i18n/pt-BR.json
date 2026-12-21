@@ -3635,6 +3635,7 @@
     "followWindow": "Acompanhar janela",
     "advancedSettings": "Advanced RDP settings",
     "advancedHint": "Expand for display and transport options.",
+    "profileSaveFailed": "Não foi possível salvar as configurações do host RDP. {{error}}",
     "customResolution": "Custom resolution",
     "presetResolution": "Resolução predefinida",
     "customWidth": "Custom width",
