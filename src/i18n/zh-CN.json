@@ -3210,6 +3210,7 @@
     "progress": "已处理 {{done}} / {{total}} · 失败 {{failed}}",
     "closed": "已断开 {{closed}} / {{total}}",
     "stop": "停止排队中的主机",
+    "doubleClickMonitor": "双击打开此主机的监控",
     "back": "返回总览"
   },
   "connections": {

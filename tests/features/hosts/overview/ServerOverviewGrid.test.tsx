@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
 import { ServerOverviewGrid, readServerLayout } from "@/features/hosts/overview/ServerOverviewGrid";
 import type { ServerRow } from "@/features/hosts/overview/serverBatch";
+import { readStylesheet } from "../../../support/readStylesheet";
 
 const key = "tunnelde.panels.server-overview.layout";
 const rows = ["a", "b"].map(
@@ -55,4 +56,11 @@ it("drops unknown and duplicate stored hosts, bounds sizes and includes newly sa
     { id: "b", columns: 12, height: 280 },
     { id: "a", columns: 6, height: null },
   ]);
+});
+
+it("lets the overview body own wheel scrolling over monitor cards", () => {
+  const css = readStylesheet("src/styles/app.css");
+  const rule = css.match(/\.server-overview__dashboard \.monitor-widget__body\s*\{([^}]*)\}/s)?.[1];
+  expect(rule).toMatch(/overflow:\s*visible;/);
+  expect(rule).toMatch(/overscroll-behavior:\s*auto;/);
 });

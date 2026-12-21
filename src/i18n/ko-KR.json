@@ -3118,6 +3118,7 @@
     "progress": "처리됨 {{done}} / {{total}} · 실패 {{failed}}",
     "closed": "종료됨 {{closed}} / {{total}}",
     "stop": "대기 중인 호스트 중지",
+    "doubleClickMonitor": "두 번 클릭하여 이 호스트의 모니터 열기",
     "back": "개요로 돌아가기"
   },
   "connections": {

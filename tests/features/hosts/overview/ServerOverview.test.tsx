@@ -158,24 +158,21 @@ it("selects only available visible saved hosts and clears selection on a new fil
   expect(screen.getByText("No matches")).toBeTruthy();
 });
 
-it("opens detailed monitors for one host or the selected hosts without a connection dialog", async () => {
+it("opens a detailed monitor by double-clicking a host card and removes monitor buttons", async () => {
   const openMonitor = vi.fn();
   useWorkspace.setState({ openMonitor });
   useSsh.setState({ sessions: [session("a"), session("b")] });
   render(<ServerOverview />);
-  fireEvent.click(
-    within(check("a").closest(".server-overview__card")!).getByRole("button", {
-      name: "Open monitor",
-    }),
-  );
+  const card = check("a").closest(".server-overview__card")!;
+  expect(within(card).queryByRole("button", { name: "Open monitor" })).toBeNull();
+  fireEvent.doubleClick(card);
   await waitFor(() =>
     expect(openMonitor).toHaveBeenCalledWith(expect.objectContaining({ hostId: "a" })),
   );
   openMonitor.mockClear();
   fireEvent.click(check("a"));
   fireEvent.click(check("b"));
-  await act(async () => fireEvent.click(button("Open monitor (2)")));
-  expect(openMonitor.mock.calls.map(([value]) => value.hostId)).toEqual(["a", "b"]);
+  expect(screen.queryByRole("button", { name: /Open monitor/ })).toBeNull();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

@@ -3129,6 +3129,7 @@
     "progress": "Traités {{done}} / {{total}} · Échecs {{failed}}",
     "closed": "Sessions fermées {{closed}} / {{total}}",
     "stop": "Arrêter les hôtes en attente",
+    "doubleClickMonitor": "Double-cliquez pour ouvrir la surveillance de cet hôte",
     "back": "Retour à la vue d’ensemble"
   },
   "connections": {

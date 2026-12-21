@@ -3118,6 +3118,7 @@
     "progress": "已處理 {{done}} / {{total}} · 失敗 {{failed}}",
     "closed": "已中斷 {{closed}} / {{total}}",
     "stop": "停止佇列中的主機",
+    "doubleClickMonitor": "雙擊開啟此主機的監控",
     "back": "返回總覽"
   },
   "connections": {

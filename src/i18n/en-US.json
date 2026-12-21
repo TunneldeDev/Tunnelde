@@ -3210,6 +3210,7 @@
     "progress": "Processed {{done}} / {{total}} · Failed {{failed}}",
     "closed": "Closed {{closed}} / {{total}}",
     "stop": "Stop queued hosts",
+    "doubleClickMonitor": "Double-click to open this host's monitor",
     "back": "Back to overview"
   },
   "connections": {
