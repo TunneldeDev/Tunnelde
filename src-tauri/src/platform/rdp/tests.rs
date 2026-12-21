@@ -197,3 +197,30 @@ fn advanced_options_reach_ironrdp_config_without_password_publication() {
     // persistent graphics cache when bitmap caching is off.
     assert_eq!(config.channels().egfx_persistent_cache, None);
 }
+
+#[test]
+fn frontend_connection_payload_accepts_custom_dimensions() {
+    let value = serde_json::json!({
+        "sessionId": uuid::Uuid::new_v4().to_string(),
+        "host": "rdp.test",
+        "port": 3389,
+        "username": "user",
+        "password": "test-only",
+        "domain": "QA",
+        "width": 1600,
+        "height": 900,
+        "customWidth": 1600,
+        "customHeight": 900,
+        "colorDepth": 32,
+        "redirectPrinters": false,
+        "clipboardSync": true,
+        "connectionSpeed": "broadband",
+        "bitmapCache": true,
+        "desktopComposition": false,
+        "applicationShortcuts": true,
+        "cursorMode": "remote"
+    });
+    let request: super::ConnectRequest = serde_json::from_value(value).unwrap();
+    assert_eq!(request._custom_width, Some(1600));
+    assert_eq!(request._custom_height, Some(900));
+}
