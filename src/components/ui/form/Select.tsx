@@ -24,6 +24,31 @@ export interface SelectProps {
 
 const EDGE = 8;
 const GAP = 4;
+const TAB_STOP_SELECTOR = [
+  "a[href]",
+  "summary",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
+
+function focusAfter(element: HTMLElement) {
+  const dialog = element.closest<HTMLElement>(".td-dialog");
+  const scope = dialog ?? element.ownerDocument;
+  const nodes = Array.from(scope.querySelectorAll<HTMLElement>(TAB_STOP_SELECTOR)).filter(
+    (node) =>
+      node.tabIndex >= 0 &&
+      !node.matches(":disabled") &&
+      !node.closest(".td-select__popup") &&
+      !node.closest("[hidden], [aria-hidden='true'], [inert]") &&
+      window.getComputedStyle(node).display !== "none" &&
+      window.getComputedStyle(node).visibility !== "hidden",
+  );
+  const next = nodes[nodes.indexOf(element) + 1] ?? (dialog ? nodes[0] : element);
+  (next ?? element).focus({ preventScroll: true });
+}
 
 /**
  * A listbox drawn with the app's own tokens. The native `<select>` popup is
@@ -168,6 +193,7 @@ export function Select({
     if (event.key === "Tab") {
       if (open && footerAction && !event.shiftKey) {
         event.preventDefault();
+        event.stopPropagation();
         popupRef.current?.querySelector<HTMLButtonElement>(".td-select__action")?.focus();
         return;
       }
@@ -266,13 +292,29 @@ export function Select({
                     if (event.key === "Escape" || event.key === "ArrowUp") {
                       event.preventDefault();
                       event.stopPropagation();
-                      if (event.key === "Escape") setOpen(false);
-                      else setHighlight(options.length - 1);
-                      buttonRef.current?.focus();
-                    } else if (event.key === "Tab") setOpen(false);
+                      if (event.key === "Escape") {
+                        setOpen(false);
+                        buttonRef.current?.focus();
+                      } else {
+                        setHighlight(options.length - 1);
+                        buttonRef.current?.focus();
+                      }
+                    } else if (event.key === "Tab") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      const trigger = buttonRef.current;
+                      if (!trigger) return;
+                      if (event.shiftKey) {
+                        trigger.focus();
+                      } else {
+                        setOpen(false);
+                        focusAfter(trigger);
+                      }
+                    }
                   }}
                   onClick={() => {
                     setOpen(false);
+                    buttonRef.current?.focus();
                     footerAction.onSelect();
                   }}
                 >

@@ -71,6 +71,7 @@ export function UpdateSourceUrlView({
             autoComplete="off"
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
               if (event.key === "Enter") {
                 event.preventDefault();
                 void apply();
