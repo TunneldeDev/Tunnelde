@@ -107,6 +107,39 @@
   overflow-wrap: anywhere;
 }
 
+.rdp-toolbar__actions > .td-select,
+.rdp-toolbar__actions > .td-btn {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rdp-toolbar__actions > .td-select .td-select__control {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rdp-toolbar__actions > .td-btn {
+  height: auto;
+  min-height: 24px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.rdp-toolbar__actions .td-btn__icon {
+  flex-shrink: 0;
+}
+
+@container (max-width: 480px) {
+  .rdp-target,
+  .rdp-toolbar__actions {
+    width: 100%;
+  }
+
+  .rdp-toolbar__actions {
+    justify-content: flex-start;
+  }
+}
+
 .rdp-status-label {
   color: var(--td-muted);
   font-size: 11px;
