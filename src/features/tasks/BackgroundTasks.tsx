@@ -291,7 +291,11 @@ export function DockedBackgroundTasks() {
               </span>
             ) : null}
           </Button>
-          <Menu label={t("tasks.manage")} items={menu} />
+          <Menu
+            label={t("tasks.manage")}
+            items={menu}
+            menuClassName="background-panel__manage-menu"
+          />
           {selectionMode ? (
             <span className="background-panel__selection">
               {t("tasks.selectedCount", { count: selectedTasks.length })}

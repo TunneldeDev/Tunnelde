@@ -502,10 +502,11 @@ The shared process table displays TCP/UDP listening ports and supports `@port:` 
 ### Background task management
 
 The task panel keeps its finished-task action and groups batch management under a
-single menu. Selection mode adds per-row checkboxes and contextual actions. Bulk
-removal and permanent deletion use a confirmation dialog. Expanded transfer rows
-offer separate source and target location actions that open their captured parent
-directory through the shared file pane.
+single wide menu so localized destructive labels remain readable and accessible.
+Selection mode adds per-row checkboxes and contextual actions. Bulk removal and
+permanent deletion use a confirmation dialog. Expanded transfer rows offer separate
+source and target location actions that open their captured parent directory through
+the shared file pane.
 
 
 ### File history commands
