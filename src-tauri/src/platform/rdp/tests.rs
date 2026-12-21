@@ -155,7 +155,7 @@ fn request() -> super::ConnectRequest {
         desktop_composition: false,
         _custom_width: None,
         _custom_height: None,
-        application_shortcuts: true,
+        _application_shortcuts: true,
     }
 }
 

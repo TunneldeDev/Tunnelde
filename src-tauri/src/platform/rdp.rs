@@ -28,6 +28,26 @@ const FAILED: &str = "rdp.connectionFailed";
 const FRAME_FAILED: &str = "rdp.frameUnavailable";
 const MAX_FRAME_PIXELS: usize = 16 * 1024 * 1024;
 
+fn default_color_depth() -> u32 {
+    32
+}
+
+fn default_clipboard_sync() -> bool {
+    true
+}
+
+fn default_connection_speed() -> String {
+    "broadband".to_owned()
+}
+
+fn default_bitmap_cache() -> bool {
+    true
+}
+
+fn default_application_shortcuts() -> bool {
+    true
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SessionSnapshot {

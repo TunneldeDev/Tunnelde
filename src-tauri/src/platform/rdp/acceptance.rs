@@ -52,7 +52,7 @@ fn live_rdp_receives_desktop_accepts_input_and_closes() {
             desktop_composition: false,
             _custom_width: None,
             _custom_height: None,
-            application_shortcuts: true,
+            _application_shortcuts: true,
         },
         verifier,
     )

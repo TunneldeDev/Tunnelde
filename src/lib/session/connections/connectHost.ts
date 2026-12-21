@@ -90,8 +90,7 @@ export async function connectHostDirectly(
     .connect(
       {
         hostId: host.id,
-        background: after === "monitor",
-        purpose: after === "monitor" ? "monitor" : undefined,
+        ...(after === "monitor" ? { background: true, purpose: "monitor" as const } : {}),
         cols: 120,
         rows: 32,
       },
