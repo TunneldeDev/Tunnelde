@@ -64,6 +64,7 @@ fn desktop_options_preserve_cosmetic_edits_and_clear_with_destination_identity()
         }))?;
         db::hosts::update_host(conn, &target.host_id, &input.clone().validate()?)?;
         assert_eq!(load_options(conn, &target.host_id)?.display, "1920x1080");
+        assert_eq!(load_options(conn, &target.host_id)?.cursor_mode, "remote");
         input.host = "replacement.test".into();
         db::hosts::update_host(conn, &target.host_id, &input.validate()?)?;
         assert_eq!(load_options(conn, &target.host_id)?.display, "window");
@@ -116,4 +117,78 @@ fn desktop_options_are_bounded_and_do_not_accept_secret_fields() {
     }
     .validate()
     .is_err());
+    assert!(Options {
+        cursor_mode: "invalid".into(),
+        ..Default::default()
+    }
+    .validate()
+    .is_err());
+}
+
+#[test]
+fn desktop_options_persist_cursor_mode_and_accept_legacy_defaults() {
+    let (db, target) = fixture("rdp");
+    let options: Options = serde_json::from_value(serde_json::json!({
+        "domain": "QA",
+        "display": "1920x1080",
+        "colorDepth": 16,
+        "redirectPrinters": true,
+        "clipboardSync": false,
+        "connectionSpeed": "lan",
+        "bitmapCache": false,
+        "desktopComposition": true,
+        "customWidth": 1920,
+        "customHeight": 1080,
+        "applicationShortcuts": false,
+        "cursorMode": "both"
+    }))
+    .unwrap();
+    options.validate().unwrap();
+    let request: Request = serde_json::from_value(serde_json::json!({
+        "action": "save",
+        "target": {
+            "hostId": target.host_id,
+            "protocol": "rdp",
+            "host": "desktop.test",
+            "port": 3389,
+            "username": "alex"
+        },
+        "options": options
+    }))
+    .unwrap();
+    let Request::Save {
+        options: request_options,
+        ..
+    } = request
+    else {
+        panic!("expected a save request");
+    };
+    assert_eq!(request_options.cursor_mode, "both");
+    let encoded = serde_json::to_string(&options).unwrap();
+    assert!(encoded.contains(r#""cursorMode":"both""#));
+    assert!(!encoded.contains("cursor_mode"));
+
+    db.with(|conn| {
+        conn.execute(
+            "INSERT INTO desktop_host_options(host_id, options) VALUES (?1, ?2)",
+            rusqlite::params![target.host_id, encoded],
+        )?;
+        let loaded = load_options(conn, &target.host_id)?;
+        assert_eq!(loaded.cursor_mode, "both");
+        assert_eq!(loaded.connection_speed, "lan");
+        conn.execute(
+            "UPDATE desktop_host_options SET options=?2 WHERE host_id=?1",
+            rusqlite::params![target.host_id, r#"{"cursorMode":"invalid"}"#],
+        )?;
+        assert!(load_options(conn, &target.host_id).is_err());
+        Ok(())
+    })
+    .unwrap();
+
+    let legacy: Options = serde_json::from_value(serde_json::json!({
+        "display": "window"
+    }))
+    .unwrap();
+    assert_eq!(legacy.cursor_mode, "remote");
+    legacy.validate().unwrap();
 }
