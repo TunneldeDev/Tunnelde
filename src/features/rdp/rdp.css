@@ -24,6 +24,28 @@
   gap: 10px;
 }
 
+.rdp-display-settings {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rdp-display-settings legend {
+  margin-bottom: 2px;
+  color: var(--td-muted);
+  font-size: 12px;
+}
+
+.rdp-display-settings .td-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+}
+
 .rdp-toolbar {
   display: flex;
   align-items: center;

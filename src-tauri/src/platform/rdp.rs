@@ -212,9 +212,10 @@ pub(crate) struct ConnectRequest {
     desktop_composition: bool,
     // Custom dimensions are represented by width/height. Accept the persisted
     // option fields here so the strict IPC schema remains forward compatible.
-    #[serde(default)]
+    #[serde(default, rename = "customWidth")]
     _custom_width: Option<u16>,
     #[serde(default)]
+    #[serde(rename = "customHeight")]
     _custom_height: Option<u16>,
     /// Input policy consumed by the surface; IronRDP has no server-side switch for this.
     #[serde(default = "default_application_shortcuts")]
