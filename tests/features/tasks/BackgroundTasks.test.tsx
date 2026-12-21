@@ -75,7 +75,7 @@ it("mixes sources, hides optional tasks and does not count invisible work", () =
   expect(screen.getByText("30%")).toBeTruthy();
 });
 
-it("keeps the task management menu wide enough for accessible destructive labels", () => {
+it("keeps localized task management labels visible and accessible", () => {
   render(
     <>
       <SidebarContents />
@@ -88,8 +88,15 @@ it("keeps the task management menu wide enough for accessible destructive labels
   expect(
     screen.getByRole("menuitem", { name: "Force remove all tasks" }).classList.contains("is-danger"),
   ).toBe(true);
-  expect(readStylesheet("src/features/tasks/backgroundTasks.css")).toMatch(
+  const css = readStylesheet("src/features/tasks/backgroundTasks.css");
+  expect(css).toMatch(
     /\.background-panel__manage-menu\s*\{[^}]*width:\s*min\(320px,\s*calc\(100vw - 16px\)\);/s,
+  );
+  expect(css).toMatch(
+    /\.background-panel__manage-menu \.td-menu__item\s*\{[^}]*height:\s*auto;[^}]*white-space:\s*normal;[^}]*overflow-wrap:\s*anywhere;/s,
+  );
+  expect(css).toMatch(
+    /\.background-panel__manage-menu \.td-menu__item-label\s*\{[^}]*overflow:\s*visible;[^}]*text-overflow:\s*clip;[^}]*white-space:\s*normal;/s,
   );
 });
 
