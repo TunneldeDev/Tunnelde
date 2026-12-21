@@ -163,7 +163,7 @@ it("opens a detailed monitor by double-clicking a host card and removes monitor 
   useWorkspace.setState({ openMonitor });
   useSsh.setState({ sessions: [session("a"), session("b")] });
   render(<ServerOverview />);
-  const card = check("a").closest(".server-overview__card")!;
+  const card = check("a").closest<HTMLElement>(".server-overview__card")!;
   expect(within(card).queryByRole("button", { name: "Open monitor" })).toBeNull();
   fireEvent.doubleClick(card);
   await waitFor(() =>

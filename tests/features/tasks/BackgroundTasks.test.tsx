@@ -85,10 +85,14 @@ it("keeps the task management menu wide enough for accessible destructive labels
   fireEvent.click(screen.getByRole("button", { name: "Manage tasks" }));
   const menu = screen.getByRole("menu");
   expect(menu.classList.contains("background-panel__manage-menu")).toBe(true);
-  expect(screen.getByRole("menuitem", { name: "Force remove all tasks" })).toHaveClass("is-danger");
-  expect(screen.getByRole("menuitem", { name: "Permanently delete removed tasks" })).toHaveClass(
-    "is-danger",
-  );
+  expect(
+    screen.getByRole("menuitem", { name: "Force remove all tasks" }).classList.contains("is-danger"),
+  ).toBe(true);
+  expect(
+    screen
+      .getByRole("menuitem", { name: "Permanently delete removed tasks" })
+      .classList.contains("is-danger"),
+  ).toBe(true);
   expect(readStylesheet("src/styles/app.css")).toMatch(
     /\.background-panel__manage-menu\s*\{[^}]*width:\s*min\(320px,\s*calc\(100vw - 16px\)\);/s,
   );
