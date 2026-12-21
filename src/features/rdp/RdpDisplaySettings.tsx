@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, Input } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
@@ -6,6 +7,7 @@ import {
   RDP_CUSTOM_HEIGHT_RANGE,
   RDP_CUSTOM_WIDTH_RANGE,
   RDP_RESOLUTIONS,
+  isRdpCustomSize,
   isRdpPreset,
   rdpDisplayMode,
   type RdpDisplay,
@@ -19,6 +21,57 @@ interface Props {
   onDisplayChange: (value: RdpDisplay) => void;
   onCustomWidthChange: (value: number) => void;
   onCustomHeightChange: (value: number) => void;
+}
+
+function DimensionInput({
+  id,
+  label,
+  value,
+  range,
+  step = 1,
+  isValid,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  range: { min: number; max: number };
+  step?: number;
+  isValid: (value: number) => boolean;
+  onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const next = Number(draft);
+    setDraft(null);
+    if (draft.trim() && isValid(next) && next !== value) {
+      onChange(next);
+    }
+  };
+
+  return (
+    <Field label={label} htmlFor={id}>
+      <Input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={range.min}
+        max={range.max}
+        step={step}
+        value={draft ?? String(value)}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit();
+          }
+        }}
+      />
+    </Field>
+  );
 }
 
 export function RdpDisplaySettings({
@@ -70,34 +123,23 @@ export function RdpDisplaySettings({
       ) : null}
       {mode === "custom" ? (
         <div className="form-row">
-          <Field label={t("rdp.customWidth")} htmlFor="rdp-custom-width">
-            <Input
-              id="rdp-custom-width"
-              type="number"
-              inputMode="numeric"
-              min={RDP_CUSTOM_WIDTH_RANGE.min}
-              max={RDP_CUSTOM_WIDTH_RANGE.max}
-              step={1}
-              value={customWidth}
-              onChange={(event) =>
-                onCustomWidthChange(Number(event.target.value.replace(/[^\d]/g, "")) || 0)
-              }
-            />
-          </Field>
-          <Field label={t("rdp.customHeight")} htmlFor="rdp-custom-height">
-            <Input
-              id="rdp-custom-height"
-              type="number"
-              inputMode="numeric"
-              min={RDP_CUSTOM_HEIGHT_RANGE.min}
-              max={RDP_CUSTOM_HEIGHT_RANGE.max}
-              step={1}
-              value={customHeight}
-              onChange={(event) =>
-                onCustomHeightChange(Number(event.target.value.replace(/[^\d]/g, "")) || 0)
-              }
-            />
-          </Field>
+          <DimensionInput
+            id="rdp-custom-width"
+            label={t("rdp.customWidth")}
+            value={customWidth}
+            range={RDP_CUSTOM_WIDTH_RANGE}
+            step={2}
+            isValid={(next) => isRdpCustomSize(next, customHeight)}
+            onChange={onCustomWidthChange}
+          />
+          <DimensionInput
+            id="rdp-custom-height"
+            label={t("rdp.customHeight")}
+            value={customHeight}
+            range={RDP_CUSTOM_HEIGHT_RANGE}
+            isValid={(next) => isRdpCustomSize(customWidth, next)}
+            onChange={onCustomHeightChange}
+          />
         </div>
       ) : null}
     </fieldset>
