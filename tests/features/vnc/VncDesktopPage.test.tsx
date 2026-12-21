@@ -7,8 +7,9 @@ import { viewIsBusy } from "@/lib/session/workspace/viewState";
 import { desktopHostProfile } from "@/lib/api/desktopHosts";
 import { useHosts } from "@/store/hosts/hosts";
 import type { Host } from "@/lib/api/types";
+import type * as DesktopHosts from "@/lib/api/desktopHosts";
 vi.mock("@/lib/api/desktopHosts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/api/desktopHosts")>()),
+  ...(await importOriginal<DesktopHosts>()),
   desktopHostProfile: vi.fn(),
 }));
 const hostApi = vi.hoisted(() => ({ markHostUsed: vi.fn() }));
