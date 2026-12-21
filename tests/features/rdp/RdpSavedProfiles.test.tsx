@@ -69,6 +69,39 @@ beforeEach(() => {
 });
 
 describe("saved RDP connection workflow", () => {
+  it("waits for an active native owner before loading its saved profile", async () => {
+    const view = render(
+      <RdpDesktopPage sessionId={sessionId} target={target} active={false} visible={false} />,
+    );
+    expect(rdpApi.profile).not.toHaveBeenCalled();
+
+    view.rerender(<RdpDesktopPage sessionId={sessionId} target={target} active visible />);
+    await waitFor(() =>
+      expect(rdpApi.profile).toHaveBeenCalledExactlyOnceWith({
+        action: "load",
+        target: { ...target, protocol: "rdp" },
+      }),
+    );
+  });
+
+  it("keeps remembered advanced controls locked until the saved profile is loaded", async () => {
+    let finish!: (value: DesktopHostProfile) => void;
+    vi.mocked(rdpApi.profile).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    open();
+    await waitFor(() => expect(rdpApi.profile).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByText("Advanced RDP settings"));
+    expect(document.querySelector("fieldset.rdp-advanced")).toHaveProperty("disabled", true);
+
+    await act(async () => finish(profile));
+    await waitFor(() =>
+      expect(document.querySelector("fieldset.rdp-advanced")).toHaveProperty("disabled", false),
+    );
+  });
+
   it("probes without credentials, loads the vault and connects once with remembered options", async () => {
     open();
     await screen.findByText("Desktop pixels");
@@ -206,9 +239,9 @@ describe("saved RDP connection workflow", () => {
       }),
     );
     expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA");
-    expect(screen.getByRole("switch", { name: "Remember password" }).getAttribute("aria-checked")).toBe(
-      "false",
-    );
+    expect(
+      screen.getByRole("switch", { name: "Remember password" }).getAttribute("aria-checked"),
+    ).toBe("false");
   });
 
   it("saves custom dimensions on blur and immediately connects with them without remembering passwords", async () => {

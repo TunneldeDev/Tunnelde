@@ -166,8 +166,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   const profileReady = !savedTarget || profileLoadedFor === savedTarget;
   useEffect(() => {
-    if (!savedTarget) return;
-    if (!ready) return;
+    if (!savedTarget || !ready || !active || !visible) return;
     loadedTarget.current = null;
     let alive = true;
     const epoch = securityEpoch.current;
@@ -186,7 +185,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         if (alive) setFormError(presentError(reason));
       })
       .finally(() => {
-        if (alive) setProfileLoadedFor(savedTarget);
+        if (alive && epoch === securityEpoch.current) setProfileLoadedFor(savedTarget);
       });
     return () => {
       alive = false;
@@ -201,6 +200,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     setOptions,
     setRemember,
     securityEpoch,
+    active,
+    visible,
   ]);
   useEffect(() => {
     // A stored secret may never follow an edited endpoint or login identity.
@@ -356,7 +357,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       nextOptions: RdpConnectionOptions,
       passwordToSave?: string,
     ): Promise<boolean> => {
-      if (!savedTarget || !profileReady) return true;
+      if (!savedTarget || !profileReady || !viewActive.current) return true;
       const request = {
         action: "save" as const,
         target: savedTarget,
@@ -366,14 +367,15 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       const previous = profileSaveQueue.current;
       const current = previous
         .catch(() => undefined)
-        .then(() => api.profile(request))
+        .then(() => (viewActive.current ? api.profile(request) : undefined))
         .then(() => undefined);
       profileSaveQueue.current = current;
       try {
         await current;
         return true;
       } catch (reason) {
-        setFormError(t("rdp.profileSaveFailed", { error: presentError(reason) }));
+        if (viewActive.current)
+          setFormError(t("rdp.profileSaveFailed", { error: presentError(reason) }));
         return false;
       }
     },
