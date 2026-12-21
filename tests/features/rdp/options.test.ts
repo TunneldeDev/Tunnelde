@@ -17,7 +17,7 @@ describe("RDP custom size validation", () => {
     const options = { ...DEFAULT_RDP_OPTIONS, customWidth, customHeight };
     expect(isRdpCustomSize(customWidth, customHeight)).toBe(true);
     expect(isRdpConnectionOptions(options)).toBe(true);
-    expect(normalizeRdpOptions(options)).toEqual(options);
+    expect(normalizeRdpOptions({ ...options, domain: "", display: "window" })).toEqual(options);
   });
 
   it.each([
@@ -59,7 +59,13 @@ describe("RDP custom size validation", () => {
       applicationShortcuts: false,
       cursorMode: "both" as const,
     };
-    const restored = normalizeRdpOptions({ ...preferences, customWidth, customHeight });
+    const restored = normalizeRdpOptions({
+      ...preferences,
+      domain: "",
+      display: "window",
+      customWidth,
+      customHeight,
+    });
     expect(restored).toEqual({ ...preferences, customWidth: width, customHeight: height });
     expect(isRdpConnectionOptions(restored)).toBe(true);
   });
