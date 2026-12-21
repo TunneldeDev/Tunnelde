@@ -5,7 +5,14 @@ import { VncDesktopPage } from "@/features/vnc/VncDesktopPage";
 import { useSecurity, type SecurityStatus } from "@/features/security/api";
 import { viewIsBusy } from "@/lib/session/workspace/viewState";
 import { desktopHostProfile } from "@/lib/api/desktopHosts";
-vi.mock("@/lib/api/desktopHosts", () => ({ desktopHostProfile: vi.fn() }));
+import { useHosts } from "@/store/hosts/hosts";
+import type { Host } from "@/lib/api/types";
+vi.mock("@/lib/api/desktopHosts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/desktopHosts")>()),
+  desktopHostProfile: vi.fn(),
+}));
+const hostApi = vi.hoisted(() => ({ markHostUsed: vi.fn() }));
+vi.mock("@/lib/api/ipc", () => ({ api: hostApi }));
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), open: vi.fn(), close: vi.fn() }));
 vi.mock("@novnc/novnc", () => ({
@@ -42,6 +49,8 @@ let client: Client;
 beforeEach(async () => {
   await i18n.changeLanguage("en-US");
   useSecurity.setState({ status: null });
+  useHosts.setState({ hosts: [] });
+  hostApi.markHostUsed.mockReset().mockResolvedValue(undefined);
   client = new Client();
   mocks.create.mockReturnValue(client);
   mocks.open.mockResolvedValue(undefined);
@@ -53,7 +62,39 @@ beforeEach(async () => {
 const connect = () => fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 afterEach(() => vi.unstubAllGlobals());
 
+const savedVncHost = (target: typeof props.target & { hostId: string; username: string }): Host =>
+  ({
+    id: target.hostId,
+    protocol: "vnc",
+    host: target.host,
+    port: target.port,
+    username: target.username,
+  }) as Host;
+
 describe("VNC desktop lifecycle", () => {
+  it("marks one successful saved client despite repeated connect events", async () => {
+    const target = { ...props.target, hostId: "saved-vnc", username: "alex" };
+    useHosts.setState({ hosts: [savedVncHost(target)] });
+    render(<VncDesktopPage {...props} target={target} />);
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    act(() => {
+      client.dispatchEvent(new Event("connect"));
+      client.dispatchEvent(new Event("connect"));
+    });
+    await waitFor(() => expect(hostApi.markHostUsed).toHaveBeenCalledOnce());
+    expect(hostApi.markHostUsed).toHaveBeenCalledWith(target.hostId);
+  });
+
+  it("does not mark a saved client when the stored target no longer matches", async () => {
+    const target = { ...props.target, hostId: "saved-vnc", username: "alex" };
+    useHosts.setState({ hosts: [savedVncHost({ ...target, username: "different-user" })] });
+    render(<VncDesktopPage {...props} target={target} />);
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    act(() => client.dispatchEvent(new Event("connect")));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(hostApi.markHostUsed).not.toHaveBeenCalled();
+  });
+
   it("loads saved credentials for double click, remembers successful authentication and keeps fit current", async () => {
     const target = { ...props.target, hostId: "saved", username: "alex" };
     render(<VncDesktopPage {...props} target={target} />);

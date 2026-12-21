@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RdpDesktopPage } from "@/features/rdp/RdpDesktopPage";
 import { rdpApi, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import { nativeEvents } from "@/lib/events/native";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/state/viewState";
+import { api as ipcApi } from "@/lib/api/ipc";
+import { useHosts } from "@/store/hosts/hosts";
+import type { Host } from "@/lib/api/types";
 import "@/i18n/i18n";
 
 vi.mock("@/lib/api/rdp", () => ({
@@ -15,9 +18,15 @@ vi.mock("@/lib/api/rdp", () => ({
     frame: vi.fn(),
     input: vi.fn(),
     trustCertificate: vi.fn(),
+    profile: vi.fn(),
+    probe: vi.fn(),
   },
 }));
 vi.mock("@/lib/events/native", () => ({ nativeEvents: { on: vi.fn() } }));
+vi.mock("@/lib/api/ipc", () => ({
+  api: { markHostUsed: vi.fn() },
+  isTauri: () => false,
+}));
 
 const sessionId = "416573a0-0137-4c66-b569-11bb829b91c3";
 const target = { host: "rdp.test", port: 3389, username: "alex" };
@@ -34,11 +43,18 @@ const open = () => render(<RdpDesktopPage sessionId={sessionId} target={target} 
 let receive: (next: RdpSessionSnapshot) => void;
 
 beforeEach(() => {
+  useHosts.setState({ hosts: [] });
   vi.mocked(nativeEvents.on).mockImplementation((_name, callback) => {
     receive = callback as typeof receive;
     return Promise.resolve(() => undefined);
   });
   vi.mocked(rdpApi.session).mockResolvedValue(null);
+  vi.mocked(ipcApi.markHostUsed).mockResolvedValue(undefined);
+  vi.mocked(rdpApi.profile).mockResolvedValue({
+    password: null,
+    options: { domain: "", display: "window" },
+  });
+  vi.mocked(rdpApi.probe).mockResolvedValue(state());
   vi.mocked(rdpApi.connect).mockResolvedValue(state());
   vi.mocked(rdpApi.frame).mockResolvedValue(new Uint8Array());
   vi.mocked(rdpApi.input).mockResolvedValue(undefined);
@@ -50,8 +66,65 @@ beforeEach(() => {
     },
   );
 });
+afterEach(() => useHosts.setState({ hosts: [] }));
+
+const savedRdpTarget = { hostId: "saved-rdp", ...target };
+const savedRdpHost = (overrides: Partial<Host> = {}): Host =>
+  ({
+    id: savedRdpTarget.hostId,
+    protocol: "rdp",
+    host: savedRdpTarget.host,
+    port: savedRdpTarget.port,
+    username: savedRdpTarget.username,
+    ...overrides,
+  }) as Host;
 
 describe("embedded RDP desktop", () => {
+  it("marks one successful saved connection across repeated session refreshes", async () => {
+    useHosts.setState({ hosts: [savedRdpHost()] });
+    const connected = state({
+      generation: 2,
+      revision: 1,
+      status: "connected",
+      target: savedRdpTarget,
+    });
+    vi.mocked(rdpApi.connect).mockResolvedValue(
+      state({ generation: 2, status: "connecting", target: savedRdpTarget }),
+    );
+    render(<RdpDesktopPage sessionId={sessionId} target={savedRdpTarget} active visible />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(rdpApi.connect).toHaveBeenCalledOnce());
+    act(() => {
+      receive(connected);
+      receive({ ...connected, revision: 2 });
+    });
+    await waitFor(() => expect(ipcApi.markHostUsed).toHaveBeenCalledOnce());
+    expect(ipcApi.markHostUsed).toHaveBeenCalledWith(savedRdpTarget.hostId);
+  });
+
+  it("does not mark a connected RDP session when its target no longer matches the saved host", async () => {
+    useHosts.setState({ hosts: [savedRdpHost({ username: "different-user" })] });
+    const connected = state({
+      generation: 2,
+      revision: 1,
+      status: "connected",
+      target: savedRdpTarget,
+    });
+    vi.mocked(rdpApi.connect).mockResolvedValue(
+      state({ generation: 2, status: "connecting", target: savedRdpTarget }),
+    );
+    render(<RdpDesktopPage sessionId={sessionId} target={savedRdpTarget} active visible />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(rdpApi.connect).toHaveBeenCalledOnce());
+    act(() => receive(connected));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ipcApi.markHostUsed).not.toHaveBeenCalled();
+  });
+
   it("admits one submission while the current native session is being checked", async () => {
     let finish!: (value: null) => void;
     const preflight = new Promise<null>((resolve) => {
