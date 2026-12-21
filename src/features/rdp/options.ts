@@ -65,6 +65,6 @@ export function isRdpConnectionOptions(value: unknown): value is RdpConnectionOp
     typeof options.desktopComposition === "boolean" &&
     validCustomWidth(options.customWidth) &&
     validCustomHeight(options.customHeight) &&
-    && typeof options.applicationShortcuts === "boolean"
+    typeof options.applicationShortcuts === "boolean"
   );
 }
