@@ -9,6 +9,7 @@ import type { DesktopHostTarget } from "@/lib/api/desktopHosts";
 import type { RdpSessionSnapshot } from "@/lib/api/rdp";
 import type { LoginDraft } from "./loginDraft";
 import { RdpAdvancedSettings } from "./RdpAdvancedSettings";
+import type { RdpDisplay } from "./display";
 import type { RdpConnectionOptions } from "./options";
 
 interface Props {
@@ -19,6 +20,8 @@ interface Props {
   setPassword: (value: string) => void;
   options: RdpConnectionOptions;
   saveOptions: (value: RdpConnectionOptions) => void;
+  display: RdpDisplay;
+  onDisplayChange: (value: RdpDisplay) => void;
   savedTarget: DesktopHostTarget | null;
   remember: boolean;
   setRemember: (value: boolean) => void;
@@ -38,6 +41,8 @@ export function RdpLoginForm({
   setPassword,
   options,
   saveOptions,
+  display,
+  onDisplayChange,
   savedTarget,
   remember,
   setRemember,
@@ -94,7 +99,9 @@ export function RdpLoginForm({
             id={`rdp-domain-${sessionId}`}
             value={draft.domain}
             autoComplete="organization"
-            onChange={(event) => setDraft((current) => ({ ...current, domain: event.target.value }))}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, domain: event.target.value }))
+            }
           />
         </Field>
       </div>
@@ -106,7 +113,12 @@ export function RdpLoginForm({
           onChange={(event) => setPassword(event.target.value)}
         />
       </Field>
-      <RdpAdvancedSettings value={options} onChange={saveOptions} />
+      <RdpAdvancedSettings
+        value={options}
+        onChange={saveOptions}
+        display={display}
+        onDisplayChange={onDisplayChange}
+      />
       {savedTarget ? (
         <SwitchRow label={t("connect.remember")} checked={remember} onChange={setRemember} />
       ) : null}

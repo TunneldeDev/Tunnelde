@@ -94,6 +94,27 @@ describe("RDP keyboard and mouse", () => {
       }),
     );
   });
+
+  it("uses the stored custom dimensions when custom resolution is selected", async () => {
+    render(
+      <RdpSurface
+        sessionId="desktop"
+        generation={2}
+        active
+        visible
+        display="custom"
+        customWidth={1728}
+        customHeight={1117}
+      />,
+    );
+    await waitFor(() =>
+      expect(rdpApi.input).toHaveBeenCalledWith("desktop", 2, {
+        kind: "resize",
+        width: 1728,
+        height: 1117,
+      }),
+    );
+  });
   it("sends text and IME once, preserves shortcut key releases and releases on focus loss", async () => {
     open();
     const keyboard = screen.getByLabelText("Remote desktop keyboard input");

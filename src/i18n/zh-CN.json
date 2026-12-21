@@ -3621,6 +3621,7 @@
     "advancedSettings": "RDP 高级设置",
     "advancedHint": "展开设置分辨率、重定向和传输优化。",
     "customResolution": "自定义分辨率",
+    "presetResolution": "预设分辨率",
     "customWidth": "自定义宽度",
     "customHeight": "自定义高度",
     "colorDepth": "颜色深度",

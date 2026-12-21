@@ -9,6 +9,8 @@ export function RdpToolbar({
   endpoint,
   status,
   display,
+  customWidth = 1600,
+  customHeight = 900,
   onDisplayChange,
   onDisconnect,
   onSecureAttention,
@@ -18,6 +20,8 @@ export function RdpToolbar({
   endpoint: string;
   status: RdpStatus;
   display: RdpDisplay;
+  customWidth?: number;
+  customHeight?: number;
   onDisplayChange(value: string): void;
   onDisconnect(): void;
   onSecureAttention(): void;
@@ -43,7 +47,10 @@ export function RdpToolbar({
             value={display}
             options={[
               { value: "window", label: t("rdp.followWindow") },
-              { value: "custom", label: t("rdp.customResolution") },
+              {
+                value: "custom",
+                label: `${t("rdp.customResolution")} (${customWidth} × ${customHeight})`,
+              },
               ...RDP_RESOLUTIONS.map((value) => ({ value, label: value.replace("x", " × ") })),
             ]}
             onChange={onDisplayChange}

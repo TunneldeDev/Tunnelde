@@ -1,16 +1,22 @@
 import { useTranslation } from "react-i18next";
 import { Disclosure } from "@/components/ui/layout/Disclosure";
-import { Field, Input } from "@/components/ui/form/Field";
+import { Field } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
 import { SwitchRow } from "@/components/ui/form/Switch";
+import { RdpDisplaySettings } from "./RdpDisplaySettings";
+import type { RdpDisplay } from "./display";
 import type { RdpConnectionOptions } from "./options";
 
 export function RdpAdvancedSettings({
   value,
   onChange,
+  display,
+  onDisplayChange,
 }: {
   value: RdpConnectionOptions;
   onChange: (value: RdpConnectionOptions) => void;
+  display: RdpDisplay;
+  onDisplayChange: (value: RdpDisplay) => void;
 }) {
   const { t } = useTranslation();
   const update = <K extends keyof RdpConnectionOptions>(key: K, next: RdpConnectionOptions[K]) =>
@@ -19,28 +25,14 @@ export function RdpAdvancedSettings({
   return (
     <Disclosure heading={t("rdp.advancedSettings")} summary={t("rdp.advancedHint")}>
       <div className="rdp-advanced">
-        <div className="form-row">
-          <Field label={t("rdp.customWidth")} htmlFor="rdp-custom-width">
-            <Input
-              id="rdp-custom-width"
-              inputMode="numeric"
-              value={value.customWidth}
-              onChange={(event) =>
-                update("customWidth", Number(event.target.value.replace(/[^\d]/g, "")) || 0)
-              }
-            />
-          </Field>
-          <Field label={t("rdp.customHeight")} htmlFor="rdp-custom-height">
-            <Input
-              id="rdp-custom-height"
-              inputMode="numeric"
-              value={value.customHeight}
-              onChange={(event) =>
-                update("customHeight", Number(event.target.value.replace(/[^\d]/g, "")) || 0)
-              }
-            />
-          </Field>
-        </div>
+        <RdpDisplaySettings
+          display={display}
+          customWidth={value.customWidth}
+          customHeight={value.customHeight}
+          onDisplayChange={onDisplayChange}
+          onCustomWidthChange={(next) => update("customWidth", next)}
+          onCustomHeightChange={(next) => update("customHeight", next)}
+        />
         <div className="form-row">
           <Field label={t("rdp.colorDepth")}>
             <Select
@@ -62,10 +54,7 @@ export function RdpAdvancedSettings({
                 label: t(`rdp.speeds.${speed}`),
               }))}
               onChange={(next) =>
-                update(
-                  "connectionSpeed",
-                  next === "modem" || next === "lan" ? next : "broadband",
-                )
+                update("connectionSpeed", next === "modem" || next === "lan" ? next : "broadband")
               }
             />
           </Field>

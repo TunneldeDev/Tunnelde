@@ -461,6 +461,18 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         .catch((reason) => setFormError(presentError(reason)));
   };
 
+  const saveDisplay = (next: RdpDisplay) => {
+    setDisplay(next);
+    if (savedTarget && remember)
+      void api
+        .profile({
+          options: { domain: draft.domain, display: next, ...options },
+          action: "save",
+          target: savedTarget,
+        })
+        .catch((reason) => setFormError(presentError(reason)));
+  };
+
   const secureAttention = async () => {
     try {
       await api.input(sessionId, snapshot.generation, { kind: "secureAttention" });
@@ -479,17 +491,10 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         endpoint={`${draft.host || target.host}:${draft.port || target.port}`}
         status={snapshot.status}
         display={display}
+        customWidth={options.customWidth}
+        customHeight={options.customHeight}
         onDisplayChange={(value) => {
-          if (!isRdpDisplay(value)) return;
-          setDisplay(value);
-          if (savedTarget && remember)
-            void api
-              .profile({
-                action: "save",
-                target: savedTarget,
-                options: { domain: draft.domain, display: value, ...options },
-              })
-              .catch((reason) => setFormError(presentError(reason)));
+          if (isRdpDisplay(value)) saveDisplay(value);
         }}
         onDisconnect={() => void disconnect()}
         onSecureAttention={() => void secureAttention()}
@@ -551,6 +556,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
               setPassword={setPassword}
               options={options}
               saveOptions={saveOptions}
+              display={display}
+              onDisplayChange={saveDisplay}
               savedTarget={savedTarget}
               remember={remember}
               setRemember={setRemember}
