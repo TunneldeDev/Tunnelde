@@ -22,7 +22,9 @@ describe("RDP advanced settings", () => {
     const onChange = vi.fn();
     render(<RdpAdvancedSettings value={options} onChange={onChange} />);
     fireEvent.click(screen.getByText("Advanced RDP settings"));
-    expect(screen.getByRole("radio", { name: "Show remote cursor" })).toBeChecked();
+    expect(
+      (screen.getByRole("radio", { name: "Show remote cursor" }) as HTMLInputElement).checked,
+    ).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: "Show both cursors" }));
     expect(onChange).toHaveBeenCalledWith({ ...options, cursorMode: "both" });
   });

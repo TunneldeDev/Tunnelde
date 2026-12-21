@@ -34,7 +34,7 @@ describe("RDP keyboard and mouse", () => {
   ] as const)("renders the %s cursor mode", async (mode, remoteVisible) => {
     render(<RdpSurface sessionId="desktop" generation={2} active visible cursorMode={mode} />);
     const canvas = screen.getByLabelText("Remote desktop");
-    expect(canvas.parentElement).toHaveAttribute("data-cursor-mode", mode);
+    expect(canvas.parentElement?.getAttribute("data-cursor-mode")).toBe(mode);
     fireEvent.pointerMove(canvas, { clientX: 150, clientY: 75 });
     await waitFor(() =>
       expect(document.querySelector(".rdp-remote-cursor") !== null).toBe(remoteVisible),
