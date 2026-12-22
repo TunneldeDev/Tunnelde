@@ -219,6 +219,34 @@ test("RDP actions wrap within narrow panels and keep custom resolution and fulls
   }
 });
 
+test("RDP IPv6 toolbar labels keep status and actions usable at wide and narrow widths", async () => {
+  const page = await browser.newPage({ viewport: { width: 1184, height: 800 } });
+  try {
+    for (const host of ["::1", "[::1]", "2001:db8:1234:5678:9abc:def0:1234:5678"]) {
+      const label = host === "[::1]" ? "[::1]:43389" : `[${host}]:43389`;
+      for (const theme of ["dark", "light"]) {
+        for (const status of ["connecting", "connected"]) {
+          await open(page, { host, port: "43389", theme, status, language: "de-DE" });
+          assert.equal(await page.locator(".rdp-target strong").textContent(), label);
+          for (const width of [1184, 360, 240]) {
+            await page.locator(".rdp-page").evaluate((node, value) => {
+              node.style.width = `${value}px`;
+            }, width);
+            assertBounded(await geometry(page), `${label} ${theme} ${status} ${width}`);
+            for (const button of await page.locator(".rdp-toolbar button").all()) {
+              await button.click({ trial: true });
+            }
+          }
+          await page.locator(".rdp-toolbar__actions > button").last().click();
+          assert.equal(await page.getByLabel("Mock action").textContent(), "disconnect");
+        }
+      }
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 test("RDP resolution options remain visible, clickable and keyboard accessible in browser fullscreen", async () => {
   const page = await browser.newPage();
   page.setDefaultTimeout(5_000);

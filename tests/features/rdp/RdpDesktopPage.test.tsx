@@ -80,6 +80,62 @@ const savedRdpHost = (overrides: Partial<Host> = {}): Host =>
   }) as Host;
 
 describe("embedded RDP desktop", () => {
+  it.each([
+    ["desktop.EXAMPLE", "desktop.EXAMPLE:43389"],
+    ["127.0.0.1", "127.0.0.1:43389"],
+    ["::1", "[::1]:43389"],
+    ["2001:db8:1234:5678:9abc:def0:1234:5678", "[2001:db8:1234:5678:9abc:def0:1234:5678]:43389"],
+  ])(
+    "shows %s in the toolbar and connection progress without rewriting the request",
+    async (host, label) => {
+      const endpoint = { ...target, host, port: 43389 };
+      const view = render(
+        <RdpDesktopPage sessionId={sessionId} target={endpoint} active visible />,
+      );
+      expect.soft(view.container.querySelector(".rdp-target strong")?.textContent).toBe(label);
+      fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+      await waitFor(() => expect(rdpApi.connect).toHaveBeenCalledOnce());
+      expect(rdpApi.connect).toHaveBeenCalledWith(
+        expect.objectContaining({ ...endpoint, sessionId, password: "test-password" }),
+      );
+      expect(view.container.querySelector(".rdp-placeholder span:last-child")?.textContent).toBe(
+        label,
+      );
+      expect(view.container.querySelector(".rdp-target strong")?.textContent).toBe(label);
+      act(() => receive(state({ status: "connected", revision: 1 })));
+      expect(view.container.querySelector(".rdp-target strong")?.textContent).toBe(label);
+    },
+  );
+
+  it("preserves blank endpoint fallbacks and partial drafts in the toolbar", () => {
+    const view = render(
+      <RdpDesktopPage
+        sessionId={sessionId}
+        target={{ ...target, host: "::1", port: 43389 }}
+        active
+        visible
+      />,
+    );
+    const address = screen.getByLabelText("Host");
+    const port = screen.getByLabelText("Port");
+    for (const [host, draftPort, label] of [
+      ["", "", "[::1]:43389"],
+      ["desk-", "43", "desk-:43"],
+      ["[::1]", "04", "[::1]:04"],
+      ["2001:db8:", "0", "[2001:db8:]:0"],
+      ["::1", "", "[::1]:43389"],
+    ]) {
+      fireEvent.change(address, { target: { value: host } });
+      fireEvent.change(port, { target: { value: draftPort } });
+      expect(view.container.querySelector(".rdp-target strong")?.textContent).toBe(label);
+      expect(address).toHaveProperty("value", host);
+      expect(port).toHaveProperty("value", draftPort);
+    }
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+    expect(rdpApi.profile).not.toHaveBeenCalled();
+  });
+
   it("marks one successful saved connection across repeated session refreshes", async () => {
     useHosts.setState({ hosts: [savedRdpHost()] });
     const connected = state({
