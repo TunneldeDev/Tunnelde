@@ -89,6 +89,10 @@ impl Frame {
         result
     }
 
+    pub(super) fn size(&self) -> (u16, u16) {
+        (self.width, self.height)
+    }
+
     pub(super) fn contains(&self, x: u16, y: u16) -> bool {
         x < self.width && y < self.height
     }

@@ -345,6 +345,13 @@ close, vault lock and generation retirement cancel backoff and setup. Changed
 certificate trust during recovery requires a fresh explicit login and review.
 Credentials never enter snapshots or persistence and are released with the worker.
 
+Document visibility gates frame polling and resize requests independently of
+panel visibility. Hide releases held input. Restore and canvas context recovery
+request a complete frame. A retired surface cannot report a late failure, and
+unavailable-frame rejections reconcile with native session state before notifying.
+Sample recurring input, session and frame errors independently. Keep only the
+operation and safe IPC metadata, excluding request bodies and endpoint identities.
+
 A saved RDP profile hydrates only after the mounted view has an active, visible
 native owner and its private password transport is ready. A completed load survives
 deactivation and hiding, preserving unsent password/domain drafts and the Remember
@@ -370,6 +377,12 @@ retains validated nonsecret fields, clears its password and permits manual input
 It suppresses initial saved-profile hydration, so the old checkpoint cannot revive
 or replace the user's draft with a vault password. Authorization and transport errors
 still block readiness. Identity or security changes retain normal invalidation.
+Explicit Connect and settings reconnect can load a remembered password again
+for the exact saved target and domain. Validate view ownership, active span,
+draft and security generation before using a late result. A manually cleared
+password stays empty. Check credentials and persist changes before disconnecting
+an existing desktop to apply settings.
+
 Login capture accepts bounded partial text, including empty fields, rather than
 requiring a connectable endpoint. Host, port, username and domain limits are 253, 5,
 512 and 255 UTF-16 code units, within the existing 1 MiB capsule limit. Probe and

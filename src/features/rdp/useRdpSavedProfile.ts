@@ -31,6 +31,10 @@ export function useRdpSavedProfile({
   onError,
 }: Props) {
   const key = useMemo(() => ({ api, target, securityVersion }), [api, target, securityVersion]);
+  const currentKey = useRef(key);
+  useLayoutEffect(() => {
+    currentKey.current = key;
+  }, [key]);
   const [initialKey] = useState(key);
   const [completion, setCompletion] = useState<{ key: typeof key; loaded: boolean } | null>(() =>
     target && sameProfileTarget(handoff, target) ? { key, loaded: true } : null,
@@ -48,7 +52,7 @@ export function useRdpSavedProfile({
     if (!target || !enabled || profileLoaded) return;
     let alive = true;
     const epoch = securityEpoch.current;
-    const current = () => alive && epoch === securityEpoch.current;
+    const current = () => alive && currentKey.current === key && epoch === securityEpoch.current;
     void api
       .profile({ action: "load", target })
       .then((profile) => {

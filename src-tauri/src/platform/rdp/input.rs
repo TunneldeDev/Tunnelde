@@ -6,6 +6,9 @@ use ironrdp_pdu::input::{
 };
 use smallvec::smallvec;
 
+#[cfg(test)]
+mod resize_tests;
+
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum InputRequest {
@@ -96,7 +99,16 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
             if !valid_size(width, height) {
                 return Err(AppError::validation("rdp.invalidInput"));
             }
-            return send_input(
+            // Frames can lag queued resizes. Compare the latest accepted target
+            // first so A -> B -> A still sends the final A while the frame is A.
+            if session
+                .resize_target
+                .unwrap_or_else(|| session.frame.size())
+                == (width, height)
+            {
+                return Ok(());
+            }
+            send_input(
                 session,
                 RdpInputEvent::Resize {
                     width,
@@ -104,7 +116,9 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
                     scale_factor: 100,
                     physical_size: None,
                 },
-            );
+            )?;
+            session.resize_target = Some((width, height));
+            return Ok(());
         }
         InputRequest::PointerMove { x, y } => {
             if !session.frame.contains(x, y) {

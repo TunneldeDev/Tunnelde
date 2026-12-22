@@ -235,6 +235,7 @@ impl Session {
             input.request_close();
         }
         self.frame = Frame::default();
+        self.resize_target = None;
         self.held.clear();
         self.retry = None;
         self.state.input_epoch += 1;
@@ -391,6 +392,7 @@ impl Worker<'_> {
                             input.request_close();
                         }
                         s.frame = Frame::default();
+                        s.resize_target = None;
                         s.held.clear();
                     }
                     let snapshot = matches!(action, Action::Publish).then(|| s.state.clone());

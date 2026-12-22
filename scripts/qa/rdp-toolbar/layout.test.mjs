@@ -63,6 +63,9 @@ async function geometry(page) {
       status: rect(target.querySelector('[role="status"]')),
       endpoint: rect(target.querySelector("strong")),
       icon: rect(target.querySelector("svg")),
+      resolution: toolbar.querySelector(".td-select__control")
+        ? rect(toolbar.querySelector(".td-select__control"))
+        : null,
       controls: [...toolbar.querySelectorAll("button")].map(rect),
       scrollWidth: toolbar.scrollWidth,
       clientWidth: toolbar.clientWidth,
@@ -191,7 +194,7 @@ test("RDP target, status and actions share one row when space is available", asy
           const centers = [layout.target, ...layout.controls].map((r) => r.y + r.height / 2);
           assert.ok(Math.max(...centers) - Math.min(...centers) <= 1, JSON.stringify(layout));
           assert.ok(layout.toolbar.height <= 48, JSON.stringify(layout));
-          assert.ok(layout.controls[0].width >= 128 && layout.controls[0].width <= 280);
+          assert.ok(layout.resolution.width >= 128 && layout.resolution.width <= 280);
           await page.locator(".rdp-toolbar__actions > button").last().click();
           assert.equal(await page.getByLabel("Mock action").textContent(), "disconnect");
         });
@@ -235,17 +238,19 @@ test("RDP actions wrap within narrow panels and keep custom resolution and fulls
           await select.click();
           await custom.click();
           assert.equal(await page.getByLabel("Mock display").textContent(), "custom");
+          const action = (name) => page.getByRole("button", { name, exact: true });
+          await action(messages.rdp.advancedSettings).click();
+          assert.equal(await page.getByLabel("Mock action").textContent(), "settings");
           if (status === "connected") {
-            const actions = page.locator(".rdp-toolbar__actions > button");
-            await actions.nth(0).click();
+            await action(messages.rdp.sendCtrlAltDelete).click();
             assert.equal(await page.getByLabel("Mock action").textContent(), "secure-attention");
-            await actions.nth(1).click();
+            await action(messages.rdp.fullscreen).click();
             await page.waitForFunction(() => document.fullscreenElement !== null);
             await page
               .getByRole("button", { name: messages.rdp.exitFullscreen, exact: true })
               .waitFor();
             assertBounded(await geometry(page), "fullscreen");
-            await actions.nth(1).click();
+            await action(messages.rdp.exitFullscreen).click();
             await page.waitForFunction(() => document.fullscreenElement === null);
           }
           await page.locator(".rdp-toolbar__actions > button").last().click();
