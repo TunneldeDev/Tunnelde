@@ -126,6 +126,11 @@ modifier releases. A rejected exit keeps the explicit exit action available for 
 
 Saved VNC hosts and Connection methods open `features/vnc/VncDesktopPage.tsx` in
 a workspace tab. Saved hosts load their vault password and fit preference and connect automatically; one-time endpoints use a responsive credentials form. Successful authentication can remember a password in the vault. Server-key approval remains explicit and applies only to that connection.
+The login form pairs Host/Port and Username/Password in two aligned rows and stacks
+them in narrow panels. Optional target and Remember password follow the credentials,
+with a primary Connect action after the visible transport warning. Idle and disconnected
+viewports use the panel background while remaining mounted and measurable for noVNC.
+Connected desktops retain their canvas rendering and black viewport background.
 The wrapping toolbar provides status, fit, Ctrl+Alt+Del and disconnect. Loading,
 authentication challenge, server fingerprint confirmation, connection failure and
 disconnected states are distinct. noVNC owns protocol negotiation, framebuffer
@@ -140,6 +145,8 @@ Local floating panes retain the same main-document DOM portal and noVNC owner.
 Workspace snapshots retain only host and port. Browser
 acceptance exercises a fragmented RFB fixture in wide/narrow, light/dark scenes
 and checks rendered pixels, returned input and German credential-failure forms.
+Saved-login scenes use a visible inactive pane with an empty profile to check field
+grouping and native tab order without automatically connecting or loading credentials.
 Native loopback tests cover the
 TCP transport separately. Live-server native interoperability remains external
 acceptance.

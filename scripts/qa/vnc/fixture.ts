@@ -9,7 +9,10 @@ export class RfbFixture {
   pointers: number[][] = [];
   closed = false;
 
-  constructor(private rejectCredentials = false) {
+  constructor(
+    private rejectCredentials = false,
+    private requireTarget = false,
+  ) {
     this.deliver([...new TextEncoder().encode("RFB 003.008\n")]);
   }
 
@@ -42,10 +45,15 @@ export class RfbFixture {
         if (this.bytes.length < 12) return;
         this.bytes.splice(0, 12);
         this.phase++;
-        this.deliver([1, this.rejectCredentials ? 2 : 1]);
+        this.deliver([1, this.requireTarget ? 22 : this.rejectCredentials ? 2 : 1]);
       } else if (this.phase === 1) {
         if (!this.bytes.length) return;
         this.bytes.shift();
+        // Offer XVP to display its username/password/target challenge. No credentials are sent.
+        if (this.requireTarget) {
+          this.phase = 5;
+          return;
+        }
         if (this.rejectCredentials) {
           this.phase = 4;
           this.deliver(new Array<number>(16).fill(1));

@@ -336,68 +336,76 @@ export function VncDesktopPage({
         </Button>
       </header>
       {status !== "connected" && (!busy || needs.length > 0) ? (
-        <form className="vnc-login" onSubmit={connect}>
-          <Field label={t("host.address")} htmlFor={id + "-host"}>
-            <Input
-              id={id + "-host"}
-              value={host}
-              onChange={(event) => {
-                setPassword("");
-                setHost(event.target.value);
-              }}
-              disabled={busy}
-              required
-            />
-          </Field>
-          {savedTarget ? (
-            <SwitchRow label={t("connect.remember")} checked={remember} onChange={setRemember} />
-          ) : null}
-          <Field label={t("host.port")} htmlFor={id + "-port"}>
-            <Input
-              id={id + "-port"}
-              value={port}
-              onChange={(event) => {
-                setPassword("");
-                setPort(event.target.value);
-              }}
-              disabled={busy}
-              inputMode="numeric"
-              required
-            />
-          </Field>
-          <Field label={t("vnc.username")} htmlFor={id + "-username"}>
-            <Input
-              id={id + "-username"}
-              value={username}
-              onChange={(event) => {
-                setPassword("");
-                setUsername(event.target.value);
-              }}
-              autoComplete="username"
-            />
-          </Field>
-          <Field label={t("vnc.password")} htmlFor={id + "-password"}>
-            <PasswordInput
-              id={id + "-password"}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="off"
-            />
-          </Field>
-          {needs.includes("target") ? (
-            <Field label={t("vnc.target")} htmlFor={id + "-target"}>
-              <Input
-                id={id + "-target"}
-                value={credentialTarget}
-                onChange={(event) => setCredentialTarget(event.target.value)}
-              />
-            </Field>
-          ) : null}
-          <p className="vnc-hint">{t("vnc.transportHint")}</p>
-          <Button type="submit" disabled={locked || !profileReady}>
-            {t("vnc.connect")}
-          </Button>
-        </form>
+        <div className="vnc-connection">
+          <form className="vnc-login" onSubmit={connect}>
+            <div className="vnc-login__row">
+              <Field label={t("host.address")} htmlFor={id + "-host"}>
+                <Input
+                  id={id + "-host"}
+                  value={host}
+                  onChange={(event) => {
+                    setPassword("");
+                    setHost(event.target.value);
+                  }}
+                  disabled={busy}
+                  required
+                />
+              </Field>
+              <Field label={t("host.port")} htmlFor={id + "-port"}>
+                <Input
+                  id={id + "-port"}
+                  value={port}
+                  onChange={(event) => {
+                    setPassword("");
+                    setPort(event.target.value);
+                  }}
+                  disabled={busy}
+                  inputMode="numeric"
+                  required
+                />
+              </Field>
+            </div>
+            <div className="vnc-login__row">
+              <Field label={t("vnc.username")} htmlFor={id + "-username"}>
+                <Input
+                  id={id + "-username"}
+                  value={username}
+                  onChange={(event) => {
+                    setPassword("");
+                    setUsername(event.target.value);
+                  }}
+                  autoComplete="username"
+                />
+              </Field>
+              <Field label={t("vnc.password")} htmlFor={id + "-password"}>
+                <PasswordInput
+                  id={id + "-password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="off"
+                />
+              </Field>
+            </div>
+            {needs.includes("target") ? (
+              <Field label={t("vnc.target")} htmlFor={id + "-target"}>
+                <Input
+                  id={id + "-target"}
+                  value={credentialTarget}
+                  onChange={(event) => setCredentialTarget(event.target.value)}
+                />
+              </Field>
+            ) : null}
+            {savedTarget ? (
+              <SwitchRow label={t("connect.remember")} checked={remember} onChange={setRemember} />
+            ) : null}
+            <p className="vnc-hint">{t("vnc.transportHint")}</p>
+            <div className="vnc-login__actions">
+              <Button type="submit" variant="primary" disabled={locked || !profileReady}>
+                {t("vnc.connect")}
+              </Button>
+            </div>
+          </form>
+        </div>
       ) : null}
       {server ? (
         <div className="vnc-verification">
@@ -423,6 +431,7 @@ export function VncDesktopPage({
       <div
         className="vnc-surface"
         ref={surface}
+        data-connected={status === "connected"}
         data-remote-desktop
         aria-label={t("vnc.desktop")}
         onKeyDownCapture={(event) => {
