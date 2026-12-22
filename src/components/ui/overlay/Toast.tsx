@@ -8,6 +8,7 @@ import { toast as notify, useToasts, type Toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import { reportError } from "@/lib/diagnostics";
 import { CopyDiagnosticDetails } from "./DiagnosticNotice";
+import { FullscreenPortal } from "./FullscreenPortal";
 
 const ICONS = {
   info: Info,
@@ -81,26 +82,28 @@ export function ToastHost() {
   }
 
   return (
-    <div className="td-toasts" role="status" aria-live="polite">
-      {items.map((toast) => {
-        const Icon = ICONS[toast.variant];
-        return (
-          <div
-            key={toast.id}
-            className={cn("td-toast", `td-toast--${toast.variant}`, toast.action && "has-action")}
-          >
-            <Icon size={14} className="td-toast__icon" />
-            <span className="td-toast__text">
-              {toast.message}
-              <ToastDetails toast={toast} />
-            </span>
-            {toast.action ? <ToastAction toast={toast} /> : null}
-            <IconButton label={t("common.close")} size="sm" onClick={() => dismiss(toast.id)}>
-              <X size={12} />
-            </IconButton>
-          </div>
-        );
-      })}
-    </div>
+    <FullscreenPortal>
+      <div className="td-toasts" role="status" aria-live="polite">
+        {items.map((toast) => {
+          const Icon = ICONS[toast.variant];
+          return (
+            <div
+              key={toast.id}
+              className={cn("td-toast", `td-toast--${toast.variant}`, toast.action && "has-action")}
+            >
+              <Icon size={14} className="td-toast__icon" />
+              <span className="td-toast__text">
+                {toast.message}
+                <ToastDetails toast={toast} />
+              </span>
+              {toast.action ? <ToastAction toast={toast} /> : null}
+              <IconButton label={t("common.close")} size="sm" onClick={() => dismiss(toast.id)}>
+                <X size={12} />
+              </IconButton>
+            </div>
+          );
+        })}
+      </div>
+    </FullscreenPortal>
   );
 }
