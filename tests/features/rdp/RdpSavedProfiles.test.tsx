@@ -367,7 +367,7 @@ describe("saved RDP connection workflow", () => {
 
     await waitFor(() =>
       expect(rdpApi.profile).toHaveBeenLastCalledWith({
-        action: "save",
+        action: "forget",
         target: { ...target, protocol: "rdp" },
         options: expect.objectContaining({
           domain: "QA",

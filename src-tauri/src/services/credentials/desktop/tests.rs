@@ -1,5 +1,7 @@
 use super::*;
 
+mod mutations;
+
 fn fixture(protocol: &str) -> (db::Database, Target) {
     let db = db::Database::in_memory().unwrap();
     let input: crate::models::HostInput = serde_json::from_value(serde_json::json!({

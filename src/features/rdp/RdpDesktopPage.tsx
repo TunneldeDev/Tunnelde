@@ -5,7 +5,11 @@ import { createStore } from "zustand/vanilla";
 import { RdpToolbar } from "./RdpToolbar";
 import { RdpConnectionStatus } from "./RdpConnectionStatus";
 import { RdpCertificateReview } from "./RdpCertificateReview";
-import type { DesktopHostProfile, DesktopHostTarget } from "@/lib/api/desktopHosts";
+import type {
+  DesktopHostProfile,
+  DesktopHostRequest,
+  DesktopHostTarget,
+} from "@/lib/api/desktopHosts";
 import { fixedDesktopSize, isRdpDisplay, type RdpDisplay } from "./display";
 import { validHost, validPort } from "@/features/connect/methods/validation";
 import { rdpApi, type RdpConnectionTarget, type RdpSessionSnapshot } from "@/lib/api/rdp";
@@ -337,7 +341,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     async (
       nextDisplay: RdpDisplay,
       nextOptions: RdpConnectionOptions,
-      passwordToSave?: string,
+      credential?: { action: "set"; password: string } | { action: "forget" },
     ): Promise<boolean> => {
       if (!savedTarget || !profileReady || !viewActive.current) return true;
       const span = viewSpan.current;
@@ -347,12 +351,16 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         span === viewSpan.current &&
         epoch === securityEpoch.current &&
         savedTargetRef.current === savedTarget;
-      const request = {
-        action: "save" as const,
+      const common = {
         target: savedTarget,
-        ...(passwordToSave === undefined ? {} : { password: passwordToSave }),
         options: { domain: draft.domain, display: nextDisplay, ...nextOptions },
       };
+      const request: DesktopHostRequest =
+        credential?.action === "forget"
+          ? { action: "forget", ...common }
+          : credential?.action === "set"
+            ? { action: "save", ...common, password: credential.password }
+            : { action: "save", ...common };
       const previous = profileSaveQueue.current;
       const current = previous
         .catch(() => undefined)
@@ -407,7 +415,10 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       }
       await writePassword(password);
       if (attempt.signal.aborted) return;
-      if (!(await saveProfile(display, options, remember ? password : undefined))) return;
+      const credential = remember
+        ? { action: "set" as const, password }
+        : { action: "forget" as const };
+      if (!(await saveProfile(display, options, credential))) return;
       if (attempt.signal.aborted) return;
       const next = await api.connect({
         sessionId,
