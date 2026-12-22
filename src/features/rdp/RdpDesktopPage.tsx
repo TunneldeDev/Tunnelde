@@ -115,13 +115,9 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const viewActive = useRef(active && visible);
   const viewSpan = useRef(0);
   const page = useRef<HTMLElement>(null);
-  const fullscreenError = useCallback((message: string) => {
-    void notifyError(new Error(message), { domain: "rdp", operation: "fullscreen" });
-  }, []);
   const { fullscreen, toggleFullscreen } = useRdpFullscreen(
     page,
     active && visible && (snapshot.status === "connected" || snapshot.status === "reconnecting"),
-    fullscreenError,
   );
   useLayoutEffect(() => {
     const span = viewSpan.current;
@@ -440,9 +436,11 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     next: RdpConnectionOptions,
     nextDisplay: RdpDisplay,
     reconnect: boolean,
+    reconnectPassword?: string,
   ) => {
     if (reconnect) {
-      if (!(await connectWithSettings(nextDisplay, next, true, true))) return false;
+      if (!(await connectWithSettings(nextDisplay, next, true, true, reconnectPassword)))
+        return false;
     } else if (!(await saveProfile(nextDisplay, next))) return false;
     setOptions(next);
     setDisplay(nextDisplay);
@@ -496,8 +494,10 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       />
 
       <RdpAdvancedSettingsDialog
+        key={securityVersion}
         open={settingsOpen && active && visible}
         connected={snapshot.status === "connected"}
+        needsPassword={!remember || !savedTarget}
         value={options}
         display={display}
         onClose={() => setSettingsOpen(false)}

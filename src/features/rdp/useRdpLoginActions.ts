@@ -104,6 +104,7 @@ export function useRdpLoginActions(props: Props) {
     options: RdpConnectionOptions,
     reconnect = false,
     allowSavedPassword = false,
+    reconnectPassword?: string,
   ) => {
     const p = current.current;
     if (!p.ready || !p.profileReady || !p.viewActive.current || p.loginAttempt.getState())
@@ -113,7 +114,7 @@ export function useRdpLoginActions(props: Props) {
     const admitted = () => valid() && !attempt.signal.aborted;
     p.loginAttempt.setState(attempt, true);
     try {
-      let password = p.password;
+      let password = reconnect ? (reconnectPassword ?? "") : p.password;
       let loadedPassword = false;
       if (
         !password &&
@@ -149,7 +150,7 @@ export function useRdpLoginActions(props: Props) {
           return false;
         }
       }
-      if (!loadedPassword) await p.writePassword(password);
+      if (!reconnect && !loadedPassword) await p.writePassword(password);
       if (!admitted()) return false;
       if (reconnect || (!loadedPassword && passwordRevision.current > 0)) {
         if (!(await saveProfile(display, options, !reconnect && p.remember ? password : undefined)))

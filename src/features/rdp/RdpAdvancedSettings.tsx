@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Field } from "@/components/ui/form/Field";
+import { PasswordInput } from "@/components/ui/form/PasswordInput";
 import { Select } from "@/components/ui/form/Select";
 import { SwitchRow } from "@/components/ui/form/Switch";
 import { Dialog } from "@/components/ui/overlay/Dialog";
@@ -123,6 +124,7 @@ export function RdpAdvancedSettingsDialog(props: SettingsDialogProps) {
 interface SettingsDialogProps {
   open: boolean;
   connected: boolean;
+  needsPassword?: boolean;
   value: RdpConnectionOptions;
   display: RdpDisplay;
   onClose: () => void;
@@ -130,12 +132,14 @@ interface SettingsDialogProps {
     options: RdpConnectionOptions,
     display: RdpDisplay,
     reconnect: boolean,
+    password?: string,
   ) => Promise<boolean>;
 }
 
 function SettingsDialogContent({
   open,
   connected,
+  needsPassword = false,
   value,
   display,
   onClose,
@@ -146,14 +150,21 @@ function SettingsDialogContent({
   const [draftDisplay, setDraftDisplay] = useState(display);
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [password, setPassword] = useState("");
+  const passwordId = useId();
 
   const changed = draftDisplay !== display || JSON.stringify(draft) !== JSON.stringify(value);
   const save = async (reconnect: boolean) => {
     if (saving) return;
     setSaving(true);
     try {
-      if (await onSave(draft, draftDisplay, reconnect)) onClose();
+      const saved =
+        reconnect && needsPassword
+          ? await onSave(draft, draftDisplay, true, password)
+          : await onSave(draft, draftDisplay, reconnect);
+      if (saved) onClose();
     } finally {
+      setPassword("");
       setSaving(false);
     }
   };
@@ -168,10 +179,19 @@ function SettingsDialogContent({
       footer={
         confirming ? (
           <>
-            <Button key="save-later" autoFocus disabled={saving} onClick={() => void save(false)}>
+            <Button
+              key="save-later"
+              autoFocus={!needsPassword}
+              disabled={saving}
+              onClick={() => void save(false)}
+            >
               {t("rdp.saveForLater")}
             </Button>
-            <Button variant="primary" disabled={saving} onClick={() => void save(true)}>
+            <Button
+              variant="primary"
+              disabled={saving || (needsPassword && !password)}
+              onClick={() => void save(true)}
+            >
               {t("rdp.saveAndReconnect")}
             </Button>
           </>
@@ -205,6 +225,18 @@ function SettingsDialogContent({
       }
     >
       {confirming ? <p>{t("rdp.reconnectSettingsHint")}</p> : null}
+      {confirming && needsPassword ? (
+        <Field label={t("connect.password")} htmlFor={passwordId}>
+          <PasswordInput
+            id={passwordId}
+            value={password}
+            autoFocus
+            autoComplete="off"
+            disabled={saving}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </Field>
+      ) : null}
       {!confirming ? (
         <RdpAdvancedSettings
           disabled={saving}

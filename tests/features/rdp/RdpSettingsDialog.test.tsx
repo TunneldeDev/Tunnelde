@@ -30,13 +30,14 @@ describe("RDP settings application", () => {
     ).toBe(false);
   });
 
-  function open(connected = false, result = true) {
+  function open(connected = false, result = true, needsPassword = false) {
     const onSave = vi.fn().mockResolvedValue(result);
     const onClose = vi.fn();
     render(
       <RdpAdvancedSettingsDialog
         open
         connected={connected}
+        needsPassword={needsPassword}
         value={DEFAULT_RDP_OPTIONS}
         display="window"
         onSave={onSave}
@@ -45,6 +46,25 @@ describe("RDP settings application", () => {
     );
     return { onSave, onClose };
   }
+
+  it("asks for a one-time password before interrupting an unsaved desktop", async () => {
+    const { onSave } = open(true, false, true);
+    fireEvent.click(screen.getByRole("switch", { name: "Clipboard synchronization" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const reconnect = screen.getByRole("button", { name: "Save and reconnect now" });
+    expect(reconnect).toHaveProperty("disabled", true);
+    const password = screen.getByLabelText("Password");
+    fireEvent.change(password, { target: { value: "one-time" } });
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(reconnect);
+    await waitFor(() => expect(password).toHaveProperty("value", ""));
+    expect(onSave).toHaveBeenCalledWith(expect.anything(), "window", true, "one-time");
+    fireEvent.change(password, { target: { value: "unused" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save, reconnect later" }));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenLastCalledWith(expect.anything(), "window", false),
+    );
+  });
 
   it("keeps edits as a draft until Save and restores defaults without saving", async () => {
     const { onSave } = open();
