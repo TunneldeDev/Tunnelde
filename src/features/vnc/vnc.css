@@ -5,6 +5,8 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
+  background: var(--td-bg);
+  container-type: inline-size;
 }
 
 .vnc-toolbar {
@@ -21,21 +23,40 @@
   color: var(--td-muted);
 }
 
+.vnc-connection {
+  display: grid;
+  justify-items: center;
+  padding: 24px;
+}
+
+/* Match the readable RDP login block while filling narrow split panels. */
 .vnc-login {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  width: 100%;
+  max-width: 38em;
+  min-width: 0;
+  gap: 14px;
+}
+
+.vnc-login__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  padding: 20px;
+}
+
+.vnc-login__row > * {
+  width: 100%;
+  min-width: 0;
 }
 
 .vnc-hint {
-  grid-column: 1 / -1;
   margin: 0;
   color: var(--td-muted);
 }
 
-.vnc-login > button {
-  justify-self: start;
+.vnc-login__actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .vnc-surface {
@@ -44,7 +65,20 @@
   min-width: 0;
   min-height: 200px;
   overflow: auto;
+  background: var(--td-bg);
+}
+
+.vnc-surface[data-connected="true"] {
   background: #000;
+}
+
+@container (max-width: 420px) {
+  .vnc-connection {
+    padding: 16px;
+  }
+  .vnc-login__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .vnc-verification {
