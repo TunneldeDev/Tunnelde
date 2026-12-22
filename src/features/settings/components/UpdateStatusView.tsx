@@ -1,11 +1,13 @@
 import { Download, ExternalLink, RefreshCw } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
-import type { Settings, UpdateState, UpdateSourceFailure } from "@/lib/api/types";
+import { ConfirmDialog } from "@/components/ui/overlay/ConfirmDialog";
+import type { RollbackApproval, Settings, UpdateState, UpdateSourceFailure } from "@/lib/api/types";
 import { presentError } from "@/lib/api/errors";
 import { formatBytes, formatDateTime } from "@/lib/text/format";
 import { validUpdateSource } from "@/lib/updates/sourceValidation";
+import { updateHistoryKey } from "@/lib/updates/stateIdentity";
 
 const REASONS = {
   dev: "updates.unsupportedDev",
@@ -17,7 +19,7 @@ const REASONS = {
 
 export interface UpdateStatusServices {
   check(force?: boolean): Promise<void>;
-  install(): Promise<void>;
+  install(rollback?: RollbackApproval): Promise<void>;
   skip(): Promise<void>;
   openRelease(): void;
   renderDiagnostics(failures: UpdateSourceFailure[]): ReactNode;
@@ -45,9 +47,17 @@ export function UpdateStatusView({
   services: UpdateStatusServices;
 }) {
   const { t, i18n } = useTranslation();
+  const [confirmation, setConfirmation] = useState<string | null>(null);
   const { check, install, skip, openRelease } = services;
   const phase = state?.phase ?? "idle";
   const downloading = phase === "downloading";
+  const rollback = state?.rollback && state.version ? state.version : null;
+  const selection = rollback && state ? updateHistoryKey(state) : null;
+  const approval =
+    rollback && state?.checkId ? { version: rollback, checkId: state.checkId } : null;
+  if (confirmation !== null && (confirmation !== selection || busy || saving)) {
+    setConfirmation(null);
+  }
   const checking = phase === "checking" || (busy && !downloading);
   const percent = state?.contentLength
     ? Math.min(100, Math.round(((state.progress ?? 0) / state.contentLength) * 100))
@@ -62,7 +72,9 @@ export function UpdateStatusView({
   if (checking) status = t("updates.checking");
   else if (phase === "upToDate") status = t("updates.upToDate");
   else if (phase === "available" && state?.version)
-    status = t("updates.available", { version: state.version });
+    status = t(rollback ? "updates.rollbackAvailable" : "updates.available", {
+      version: state.version,
+    });
   else if (downloading)
     status =
       percent === undefined
@@ -116,7 +128,10 @@ export function UpdateStatusView({
           size="sm"
           leading={<RefreshCw size={14} />}
           disabled={!canCheck}
-          onClick={() => void check(true)}
+          onClick={() => {
+            setConfirmation(null);
+            void check(true);
+          }}
         >
           {checking ? t("updates.checking") : t("updates.check")}
         </Button>
@@ -125,10 +140,13 @@ export function UpdateStatusView({
             size="sm"
             variant="primary"
             leading={<Download size={14} />}
-            disabled={busy || downloading || saving}
-            onClick={() => void install()}
+            disabled={busy || downloading || saving || (!!rollback && !approval)}
+            onClick={() => {
+              if (approval) setConfirmation(selection);
+              else void install();
+            }}
           >
-            {t("updates.install")}
+            {rollback ? t("updates.rollbackAction", { version: rollback }) : t("updates.install")}
           </Button>
         ) : null}
         {state?.available && !state.autoInstall ? (
@@ -136,7 +154,7 @@ export function UpdateStatusView({
             {t("updates.manual")}
           </Button>
         ) : null}
-        {state?.available && !state.skipped ? (
+        {state?.available && !state.skipped && !rollback ? (
           <Button
             size="sm"
             variant="ghost"
@@ -164,14 +182,30 @@ export function UpdateStatusView({
       {state?.available && !state.autoInstall && state.unsupportedReason ? (
         <p className="settings-row__hint">{t(reason)}</p>
       ) : null}
-      {settings.updateChannel === "stable" && current?.includes("-") ? (
+      {!rollback && settings.updateChannel === "stable" && current?.includes("-") ? (
         <p className="settings-row__hint">{t("updates.waitForStable")}</p>
       ) : null}
-      <p className="settings-row__hint">{t("updates.installHint")}</p>
+      <p className="settings-row__hint">
+        {rollback ? t("updates.rollbackWarning") : t("updates.installHint")}
+      </p>
       {services.renderReleaseHistory?.()}
       {state?.available && state.version
         ? services.renderNotes({ ...state, version: state.version })
         : null}
+      {approval && selection && confirmation === selection ? (
+        <ConfirmDialog
+          title={t("updates.rollbackAction", { version: approval.version })}
+          body={`v${current} → v${approval.version}\n\n${t("updates.rollbackWarning")}`}
+          confirmLabel={t("updates.rollbackAction", { version: approval.version })}
+          danger
+          focusCancel
+          onClose={() => setConfirmation(null)}
+          onConfirm={() => {
+            setConfirmation(null);
+            return install(approval);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -7,6 +7,80 @@ fn version(value: &str) -> Version {
 }
 
 #[test]
+fn rollback_requires_an_authoritative_manual_check_with_a_matching_channel_and_tag() {
+    let installed = version("3.0.0-beta.1");
+    let older = version("2.14.0-beta.6");
+    let mut feed =
+        github_channel_feed(&[release("v2.14.0-beta.6", true, false, true)], "beta").unwrap();
+    for authoritative in [false, true] {
+        feed.authoritative = authoritative;
+        for mode in [
+            CheckMode::Manual,
+            CheckMode::PreferencesChanged,
+            CheckMode::Scheduled,
+        ] {
+            assert_eq!(
+                accepts_feed_release(&installed, &older, &feed, mode),
+                authoritative && mode == CheckMode::Manual,
+            );
+        }
+    }
+    feed.authoritative = true;
+    feed.channel = "stable".into();
+    assert!(!accepts_feed_release(
+        &installed,
+        &older,
+        &feed,
+        CheckMode::Manual
+    ));
+    feed.channel = "beta".into();
+    feed.version = Some(installed.clone());
+    assert!(!accepts_feed_release(
+        &installed,
+        &older,
+        &feed,
+        CheckMode::Manual
+    ));
+    assert!(!accepts_feed_release(
+        &installed,
+        &installed,
+        &feed,
+        CheckMode::Manual
+    ));
+    feed.version = None;
+    assert!(!accepts_feed_release(
+        &installed,
+        &version("3.0.0-beta.1+metadata"),
+        &feed,
+        CheckMode::Manual
+    ));
+    for local in [
+        "3.0.0-debug.123456abcdef",
+        "3.0.0-beta.1.d.2.gabcdef",
+        "3.0.0-alpha.1",
+    ] {
+        assert!(!accepts_feed_release(
+            &version(local),
+            &older,
+            &feed,
+            CheckMode::Manual
+        ));
+    }
+    for mode in [
+        CheckMode::Manual,
+        CheckMode::PreferencesChanged,
+        CheckMode::Scheduled,
+    ] {
+        assert!(accepts_feed_release(
+            &installed,
+            &version("3.0.0-beta.2"),
+            &feed,
+            mode
+        ));
+    }
+}
+
+#[test]
 fn stable_and_beta_channels_use_semver_without_implicit_downgrades() {
     for (current, candidate, channel, expected) in [
         ("0.33.0", "1.2.0", "stable", true),

@@ -17,6 +17,7 @@ fn test_feed() -> Feed {
         page: String::new(),
         notes: None,
         manifest: None,
+        authoritative: false,
     }
 }
 
@@ -69,6 +70,7 @@ async fn discovery_preserves_both_failures_and_retries_public_feed_during_api_ba
     .await
     .unwrap();
     assert_eq!(result.version, Some(Version::new(1, 0, 0)));
+    assert!(!result.authoritative);
     assert_eq!(api_calls.get(), 1);
     assert_eq!(public_calls.get(), 2);
     discover_sources(
