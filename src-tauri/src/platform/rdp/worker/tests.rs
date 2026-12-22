@@ -115,11 +115,13 @@ fn real_events_require_a_fresh_frame_and_fence_already_dispatched_input() {
         "key:ControlLeft".into(),
         keyboard_event("ControlLeft", "Control", false, true).unwrap(),
     );
+    s.resize_target = Some((1600, 900));
     let next = s.reconnect(1);
     assert_eq!(next.generation, state.generation);
     assert_eq!(next.input_epoch, 1);
     assert!(s.frame.packet(0, next.revision).is_empty());
     assert!(s.held.is_empty());
+    assert!(s.resize_target.is_none());
     assert!(s.input.is_none());
     let (input, mut received) = RdpInputSender::channel(128);
     s.input = Some(input);

@@ -275,12 +275,12 @@ export function createDiagnosticSampler(domain: string, operation: string, inter
   let last = -Infinity;
   let count = 0;
   return {
-    failed(error: unknown) {
+    failed(error: unknown, ipc?: IpcDiagnosticContext) {
       count++;
       const now = Date.now();
       if (now - last < intervalMs) return;
       last = now;
-      reportError(domain, operation, error, diagnosticLevel(error), { occurrences: count });
+      reportError(domain, operation, error, diagnosticLevel(error), { occurrences: count, ipc });
     },
     recovered() {
       if (count > 1) {

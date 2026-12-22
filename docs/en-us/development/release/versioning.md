@@ -69,6 +69,26 @@ Nightly workflow, and publication rejects creating, resuming or publishing Night
 releases. Use local development builds instead. Historical Nightly versions remain
 readable and comparable for compatibility with existing installations and metadata.
 
+`pnpm build:local` embeds `X.Y.Z-debug.<hash>` in the application and installer.
+It reads the stable base from the local `upstream/main` reference and uses the
+current commit's abbreviated Git hash. It does not fetch. If the reference is
+unavailable, it reports the checked-in version core as the fallback. Use
+`pnpm build:local --base-version X.Y.Z` to select a base explicitly. For an
+all-digit hash starting with zero, the suffix includes a leading `g` so it
+remains a valid SemVer identifier. The command builds the current working tree
+and leaves the release version files unchanged. It does not create signed
+updater artifacts or allocate a release tag.
+
+Windows local NSIS installers support replacing any existing Tunnelde release or
+debug version in its registered installation directory, including equal versions
+and downgrades. Every local build explicitly sets
+`bundle.windows.allowDowngrades` to `true` in its temporary Tauri config, even
+though Tauri currently defaults to `true`. The overlay retains the application's
+identity and NSIS installation mode. In interactive setup, choose reinstall for
+an equal version or continue without uninstalling for a different version to
+overwrite in place. Release manifests, signing settings and updater signature
+and signed-version verification keep their existing policy.
+
 A build begins as a staging draft. It becomes public only after all four desktop
 targets, signatures and `latest.json` pass verification. Beta versions are
 public prereleases; only the current stable publication becomes Latest.
@@ -85,10 +105,10 @@ needs explicit authorization and a local backup of release metadata and tag
 history. Validate the replacement source before deleting superseded downloads;
 build fresh packages from that source and verify them before publication.
 Never rename old binaries as the replacement. Reusing a version is a maintenance
-exception, not a way to reset Beta allocation. Existing installations at the same
-or a higher version need manual installation: update checks do not offer an
-equal version or an automatic downgrade. Deleting a remote tag does not change
-the version embedded in installed software.
+exception, not a way to reset Beta allocation. Equal-version replacements require
+manual installation. The updater offers a rollback only after a manual check
+of the official release source and requires confirmation before installation.
+Deleting a remote tag does not change the version embedded in installed software.
 
 See [release operations](releases.md) for workflow triggers and recovery.
 [简体中文](../../../zh-cn/development/release/versioning.md)

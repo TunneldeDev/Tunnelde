@@ -217,6 +217,7 @@ pub(crate) async fn execute(
             } => {
                 options.validate()?;
                 job.commit()?;
+                let replacing_password = password.is_some();
                 if let Some(password) = password {
                     if password.is_empty() || password.len() > 4096 || password.contains('\0') {
                         return Err(crate::error::AppError::validation("rdp.invalidCredentials"));
@@ -225,17 +226,12 @@ pub(crate) async fn execute(
                 }
                 access()?;
                 state.vault.security().verify(security_generation)?;
-                state.db.with(|conn| {
+                let options = state.db.with(|conn| {
                     // Password publication changes the binding revision itself.
                     // Check the destination before writing nonsecret options.
                     target.check(conn)?;
                     authority.check(conn)?;
-                    conn.execute(
-                        "INSERT INTO desktop_host_options(host_id, options) VALUES (?1, ?2)
-                        ON CONFLICT(host_id) DO UPDATE SET options=excluded.options",
-                        rusqlite::params![target.host_id, serde_json::to_string(&options)?],
-                    )?;
-                    Ok(())
+                    save_options(conn, &target, options, replacing_password)
                 })?;
                 Ok(Profile {
                     password: None,
@@ -247,6 +243,28 @@ pub(crate) async fn execute(
     .await;
     schedule_cleanup(&cleanup);
     result
+}
+
+fn save_options(
+    conn: &rusqlite::Connection,
+    target: &Target,
+    mut options: Options,
+    replacing_password: bool,
+) -> AppResult<Options> {
+    // Saving display preferences must not reassign a remembered password to
+    // the edited domain. Check the current binding, including legacy entries.
+    if target.protocol == "rdp" && !replacing_password {
+        let binding = bindings::capture(conn, &bindings::Owner::host(&target.host_id)?)?;
+        if binding.physical().is_some() {
+            options.domain = load_options(conn, &target.host_id)?.domain;
+        }
+    }
+    conn.execute(
+        "INSERT INTO desktop_host_options(host_id, options) VALUES (?1, ?2)
+         ON CONFLICT(host_id) DO UPDATE SET options=excluded.options",
+        rusqlite::params![target.host_id, serde_json::to_string(&options)?],
+    )?;
+    Ok(options)
 }
 
 fn load_options(conn: &rusqlite::Connection, id: &str) -> AppResult<Options> {

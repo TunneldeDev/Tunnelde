@@ -1,25 +1,50 @@
 use super::*;
 
-pub async fn install(app: AppHandle) -> AppResult<UpdateState> {
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RollbackApproval {
+    version: String,
+    check_id: String,
+}
+
+fn allows_install(snapshot: &UpdateState, approval: Option<&RollbackApproval>) -> bool {
+    match (snapshot.rollback, approval) {
+        (false, None) => true,
+        (true, Some(approval)) => {
+            snapshot.version.as_deref() == Some(approval.version.as_str())
+                && snapshot.check_id.as_deref() == Some(approval.check_id.as_str())
+                && snapshot.source == "github"
+        }
+        _ => false,
+    }
+}
+
+pub async fn install(app: AppHandle, approval: Option<RollbackApproval>) -> AppResult<UpdateState> {
     let service = app.state::<AppState>();
     let Some(_busy) = service.update.acquire() else {
         return Ok(service.update.snapshot());
     };
-    let result = run_install(&app).await;
+    let result = run_install(&app, approval.as_ref()).await;
     if let Err(error) = &result {
         service.update.fail(&app, error);
     }
     result
 }
 
-pub(super) async fn run_install(app: &AppHandle) -> AppResult<UpdateState> {
+async fn run_install(
+    app: &AppHandle,
+    approval: Option<&RollbackApproval>,
+) -> AppResult<UpdateState> {
     if !capability().auto_install {
         return Err(AppError::Update("updates.unsupportedOther".into()));
     }
     let service = app.state::<AppState>();
     let settings_guard = service.settings_commit.lock().await;
     let snapshot = service.update.snapshot();
-    if !snapshot.matches(&service.settings()) || !snapshot.available {
+    if !snapshot.matches(&service.settings())
+        || !snapshot.available
+        || !allows_install(&snapshot, approval)
+    {
         return Err(AppError::Update("updates.checkAgain".into()));
     }
     let update = service
@@ -28,10 +53,15 @@ pub(super) async fn run_install(app: &AppHandle) -> AppResult<UpdateState> {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone()
+        .filter(|update| snapshot.version.as_deref() == Some(update.version.as_str()))
         .ok_or_else(|| AppError::Update("updates.checkAgain".into()))?;
     {
         let mut next = service.update.write();
         next.phase = Phase::Downloading;
+        // Consume consent before downloading. Retrying a rollback needs a fresh check.
+        if next.rollback {
+            next.check_id = None;
+        }
         next.progress = Some(0);
         next.content_length = None;
         next.error = None;
@@ -104,4 +134,55 @@ pub(super) async fn run_install(app: &AppHandle) -> AppResult<UpdateState> {
     })
     .await
     .map_err(|error| AppError::Update(error.to_string()))?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rollback_confirmation_cannot_install_another_candidate_or_a_rechecked_package() {
+        let mut snapshot = UpdateState::new("3.0.0-beta.1".into(), &Settings::default());
+        snapshot.rollback = true;
+        snapshot.version = Some("2.14.0-beta.6".into());
+        snapshot.last_checked = Some(100);
+        snapshot.check_id = Some("first".into());
+        let approval = RollbackApproval {
+            version: "2.14.0-beta.6".into(),
+            check_id: "first".into(),
+        };
+        assert!(!allows_install(&snapshot, None));
+        assert!(allows_install(&snapshot, Some(&approval)));
+        // Rechecks may share a wall-clock timestamp, but never a check identity.
+        snapshot.check_id = Some("second".into());
+        assert!(!allows_install(&snapshot, Some(&approval)));
+        snapshot.check_id = Some("first".into());
+        snapshot.source = "custom".into();
+        assert!(!allows_install(&snapshot, Some(&approval)));
+        snapshot.source = "github".into();
+        snapshot.version = Some("2.14.0-beta.7".into());
+        assert!(!allows_install(&snapshot, Some(&approval)));
+        snapshot.rollback = false;
+        assert!(allows_install(&snapshot, None));
+        assert!(!allows_install(&snapshot, Some(&approval)));
+    }
+
+    #[test]
+    fn rollback_approval_is_strict_and_requires_a_check_identity() {
+        for invalid in [
+            r#"{"version":"2.0.0"}"#,
+            r#"{"version":"2.0.0","lastChecked":100}"#,
+            r#"{"version":"2.0.0","checkId":"id","extra":true}"#,
+        ] {
+            assert!(serde_json::from_str::<RollbackApproval>(invalid).is_err());
+        }
+        let mut snapshot = UpdateState::new("3.0.0".into(), &Settings::default());
+        snapshot.rollback = true;
+        snapshot.version = Some("2.0.0".into());
+        let approval = RollbackApproval {
+            version: "2.0.0".into(),
+            check_id: "id".into(),
+        };
+        assert!(!allows_install(&snapshot, Some(&approval)));
+    }
 }

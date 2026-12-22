@@ -6,6 +6,9 @@ use ironrdp_pdu::input::{
 };
 use smallvec::smallvec;
 
+#[cfg(test)]
+mod resize_tests;
+
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum InputRequest {
@@ -96,7 +99,16 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
             if !valid_size(width, height) {
                 return Err(AppError::validation("rdp.invalidInput"));
             }
-            return send_input(
+            // Frames can lag queued resizes. Compare the latest accepted target
+            // first so A -> B -> A still sends the final A while the frame is A.
+            if session
+                .resize_target
+                .unwrap_or_else(|| session.frame.size())
+                == (width, height)
+            {
+                return Ok(());
+            }
+            send_input(
                 session,
                 RdpInputEvent::Resize {
                     width,
@@ -104,18 +116,19 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
                     scale_factor: 100,
                     physical_size: None,
                 },
-            );
+            )?;
+            session.resize_target = Some((width, height));
+            return Ok(());
         }
         InputRequest::PointerMove { x, y } => {
             if !session.frame.contains(x, y) {
                 return Err(AppError::validation("rdp.invalidInput"));
             }
-            FastPathInputEvent::MouseEvent(MousePdu {
-                flags: PointerFlags::MOVE,
-                number_of_wheel_rotation_units: 0,
-                x_position: x,
-                y_position: y,
-            })
+            let input = session
+                .input
+                .as_ref()
+                .ok_or_else(|| AppError::validation(FRAME_FAILED))?;
+            return send_pointer_move(input, x, y);
         }
         InputRequest::PointerButton {
             button,
@@ -202,6 +215,30 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
     Ok(())
 }
 
+fn send_pointer_move(input: &RdpInputSender, x: u16, y: u16) -> AppResult<()> {
+    use tokio::sync::mpsc::error::TrySendError;
+
+    // Admission is serialized by the registry. Hold two permits until this move
+    // is enqueued so subsequent key-up and button-up events can still fit.
+    let send = || {
+        let _key_release = input.try_reserve()?;
+        let _button_release = input.try_reserve()?;
+        input.try_reserve()?.send(RdpInputEvent::FastPath(smallvec![
+            FastPathInputEvent::MouseEvent(MousePdu {
+                flags: PointerFlags::MOVE,
+                number_of_wheel_rotation_units: 0,
+                x_position: x,
+                y_position: y,
+            }),
+        ]));
+        Ok(())
+    };
+    match send() {
+        Ok(()) | Err(TrySendError::Full(())) => Ok(()),
+        Err(TrySendError::Closed(())) => Err(AppError::validation(FRAME_FAILED)),
+    }
+}
+
 fn send_input(session: &mut Session, event: RdpInputEvent) -> AppResult<()> {
     use tokio::sync::mpsc::error::TrySendError;
     match session.input.as_ref().map(|input| input.try_send(event)) {
@@ -284,6 +321,9 @@ fn text_events(text: &str) -> AppResult<smallvec::SmallVec<[FastPathInputEvent; 
     }
     Ok(events)
 }
+
+#[cfg(test)]
+mod backpressure_tests;
 
 #[cfg(test)]
 mod tests {

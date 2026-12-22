@@ -47,6 +47,21 @@ function fixture(staged = false) {
 }
 afterEach(() => useWindowViews.setState({ entries: new Map() }));
 describe("Settings exact-owner adapter", () => {
+  it("forwards rollback approval only from a live Settings lease", async () => {
+    const f = fixture();
+    const approval = { version: "2.14.0-beta.6", checkId: "checked-package" };
+    await f.adapter.call("updateInstall", approval);
+    expect(f.action).toHaveBeenCalledWith(f.record.lease, {
+      kind: "settings",
+      command: { operation: "updateInstall", args: [approval] },
+    });
+    useWindowViews.setState({
+      entries: new Map([[f.record.panelId, { ...f.record, staged: true }]]),
+    });
+    await expect(f.adapter.call("updateInstall", approval)).rejects.toThrow("staleOwner");
+    expect(f.action).toHaveBeenCalledOnce();
+  });
+
   it("keeps backup secrets out of actions and rejects retired Settings leases", async () => {
     const f = fixture();
     const request = {
