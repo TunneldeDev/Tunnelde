@@ -11,6 +11,7 @@ import type {
   DesktopHostRequest,
   DesktopHostTarget,
 } from "@/lib/api/desktopHosts";
+import type { RdpPasswordIdentity } from "./windowServices";
 
 export type RdpViewTarget = { kind: "owned"; lease: PanelLease } | { kind: "staged"; id: string };
 
@@ -28,9 +29,10 @@ export function createRdpWindowClient(identity: NativePanelIdentity) {
       request<PanelLease>({ action: "bind", sessionId, ...(savedTarget ? { savedTarget } : {}) }),
     session: (target: RdpViewTarget) =>
       request<RdpSessionSnapshot | null>({ action: "session", target }),
-    readPassword: (target: RdpViewTarget) => request<string>({ action: "readPassword", target }),
-    writePassword: (lease: PanelLease, value: string) =>
-      request<void>({ action: "writePassword", lease, value }),
+    readPassword: (target: RdpViewTarget, identity: RdpPasswordIdentity, receipt?: string) =>
+      request<string | null>({ action: "readPassword", target, identity, receipt }),
+    writePassword: (lease: PanelLease, value: string, identity: RdpPasswordIdentity) =>
+      request<string>({ action: "writePassword", lease, value, identity }),
     connect: (lease: PanelLease, credentials: RdpCredentials) =>
       request<RdpSessionSnapshot>({ action: "connect", lease, request: credentials }),
     probe: (lease: PanelLease, target: RdpConnectionTarget) =>

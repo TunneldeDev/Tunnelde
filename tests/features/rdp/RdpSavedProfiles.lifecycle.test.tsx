@@ -43,6 +43,7 @@ function open(services?: Parameters<typeof RdpDesktopPage>[0]["services"]) {
   const controller = createPanelViewState({
     version: 1,
     fields: {
+      ...(services ? { "rdp.password": "10000000-0000-4000-8000-000000000001" } : {}),
       "rdp.login": {
         host: target.host,
         port: String(target.port),
@@ -251,13 +252,14 @@ describe("saved RDP profile lifetime", () => {
   it("waits for the private password transport before hydrating editable fields", async () => {
     let finish!: (value: string) => void;
     const password = {
+      isStaged: () => false,
       read: vi.fn(
         () =>
           new Promise<string>((resolve) => {
             finish = resolve;
           }),
       ),
-      write: vi.fn(async () => {}),
+      write: vi.fn(async () => "10000000-0000-4000-8000-000000000001"),
     };
     open({ api: rdpApi, password, retainTarget: vi.fn() });
     expect(profileLoads()).toHaveLength(0);
@@ -276,7 +278,11 @@ describe("saved RDP profile lifetime", () => {
   });
 
   it("captures a mounted view's password privately and resumes that same view's draft", async () => {
-    const password = { read: vi.fn(async () => ""), write: vi.fn(async () => {}) };
+    const password = {
+      isStaged: () => false,
+      read: vi.fn(async () => ""),
+      write: vi.fn(async () => "10000000-0000-4000-8000-000000000001"),
+    };
     const view = open({ api: rdpApi, password, retainTarget: vi.fn() });
     await waitFor(() =>
       expect(screen.getByLabelText("Password")).toHaveProperty("value", "vault-secret"),
@@ -289,10 +295,17 @@ describe("saved RDP profile lifetime", () => {
     expect(profileSaves()).toHaveLength(0);
     expect(password.write).not.toHaveBeenCalled();
     const captured = await view.controller.captureAsync();
-    expect(password.write).toHaveBeenCalledExactlyOnceWith("unsent-secret");
+    expect(password.write).toHaveBeenCalledExactlyOnceWith(
+      "unsent-secret",
+      expect.objectContaining({
+        host: target.host,
+        port: String(target.port),
+        username: target.username,
+      }),
+    );
     expect(captured.fields["rdp.login"]).toMatchObject({ domain: "DRAFT" });
     expect(captured.fields["rdp.remember"]).toBe(false);
-    expect(captured.fields["rdp.password"]).toBeNull();
+    expect(captured.fields["rdp.password"]).toBe("10000000-0000-4000-8000-000000000001");
     expect(JSON.stringify(captured)).not.toContain("unsent-secret");
     expect(JSON.stringify(viewStateSnapshot())).not.toContain("unsent-secret");
     view.resume();

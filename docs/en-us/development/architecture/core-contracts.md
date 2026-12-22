@@ -320,9 +320,32 @@ choice without another vault read. An interrupted initial load retries on activa
 Late results cannot replace a newer draft. Saved destination or login identity changes
 and vault lock/unlock invalidate that completion. Profile-populated login controls
 wait for initial hydration, while endpoint edits can still detach the saved identity.
-Capture keeps passwords in the private handoff transport. A fresh destination
-WebView still loads its saved profile after ownership commits and may replace
-transported password/domain/Remember drafts. Queued profile saves belong to their
+Capture keeps passwords in the private handoff transport. A completed profile's
+nonsecret identity marker accompanies the complete login/display/options/Remember
+capsule. After ownership commits, the destination inherits that completion only
+for its initial saved identity and security epoch, preserving the exact draft
+without another vault read. Fresh or unhydrated views still load their profile.
+Every private password flush binds the exact saved host ID and login text (host,
+port, username and domain) to a fresh opaque receipt. Only that receipt and identity
+can read the draft through an authorized owned or staged target. An absent,
+security-revoked, connection-cleared or replaced draft returns null, while an
+intentionally empty draft returns an empty string. Capsules carry only the receipt.
+This change is confined to the internal panel gateway and preserves native document,
+lease, saved-target and freeze checks. Missing or mismatched receipts and failed
+private reads reject staged handoff readiness so ownership can roll back.
+An authorized already-owned remount with a missing or mismatched receipt instead
+retains validated nonsecret fields, clears its password and permits manual input.
+It suppresses initial saved-profile hydration, so the old checkpoint cannot revive
+or replace the user's draft with a vault password. Authorization and transport errors
+still block readiness. Identity or security changes retain normal invalidation.
+Login capture accepts bounded partial text, including empty fields, rather than
+requiring a connectable endpoint. Host, port, username and domain limits are 253, 5,
+512 and 255 UTF-16 code units, within the existing 1 MiB capsule limit. Probe and
+connect still validate the endpoint. Identity and password edits invalidate pending
+captures and private reads. Async checkpoint and move captures retain their existing
+exclusive reservation, including late writes, so a delayed checkpoint cannot overwrite
+a successful move's private proof. A checkpoint flushed without publication becomes
+a stale receipt and follows the owned-remount recovery above. Queued profile saves belong to their
 original active span, saved identity and security epoch. Hiding and resuming never
 revive an old write or its error. A write already admitted to native may still finish.
 

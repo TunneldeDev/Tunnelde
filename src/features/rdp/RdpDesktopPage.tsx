@@ -1,12 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
@@ -24,12 +16,13 @@ import { retainRemoteDesktopTarget } from "@/store/workspace/remoteDesktop";
 import { usePanelViewState, usePanelViewController } from "@/lib/panels/state/viewState";
 import { useRdpPassword } from "./useRdpPassword";
 import { useRdpSavedProfile } from "./useRdpSavedProfile";
+import { readRdpProfileHandoff, useRdpSavedTarget } from "./profileHandoff";
 import { useRdpFullscreen } from "./useRdpFullscreen";
 import type { RdpDesktopServices } from "./windowServices";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { useHosts } from "@/store/hosts/hosts";
 import { matchesSavedRdpConnection } from "./savedHostUsage";
-import { isLoginDraft, isValidLoginDraft, type LoginDraft } from "./loginDraft";
+import { isLoginDraft, type LoginDraft } from "./loginDraft";
 import { RdpLoginForm } from "./RdpLoginForm";
 import {
   DEFAULT_RDP_OPTIONS,
@@ -64,14 +57,9 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const { t } = useTranslation();
   const panelController = usePanelViewController();
   const api = services?.api ?? rdpApi;
-  const {
-    password,
-    setPassword,
-    ready,
-    error: passwordError,
-    securityEpoch,
-    securityVersion,
-  } = useRdpPassword(services?.password);
+  const [profileHandoff] = useState(() =>
+    services?.password ? readRdpProfileHandoff(panelController, target) : null,
+  );
   const [snapshot, setSnapshot] = useState(() => initialSession(sessionId));
   const [draft, setDraft] = usePanelViewState<LoginDraft>(
     "rdp.login",
@@ -81,8 +69,25 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       username: target.username ?? "",
       domain: "",
     },
-    (value): value is LoginDraft => isValidLoginDraft(value),
+    isLoginDraft,
   );
+  const {
+    password,
+    setPassword,
+    clearPassword,
+    writePassword,
+    ready,
+    recovered,
+    error: passwordError,
+    securityEpoch,
+    securityVersion,
+  } = useRdpPassword(services?.password, {
+    hostId: target.hostId ?? null,
+    host: draft.host,
+    port: draft.port,
+    username: draft.username,
+    domain: draft.domain,
+  });
   const [loginAttempt] = useState(() => createStore<AbortController | null>(() => null));
   const pending = useStore(loginAttempt, (attempt) => attempt !== null);
   const [trustPending, setTrustPending] = useState(false);
@@ -124,30 +129,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const snapshotRef = useRef(snapshot);
   const savedTargetRef = useRef<DesktopHostTarget | null>(null);
   const markedGenerations = useRef(new Set<string>());
-  const savedTarget = useMemo<DesktopHostTarget | null>(
-    () =>
-      target.hostId &&
-      draft.host === target.host &&
-      Number(draft.port) === target.port &&
-      draft.username === (target.username ?? "")
-        ? {
-            hostId: target.hostId,
-            protocol: "rdp",
-            host: target.host,
-            port: target.port,
-            username: target.username ?? "",
-          }
-        : null,
-    [
-      target.hostId,
-      target.host,
-      target.port,
-      target.username,
-      draft.host,
-      draft.port,
-      draft.username,
-    ],
-  );
+  const savedTarget = useRdpSavedTarget(target, draft);
   useLayoutEffect(() => {
     savedTargetRef.current = savedTarget;
   }, [savedTarget]);
@@ -183,15 +165,18 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     api,
     target: savedTarget,
     enabled: ready && active && visible,
+    privateReady: ready,
+    recovered,
     securityEpoch,
     securityVersion,
+    handoff: profileHandoff,
     onLoad: applyProfile,
     onError: profileError,
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     // A stored secret may never follow an edited endpoint or login identity.
-    setPassword("");
-  }, [target.hostId, draft.host, draft.port, draft.username, setPassword]);
+    clearPassword();
+  }, [target.hostId, draft.host, draft.port, draft.username, clearPassword]);
   const cancelLoginAttempt = useCallback(() => {
     const attempt = loginAttempt.getState();
     if (!attempt) return;
@@ -405,7 +390,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
           return;
         }
       }
-      await services?.password.write(password);
+      await writePassword(password);
       if (attempt.signal.aborted) return;
       if (!(await saveProfile(display, options, remember ? password : undefined))) return;
       if (attempt.signal.aborted) return;
