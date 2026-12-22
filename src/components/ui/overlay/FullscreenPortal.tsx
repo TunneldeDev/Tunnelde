@@ -40,7 +40,9 @@ function subscribe(onChange: () => void) {
   onChange();
   return () => {
     layer.users -= 1;
-    if (layer.users === 0) {
+    // A replacement dialog's DOM and autofocus can already be committed before
+    // its subscription starts. Detaching the root here would discard that focus.
+    if (layer.users === 0 && !layer.root.hasChildNodes()) {
       doc.removeEventListener("fullscreenchange", layer.move);
       layer.root.remove();
       layers.delete(doc);

@@ -27,6 +27,36 @@ function fullscreenState() {
 }
 
 describe("shared fullscreen overlays", () => {
+  it("keeps the replacement confirmation mounted when the loading dialog retires", () => {
+    const mounted = vi.fn();
+    const approve = vi.fn();
+    function Approval() {
+      useEffect(() => {
+        mounted();
+      }, []);
+      return (
+        <button autoFocus onClick={approve}>
+          Approve
+        </button>
+      );
+    }
+    const { rerender } = render(
+      <Dialog key="loading" open title="Loading" closeLabel="Close" onClose={vi.fn()}>
+        Loading
+      </Dialog>,
+    );
+    rerender(
+      <Dialog key="ready" open title="Ready" closeLabel="Close" onClose={vi.fn()}>
+        <Approval />
+      </Dialog>,
+    );
+    const button = screen.getByRole("button", { name: "Approve" });
+    expect(mounted).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(approve).toHaveBeenCalledOnce();
+  });
+
   it("moves existing dialog DOM into fullscreen and back while retaining drafts, focus and the opener", async () => {
     const fullscreen = fullscreenState();
     const mounted = vi.fn();
