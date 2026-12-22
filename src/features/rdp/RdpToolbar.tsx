@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2, Monitor, Unplug } from "lucide-react";
+import { Maximize2, Minimize2, Monitor, Settings2, Unplug } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Ref } from "react";
 import { Button } from "@/components/ui/form/Button";
@@ -19,6 +19,8 @@ export function RdpToolbar({
   onToggleFullscreen,
   ref,
   keyboardHintId,
+  onSettings,
+  settingsDisabled = false,
 }: {
   endpoint: string;
   status: RdpStatus;
@@ -32,6 +34,8 @@ export function RdpToolbar({
   onToggleFullscreen?(): void;
   ref?: Ref<HTMLElement>;
   keyboardHintId?: string;
+  onSettings?(): void;
+  settingsDisabled?: boolean;
 }) {
   const { t } = useTranslation();
   const connected = status === "connected";
@@ -59,8 +63,18 @@ export function RdpToolbar({
           </span>
         ) : null}
       </div>
-      {hasSession || fullscreen ? (
+      {hasSession || fullscreen || onSettings ? (
         <div className="rdp-toolbar__actions">
+          {onSettings ? (
+            <Button
+              size="sm"
+              leading={<Settings2 size={13} />}
+              disabled={settingsDisabled}
+              onClick={onSettings}
+            >
+              {t("rdp.advancedSettings")}
+            </Button>
+          ) : null}
           {hasSession && status !== "reconnecting" ? (
             <Select
               label={t("rdp.resolution")}

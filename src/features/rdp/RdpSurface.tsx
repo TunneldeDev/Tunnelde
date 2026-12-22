@@ -1,19 +1,21 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { rdpApi, type RdpInputRequest } from "@/lib/api/rdp";
-import { presentError } from "@/lib/api/errors";
+import { rdpApi, type RdpInputRequest, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import { paintFrame, remotePoint, resizedDimension } from "./frame";
 import { usePanelViewController } from "@/lib/panels/state/viewState";
 import type { RdpDesktopApi } from "./windowServices";
 import { fixedDesktopSize, type RdpDisplay } from "./display";
 import type { RdpCursorMode } from "@/lib/api/desktopHosts";
+import { createRdpFaultReporter, reconcileSurfaceFailure } from "./diagnostics";
+import { useRdpWindowVisibility } from "./useRdpWindowVisibility";
 
 type KeyRequest = Extract<RdpInputRequest, { kind: "key" }>;
 
@@ -21,7 +23,8 @@ export function RdpSurface({
   sessionId,
   generation,
   inputEpoch,
-  visible,
+  visible: panelVisible,
+  onSnapshot,
   active,
   api = rdpApi,
   display = "window",
@@ -36,6 +39,7 @@ export function RdpSurface({
   generation: number;
   inputEpoch: number;
   visible: boolean;
+  onSnapshot?: (value: RdpSessionSnapshot) => void;
   active: boolean;
   api?: RdpDesktopApi;
   display?: RdpDisplay;
@@ -48,7 +52,17 @@ export function RdpSurface({
 }) {
   const { t } = useTranslation();
   const controller = usePanelViewController();
-  const [error, setError] = useState("");
+  const windowVisible = useRdpWindowVisibility();
+  const visible = panelVisible && windowVisible;
+  const [canvasEpoch, resetCanvas] = useState(0);
+  const interval = useRef<object | null>(null);
+  useLayoutEffect(() => {
+    if (!visible) return;
+    interval.current = {};
+    return () => {
+      interval.current = null;
+    };
+  }, [visible, sessionId, api, generation, inputEpoch]);
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const keyboard = useRef<HTMLTextAreaElement>(null);
@@ -59,14 +73,38 @@ export function RdpSurface({
   const compositionCommit = useRef<string | null>(null);
   const pointerSentAt = useRef(0);
   const queue = useRef(Promise.resolve());
+  const [inputFault] = useState(() => createRdpFaultReporter("input"));
+  const [frameFault] = useState(() => createRdpFaultReporter("frame"));
   const [cursorPosition, setCursorPosition] = useState<{ left: number; top: number } | null>(null);
+  const reportFailure = useCallback(
+    async (reason: unknown, reporter: typeof frameFault, current: () => boolean) => {
+      const retired = await reconcileSurfaceFailure(
+        reason,
+        api,
+        sessionId,
+        generation,
+        inputEpoch,
+        current,
+        onSnapshot,
+      );
+      if (!retired && current()) reporter.failed(reason);
+    },
+    [api, sessionId, generation, inputEpoch, onSnapshot],
+  );
   const send = useCallback(
     (request: RdpInputRequest) => {
+      const span = interval.current;
+      const current = () => span !== null && interval.current === span && !document.hidden;
       queue.current = queue.current
         .then(() => api.input(sessionId, generation, request, inputEpoch))
-        .catch((reason) => setError(presentError(reason)));
+        .then(
+          () => {
+            if (current()) inputFault.recovered();
+          },
+          (reason) => reportFailure(reason, inputFault, current),
+        );
     },
-    [api, generation, sessionId, inputEpoch],
+    [api, generation, sessionId, inputEpoch, reportFailure, inputFault],
   );
 
   const releaseButtons = useCallback(() => {
@@ -106,45 +144,63 @@ export function RdpSurface({
   }, [release]);
 
   useEffect(() => {
-    if (!active) {
+    if (!active || !visible) {
       release();
       keyboard.current?.blur();
     }
-  }, [active, release]);
+  }, [active, visible, release]);
 
   useEffect(() => {
     if (!visible) return;
     let running = true;
+    const element = canvas.current;
+    const restored = () => resetCanvas((value) => value + 1);
+    element?.addEventListener("contextrestored", restored);
+    const current = () => running && !document.hidden;
     let timer = 0;
     // A remounted view always reconstructs its canvas from a complete frame.
     let revision = 0;
     const poll = async () => {
+      if (!current()) return;
+      let delay = 33;
       try {
         const packet = await api.frame(sessionId, generation, revision);
-        if (running && packet.byteLength && canvas.current) {
-          const painted = paintFrame(canvas.current, packet);
-          if (painted !== null) revision = painted;
+        if (!current()) return;
+        if (packet.byteLength && element) {
+          const painted = paintFrame(element, packet);
+          if (painted === null) throw new Error("rdp.frameUnavailable");
+          revision = painted;
         }
+        frameFault.recovered();
       } catch (reason) {
-        if (running) setError(presentError(reason));
+        revision = 0;
+        delay = 250;
+        await reportFailure(reason, frameFault, current);
       }
-      if (running) timer = window.setTimeout(() => void poll(), 33);
+      if (current()) timer = window.setTimeout(() => void poll(), delay);
     };
     void poll();
     return () => {
       running = false;
+      element?.removeEventListener("contextrestored", restored);
       window.clearTimeout(timer);
     };
-  }, [api, generation, sessionId, visible]);
+  }, [api, generation, sessionId, visible, canvasEpoch, reportFailure, frameFault]);
 
+  const requestedSize = useRef("");
   useEffect(() => {
     if (!visible || !surface.current) return;
+    const resize = ({ width, height }: { width: number; height: number }) => {
+      const key = [sessionId, generation, inputEpoch, width, height].join(":");
+      if (document.hidden || key === requestedSize.current) return;
+      requestedSize.current = key;
+      send({ kind: "resize", width, height });
+    };
     if (display !== "window") {
-      send({ kind: "resize", ...fixedDesktopSize(display, customWidth, customHeight) });
+      resize(fixedDesktopSize(display, customWidth, customHeight));
       return;
     }
     let timer = 0;
-    let requested = "";
     const observer = new ResizeObserver(([entry]) => {
       window.clearTimeout(timer);
       if (!entry || entry.contentRect.width < 1 || entry.contentRect.height < 1) return;
@@ -152,9 +208,7 @@ export function RdpSurface({
       timer = window.setTimeout(() => {
         const width = resizedDimension(availableWidth * window.devicePixelRatio, 320, 7680);
         const height = resizedDimension(availableHeight * window.devicePixelRatio, 200, 4320);
-        if (width * height > 16 * 1024 * 1024 || requested === `${width}x${height}`) return;
-        requested = `${width}x${height}`;
-        send({ kind: "resize", width, height });
+        if (width * height <= 16 * 1024 * 1024) resize({ width, height });
       }, 160);
     });
     observer.observe(surface.current);
@@ -162,7 +216,7 @@ export function RdpSurface({
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [send, visible, display, customWidth, customHeight]);
+  }, [send, visible, display, customWidth, customHeight, sessionId, generation, inputEpoch]);
 
   const text = (value: string) => {
     const modifiers = [...keys.current.values()].filter((request) =>
@@ -337,11 +391,6 @@ export function RdpSurface({
           text(event.clipboardData.getData("text"));
         }}
       />
-      {error && (
-        <p className="rdp-error rdp-surface__error" role="alert">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

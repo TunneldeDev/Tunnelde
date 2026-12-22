@@ -12,6 +12,7 @@ import { bumpVersion } from "../version.mjs";
 import { compareReleaseTags } from "../metadata/channels.mjs";
 import { readReleaseTarget } from "./target.mjs";
 import { VERSION_PATHS, versionContents } from "../metadata/version-files.mjs";
+import { parseCommit } from "../metadata/commits.mjs";
 import { RELEASE_BRANCH, SOURCE_PATH, assertMainHasNoUnpromotedChanges } from "./validation.mjs";
 import { checkPullRequest } from "./policy.mjs";
 
@@ -20,11 +21,12 @@ export function nextVersion(version, commits) {
   for (const {
     commit: { message },
   } of commits) {
-    if (/^\w+(?:\([^)]+\))?!:|^BREAKING[ -]CHANGE:/m.test(message)) {
+    const { type, breaking } = parseCommit(message);
+    if (breaking) {
       part = version.startsWith("0.") ? "minor" : "major";
       break;
     }
-    if (/^feat(?:\([^)]+\))?:/.test(message)) part = "minor";
+    if (type === "feat") part = "minor";
   }
   return bumpVersion(version, part);
 }

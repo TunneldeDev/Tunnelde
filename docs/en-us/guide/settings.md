@@ -91,7 +91,8 @@ address. A source must serve Tauri manifests and signed packages, rather than ju
 page. Source selection and per-feature proxies are separate preferences. See
 [release operations](../development/release/releases.md#in-app-channels-sources-and-ota) for mirror requirements.
 
-Switching to Stable does not downgrade an installed beta; the app waits for a newer stable version.
+Switching to Stable never installs an older version on its own. A manual check can offer
+the latest official version as a [rollback](updates.md#roll-back-to-the-latest-official-release).
 Update checks do not automatically download packages, and installation restarts the app. Sources,
 channels and check frequency are included in settings profiles.
 

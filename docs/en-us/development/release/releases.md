@@ -101,9 +101,10 @@ in the Beta channel. Users on historical `0.28.0-beta.10` or `.11` can therefore
 update to `0.28.0` without a compatibility build. Do not rename a release or tag
 while keeping binaries with a different embedded version. Exceptional cleanup
 or reissue requires explicit authorization, a metadata/tag-history backup, a
-validated replacement source and fresh verified installers. Same-version or
-downgrade replacements require manual installation; update checks retain their
-normal version and signature checks.
+validated replacement source and fresh verified installers. Same-version
+replacements require manual installation. A manual check against the official
+source can offer an earlier release with explicit confirmation and the usual
+signed-version and package validation.
 Normal publication retains history and never moves existing tags.
 
 The maintained version policy is available in [English](versioning.md)
@@ -317,15 +318,17 @@ Manual **Release** recovery also offers `use_rust_cache: false` to compile from 
 a cache service outage without changing the source tag or cache namespace.
 
 PRs read Rust caches. Only `dev` and `main` save them. Each host's default test job writes the
-shared dependency cache. Every Rust test suite separately restores incremental compilation data
+shared dependency cache. Each Rust job restores incremental compilation data
 for its OS, architecture, compiler, profile, suite and lockfile. Daily keys can reuse the latest
 compatible entry. An incomplete incremental restore discards only `target/debug/incremental`.
 Release builds keep their own per-target dependency caches.
 
 Web runs two Vitest shards in parallel with static checks, browser QA and the production build.
 Native-only PRs run the frontend build once on Linux. Cargo tests use Tauri's development URL.
-Linux runs debugger checks alongside the default Rust tests and contracts. Windows and macOS
-each run default, CLI and debugger suites in parallel. The default suite compiles the library
+Linux runs debugger checks alongside the default Rust tests and contracts. Windows runs
+default, CLI and debugger suites in parallel. On macOS these suites run sequentially on
+one hosted runner and share the default job's Cargo cache. This reduces contention for
+hosted Macs. A failing suite fails the job. The default suite compiles the library
 tests once and reuses the Cargo-reported executable for platform filters and isolated credential
 tests. Required summaries check all selected suites and fail if change selection fails.
 
@@ -366,9 +369,10 @@ and displayed in a collapsed Markdown section.
   its `latest.json`; stale entries whose manifest returns 404 are skipped. Network errors and invalid
   manifests still fail the check. It never disables HTTPS, version checks or package signatures.
   Timeout, connection and API quota failures have distinct messages.
-- Switching back to Stable never automatically downgrades a newer prerelease. It waits for a stable
-  version greater than the installed build. All source/channel changes invalidate a previous update
-  selection, and cannot occur during an installation.
+- Switching back to Stable does not install an earlier release. Manual checks can offer the
+  latest official release as a rollback, with separate confirmation. Custom sources and the
+  bounded public Beta fallback can only offer upgrades. All source/channel changes invalidate
+  a previous selection and cannot occur during an installation.
 
 Fresh installations always default to Stable, including Beta builds. Public beta
 requires an explicit selection; development snapshots are not offered. Existing Stable/Beta

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
 import { NumberPreference } from "@/features/settings/NumberPreference";
@@ -234,6 +234,68 @@ describe("owner-independent specialized settings controls", () => {
     expect(install).toHaveBeenCalledOnce();
     expect(skip).toHaveBeenCalledOnce();
     expect(openRelease).toHaveBeenCalledOnce();
+  });
+
+  it("confirms only the checked rollback and invalidates a pending confirmation on recheck", async () => {
+    const install = vi.fn(async () => {});
+    const lower = { ...available, currentVersion: "3.0.0", rollback: true, checkId: "first" };
+    const name = "Roll back to v2.1.0";
+    const stateView = (state: UpdateState) => (
+      <UpdateStatusView
+        settings={defaults}
+        saving={false}
+        state={state}
+        busy={false}
+        nativeAvailable
+        services={{
+          check: vi.fn(),
+          install,
+          skip: vi.fn(),
+          openRelease: vi.fn(),
+          renderDiagnostics: () => null,
+          renderNotes: () => null,
+        }}
+      />
+    );
+    const view = render(stateView(lower));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Skip this version" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name }));
+    const dialog = screen.getByRole("dialog", { name });
+    expect(within(dialog).getByText(/v3\.0\.0 → v2\.1\.0/)).toBeTruthy();
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(install).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(install).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name }));
+    // A repeated wall-clock timestamp must not keep a previous approval alive.
+    view.rerender(stateView({ ...lower, checkId: "second" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    view.rerender(stateView(lower));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    view.rerender(stateView({ ...lower, checkId: "second" }));
+    fireEvent.click(screen.getByRole("button", { name }));
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole("dialog", { name })).getByRole("button", { name }));
+    });
+    expect(install).toHaveBeenCalledExactlyOnceWith({ version: "2.1.0", checkId: "second" });
+    view.rerender(stateView({ ...lower, checkId: "second" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows rollback target notes without requesting forward release history", () => {
+    const load = vi.fn(async () => {});
+    render(
+      <UpdateNotesView
+        state={{ ...available, currentVersion: "3.0.0", rollback: true }}
+        history={null}
+        services={{ load, renderMarkdown: (source) => <div>{source}</div> }}
+      />,
+    );
+    toggle(screen.getByText("Release notes · v3.0.0 → v2.1.0").closest("details")!, true);
+    expect(screen.getByText("Current release notes")).toBeTruthy();
+    expect(load).not.toHaveBeenCalled();
   });
 
   it("does not show stale release history and preserves expanded notes across a remount", () => {
