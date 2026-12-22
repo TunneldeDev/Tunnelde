@@ -115,13 +115,6 @@ export function RdpLoginForm({
           onChange={(event) => setPassword(event.target.value)}
         />
       </Field>
-      <RdpAdvancedSettings
-        value={options}
-        onChange={saveOptions}
-        display={display}
-        onDisplayChange={onDisplayChange}
-        disabled={!profileReady}
-      />
       {savedTarget ? (
         <SwitchRow
           label={t("connect.remember")}
@@ -130,6 +123,13 @@ export function RdpLoginForm({
           disabled={!ready || !profileReady}
         />
       ) : null}
+      <RdpAdvancedSettings
+        value={options}
+        onChange={saveOptions}
+        display={display}
+        onDisplayChange={onDisplayChange}
+        disabled={!profileReady}
+      />
       {snapshot.error ? (
         <p className="rdp-error" role="alert">
           {t(snapshot.error)}
