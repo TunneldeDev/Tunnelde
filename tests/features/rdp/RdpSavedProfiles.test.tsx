@@ -174,6 +174,30 @@ describe("saved RDP connection workflow", () => {
     expect(rdpApi.connect).toHaveBeenCalledOnce();
   });
 
+  it("keeps the desktop on a vault miss and accepts a one-time password in the same dialog", async () => {
+    open();
+    await screen.findByText("Desktop pixels");
+    vi.mocked(rdpApi.profile).mockResolvedValue({ ...profile, password: null });
+    fireEvent.click(screen.getByText("Advanced RDP settings"));
+    fireEvent.click(screen.getByRole("switch", { name: "Clipboard synchronization" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const reconnect = screen.getByRole("button", { name: "Save and reconnect now" });
+    expect(screen.queryByLabelText("Password")).toBeNull();
+    fireEvent.click(reconnect);
+    const password = await screen.findByLabelText("Password");
+    expect(rdpApi.disconnect).not.toHaveBeenCalled();
+    expect(screen.getByText("Desktop pixels")).toBeTruthy();
+    expect(reconnect).toHaveProperty("disabled", true);
+    fireEvent.change(password, { target: { value: "one-time" } });
+    fireEvent.click(reconnect);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(rdpApi.disconnect).toHaveBeenCalledOnce();
+    expect(rdpApi.connect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ password: "one-time", clipboardSync: true }),
+    );
+    expect(vi.mocked(rdpApi.profile).mock.calls.at(-1)?.[0]).not.toHaveProperty("password");
+  });
+
   it("keeps the loaded profile password but clears it when the user edits the domain", async () => {
     vi.mocked(rdpApi.session).mockResolvedValue(
       state({ status: "error", error: "rdp.connectionFailed" }),

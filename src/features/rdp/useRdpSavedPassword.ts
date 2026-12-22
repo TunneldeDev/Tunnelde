@@ -11,15 +11,17 @@ interface Identity {
 /** Only a successful credential read/write can confirm availability. Never stores a secret. */
 export function useRdpSavedPassword(identity: Identity, domain: string, remember: boolean) {
   const { api, target, securityVersion } = identity;
-  const [confirmed, setConfirmed] = useState<(Identity & { domain: string }) | null>(null);
+  const [confirmed, setConfirmed] = useState<
+    (Identity & { domain: string; available: boolean }) | null
+  >(null);
   const confirm = useCallback(
     (domain: string, available: boolean) => {
-      setConfirmed(available && target ? { api, target, securityVersion, domain } : null);
+      setConfirmed(target ? { api, target, securityVersion, domain, available } : null);
     },
     [api, target, securityVersion],
   );
   const invalidate = useCallback(() => setConfirmed(null), []);
-  const available = !!(
+  const matches = !!(
     remember &&
     target &&
     confirmed &&
@@ -28,5 +30,10 @@ export function useRdpSavedPassword(identity: Identity, domain: string, remember
     confirmed.domain === domain &&
     confirmed.securityVersion === securityVersion
   );
-  return { available, confirm, invalidate };
+  return {
+    available: matches && confirmed?.available === true,
+    missing: matches && confirmed?.available === false,
+    confirm,
+    invalidate,
+  };
 }

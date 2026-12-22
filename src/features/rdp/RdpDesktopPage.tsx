@@ -139,6 +139,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const savedTarget = useRdpSavedTarget(target, draft);
   const {
     available: savedPasswordAvailable,
+    missing: savedPasswordMissing,
     confirm: confirmSavedPassword,
     invalidate: invalidateSavedPassword,
   } = useRdpSavedPassword({ api, target: savedTarget, securityVersion }, draft.domain, remember);
@@ -525,7 +526,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         key={securityVersion}
         open={settingsOpen && active && visible}
         connected={snapshot.status === "connected"}
-        needsPassword={!remember || !savedTarget}
+        needsPassword={!remember || !savedTarget || !profileLoaded || savedPasswordMissing}
         value={options}
         display={display}
         onClose={() => setSettingsOpen(false)}

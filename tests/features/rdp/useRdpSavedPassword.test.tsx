@@ -16,6 +16,7 @@ describe("RDP saved-password availability", () => {
   it("requires a confirmed read or write and removes the hint after an explicit clear or read miss", () => {
     const f = renderHook(() => useRdpSavedPassword(identity, "QA", true));
     expect(f.result.current.available).toBe(false);
+    expect(f.result.current.missing).toBe(false);
     act(() => f.result.current.confirm("QA", true));
     expect(f.result.current.available).toBe(true);
     act(() => f.result.current.invalidate());
@@ -23,6 +24,9 @@ describe("RDP saved-password availability", () => {
     act(() => f.result.current.confirm("QA", true));
     act(() => f.result.current.confirm("QA", false));
     expect(f.result.current.available).toBe(false);
+    expect(f.result.current.missing).toBe(true);
+    act(() => f.result.current.confirm("QA", true));
+    expect(f.result.current.missing).toBe(false);
   });
 
   it.each(["identity", "domain", "generation", "remember"])(
