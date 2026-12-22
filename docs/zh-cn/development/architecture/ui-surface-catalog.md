@@ -10,6 +10,12 @@
 `components/ui` 封装。页面间距沿用 `.page` 的 20px/24px 内边距和 14px 间距；普通卡片内边距
 14px，紧凑面板内部通常 12px。不要把页面卡片的留白直接套在终端、编辑器或表格行上。
 
+主机协议与 SSH 密钥来源（`features/dialogs/HostProtocolFields.tsx`、`HostDialog.tsx`）
+以及 RDP 分辨率模式（`features/rdp/RdpDisplaySettings.tsx`）共用
+`components/ui/form/Segmented.tsx`。每组只有已选项参与 Tab 顺序，方向键循环选择并
+移动焦点。在宽窄布局和两种主题中保持现有布局与焦点样式。模式切换更新所属字段，
+同时保留主机端口和 RDP 自定义尺寸。
+
 默认工作台和终端沿用银色文件夹图标的深灰蓝背景与雾蓝强调色。浅色模式采用冷白背景和较深的
 钢蓝色。主按钮文字和开启状态的开关滑块使用强调色对应的前景色，确保对比度。已保存的自定义颜色优先。
 
