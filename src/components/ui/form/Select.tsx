@@ -36,7 +36,8 @@ const TAB_STOP_SELECTOR = [
 
 function focusAfter(element: HTMLElement) {
   const dialog = element.closest<HTMLElement>(".td-dialog");
-  const scope = dialog ?? element.ownerDocument;
+  const fullscreen = element.ownerDocument.fullscreenElement;
+  const scope = dialog ?? (fullscreen?.contains(element) ? fullscreen : element.ownerDocument);
   const nodes = Array.from(scope.querySelectorAll<HTMLElement>(TAB_STOP_SELECTOR)).filter(
     (node) =>
       node.tabIndex >= 0 &&
@@ -46,7 +47,8 @@ function focusAfter(element: HTMLElement) {
       window.getComputedStyle(node).display !== "none" &&
       window.getComputedStyle(node).visibility !== "hidden",
   );
-  const next = nodes[nodes.indexOf(element) + 1] ?? (dialog ? nodes[0] : element);
+  const next =
+    nodes[nodes.indexOf(element) + 1] ?? (dialog || scope === fullscreen ? nodes[0] : element);
   (next ?? element).focus({ preventScroll: true });
 }
 
@@ -67,6 +69,7 @@ export function Select({
   footerAction,
 }: SelectProps) {
   const [open, setOpen] = useState(false);
+  const [popupHost, setPopupHost] = useState<Element | null>(null);
   const [highlight, setHighlight] = useState(0);
   const rootRef = useRef<HTMLSpanElement>(null);
   const listId = useId();
@@ -84,28 +87,30 @@ export function Select({
   useLayoutEffect(() => {
     const popup = popupRef.current;
     if (!open || !buttonRef.current || !popup) return;
+    const view = buttonRef.current.ownerDocument.defaultView;
+    if (!view) return;
     const rect = buttonRef.current.getBoundingClientRect();
     anchor.current = { top: rect.top, left: rect.left };
     // Measure the actual options and footer before paint. They may be wider than the trigger.
-    const availableWidth = Math.max(0, window.innerWidth - EDGE * 2);
+    const availableWidth = Math.max(0, view.innerWidth - EDGE * 2);
     popup.style.maxWidth = `${availableWidth}px`;
     popup.style.minWidth = `${Math.min(rect.width, availableWidth)}px`;
     popup.style.maxHeight = "";
     const { width, height } = popup.getBoundingClientRect();
-    const below = window.innerHeight - rect.bottom - EDGE - GAP;
+    const below = view.innerHeight - rect.bottom - EDGE - GAP;
     const above = rect.top - EDGE - GAP;
     const flip = height > below && above > below;
     const space = Math.max(0, flip ? above : below);
     if (height > space) popup.style.maxHeight = `${space}px`;
-    popup.style.left = `${Math.max(EDGE, Math.min(rect.left, window.innerWidth - width - EDGE))}px`;
+    popup.style.left = `${Math.max(EDGE, Math.min(rect.left, view.innerWidth - width - EDGE))}px`;
     popup.style.top = flip ? "" : `${rect.bottom + GAP}px`;
-    popup.style.bottom = flip ? `${window.innerHeight - rect.top + GAP}px` : "";
+    popup.style.bottom = flip ? `${view.innerHeight - rect.top + GAP}px` : "";
   }, [open, options, footerAction]);
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
+    const doc = buttonRef.current?.ownerDocument;
+    const view = doc?.defaultView;
+    if (!open || !doc || !view) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (rootRef.current?.contains(target) || popupRef.current?.contains(target)) {
@@ -114,6 +119,19 @@ export function Select({
       setOpen(false);
     };
     const onWindowChange = () => setOpen(false);
+    const onFullscreenChange = () => {
+      // The old host and anchor no longer describe the visible fullscreen surface.
+      setOpen(false);
+      const trigger = buttonRef.current;
+      const active = doc.activeElement;
+      const resetFocus = !active || active === doc.body || active === doc.documentElement;
+      if (
+        trigger &&
+        (!doc.fullscreenElement || doc.fullscreenElement.contains(trigger)) &&
+        (resetFocus || rootRef.current?.contains(active) || popupRef.current?.contains(active))
+      )
+        trigger.focus({ preventScroll: true });
+    };
     const onScroll = (event: Event) => {
       if (event.target instanceof Node && popupRef.current?.contains(event.target)) return;
       const rect = buttonRef.current?.getBoundingClientRect();
@@ -128,13 +146,15 @@ export function Select({
         return;
       setOpen(false);
     };
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("resize", onWindowChange);
-    window.addEventListener("scroll", onScroll, true);
+    view.addEventListener("pointerdown", onPointerDown);
+    view.addEventListener("resize", onWindowChange);
+    view.addEventListener("scroll", onScroll, true);
+    doc.addEventListener("fullscreenchange", onFullscreenChange);
     return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("resize", onWindowChange);
-      window.removeEventListener("scroll", onScroll, true);
+      view.removeEventListener("pointerdown", onPointerDown);
+      view.removeEventListener("resize", onWindowChange);
+      view.removeEventListener("scroll", onScroll, true);
+      doc.removeEventListener("fullscreenchange", onFullscreenChange);
     };
   }, [open]);
 
@@ -155,7 +175,12 @@ export function Select({
   };
 
   const show = () => {
-    if (disabled) return;
+    const trigger = buttonRef.current;
+    if (disabled || !trigger) return;
+    const doc = trigger.ownerDocument;
+    const fullscreen = doc.fullscreenElement;
+    // A body portal sits behind the browser's fullscreen top layer.
+    setPopupHost(fullscreen?.contains(trigger) ? fullscreen : doc.body);
     // WebKit doesn't focus pointer-clicked buttons by default. Keep listbox
     // keys on its trigger instead of sending them into the underlying editor.
     buttonRef.current?.focus();
@@ -210,15 +235,15 @@ export function Select({
       const at = Date.now();
       const text =
         (at - search.current.at < 700 ? search.current.text : "") + event.key.toLocaleLowerCase();
-      search.current = { text, at };
       const found = options.findIndex((option) =>
         option.label.toLocaleLowerCase().startsWith(text),
       );
       if (found >= 0) {
         event.preventDefault();
-        setOpen(true);
+        if (!open) show();
         setHighlight(found);
       }
+      search.current = { text, at };
       return;
     }
     if (!open) return;
@@ -239,8 +264,20 @@ export function Select({
       ref={rootRef}
       onBlur={(event) => {
         const target = event.relatedTarget as Node | null;
-        if (!target || (!rootRef.current?.contains(target) && !popupRef.current?.contains(target)))
+        if (
+          !target ||
+          (!rootRef.current?.contains(target) && !popupRef.current?.contains(target))
+        ) {
+          const trigger = buttonRef.current;
+          if (!target && trigger) {
+            // Fullscreen can clear footer focus before dispatching fullscreenchange.
+            const doc = trigger.ownerDocument;
+            const fullscreen = doc.fullscreenElement;
+            const host = fullscreen?.contains(trigger) ? fullscreen : doc.body;
+            if (open && host !== popupHost) return;
+          }
           setOpen(false);
+        }
       }}
     >
       <button
@@ -261,7 +298,7 @@ export function Select({
         <span className="td-select__value">{current?.label ?? value}</span>
         <ChevronDown size={13} aria-hidden="true" className="td-select__chevron" />
       </button>
-      {open && !disabled
+      {open && !disabled && popupHost
         ? createPortal(
             <div ref={popupRef} tabIndex={-1} className="td-select__popup" onKeyDown={onKeyDown}>
               <div id={listId} role="listbox" aria-label={label}>
@@ -275,7 +312,8 @@ export function Select({
                     tabIndex={-1}
                     aria-selected={option.value === value}
                     className={cn("td-select__option", index === highlight && "is-highlight")}
-                    onMouseEnter={() => setHighlight(index)}
+                    // Opening or scrolling can put a row under a stationary mouse.
+                    onMouseMove={() => setHighlight(index)}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => commit(index)}
                   >
@@ -322,7 +360,7 @@ export function Select({
                 </button>
               ) : null}
             </div>,
-            document.body,
+            popupHost,
           )
         : null}
     </span>

@@ -1,4 +1,4 @@
-/* global document */
+/* global document, getComputedStyle, innerWidth, innerHeight */
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -74,6 +74,25 @@ async function open(page, params) {
   await page.goto(`${server.resolvedUrls.local[0]}${scene}?${new URLSearchParams(params)}`);
   await page.locator(".rdp-toolbar").waitFor();
   await page.evaluate(() => document.fonts.ready);
+}
+
+async function popupTheme(page) {
+  return page.locator(".td-select__popup").evaluate((popup) => {
+    const style = getComputedStyle(popup);
+    return { background: style.backgroundColor, color: style.color, border: style.borderColor };
+  });
+}
+
+async function waitForHighlight(page, option) {
+  const id = await option.getAttribute("id");
+  await page.locator(`.td-select__control[aria-activedescendant="${id}"]:focus`).waitFor();
+}
+
+async function waitForDisplay(page, value) {
+  await page
+    .getByLabel("Mock display")
+    .and(page.getByText(value, { exact: true }))
+    .waitFor();
 }
 
 function assertBounded(layout, label) {
@@ -195,6 +214,126 @@ test("RDP actions wrap within narrow panels and keep custom resolution and fulls
       }
     }
     assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("RDP resolution options remain visible, clickable and keyboard accessible in browser fullscreen", async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5_000);
+  try {
+    const listbox = page.getByRole("listbox");
+    const option = page.getByRole("option", { name: "1280 × 800", exact: true });
+    const last = page.getByRole("option", { name: "3840 × 2160", exact: true });
+    const locale = JSON.parse(await readFile(join(root, "src/i18n/zh-CN.json"), "utf8"));
+    const enterFullscreen = page.getByRole("button", { name: locale.rdp.fullscreen, exact: true });
+    const exitFullscreen = page.getByRole("button", {
+      name: locale.rdp.exitFullscreen,
+      exact: true,
+    });
+    for (const theme of ["dark", "light"]) {
+      for (const width of [1184, 360]) {
+        // The shorter viewport makes End scroll rows beneath the parked pointer.
+        const scrollsOnEnd = width === 1184;
+        await page.setViewportSize({ width, height: scrollsOnEnd ? 210 : 300 });
+        await open(page, { theme, status: "connected", display: "custom" });
+        const select = page.locator(".td-select__control");
+        await select.click();
+        const ordinaryTheme = await popupTheme(page);
+        await select.press("Escape");
+        await listbox.waitFor({ state: "detached" });
+        await enterFullscreen.click();
+        await page.waitForFunction(() => document.fullscreenElement !== null);
+        await exitFullscreen.waitFor();
+        await select.click();
+        await page.locator(".td-select__popup").evaluate(async (popup) => {
+          await Promise.all(popup.getAnimations().map((animation) => animation.finished));
+        });
+        assert.equal(
+          await option.evaluate((node) => {
+            const rect = node.getBoundingClientRect();
+            return node.contains(
+              document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+            );
+          }),
+          true,
+          `${theme} ${width} fullscreen resolution option receives pointer input`,
+        );
+        assert.equal(
+          await page.locator(".td-select__popup").evaluate((popup) => {
+            const rect = popup.getBoundingClientRect();
+            return (
+              document.fullscreenElement.contains(popup) &&
+              rect.x >= 8 &&
+              rect.right <= innerWidth - 8 &&
+              rect.y >= 8 &&
+              rect.bottom <= innerHeight - 8 &&
+              getComputedStyle(popup).position === "fixed"
+            );
+          }),
+          true,
+          "Fullscreen popup keeps its owning host and viewport bounds",
+        );
+        assert.deepEqual(
+          await popupTheme(page),
+          ordinaryTheme,
+          "Fullscreen preserves the ordinary popup theme",
+        );
+        await option.hover();
+        await waitForHighlight(page, option);
+        await option.click();
+        await waitForDisplay(page, "1280x800");
+        await listbox.waitFor({ state: "detached" });
+        assert.equal(await select.evaluate((node) => document.activeElement === node), true);
+        await page.keyboard.press("ArrowDown");
+        await waitForHighlight(page, option);
+        if (scrollsOnEnd) await option.and(page.locator(":hover")).waitFor();
+        await page.keyboard.press("End");
+        if (scrollsOnEnd) {
+          await page
+            .locator('[role="option"]:hover')
+            .filter({ hasNotText: /1280 × 800|3840 × 2160/ })
+            .waitFor();
+        }
+        await waitForHighlight(page, last);
+        await page.keyboard.press("Enter");
+        await waitForDisplay(page, "3840x2160");
+        await listbox.waitFor({ state: "detached" });
+
+        // Exit while the popup is open without a pointer event dismissing it first.
+        await select.click();
+        await page.evaluate(() => document.exitFullscreen());
+        await page.waitForFunction(() => document.fullscreenElement === null);
+        await listbox.waitFor({ state: "detached" });
+        await enterFullscreen.waitFor();
+        assert.equal(await select.evaluate((node) => document.activeElement === node), true);
+        await select.click();
+        assert.equal(await page.locator("body > .td-select__popup").count(), 1);
+        await option.click();
+        await waitForDisplay(page, "1280x800");
+        await listbox.waitFor({ state: "detached" });
+        await page.keyboard.press("ArrowDown");
+        await waitForHighlight(page, option);
+        await page.keyboard.press("End");
+        await waitForHighlight(page, last);
+        await page.keyboard.press("Enter");
+        await waitForDisplay(page, "3840x2160");
+        await listbox.waitFor({ state: "detached" });
+
+        // Entry also dismisses a popup opened before the fullscreen transition.
+        await select.click();
+        await page.locator(".rdp-page").evaluate((node) => node.requestFullscreen());
+        await page.waitForFunction(() => document.fullscreenElement !== null);
+        await listbox.waitFor({ state: "detached" });
+        await exitFullscreen.waitFor();
+        await select.click();
+        await option.click();
+        await waitForDisplay(page, "1280x800");
+        await exitFullscreen.click();
+        await page.waitForFunction(() => document.fullscreenElement === null);
+      }
+    }
   } finally {
     await page.close();
   }
