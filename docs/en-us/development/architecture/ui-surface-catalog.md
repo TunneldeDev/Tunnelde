@@ -115,7 +115,13 @@ The toolbar offers fixed desktop resolutions, a validated custom width and heigh
 The first saved-profile read waits for an active, visible native owner. Password,
 domain and Remember controls wait for initial hydration. Returning to the same
 mounted page preserves these drafts without reloading the profile. A saved identity
-or vault security change invalidates the loaded profile.
+or vault security change invalidates the loaded profile. Moving a hydrated login
+to another native window preserves its password, including an intentional empty
+value, domain, Remember choice, display and advanced options. An unhydrated source
+still loads its saved profile after destination ownership commits. A failed private
+draft restore during staging blocks readiness and login so the source can retain its draft.
+An already-owned view restoring an outdated checkpoint keeps nonsecret edits, clears
+its password and allows manual reentry without initial saved-profile autofill.
 
 Fullscreen belongs to this page and is released when its connection ends, fails,
 becomes inactive or hidden, or the page unmounts. `Ctrl+Alt+Enter` consumes its Enter

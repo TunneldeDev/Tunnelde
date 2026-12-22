@@ -321,7 +321,9 @@ describe("saved RDP connection workflow", () => {
         target: { ...target, protocol: "rdp" },
       }),
     );
-    expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA"),
+    );
     expect(
       screen.getByRole("switch", { name: "Remember password" }).getAttribute("aria-checked"),
     ).toBe("false");
