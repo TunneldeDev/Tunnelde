@@ -103,6 +103,9 @@ the current main-owner lease.
 
 TELNET and serial clients own their external windows and disconnect actions. VNC and RDP
 default to embedded desktops in workspace tabs. RDP uses `features/rdp/RdpDesktopPage.tsx`.
+Detached RDP tabs use the localized RDP label while metadata loads, then the same
+`host:port` endpoint title and monitor icon as main tabs, including bracketed IPv6.
+Titles follow the current native view and are cleared when it moves away or closes.
 Its endpoint/login form,
 connecting/cancel, connected canvas, disconnect, error and certificate-review states
 remain available in narrow split panels. Certificate review shows native endpoint
