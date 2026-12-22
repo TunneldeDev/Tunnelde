@@ -313,6 +313,19 @@ Login preflight admits one attempt per view. Hiding or closing the view retires 
 attempt before it starts a native connection. A failed input enqueue cancels the
 session to prevent stuck keys or text sent with incomplete modifier transitions.
 
+A saved RDP profile hydrates only after the mounted view has an active, visible
+native owner and its private password transport is ready. A completed load survives
+deactivation and hiding, preserving unsent password/domain drafts and the Remember
+choice without another vault read. An interrupted initial load retries on activation.
+Late results cannot replace a newer draft. Saved destination or login identity changes
+and vault lock/unlock invalidate that completion. Profile-populated login controls
+wait for initial hydration, while endpoint edits can still detach the saved identity.
+Capture keeps passwords in the private handoff transport. A fresh destination
+WebView still loads its saved profile after ownership commits and may replace
+transported password/domain/Remember drafts. Queued profile saves belong to their
+original active span, saved identity and security epoch. Hiding and resuming never
+revive an old write or its error. A write already admitted to native may still finish.
+
 Normal TLS certificate/name validation precedes endpoint-scoped certificate
 exceptions. A credential-free negotiation/TLS preflight can observe a failed handshake before login; the actual authenticated connection independently verifies its certificate. Only an observed failed handshake can create a review. Trust commits
 compare the previous exception revision under a database transaction. Approval consumes at most one native private retry. Cancellation, successful authentication and noncertificate failures drop that retry. Saved RDP/VNC passwords use immutable vault bindings with destination and security-generation checks; nonsecret domain/display/fit options live in a separate host-owned table. Moved RDP views can access only the saved credential target admitted by main and must still hold the current active lease. Passwords remain

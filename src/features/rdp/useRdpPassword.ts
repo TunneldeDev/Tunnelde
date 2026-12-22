@@ -13,6 +13,7 @@ export function useRdpPassword(transport?: RdpPasswordTransport) {
   const [error, setError] = useState<unknown>();
   const current = useRef(password);
   const securityEpoch = useRef(0);
+  const [securityVersion, setSecurityVersion] = useState(0);
   useLayoutEffect(() => {
     current.current = password;
   }, [password]);
@@ -22,6 +23,7 @@ export function useRdpPassword(transport?: RdpPasswordTransport) {
     let alive = true;
     const subscription = listen("security-changed", () => {
       securityEpoch.current++;
+      setSecurityVersion(securityEpoch.current);
       current.current = "";
       setPassword("");
     });
@@ -75,5 +77,5 @@ export function useRdpPassword(transport?: RdpPasswordTransport) {
       ),
     [controller, transport],
   );
-  return { password, setPassword, ready, error, securityEpoch };
+  return { password, setPassword, ready, error, securityEpoch, securityVersion };
 }

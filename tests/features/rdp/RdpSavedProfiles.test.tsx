@@ -69,10 +69,77 @@ beforeEach(() => {
 });
 
 describe("saved RDP connection workflow", () => {
-  it("waits for an active native owner before loading its saved profile", async () => {
-    const view = render(
+  it("preserves a fresh saved tab's disconnected login draft across tab activation", async () => {
+    vi.mocked(rdpApi.disconnect).mockResolvedValue(state({ generation: 2, revision: 2 }));
+    const view = open();
+    await screen.findByText("Desktop pixels");
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    const domain = await screen.findByLabelText("Domain (optional)");
+    fireEvent.change(domain, { target: { value: "UNSENT-DOMAIN" } });
+    view.rerender(
       <RdpDesktopPage sessionId={sessionId} target={target} active={false} visible={false} />,
     );
+    view.rerender(<RdpDesktopPage sessionId={sessionId} target={target} active visible />);
+    await act(async () => {});
+    expect(screen.getByLabelText("Domain (optional)")).toBe(domain);
+    expect(domain).toHaveProperty("value", "UNSENT-DOMAIN");
+    expect(screen.getByLabelText("Password")).toHaveProperty("value", "");
+    expect(
+      vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "load"),
+    ).toHaveLength(1);
+    expect(rdpApi.connect).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { active: false, visible: true },
+    { active: true, visible: false },
+    { active: false, visible: false },
+  ])("preserves the mounted login draft after resuming from $active/$visible", async (hidden) => {
+    vi.mocked(rdpApi.session).mockResolvedValue(
+      state({ status: "error", error: "rdp.connectionFailed" }),
+    );
+    const controller = createPanelViewState();
+    const content = (active: boolean, visible: boolean) => (
+      <PanelViewStateScope controller={controller}>
+        <RdpDesktopPage {...{ sessionId, active, visible }} target={{ ...target }} />
+      </PanelViewStateScope>
+    );
+    const view = render(content(true, true));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA"),
+    );
+    const password = screen.getByLabelText("Password");
+    fireEvent.change(password, { target: { value: "unsent-password" } });
+    fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "DRAFT" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
+
+    view.rerender(content(hidden.active, hidden.visible));
+    view.rerender(content(true, true));
+    await act(async () => {});
+
+    expect(screen.getByLabelText("Password")).toBe(password);
+    expect({
+      password: (password as HTMLInputElement).value,
+      domain: (screen.getByLabelText("Domain (optional)") as HTMLInputElement).value,
+      remember: screen
+        .getByRole("switch", { name: "Remember password" })
+        .getAttribute("aria-checked"),
+      profileReads: vi.mocked(rdpApi.profile).mock.calls.length,
+    }).toEqual({
+      password: "unsent-password",
+      domain: "DRAFT",
+      remember: "false",
+      profileReads: 1,
+    });
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { active: false, visible: true },
+    { active: true, visible: false },
+    { active: false, visible: false },
+  ])("waits for an active native owner before loading from $active/$visible", async (hidden) => {
+    const view = render(<RdpDesktopPage sessionId={sessionId} target={target} {...hidden} />);
     expect(rdpApi.profile).not.toHaveBeenCalled();
 
     view.rerender(<RdpDesktopPage sessionId={sessionId} target={target} active visible />);
@@ -93,13 +160,29 @@ describe("saved RDP connection workflow", () => {
     );
     open();
     await waitFor(() => expect(rdpApi.profile).toHaveBeenCalledOnce());
+    for (const label of ["Password", "Domain (optional)"]) {
+      expect(screen.getByLabelText(label)).toHaveProperty("disabled", true);
+    }
+    expect(screen.getByRole("switch", { name: "Remember password" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    expect(screen.getByLabelText("Host")).toHaveProperty("disabled", false);
     fireEvent.click(screen.getByText("Advanced RDP settings"));
     expect(document.querySelector("fieldset.rdp-advanced")).toHaveProperty("disabled", true);
 
-    await act(async () => finish(profile));
+    await act(async () => finish({ ...profile, password: null }));
     await waitFor(() =>
       expect(document.querySelector("fieldset.rdp-advanced")).toHaveProperty("disabled", false),
     );
+    for (const label of ["Password", "Domain (optional)"]) {
+      expect(screen.getByLabelText(label)).toHaveProperty("disabled", false);
+    }
+    expect(screen.getByRole("switch", { name: "Remember password" })).toHaveProperty(
+      "disabled",
+      false,
+    );
+    expect(rdpApi.connect).not.toHaveBeenCalled();
   });
 
   it("probes without credentials, loads the vault and connects once with remembered options", async () => {
@@ -341,26 +424,24 @@ describe("saved RDP connection workflow", () => {
     { customWidth: 1921, customHeight: 1117, width: 1600, height: 1117 },
     { customWidth: 1920, customHeight: 0, width: 1920, height: 900 },
     { customWidth: 7680, customHeight: 4320, width: 7680, height: 900 },
-  ])("restores old dimensions $customWidth × $customHeight before saving or connecting", async ({
-    customWidth,
-    customHeight,
-    width,
-    height,
-  }) => {
-    vi.mocked(rdpApi.profile).mockResolvedValueOnce({
-      ...profile,
-      options: { ...profile.options, customWidth, customHeight },
-    });
-    open();
-    await screen.findByText("Desktop pixels");
-    expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ width, height, customWidth: width, customHeight: height }),
-    );
-    expect(rdpApi.profile).toHaveBeenLastCalledWith({
-      action: "save",
-      target: { ...target, protocol: "rdp" },
-      password: profile.password,
-      options: { ...profile.options, customWidth: width, customHeight: height },
-    });
-  });
+  ])(
+    "restores old dimensions $customWidth × $customHeight before saving or connecting",
+    async ({ customWidth, customHeight, width, height }) => {
+      vi.mocked(rdpApi.profile).mockResolvedValueOnce({
+        ...profile,
+        options: { ...profile.options, customWidth, customHeight },
+      });
+      open();
+      await screen.findByText("Desktop pixels");
+      expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ width, height, customWidth: width, customHeight: height }),
+      );
+      expect(rdpApi.profile).toHaveBeenLastCalledWith({
+        action: "save",
+        target: { ...target, protocol: "rdp" },
+        password: profile.password,
+        options: { ...profile.options, customWidth: width, customHeight: height },
+      });
+    },
+  );
 });

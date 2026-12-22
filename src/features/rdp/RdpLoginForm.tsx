@@ -97,6 +97,7 @@ export function RdpLoginForm({
         <Field label={t("rdp.domain")} htmlFor={`rdp-domain-${sessionId}`} className="grow">
           <Input
             id={`rdp-domain-${sessionId}`}
+            disabled={!ready || !profileReady}
             value={draft.domain}
             autoComplete="organization"
             onChange={(event) =>
@@ -108,6 +109,7 @@ export function RdpLoginForm({
       <Field label={t("connect.password")} htmlFor={`rdp-password-${sessionId}`}>
         <PasswordInput
           id={`rdp-password-${sessionId}`}
+          disabled={!ready || !profileReady}
           autoComplete="off"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -121,7 +123,12 @@ export function RdpLoginForm({
         disabled={!profileReady}
       />
       {savedTarget ? (
-        <SwitchRow label={t("connect.remember")} checked={remember} onChange={setRemember} />
+        <SwitchRow
+          label={t("connect.remember")}
+          checked={remember}
+          onChange={setRemember}
+          disabled={!ready || !profileReady}
+        />
       ) : null}
       {snapshot.error ? (
         <p className="rdp-error" role="alert">
