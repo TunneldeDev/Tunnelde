@@ -71,39 +71,6 @@ beforeEach(() => {
 });
 
 describe("saved RDP connection workflow", () => {
-  it("waits for explicit Connect when the first password character is typed after trusting a certificate", async () => {
-    vi.mocked(rdpApi.profile).mockResolvedValue({ ...profile, password: null });
-    vi.mocked(rdpApi.probe).mockResolvedValue(
-      state({
-        status: "error",
-        certificate: {
-          host: target.host,
-          port: target.port,
-          fingerprint: "SHA256:observed",
-          previousFingerprint: null,
-        },
-      }),
-    );
-    open();
-    fireEvent.click(await screen.findByRole("button", { name: "Trust certificate" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Trust certificate" })).toBeNull(),
-    );
-    const password = screen.getByLabelText("Password");
-    fireEvent.change(password, { target: { value: "f" } });
-    await act(async () => {});
-    expect(rdpApi.connect).not.toHaveBeenCalled();
-    fireEvent.change(password, { target: { value: "finished-password" } });
-    await act(async () => {});
-    expect(rdpApi.connect).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
-    await waitFor(() =>
-      expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ password: "finished-password" }),
-      ),
-    );
-  });
-
   it("shows the shared saved-password field after disconnect and loads only on deliberate reconnect", async () => {
     vi.mocked(rdpApi.disconnect).mockResolvedValue(state({ generation: 2, revision: 2 }));
     open();
@@ -112,6 +79,9 @@ describe("saved RDP connection workflow", () => {
     const password = await screen.findByLabelText("Password");
     expect(password).toHaveProperty("value", "");
     expect(password).toHaveProperty("placeholder", "••••••••");
+    const remember = screen.getByRole("switch", { name: "Remember password" });
+    expect(password.closest(".td-field")?.nextElementSibling?.contains(remember)).toBe(true);
+    expect(screen.getByText("Advanced RDP settings").closest(".rdp-toolbar")).toBeTruthy();
     expect(vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "load")).toHaveLength(
       1,
     );

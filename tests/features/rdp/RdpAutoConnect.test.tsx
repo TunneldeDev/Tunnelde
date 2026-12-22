@@ -58,6 +58,31 @@ beforeEach(() => {
 });
 
 describe("RDP initial saved-password authorization", () => {
+  it("waits for explicit Connect when the first password character is typed after trusting a certificate", async () => {
+    vi.mocked(rdpApi.profile).mockResolvedValue({
+      password: null,
+      options: { domain: "QA", display: "window" },
+    });
+    render(<RdpDesktopPage sessionId={sessionId} target={target} active visible />);
+    fireEvent.click(await screen.findByRole("button", { name: "Trust certificate" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Trust certificate" })).toBeNull(),
+    );
+    const password = screen.getByLabelText("Password");
+    fireEvent.change(password, { target: { value: "f" } });
+    await act(async () => {});
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+    fireEvent.change(password, { target: { value: "finished-password" } });
+    await act(async () => {});
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() =>
+      expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ password: "finished-password" }),
+      ),
+    );
+  });
+
   it("retires automatic authorization when a user submits before certificate approval", async () => {
     const view = render(<RdpDesktopPage sessionId={sessionId} target={target} active visible />);
     const trust = await screen.findByRole("button", { name: "Trust certificate" });
