@@ -68,5 +68,9 @@ export function localBuildConfig(version) {
   const [base, suffix] = version.split("-debug.");
   if (localDebugVersion(base, suffix.replace(/^g/, "")) !== version)
     throw new Error("Expected a canonical local debug version");
-  return { version, bundle: { createUpdaterArtifacts: false } };
+  // Opt in explicitly so local NSIS installers can overwrite newer release/debug builds.
+  return {
+    version,
+    bundle: { createUpdaterArtifacts: false, windows: { allowDowngrades: true } },
+  };
 }

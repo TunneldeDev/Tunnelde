@@ -80,10 +80,6 @@ test("local input validation preserves valid SHA suffixes and protects the numer
   for (const hash of ["abcdef012345", "0abcdef12345", "123456789012", "abcdef0123456789"])
     assert.equal(localDebugVersion("2.13.0", hash), `2.13.0-debug.${hash}`);
   assert.equal(localDebugVersion("2.13.0", "012345678901"), "2.13.0-debug.g012345678901");
-  assert.deepEqual(localBuildConfig("2.13.0-debug.abcdef012345"), {
-    version: "2.13.0-debug.abcdef012345",
-    bundle: { createUpdaterArtifacts: false },
-  });
   for (const version of [
     "2.13.0",
     "2.13.0-debug.012345678901",
@@ -91,6 +87,18 @@ test("local input validation preserves valid SHA suffixes and protects the numer
     "2.13.0-debug.gabcdef012345",
   ])
     assert.throws(() => localBuildConfig(version), /local debug version|canonical stable/);
+});
+
+test("local config explicitly enables Windows replacement and disables updater artifacts", () => {
+  for (const version of [
+    "0.0.0-debug.abcdef012345",
+    "2.13.0-debug.g012345678901",
+    "99.0.0-debug.123456789012",
+  ])
+    assert.deepEqual(localBuildConfig(version), {
+      version,
+      bundle: { createUpdaterArtifacts: false, windows: { allowDowngrades: true } },
+    });
 });
 
 test("local identities cannot be release tags or pass release manifest generation", (t) => {

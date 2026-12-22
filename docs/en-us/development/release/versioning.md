@@ -79,6 +79,16 @@ remains a valid SemVer identifier. The command builds the current working tree
 and leaves the release version files unchanged. It does not create signed
 updater artifacts or allocate a release tag.
 
+Windows local NSIS installers support replacing any existing Tunnelde release or
+debug version in its registered installation directory, including equal versions
+and downgrades. Every local build explicitly sets
+`bundle.windows.allowDowngrades` to `true` in its temporary Tauri config, even
+though Tauri currently defaults to `true`. The overlay retains the application's
+identity and NSIS installation mode. In interactive setup, choose reinstall for
+an equal version or continue without uninstalling for a different version to
+overwrite in place. Release manifests, signing settings and updater signature
+and signed-version verification keep their existing policy.
+
 A build begins as a staging draft. It becomes public only after all four desktop
 targets, signatures and `latest.json` pass verification. Beta versions are
 public prereleases; only the current stable publication becomes Latest.

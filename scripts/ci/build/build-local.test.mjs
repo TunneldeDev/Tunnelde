@@ -6,9 +6,18 @@ import { buildLocal, repositoryRoot } from "./build-local.mjs";
 import { fixture } from "./local-build-fixture.mjs";
 import { packagingCommand } from "./local-build-process.mjs";
 
-test("packaging receives the same unsigned version while original and concurrent source edits survive", async (t) => {
+test("packaging explicitly opts into Windows overwrite while release config and concurrent source edits survive", async (t) => {
   const f = fixture(t);
   f.upstream("2.13.0");
+  const releaseConfig = JSON.parse(f.read("src-tauri/tauri.conf.json"));
+  releaseConfig.productName = "Tunnelde";
+  releaseConfig.identifier = "dev.tunnelde.app";
+  releaseConfig.bundle.windows = {
+    allowDowngrades: false,
+    nsis: { installMode: "currentUser" },
+  };
+  releaseConfig.plugins = { updater: { requireSignedVersion: true, pubkey: "release key" } };
+  f.write("src-tauri/tauri.conf.json", `${JSON.stringify(releaseConfig)}\n`);
   f.write("src-tauri/Cargo.toml", `${f.read("src-tauri/Cargo.toml")}# original local edit\n`);
   f.write("src/generated.gen.ts", "ignored generated input\n");
   f.write("dist/index.html", "previous frontend output\n");
@@ -27,8 +36,10 @@ test("packaging receives the same unsigned version while original and concurrent
       assert.equal(root, f.root);
       assert.deepEqual(f.contents(), before);
       const value = JSON.parse(readFileSync(config, "utf8"));
-      assert.equal(value.version, env.TUNNELDE_LOCAL_BUILD_VERSION);
-      assert.equal(value.bundle.createUpdaterArtifacts, false);
+      assert.deepEqual(value, {
+        version: env.TUNNELDE_LOCAL_BUILD_VERSION,
+        bundle: { createUpdaterArtifacts: false, windows: { allowDowngrades: true } },
+      });
       assert.equal(env.TAURI_CONFIG, undefined);
       assert.equal(env.CI, "true");
       assert.equal(f.read("src/generated.gen.ts"), "ignored generated input\n");
