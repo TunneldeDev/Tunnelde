@@ -33,7 +33,7 @@ mod tests {
 
     #[test]
     fn native_and_tauri_package_versions_agree_without_starting_an_application() {
-        let context: tauri::Context<tauri::Wry> = tauri::generate_context!();
+        let context = crate::application_context();
         assert_eq!(context.package_info().version.to_string(), VERSION);
         assert_eq!(USER_AGENT, format!("Tunnelde/{VERSION}"));
     }
