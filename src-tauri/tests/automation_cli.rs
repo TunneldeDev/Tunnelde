@@ -54,6 +54,10 @@ fn installed_binary_cli_and_console_cli_support_offline_and_error_exit_contracts
             serde_json::from_slice::<Value>(&version.stdout).unwrap()["apiVersion"],
             1
         );
+        assert_eq!(
+            serde_json::from_slice::<Value>(&version.stdout).unwrap()["version"],
+            env!("TUNNELDE_APP_VERSION")
+        );
         assert!(version.stderr.is_empty());
         let args: Vec<_> = prefix.iter().copied().chain(["api", "describe"]).collect();
         let describe = run(binary, &args);
