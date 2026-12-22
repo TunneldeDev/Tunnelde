@@ -19,7 +19,7 @@ pub mod history;
 #[cfg(target_os = "macos")]
 mod macos;
 
-use channels::accepts_version;
+use channels::{accepts_rollback, accepts_version};
 use feeds::{feeds, Feed};
 
 pub const RELEASES_PAGE: &str = "https://github.com/TunneldeDev/Tunnelde/releases/latest";
@@ -38,6 +38,13 @@ pub enum Phase {
     Error,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CheckMode {
+    Manual,
+    PreferencesChanged,
+    Scheduled,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateState {
@@ -54,7 +61,9 @@ pub struct UpdateState {
     pub error: Option<String>,
     pub source_errors: Option<Vec<UpdateSourceFailure>>,
     pub last_checked: Option<i64>,
+    pub check_id: Option<String>,
     pub available: bool,
+    pub rollback: bool,
     pub auto_install: bool,
     pub unsupported_reason: Option<String>,
     pub download_url: Option<String>,
@@ -77,7 +86,9 @@ impl UpdateState {
             error: None,
             source_errors: None,
             last_checked: None,
+            check_id: None,
             available: false,
+            rollback: false,
             auto_install: false,
             unsupported_reason: None,
             download_url: None,
@@ -286,17 +297,14 @@ fn configured_updater(
     app: &AppHandle,
     proxy: Option<&str>,
     feed: &Feed,
+    mode: CheckMode,
 ) -> AppResult<tauri_plugin_updater::Updater> {
-    let channel = feed.channel.clone();
-    let version = feed.version.clone();
+    let feed = feed.clone();
     let mut builder = app
         .updater_builder()
         .endpoints(vec![feed.url.clone()])?
         .version_comparator(move |current, release| {
-            version
-                .as_ref()
-                .is_none_or(|version| version == &release.version)
-                && accepts_version(&current, &release.version, &channel)
+            accepts_feed_release(&current, &release.version, &feed, mode)
         })
         .configure_client(|builder| {
             builder
@@ -317,6 +325,21 @@ fn configured_updater(
     builder
         .build()
         .map_err(|error| AppError::Update(error.to_string()))
+}
+
+fn accepts_feed_release(
+    current: &Version,
+    candidate: &Version,
+    feed: &Feed,
+    mode: CheckMode,
+) -> bool {
+    feed.version
+        .as_ref()
+        .is_none_or(|version| version == candidate)
+        && (accepts_version(current, candidate, &feed.channel)
+            || (mode == CheckMode::Manual
+                && feed.authoritative
+                && accepts_rollback(current, candidate, &feed.channel)))
 }
 
 async fn check_manifest(
@@ -343,7 +366,7 @@ async fn check_manifest(
     })
 }
 
-pub async fn check(app: AppHandle, force: bool) -> AppResult<UpdateState> {
+pub async fn check(app: AppHandle, mode: CheckMode) -> AppResult<UpdateState> {
     let service = app.state::<AppState>();
     let Some(_busy) = service.update.acquire() else {
         return Ok(service.update.snapshot());
@@ -353,6 +376,7 @@ pub async fn check(app: AppHandle, force: bool) -> AppResult<UpdateState> {
         let settings = service.settings();
         let mut next = UpdateState::new(service.update.snapshot().current_version, &settings);
         next.phase = Phase::Checking;
+        next.check_id = Some(uuid::Uuid::new_v4().to_string());
         service.update.set_pending(None);
         *service.update.write() = next.clone();
         service.update.publish(&app);
@@ -361,7 +385,7 @@ pub async fn check(app: AppHandle, force: bool) -> AppResult<UpdateState> {
     };
     let result = tokio::time::timeout(
         Duration::from_secs(65),
-        run_check(&app, force, &settings, next),
+        run_check(&app, mode, &settings, next),
     )
     .await
     .unwrap_or_else(|_| Err(AppError::Update("updates.timeout".into())));
@@ -389,7 +413,7 @@ pub async fn check(app: AppHandle, force: bool) -> AppResult<UpdateState> {
 
 async fn run_check(
     app: &AppHandle,
-    force: bool,
+    mode: CheckMode,
     settings: &Settings,
     mut next: UpdateState,
 ) -> AppResult<(UpdateState, Option<Update>)> {
@@ -412,7 +436,7 @@ async fn run_check(
         let (feeds, checks) = crate::services::credentials::inspect(move || {
             let checks = feeds
                 .iter()
-                .map(|feed| configured_updater(&worker_app, proxy.as_deref(), feed))
+                .map(|feed| configured_updater(&worker_app, proxy.as_deref(), feed, mode))
                 .collect::<AppResult<Vec<_>>>()?;
             Ok((feeds, checks))
         })
@@ -449,13 +473,23 @@ async fn run_check(
                 candidates.push((version, update, feeds[index].page.clone()));
             }
         }
-        if let Some((_, update, page)) = candidates.into_iter().max_by(|a, b| a.0.cmp(&b.0)) {
+        if let Some((version, update, page)) = candidates
+            .into_iter()
+            .max_by(|a, b| a.0.cmp_precedence(&b.0))
+        {
+            let current = Version::parse(&next.current_version)
+                .map_err(|_| AppError::Update("updates.checkAgain".into()))?;
+            next.rollback = version.cmp_precedence(&current).is_lt();
             next.phase = Phase::Available;
             next.available = true;
             next.auto_install = capability.auto_install;
-            next.download_url = Some(page);
-            next.skipped =
-                !force && settings.skipped_version.as_deref() == Some(update.version.as_str());
+            next.download_url = Some(if next.rollback {
+                format!("https://github.com/TunneldeDev/Tunnelde/releases/tag/v{version}")
+            } else {
+                page
+            });
+            next.skipped = mode == CheckMode::Scheduled
+                && settings.skipped_version.as_deref() == Some(update.version.as_str());
             next.version = Some(update.version.clone());
             next.notes = update.body.clone();
             next.published_at = update.date.map(|date| date.unix_timestamp() * 1000);
@@ -488,7 +522,7 @@ pub fn release_page(settings: &Settings, snapshot: &UpdateState) -> String {
 
 pub fn spawn_check(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        if let Err(error) = check(app, true).await {
+        if let Err(error) = check(app, CheckMode::PreferencesChanged).await {
             crate::diagnostics::failure::native("update", "startupCheck", &error);
         }
     });
@@ -519,7 +553,7 @@ pub fn spawn_auto_check(app: &AppHandle) {
         loop {
             let due = auto_check_due(&app.state::<AppState>().settings(), now_ms(), startup);
             if due {
-                if let Err(error) = check(app.clone(), false).await {
+                if let Err(error) = check(app.clone(), CheckMode::Scheduled).await {
                     tracing::debug!(%error, "automatic update check failed");
                 }
             }
@@ -540,4 +574,4 @@ async fn persist_last_check(app: &AppHandle) {
 mod tests;
 
 mod installation;
-pub use installation::install;
+pub use installation::{install, RollbackApproval};

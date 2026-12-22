@@ -105,10 +105,10 @@ needs explicit authorization and a local backup of release metadata and tag
 history. Validate the replacement source before deleting superseded downloads;
 build fresh packages from that source and verify them before publication.
 Never rename old binaries as the replacement. Reusing a version is a maintenance
-exception, not a way to reset Beta allocation. Existing installations at the same
-or a higher version need manual installation: update checks do not offer an
-equal version or an automatic downgrade. Deleting a remote tag does not change
-the version embedded in installed software.
+exception, not a way to reset Beta allocation. Equal-version replacements require
+manual installation. The updater offers a rollback only after a manual check
+of the official release source and requires confirmation before installation.
+Deleting a remote tag does not change the version embedded in installed software.
 
 See [release operations](releases.md) for workflow triggers and recovery.
 [简体中文](../../../zh-cn/development/release/versioning.md)

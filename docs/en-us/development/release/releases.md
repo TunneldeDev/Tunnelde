@@ -101,9 +101,10 @@ in the Beta channel. Users on historical `0.28.0-beta.10` or `.11` can therefore
 update to `0.28.0` without a compatibility build. Do not rename a release or tag
 while keeping binaries with a different embedded version. Exceptional cleanup
 or reissue requires explicit authorization, a metadata/tag-history backup, a
-validated replacement source and fresh verified installers. Same-version or
-downgrade replacements require manual installation; update checks retain their
-normal version and signature checks.
+validated replacement source and fresh verified installers. Same-version
+replacements require manual installation. A manual check against the official
+source can offer an earlier release with explicit confirmation and the usual
+signed-version and package validation.
 Normal publication retains history and never moves existing tags.
 
 The maintained version policy is available in [English](versioning.md)
@@ -368,9 +369,10 @@ and displayed in a collapsed Markdown section.
   its `latest.json`; stale entries whose manifest returns 404 are skipped. Network errors and invalid
   manifests still fail the check. It never disables HTTPS, version checks or package signatures.
   Timeout, connection and API quota failures have distinct messages.
-- Switching back to Stable never automatically downgrades a newer prerelease. It waits for a stable
-  version greater than the installed build. All source/channel changes invalidate a previous update
-  selection, and cannot occur during an installation.
+- Switching back to Stable does not install an earlier release. Manual checks can offer the
+  latest official release as a rollback, with separate confirmation. Custom sources and the
+  bounded public Beta fallback can only offer upgrades. All source/channel changes invalidate
+  a previous selection and cannot occur during an installation.
 
 Fresh installations always default to Stable, including Beta builds. Public beta
 requires an explicit selection; development snapshots are not offered. Existing Stable/Beta
