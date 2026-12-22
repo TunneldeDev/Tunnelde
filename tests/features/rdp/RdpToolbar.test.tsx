@@ -39,6 +39,8 @@ describe("RDP toolbar", () => {
       "cursorModes.both",
       "fullscreen",
       "exitFullscreen",
+      "toolbar",
+      "keyboardToolbarHint",
       "status.reconnecting",
       "reconnectProgress",
       "reconnectionFailed",

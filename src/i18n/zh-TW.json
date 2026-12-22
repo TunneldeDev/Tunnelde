@@ -3606,6 +3606,8 @@
     "connecting": "正在連線…",
     "desktop": "遠端桌面",
     "keyboardInput": "遠端桌面鍵盤輸入",
+    "toolbar": "遠端桌面工具列",
+    "keyboardToolbarHint": "Ctrl+Alt+Home 返回工具列",
     "credentialsRequired": "請輸入使用者名稱和密碼。",
     "invalidCredentials": "請檢查使用者名稱、網域和密碼。",
     "invalidInput": "桌面輸入或解析度無效。",

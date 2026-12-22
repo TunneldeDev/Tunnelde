@@ -111,6 +111,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const viewActive = useRef(active && visible);
   const viewSpan = useRef(0);
   const page = useRef<HTMLElement>(null);
+  const toolbar = useRef<HTMLElement>(null);
+  const keyboardHintId = `rdp-keyboard-hint-${sessionId}`;
   const { fullscreen, toggleFullscreen } = useRdpFullscreen(
     page,
     active && visible && (snapshot.status === "connected" || snapshot.status === "reconnecting"),
@@ -505,6 +507,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   return (
     <section ref={page} className="rdp-page" aria-label={t("rdp.title")}>
       <RdpToolbar
+        ref={toolbar}
+        keyboardHintId={keyboardHintId}
         endpoint={remoteDesktopTitle({
           host: draft.host || target.host,
           port: draft.port || target.port,
@@ -547,6 +551,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
           customHeight={options.customHeight}
           applicationShortcuts={options.applicationShortcuts}
           cursorMode={options.cursorMode}
+          keyboardHintId={keyboardHintId}
+          onFocusToolbar={() => toolbar.current?.focus({ preventScroll: true })}
         />
       ) : (
         <div className="rdp-connection">

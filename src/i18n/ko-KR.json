@@ -3605,6 +3605,8 @@
     "connecting": "연결 중…",
     "desktop": "원격 데스크톱",
     "keyboardInput": "원격 데스크톱 키보드 입력",
+    "toolbar": "원격 데스크톱 도구 모음",
+    "keyboardToolbarHint": "Ctrl+Alt+Home으로 도구 모음으로 돌아가기",
     "credentialsRequired": "사용자 이름과 암호를 입력하세요.",
     "invalidCredentials": "사용자 이름, 도메인 및 암호를 확인하세요.",
     "invalidInput": "데스크톱 입력 또는 해상도가 올바르지 않습니다.",

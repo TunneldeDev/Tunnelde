@@ -29,6 +29,8 @@ export function RdpSurface({
   customHeight = 900,
   applicationShortcuts = true,
   cursorMode = "remote",
+  onFocusToolbar,
+  keyboardHintId,
 }: {
   sessionId: string;
   generation: number;
@@ -41,6 +43,8 @@ export function RdpSurface({
   customHeight?: number;
   applicationShortcuts?: boolean;
   cursorMode?: RdpCursorMode;
+  onFocusToolbar?(): void;
+  keyboardHintId?: string;
 }) {
   const { t } = useTranslation();
   const controller = usePanelViewController();
@@ -177,6 +181,22 @@ export function RdpSurface({
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation();
     if (event.nativeEvent.isComposing || event.keyCode === 229 || composing.current) return;
+    if (
+      active &&
+      visible &&
+      onFocusToolbar &&
+      event.key === "Home" &&
+      event.ctrlKey &&
+      event.altKey &&
+      !event.shiftKey &&
+      !event.metaKey &&
+      !event.getModifierState("AltGraph")
+    ) {
+      event.preventDefault();
+      // Moving focus runs the existing blur handler to release held remote input.
+      onFocusToolbar();
+      return;
+    }
     if (!applicationShortcuts && (event.ctrlKey || event.altKey || event.metaKey)) return;
     // A new physical key starts a separate edit even when the previous IME
     // commit did not emit a trailing input event in this webview.
@@ -285,6 +305,8 @@ export function RdpSurface({
         ref={keyboard}
         className="rdp-keyboard-input"
         aria-label={t("rdp.keyboardInput")}
+        aria-describedby={keyboardHintId}
+        aria-keyshortcuts={onFocusToolbar ? "Control+Alt+Home" : undefined}
         autoCapitalize="off"
         autoComplete="off"
         autoCorrect="off"
