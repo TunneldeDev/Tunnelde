@@ -1,3 +1,4 @@
+import { useToasts } from "@/store/ui/toasts";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listen } from "@tauri-apps/api/event";
@@ -142,7 +143,11 @@ describe("saved RDP profile lifetime", () => {
   it("allows manual login after a failed read and retries that read on resume", async () => {
     vi.mocked(rdpApi.profile).mockRejectedValueOnce(new Error("vault unavailable"));
     const view = open();
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "vault unavailable");
+    await waitFor(() =>
+      expect(useToasts.getState().items.some((item) => item.message === "vault unavailable")).toBe(
+        true,
+      ),
+    );
     expect(screen.getByLabelText("Password")).toHaveProperty("disabled", false);
     expect(screen.getByRole("button", { name: "Connect" })).toHaveProperty("disabled", false);
     view.hide();
@@ -288,8 +293,8 @@ describe("saved RDP profile lifetime", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("Password")).toHaveProperty("value", "vault-secret"),
     );
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "unsent-secret" } });
     fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "DRAFT" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "unsent-secret" } });
     fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
     view.hide();
     expect(viewIsBusy()).toBe(true);
@@ -317,7 +322,7 @@ describe("saved RDP profile lifetime", () => {
   });
 
   it.each([false, true])(
-    "retires queued profile writes when hidden, with early resume=$0",
+    "discards a settings save result when hidden, with early resume=$0",
     async (earlyResume) => {
       const view = open();
       await waitFor(() =>
@@ -329,30 +334,26 @@ describe("saved RDP profile lifetime", () => {
           finish = resolve;
         }),
       );
-      fireEvent.click(screen.getByText("Advanced RDP settings"));
+      fireEvent.click(screen.getByRole("button", { name: "Advanced RDP settings" }));
       fireEvent.click(screen.getByRole("switch", { name: "Printer redirection" }));
+      expect(profileSaves()).toHaveLength(0);
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(profileSaves()).toHaveLength(1));
-      fireEvent.click(screen.getByRole("switch", { name: "Clipboard synchronization" }));
       view.hide();
       if (earlyResume) view.resume();
       await act(async () => finish(profile));
-      expect(profileSaves()).toHaveLength(1);
+      view.resume();
+      expect(view.controller.capture().fields["rdp.options"]).toMatchObject({
+        redirectPrinters: false,
+      });
       expect(profileSaves()[0]![0]).not.toHaveProperty("password");
       expect(rdpApi.connect).not.toHaveBeenCalled();
-      view.resume();
-      await act(async () => {});
       expect(profileLoads()).toHaveLength(1);
-      expect(profileSaves()).toHaveLength(1);
-      fireEvent.click(screen.getByRole("switch", { name: "Printer redirection" }));
-      await waitFor(() => expect(profileSaves()).toHaveLength(2));
-      expect(profileSaves()[1]![0]).toMatchObject({
-        options: { redirectPrinters: false, clipboardSync: false },
-      });
     },
   );
 
   it.each(["identity", "security"])(
-    "retires queued profile writes after a changed %s",
+    "discards a settings save result after a changed %s",
     async (change) => {
       open();
       await waitFor(() =>
@@ -366,8 +367,8 @@ describe("saved RDP profile lifetime", () => {
       );
       fireEvent.click(screen.getByText("Advanced RDP settings"));
       fireEvent.click(screen.getByRole("switch", { name: "Printer redirection" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(profileSaves()).toHaveLength(1));
-      fireEvent.click(screen.getByRole("switch", { name: "Clipboard synchronization" }));
       if (change === "identity") {
         fireEvent.change(screen.getByLabelText("Host"), { target: { value: "other.test" } });
         fireEvent.change(screen.getByLabelText("Host"), { target: { value: target.host } });
@@ -394,6 +395,7 @@ describe("saved RDP profile lifetime", () => {
     );
     fireEvent.click(screen.getByText("Advanced RDP settings"));
     fireEvent.click(screen.getByRole("switch", { name: "Printer redirection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(profileSaves()).toHaveLength(1));
     view.hide();
     view.resume();

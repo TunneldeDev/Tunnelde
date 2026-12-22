@@ -245,6 +245,7 @@ fn execute_checked<P: native::Platform>(
     };
     options.validate()?;
     job.commit()?;
+    let replacing_password = password.is_some();
     if forget {
         service.forget_after_admission(&captured)?;
     } else if let Some(password) = password {
@@ -254,22 +255,38 @@ fn execute_checked<P: native::Platform>(
         service.save_after_admission(&captured, &password)?;
     }
     access()?;
-    db.with(|conn| {
+    let options = db.with(|conn| {
         // Credential publication changes the binding revision itself.
-        // Check the destination before writing nonsecret options.
         target.check(conn)?;
         authority.check(conn)?;
-        conn.execute(
-            "INSERT INTO desktop_host_options(host_id, options) VALUES (?1, ?2)
-            ON CONFLICT(host_id) DO UPDATE SET options=excluded.options",
-            rusqlite::params![target.host_id, serde_json::to_string(&options)?],
-        )?;
-        Ok(())
+        save_options(conn, &target, options, replacing_password)
     })?;
     Ok(Profile {
         password: None,
         options,
     })
+}
+
+fn save_options(
+    conn: &rusqlite::Connection,
+    target: &Target,
+    mut options: Options,
+    replacing_password: bool,
+) -> AppResult<Options> {
+    // Saving display preferences must not reassign a remembered password to
+    // the edited domain. Check the current binding, including legacy entries.
+    if target.protocol == "rdp" && !replacing_password {
+        let binding = bindings::capture(conn, &bindings::Owner::host(&target.host_id)?)?;
+        if binding.physical().is_some() {
+            options.domain = load_options(conn, &target.host_id)?.domain;
+        }
+    }
+    conn.execute(
+        "INSERT INTO desktop_host_options(host_id, options) VALUES (?1, ?2)
+         ON CONFLICT(host_id) DO UPDATE SET options=excluded.options",
+        rusqlite::params![target.host_id, serde_json::to_string(&options)?],
+    )?;
+    Ok(options)
 }
 
 fn load_options(conn: &rusqlite::Connection, id: &str) -> AppResult<Options> {

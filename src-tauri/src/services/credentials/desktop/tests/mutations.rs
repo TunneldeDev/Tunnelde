@@ -198,7 +198,8 @@ fn option_only_updates_preserve_the_existing_binding_for_rdp_and_vnc() {
             loaded.password.as_deref().map(|value| value.as_str()),
             Some("saved-secret")
         );
-        assert_eq!(loaded.options.domain, "WORK");
+        let expected_domain = if protocol == "rdp" { "BEFORE" } else { "WORK" };
+        assert_eq!(loaded.options.domain, expected_domain);
         assert_eq!(loaded.options.custom_width, 1920);
     }
 }

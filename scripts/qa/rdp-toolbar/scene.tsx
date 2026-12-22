@@ -47,6 +47,7 @@ function Scene() {
         customWidth={3440}
         customHeight={1440}
         onDisplayChange={(value) => setDisplay(value as RdpDisplay)}
+        onSettings={() => setAction("settings")}
         onDisconnect={() => setAction("disconnect")}
         onSecureAttention={() => setAction("secure-attention")}
         fullscreen={fullscreen}

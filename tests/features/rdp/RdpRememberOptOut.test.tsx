@@ -4,6 +4,7 @@ import { RdpDesktopPage } from "@/features/rdp/RdpDesktopPage";
 import { rdpApi, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import type { DesktopHostProfile } from "@/lib/api/desktopHosts";
 import { nativeEvents } from "@/lib/events/native";
+import { useToasts } from "@/store/ui/toasts";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/state/viewState";
 import "@/i18n/i18n";
 
@@ -61,6 +62,7 @@ function open(restored = false, services?: Parameters<typeof RdpDesktopPage>[0][
 }
 
 beforeEach(() => {
+  useToasts.setState({ items: [] });
   stored = { password: "old-vault-secret", options: { domain: "QA", display: "custom" } };
   vi.mocked(nativeEvents.on).mockResolvedValue(() => {});
   vi.mocked(rdpApi.session).mockResolvedValue(null);
@@ -76,7 +78,11 @@ beforeEach(() => {
   vi.mocked(rdpApi.disconnect).mockImplementation(async () => state({ generation, revision: 1 }));
   vi.mocked(rdpApi.profile).mockImplementation(async (request) => {
     if (request.action === "save") {
-      stored = { password: request.password ?? stored.password, options: request.options };
+      const options =
+        !request.password && stored.password
+          ? { ...request.options, domain: stored.options.domain }
+          : request.options;
+      stored = { password: request.password ?? stored.password, options };
     } else if (request.action === "forget") {
       stored = { password: null, options: request.options };
     }
@@ -99,13 +105,15 @@ describe("RDP Remember password submission", () => {
       vi.mocked(rdpApi.profile).mockClear();
       vi.mocked(rdpApi.connect).mockClear();
       fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
+      fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "WORK" } });
       fireEvent.change(screen.getByLabelText("Password"), {
         target: { value: "one-login-secret" },
       });
-      fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "WORK" } });
       fireEvent.click(screen.getByText("Advanced RDP settings"));
       fireEvent.change(screen.getByLabelText("Custom width"), { target: { value: "1920" } });
       fireEvent.blur(screen.getByLabelText("Custom width"));
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       await waitFor(() =>
         expect(rdpApi.profile).toHaveBeenCalledWith({
           action: "save",
@@ -114,6 +122,7 @@ describe("RDP Remember password submission", () => {
         }),
       );
       expect(stored.password).toBe("old-vault-secret");
+      expect(stored.options.domain).toBe("QA");
       fireEvent.click(screen.getByRole("button", { name: "Connect" }));
       await screen.findByText("Desktop pixels");
       expect(rdpApi.profile).toHaveBeenLastCalledWith({
@@ -159,6 +168,26 @@ describe("RDP Remember password submission", () => {
     expect(rdpApi.connect).not.toHaveBeenCalled();
   });
 
+  it("uses the initial password once, then clears the saved hint even if Remember is enabled again", async () => {
+    open(true);
+    await waitFor(() =>
+      expect(screen.getByLabelText("Password")).toHaveProperty("value", "old-vault-secret"),
+    );
+    fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
+    expect(stored.password).toBe("old-vault-secret");
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await screen.findByText("Desktop pixels");
+    expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ password: "old-vault-secret" }),
+    );
+    expect(stored.password).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    const password = await screen.findByLabelText("Password");
+    fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
+    expect(password).toHaveProperty("value", "");
+    expect(password).toHaveProperty("placeholder", "");
+  });
+
   it("does not forget the saved host when submitting a different endpoint", async () => {
     open(true);
     await waitFor(() =>
@@ -182,11 +211,14 @@ describe("RDP Remember password submission", () => {
     );
     fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "one-login-secret" } });
-    vi.mocked(rdpApi.profile).mockRejectedValueOnce(new Error("credentials.changed"));
+    vi.mocked(rdpApi.profile).mockRejectedValueOnce(new Error("profile storage unavailable"));
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "Could not save RDP host settings.",
+    await waitFor(() =>
+      expect(
+        useToasts.getState().items.some((item) => item.message === "profile storage unavailable"),
+      ).toBe(true),
     );
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(rdpApi.connect).not.toHaveBeenCalled();
     expect(stored.password).toBe("old-vault-secret");
   });

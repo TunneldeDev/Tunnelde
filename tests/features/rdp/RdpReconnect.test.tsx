@@ -1,3 +1,4 @@
+import { useToasts } from "@/store/ui/toasts";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RdpDesktopPage } from "@/features/rdp/RdpDesktopPage";
@@ -166,10 +167,16 @@ describe("RDP automatic recovery", () => {
             }),
           ),
         );
-        expect(await screen.findByRole("alert")).toHaveProperty(
-          "textContent",
-          expect.stringContaining(end === "certificate" ? "certificate" : "reconnect"),
+        await waitFor(() =>
+          expect(
+            useToasts
+              .getState()
+              .items.some((item) =>
+                item.message.includes(end === "certificate" ? "certificate" : "reconnect"),
+              ),
+          ).toBe(true),
         );
+        expect(screen.queryByRole("alert")).toBeNull();
       }
       await screen.findByRole("button", { name: "Connect" });
       expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "UNSENT");
