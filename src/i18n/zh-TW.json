@@ -3600,6 +3600,9 @@
     "domain": "網域（選填）",
     "connect": "連線",
     "disconnect": "中斷連線",
+    "reconnectProgress": "第 {{attempt}} 次嘗試，共 {{maximum}} 次",
+    "reconnectionFailed": "重新連線失敗。請重新登入以重試。",
+    "reconnectCertificateRequired": "伺服器憑證需要重新檢查。請重新登入以驗證憑證。",
     "connecting": "正在連線…",
     "desktop": "遠端桌面",
     "keyboardInput": "遠端桌面鍵盤輸入",
@@ -3620,6 +3623,7 @@
     "replaceCertificate": "取代信任的憑證",
     "certificateStale": "憑證確認已過期，請重新連線以核對目前憑證。",
     "status": {
+      "reconnecting": "正在重新連線…",
       "connected": "已連線",
       "connecting": "正在連線",
       "disconnected": "已中斷",

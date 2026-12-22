@@ -78,6 +78,7 @@ beforeEach(() => {
   vi.mocked(rdpApi.probe).mockResolvedValue({
     sessionId,
     generation: 1,
+    inputEpoch: 0,
     revision: 0,
     status: "disconnected",
     error: null,

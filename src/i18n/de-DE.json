@@ -3599,6 +3599,9 @@
     "domain": "Domäne (optional)",
     "connect": "Verbinden",
     "disconnect": "Trennen",
+    "reconnectProgress": "Versuch {{attempt}} von {{maximum}}",
+    "reconnectionFailed": "Die Verbindung konnte nicht wiederhergestellt werden. Melden Sie sich erneut an.",
+    "reconnectCertificateRequired": "Das Serverzertifikat muss geprüft werden. Melden Sie sich zur Prüfung erneut an.",
     "connecting": "Verbindung wird hergestellt…",
     "desktop": "Remotedesktop",
     "keyboardInput": "Tastatureingabe für den Remotedesktop",
@@ -3619,6 +3622,7 @@
     "replaceCertificate": "Vertrauenswürdiges Zertifikat ersetzen",
     "certificateStale": "Die Zertifikatsprüfung ist abgelaufen. Erneut verbinden und das aktuelle Zertifikat prüfen.",
     "status": {
+      "reconnecting": "Verbindung wird wiederhergestellt…",
       "connected": "Verbunden",
       "connecting": "Verbindungsaufbau",
       "disconnected": "Getrennt",

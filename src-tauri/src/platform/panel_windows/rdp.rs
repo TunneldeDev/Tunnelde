@@ -282,6 +282,7 @@ pub(crate) enum Request {
     Input {
         lease: Lease,
         generation: u64,
+        input_epoch: u64,
         request: rdp::input::InputRequest,
     },
 }
@@ -428,12 +429,20 @@ fn dispatch(window: WebviewWindow, document: String, request: Request) -> AppRes
         Request::Input {
             lease,
             generation,
+            input_epoch,
             request,
         } => {
             let id = owner
                 .rdp_session_for_action(caller, &document, &lease)
                 .map_err(native::invalid)?;
-            rdp::input::rdp_input(app.clone(), app.state(), id, generation, request)?;
+            rdp::input::rdp_input(
+                app.clone(),
+                app.state(),
+                id,
+                generation,
+                input_epoch,
+                request,
+            )?;
             owner
                 .rdp
                 .views

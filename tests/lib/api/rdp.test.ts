@@ -14,4 +14,13 @@ describe("native RDP binary IPC", () => {
       after: 9,
     });
   });
+  it("carries the captured input epoch across delayed native IPC", async () => {
+    await rdpApi.input("desktop", 2, { kind: "secureAttention" }, 3);
+    expect(diagnosticInvoke).toHaveBeenCalledWith("rdp_input", {
+      sessionId: "desktop",
+      generation: 2,
+      inputEpoch: 3,
+      request: { kind: "secureAttention" },
+    });
+  });
 });

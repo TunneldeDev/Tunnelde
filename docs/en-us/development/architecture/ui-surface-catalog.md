@@ -111,7 +111,7 @@ Titles follow the current native view and are cleared when it moves away or clos
 The toolbar and connection progress share the tab title's endpoint formatter, including
 IPv6 brackets. Toolbar fallback values and partially edited endpoint strings are preserved.
 Its endpoint/login form,
-connecting/cancel, connected canvas, disconnect, error and certificate-review states
+connecting/cancel, reconnecting/cancel, connected canvas, disconnect, error and certificate-review states
 remain available in narrow split panels. Certificate review shows native endpoint
 and fingerprints before authentication, using a credential-free TLS preflight. Approval continues the pending login without another password entry. The hidden
 keyboard textarea supports composition and paste, while the canvas maps scaled mouse
@@ -129,6 +129,13 @@ still loads its saved profile after destination ownership commits. A failed priv
 draft restore during staging blocks readiness and login so the source can retain its draft.
 An already-owned view restoring an outdated checkpoint keeps nonsecret edits, clears
 its password and allows manual reentry without initial saved-profile autofill.
+
+Unexpected transport loss after a desktop frame shows localized reconnect status
+and the current attempt out of three. Cancel stays keyboard accessible in main,
+moved and fullscreen views. Recovery preserves fullscreen with its explicit exit
+action. The old canvas is removed and fresh frames rebuild the desktop after
+reauthentication. Failure or cancellation returns to the same login draft for
+manual retry. A certificate change asks for a fresh login and certificate review.
 
 Fullscreen belongs to this page and is released when its connection ends, fails,
 becomes inactive or hidden, or the page unmounts. `Ctrl+Alt+Enter` consumes its Enter

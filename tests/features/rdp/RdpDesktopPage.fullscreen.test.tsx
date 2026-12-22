@@ -20,6 +20,7 @@ const target = { host: "desktop.example.invalid", port: 3389, username: "alex" }
 const snapshot = (status: RdpSessionSnapshot["status"]): RdpSessionSnapshot => ({
   sessionId,
   generation: 1,
+  inputEpoch: 0,
   revision: status === "connected" ? 1 : 2,
   status,
   error: status === "error" ? "rdp.connectionFailed" : null,
@@ -344,4 +345,35 @@ describe("RDP fullscreen ownership and input", () => {
     await waitFor(() => expect(exit).toHaveBeenCalledTimes(2));
     expect(fullscreenElement).toBeNull();
   });
+  it.each(["cancel", "exit", "success"])(
+    "preserves fullscreen during recovery with reachable %s",
+    async (action) => {
+      const { page } = await open();
+      act(() => changed(page));
+      act(() => receive({ ...snapshot("reconnecting"), inputEpoch: 1, reconnectAttempt: 2 }));
+      expect(fullscreenElement).toBe(page);
+      expect(exit).not.toHaveBeenCalled();
+      expect(screen.queryByLabelText("Remote desktop")).toBeNull();
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", false);
+      expect(screen.getByRole("button", { name: "Exit full screen" })).toHaveProperty(
+        "disabled",
+        false,
+      );
+      if (action === "cancel") {
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(rdpApi.disconnect).toHaveBeenCalledWith(sessionId));
+        await waitFor(() => expect(exit).toHaveBeenCalledOnce());
+      } else if (action === "exit") {
+        fireEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
+        await waitFor(() => expect(exit).toHaveBeenCalledOnce());
+        expect(screen.getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", false);
+        expect(rdpApi.disconnect).not.toHaveBeenCalled();
+      } else {
+        act(() => receive({ ...snapshot("connected"), revision: 3, inputEpoch: 1 }));
+        await screen.findByLabelText("Remote desktop");
+        expect(fullscreenElement).toBe(page);
+        expect(exit).not.toHaveBeenCalled();
+      }
+    },
+  );
 });

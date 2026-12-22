@@ -121,6 +121,53 @@ function assertBounded(layout, label) {
   }
 }
 
+test("RDP recovery keeps localized status, keyboard Cancel and fullscreen exit reachable", async () => {
+  const page = await browser.newPage();
+  try {
+    for (const language of ["zh-CN", "de-DE"]) {
+      const messages = JSON.parse(await readFile(join(root, `src/i18n/${language}.json`), "utf8"));
+      for (const width of [1184, 280]) {
+        await page.setViewportSize({ width, height: 720 });
+        for (const fullscreen of [false, true]) {
+          await open(page, {
+            language,
+            status: fullscreen ? "connected" : "reconnecting",
+            long: "1",
+          });
+          if (fullscreen) {
+            await page.getByRole("button", { name: messages.rdp.fullscreen, exact: true }).click();
+            await page.waitForFunction(() => document.fullscreenElement !== null);
+            await page.getByRole("button", { name: "Mock recovery", exact: true }).click();
+          }
+          const cancel = page.getByRole("button", { name: messages.common.cancel, exact: true });
+          await cancel.waitFor();
+          assert.equal(
+            await page.locator('.rdp-toolbar [role="status"]').textContent(),
+            messages.rdp.status.reconnecting,
+          );
+          assert.equal(await page.locator(".td-select__control").count(), 0);
+          assertBounded(
+            await geometry(page),
+            `${language} ${width} recovery fullscreen=${fullscreen}`,
+          );
+          if (fullscreen) {
+            assert.equal(await page.evaluate(() => document.fullscreenElement !== null), true);
+            await page
+              .getByRole("button", { name: messages.rdp.exitFullscreen, exact: true })
+              .click();
+            await page.waitForFunction(() => document.fullscreenElement === null);
+          }
+          await cancel.focus();
+          await cancel.press("Enter");
+          assert.equal(await page.getByLabel("Mock action").textContent(), "disconnect");
+        }
+      }
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 test("RDP target, status and actions share one row when space is available", async (t) => {
   // 1480 physical pixels at 125% scaling gives 1184 CSS pixels.
   const page = await browser.newPage({

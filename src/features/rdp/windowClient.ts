@@ -42,8 +42,8 @@ export function createRdpWindowClient(identity: NativePanelIdentity) {
     disconnect: (lease: PanelLease) => request<RdpSessionSnapshot>({ action: "disconnect", lease }),
     trustCertificate: (lease: PanelLease, generation: number, fingerprint: string) =>
       request<RdpSessionSnapshot>({ action: "trustCertificate", lease, generation, fingerprint }),
-    input: (lease: PanelLease, generation: number, input: RdpInputRequest) =>
-      request<void>({ action: "input", lease, generation, request: input }),
+    input: (lease: PanelLease, generation: number, input: RdpInputRequest, inputEpoch: number) =>
+      request<void>({ action: "input", lease, generation, inputEpoch, request: input }),
     frame: async (lease: PanelLease, generation: number, after: number) => {
       if (disposed) throw new Error("panel.window.disposed");
       return new Uint8Array(

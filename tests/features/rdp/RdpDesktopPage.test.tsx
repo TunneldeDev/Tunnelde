@@ -33,6 +33,7 @@ const target = { host: "rdp.test", port: 3389, username: "alex" };
 const state = (extra: Partial<RdpSessionSnapshot> = {}): RdpSessionSnapshot => ({
   sessionId,
   generation: 1,
+  inputEpoch: 0,
   revision: 0,
   status: "connecting",
   error: null,
@@ -398,7 +399,7 @@ describe("embedded RDP desktop", () => {
     await waitFor(() =>
       expect(rdpApi.input).toHaveBeenCalledWith(sessionId, 1, {
         kind: "secureAttention",
-      }),
+      }, 0),
     );
   });
 });
