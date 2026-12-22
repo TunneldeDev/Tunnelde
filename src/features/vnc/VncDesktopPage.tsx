@@ -66,7 +66,7 @@ export function VncDesktopPage({
   const loadedTarget = useRef<DesktopHostTarget | null>(null);
   const currentConnect = useRef<() => void>(() => {});
   const submittedPassword = useRef("");
-  const savedTargetRef = useRef<DesktopHostTarget | null>(null);
+  const submittedTarget = useRef<DesktopHostTarget | null>(null);
   const markedClient = useRef<RFB | null>(null);
   const preferences = useRef({ remember, fit });
   useLayoutEffect(() => {
@@ -77,7 +77,9 @@ export function VncDesktopPage({
       target.hostId &&
       host === target.host &&
       Number(port) === target.port &&
-      username === (target.username ?? "")
+      username === (target.username ?? "") &&
+      // Saved destinations cannot represent an XVP target/realm.
+      !credentialTarget
         ? {
             hostId: target.hostId,
             protocol: "vnc",
@@ -86,17 +88,24 @@ export function VncDesktopPage({
             username: target.username ?? "",
           }
         : null,
-    [target.hostId, target.host, target.port, target.username, host, port, username],
+    [
+      target.hostId,
+      target.host,
+      target.port,
+      target.username,
+      host,
+      port,
+      username,
+      credentialTarget,
+    ],
   );
-  useLayoutEffect(() => {
-    savedTargetRef.current = savedTarget;
-  }, [savedTarget]);
   const locked = useSecurity((state) => state.status?.locked ?? false);
   const busy = status === "connecting" || status === "connected";
   useBackgroundGuard(busy || !!password);
 
   const release = useCallback(() => {
     submittedPassword.current = "";
+    submittedTarget.current = null;
     markedClient.current = null;
     const previous = client.current;
     client.current = null;
@@ -195,6 +204,8 @@ export function VncDesktopPage({
     event?.preventDefault();
     if (useSecurity.getState().status?.locked) return;
     if (needs.length && client.current) {
+      // Bind to credentials actually sent, before any synchronous client event.
+      submittedTarget.current = savedTarget;
       submittedPassword.current = password;
       setPassword("");
       setNeeds([]);
@@ -210,6 +221,7 @@ export function VncDesktopPage({
     }
     setError("");
     setStatus("connecting");
+    submittedTarget.current = savedTarget;
     submittedPassword.current = password;
     const transport = new VncSocket(sessionId);
     let rfb: RFB;
@@ -220,6 +232,8 @@ export function VncDesktopPage({
       });
     } catch {
       transport.close();
+      submittedTarget.current = null;
+      submittedPassword.current = "";
       setPassword("");
       setStatus("error");
       setError(t("vnc.connectionFailed"));
@@ -238,25 +252,21 @@ export function VncDesktopPage({
       setServer(null);
       const submitted = submittedPassword.current;
       submittedPassword.current = "";
-      if (savedTarget && preferences.current.remember)
+      const expected = submittedTarget.current;
+      const host = expected
+        ? useHosts.getState().hosts.find((item) => item.id === expected.hostId)
+        : undefined;
+      if (!expected || !host || !matchesSavedDesktopTarget(expected, host)) return;
+      if (preferences.current.remember)
         void desktopHostProfile({
           action: "save",
-          target: savedTarget,
+          target: expected,
           ...(submitted ? { password: submitted } : {}),
           options: { domain: "", display: "window", fit: preferences.current.fit },
         }).catch((reason) => {
           if (client.current === rfb) setError(presentError(reason));
         });
-      const expected = savedTargetRef.current;
-      const host = expected
-        ? useHosts.getState().hosts.find((item) => item.id === expected.hostId)
-        : undefined;
-      if (
-        expected &&
-        host &&
-        markedClient.current !== rfb &&
-        matchesSavedDesktopTarget(expected, host)
-      ) {
+      if (markedClient.current !== rfb) {
         markedClient.current = rfb;
         void ipcApi.markHostUsed(host.id).catch(() => undefined);
       }
@@ -265,6 +275,7 @@ export function VncDesktopPage({
       if (client.current !== rfb) return;
       client.current = null;
       submittedPassword.current = "";
+      submittedTarget.current = null;
       transport.close();
       if (socket.current === transport) socket.current = null;
       const clean = (event as CustomEvent<{ clean: boolean }>).detail.clean;

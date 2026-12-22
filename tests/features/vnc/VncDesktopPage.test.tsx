@@ -85,18 +85,169 @@ describe("VNC desktop lifecycle", () => {
     expect(hostApi.markHostUsed).toHaveBeenCalledWith(target.hostId);
   });
 
-  it("does not mark a saved client when the stored target no longer matches", async () => {
-    const target = { ...props.target, hostId: "saved-vnc", username: "alex" };
-    useHosts.setState({ hosts: [savedVncHost({ ...target, username: "different-user" })] });
-    render(<VncDesktopPage {...props} target={target} />);
-    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
-    act(() => client.dispatchEvent(new Event("connect")));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(hostApi.markHostUsed).not.toHaveBeenCalled();
-  });
+  it.each([{ host: "different.example" }, { port: 5902 }, { username: "different-user" }])(
+    "does not save or mark a saved client after a stored target edit %j",
+    async (edit) => {
+      const target = { ...props.target, hostId: "saved-vnc", username: "alex" };
+      useHosts.setState({ hosts: [savedVncHost(target)] });
+      render(<VncDesktopPage {...props} target={target} />);
+      await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+      act(() => useHosts.setState({ hosts: [savedVncHost({ ...target, ...edit })] }));
+      act(() => client.dispatchEvent(new Event("connect")));
+      expect(desktopHostProfile).not.toHaveBeenCalledWith(
+        expect.objectContaining({ action: "save" }),
+      );
+      expect(hostApi.markHostUsed).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["alex", "another-login"])(
+    "uses the final submitted identity across repeated challenges ending with %s",
+    async (finalUsername) => {
+      const target = { ...props.target, hostId: "saved-vnc", username: "alex" };
+      useHosts.setState({ hosts: [savedVncHost(target)] });
+      render(<VncDesktopPage {...props} target={target} />);
+      await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+      const challenge = () =>
+        client.dispatchEvent(
+          new CustomEvent("credentialsrequired", { detail: { types: ["username", "password"] } }),
+        );
+      for (const [step, username] of ["another-login", finalUsername].entries()) {
+        act(challenge);
+        fireEvent.change(screen.getByLabelText(i18n.t("vnc.username")), {
+          target: { value: username },
+        });
+        await waitFor(() =>
+          expect(screen.getByRole("button", { name: "Connect" })).toHaveProperty("disabled", false),
+        );
+        fireEvent.change(screen.getByLabelText("Password (if required)"), {
+          target: { value: "latest-fixture-password" },
+        });
+        if (step === 1)
+          client.sendCredentials.mockImplementationOnce(() =>
+            client.dispatchEvent(new Event("connect")),
+          );
+        connect();
+      }
+      expect(client.sendCredentials).toHaveBeenLastCalledWith({
+        username: finalUsername,
+        password: "latest-fixture-password",
+        target: "",
+      });
+      if (finalUsername === "alex") {
+        expect(desktopHostProfile).toHaveBeenLastCalledWith({
+          action: "save",
+          target: { ...target, protocol: "vnc" },
+          password: "latest-fixture-password",
+          options: { domain: "", display: "window", fit: false },
+        });
+        expect(hostApi.markHostUsed).toHaveBeenCalledWith(target.hostId);
+      } else {
+        expect(desktopHostProfile).not.toHaveBeenCalledWith(
+          expect.objectContaining({ action: "save" }),
+        );
+        expect(hostApi.markHostUsed).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it.each([
+    { username: "another-login", realm: "" },
+    { username: "", realm: "" },
+    { username: "alex", realm: "another-target" },
+  ])(
+    "does not save or mark a challenge authenticated with a different identity %j",
+    async (identity) => {
+      const target = { ...props.target, hostId: "saved-vnc", username: "alex" };
+      useHosts.setState({ hosts: [savedVncHost(target)] });
+      render(<VncDesktopPage {...props} target={target} />);
+      await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+      act(() =>
+        client.dispatchEvent(
+          new CustomEvent("credentialsrequired", {
+            detail: {
+              types: identity.realm ? ["username", "password", "target"] : ["username", "password"],
+            },
+          }),
+        ),
+      );
+      fireEvent.change(screen.getByLabelText(i18n.t("vnc.username")), {
+        target: { value: identity.username },
+      });
+      if (identity.realm)
+        fireEvent.change(screen.getByLabelText(i18n.t("vnc.target")), {
+          target: { value: identity.realm },
+        });
+      fireEvent.change(screen.getByLabelText("Password (if required)"), {
+        target: { value: "challenge-fixture-password" },
+      });
+      connect();
+      expect(client.sendCredentials).toHaveBeenCalledWith({
+        username: identity.username,
+        password: "challenge-fixture-password",
+        target: identity.realm,
+      });
+      act(() => client.dispatchEvent(new Event("connect")));
+      expect(desktopHostProfile).not.toHaveBeenCalledWith(
+        expect.objectContaining({ action: "save" }),
+      );
+      expect(hostApi.markHostUsed).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Fit to view" }));
+      expect(client.scaleViewport).toBe(true);
+      expect(desktopHostProfile).not.toHaveBeenCalledWith(
+        expect.objectContaining({ action: "save" }),
+      );
+    },
+  );
+
+  it.each([true, false])(
+    "keeps the submitted saved identity and current remember preference %s",
+    async (remember) => {
+      const target = { ...props.target, hostId: "saved-vnc", username: "alex" };
+      useHosts.setState({ hosts: [savedVncHost(target)] });
+      render(<VncDesktopPage {...props} target={target} />);
+      await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+      const challenge = () =>
+        client.dispatchEvent(
+          new CustomEvent("credentialsrequired", { detail: { types: ["username", "password"] } }),
+        );
+      act(challenge);
+      if (!remember)
+        fireEvent.click(screen.getByRole("switch", { name: i18n.t("connect.remember") }));
+      fireEvent.change(screen.getByLabelText("Password (if required)"), {
+        target: { value: "same-user-fixture-password" },
+      });
+      // A synchronous second challenge must retain the submitted identity.
+      client.sendCredentials.mockImplementationOnce(challenge);
+      connect();
+      expect(client.sendCredentials).toHaveBeenCalledWith({
+        username: "alex",
+        password: "same-user-fixture-password",
+        target: "",
+      });
+      fireEvent.change(screen.getByLabelText(i18n.t("vnc.username")), {
+        target: { value: "unsubmitted-draft" },
+      });
+      act(() => client.dispatchEvent(new Event("connect")));
+      if (remember)
+        expect(desktopHostProfile).toHaveBeenLastCalledWith({
+          action: "save",
+          target: { ...target, protocol: "vnc" },
+          password: "same-user-fixture-password",
+          options: { domain: "", display: "window", fit: false },
+        });
+      else
+        expect(desktopHostProfile).not.toHaveBeenCalledWith(
+          expect.objectContaining({ action: "save" }),
+        );
+      expect(hostApi.markHostUsed).toHaveBeenCalledOnce();
+      expect(hostApi.markHostUsed).toHaveBeenCalledWith(target.hostId);
+    },
+  );
 
   it("loads saved credentials for double click, remembers successful authentication and keeps fit current", async () => {
     const target = { ...props.target, hostId: "saved", username: "alex" };
+    useHosts.setState({ hosts: [savedVncHost(target)] });
     render(<VncDesktopPage {...props} target={target} />);
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
     expect(mocks.create).toHaveBeenLastCalledWith(expect.any(HTMLElement), expect.any(Object), {
