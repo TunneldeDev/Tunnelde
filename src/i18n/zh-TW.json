@@ -23,6 +23,7 @@
     }
   },
   "searchUi": {
+    "category": "分類",
     "filters": "過濾器預設",
     "clear": "清除搜尋",
     "clearFilters": "清除過濾器，保留搜尋文本",
@@ -1440,6 +1441,15 @@
     "themes": "主題"
   },
   "palette": {
+    "categories": {
+      "application": "應用程式",
+      "view": "檢視",
+      "preferences": "偏好設定",
+      "hosts": "主機",
+      "editor": "編輯器",
+      "plugins": "外掛程式",
+      "portForwarding": "連接埠轉送"
+    },
     "title": "快速訪問",
     "placeholder": "搜索文件，或键入 > 命令、% 内容、@ 主机",
     "empty": "沒有結果",

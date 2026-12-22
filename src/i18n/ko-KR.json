@@ -23,6 +23,7 @@
     }
   },
   "searchUi": {
+    "category": "범주",
     "filters": "필터 사전 설정",
     "clear": "검색 지우기",
     "clearFilters": "필터 지우기, 검색 텍스트 유지",
@@ -1439,6 +1440,15 @@
     "themes": "테마"
   },
   "palette": {
+    "categories": {
+      "application": "애플리케이션",
+      "view": "보기",
+      "preferences": "환경 설정",
+      "hosts": "호스트",
+      "editor": "편집기",
+      "plugins": "플러그인",
+      "portForwarding": "포트 포워딩"
+    },
     "title": "빠른 액세스",
     "placeholder": "파일을 검색하거나 > 명령, % 콘텐츠, @ 호스트를 입력하세요.",
     "empty": "결과가 없습니다",

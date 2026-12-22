@@ -115,6 +115,7 @@
     }
   },
   "searchUi": {
+    "category": "Category",
     "filters": "Filter presets",
     "clear": "Clear search",
     "clearFilters": "Clear filters, keep search text",
@@ -1532,6 +1533,15 @@
     "themes": "Themes"
   },
   "palette": {
+    "categories": {
+      "application": "Application",
+      "view": "View",
+      "preferences": "Preferences",
+      "hosts": "Hosts",
+      "editor": "Editor",
+      "plugins": "Plugins",
+      "portForwarding": "Port Forwarding"
+    },
     "title": "Quick Access",
     "placeholder": "Search files, or type > commands, % content, @ hosts",
     "empty": "No results",

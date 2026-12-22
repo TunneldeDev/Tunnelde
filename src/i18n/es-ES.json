@@ -23,6 +23,7 @@
     }
   },
   "searchUi": {
+    "category": "Categoría",
     "filters": "Filtros preestablecidos",
     "clear": "Borrar búsqueda",
     "clearFilters": "Borrar filtros, mantener texto de búsqueda",
@@ -1442,6 +1443,15 @@
     "themes": "Temas"
   },
   "palette": {
+    "categories": {
+      "application": "Aplicación",
+      "view": "Vista",
+      "preferences": "Preferencias",
+      "hosts": "Hosts",
+      "editor": "Editor",
+      "plugins": "Complementos",
+      "portForwarding": "Reenvío de puertos"
+    },
     "title": "Acceso Rápido",
     "placeholder": "Busque archivos o escriba > comandos, % contenido, @ hosts",
     "empty": "Sin resultados",

@@ -9,6 +9,8 @@ export interface QuickAccessResult {
   filePath?: string;
   /** Private filter metadata. The provider projection only exposes display fields. */
   fields?: SearchFields;
+  /** Private search text, independent of localized presentation and provider fields. */
+  searchText?: string;
   run(): void;
 }
 export type Match = Awaited<ReturnType<typeof api.filesSearch>>["matches"][number];
