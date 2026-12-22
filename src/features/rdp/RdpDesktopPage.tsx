@@ -22,6 +22,7 @@ import { usePanelViewState, usePanelViewController } from "@/lib/panels/state/vi
 import { useRdpPassword } from "./useRdpPassword";
 import { useRdpSavedProfile } from "./useRdpSavedProfile";
 import { useRdpSavedPassword } from "./useRdpSavedPassword";
+import { useRdpAutoConnect } from "./useRdpAutoConnect";
 import { readRdpProfileHandoff, useRdpSavedTarget } from "./profileHandoff";
 import { useRdpFullscreen } from "./useRdpFullscreen";
 import type { RdpDesktopServices } from "./windowServices";
@@ -112,7 +113,6 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   );
   const [remember, setRemember] = usePanelViewState<boolean>("rdp.remember", true, isBoolean);
   const [restoredDraft] = useState(() => !!panelController?.read("rdp.login", isLoginDraft));
-  const autoConnected = useRef(false);
   const viewActive = useRef(active && visible);
   const viewSpan = useRef(0);
   const page = useRef<HTMLElement>(null);
@@ -142,6 +142,16 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     confirm: confirmSavedPassword,
     invalidate: invalidateSavedPassword,
   } = useRdpSavedPassword({ api, target: savedTarget, securityVersion }, draft.domain, remember);
+  const {
+    acceptProfile: acceptAutoProfile,
+    cancel: cancelAutoConnect,
+    consume: consumeAutoConnect,
+  } = useRdpAutoConnect(
+    { api, target: savedTarget, securityVersion },
+    draft.domain,
+    restoredDraft,
+    securityEpoch,
+  );
   useLayoutEffect(() => {
     savedTargetRef.current = savedTarget;
   }, [savedTarget]);
@@ -169,6 +179,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   const applyProfile = useCallback(
     (profile: DesktopHostProfile) => {
+      acceptAutoProfile(profile.options.domain, !!profile.password);
       confirmSavedPassword(profile.options.domain, !!profile.password);
       setPassword(profile.password ?? "");
       setRemember(profile.password !== null);
@@ -176,7 +187,15 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       setDisplay(profile.options.display);
       setOptions(normalizeRdpOptions(profile.options));
     },
-    [setPassword, setRemember, setDraft, setDisplay, setOptions, confirmSavedPassword],
+    [
+      setPassword,
+      setRemember,
+      setDraft,
+      setDisplay,
+      setOptions,
+      confirmSavedPassword,
+      acceptAutoProfile,
+    ],
   );
   const profileError = useCallback((reason: unknown) => {
     void notifyError(reason, { domain: "rdp", operation: "loadProfile" });
@@ -205,8 +224,11 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   }, [loginAttempt]);
   useEffect(() => cancelLoginAttempt, [cancelLoginAttempt]);
   useEffect(() => {
-    if (!active || !visible) cancelLoginAttempt();
-  }, [active, visible, cancelLoginAttempt]);
+    if (!active || !visible) {
+      cancelLoginAttempt();
+      if (viewSpan.current > 0) cancelAutoConnect();
+    }
+  }, [active, visible, cancelLoginAttempt, cancelAutoConnect]);
   const effectivePending = pending && active && visible;
   useBackgroundGuard(
     effectivePending ||
@@ -312,10 +334,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   useEffect(() => {
     if (
-      !target.hostId ||
-      restoredDraft ||
       settingsOpen ||
-      autoConnected.current ||
       !ready ||
       !profileReady ||
       !active ||
@@ -325,15 +344,14 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       snapshot.status !== "disconnected" ||
       snapshot.certificate ||
       !password ||
+      !savedPasswordAvailable ||
       !savedTarget ||
       !profileLoaded
     )
       return;
-    autoConnected.current = true;
+    if (!consumeAutoConnect()) return;
     void currentConnect.current();
   }, [
-    target.hostId,
-    restoredDraft,
     settingsOpen,
     ready,
     profileReady,
@@ -341,6 +359,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     visible,
     snapshot,
     password,
+    savedPasswordAvailable,
+    consumeAutoConnect,
     savedTarget,
     profileLoaded,
   ]);
@@ -378,9 +398,10 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     },
     onConnectionError: (reason) => connectionFault.current.failed(reason),
   });
-  const connect = async (event?: FormEvent, justTrusted = false) => {
+  const connect = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (snapshot.status === "probing" || (snapshot.certificate && !justTrusted)) return;
+    if (event) cancelAutoConnect();
+    if (snapshot.status === "probing" || snapshot.certificate) return;
     if (!validHost(draft.host) || !validPort(draft.port)) {
       void notifyError(
         new Error(
@@ -421,10 +442,6 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         certificate.fingerprint,
       );
       applySnapshot(next);
-      if (next.status === "disconnected" && password && viewActive.current) {
-        autoConnected.current = true;
-        await connect(undefined, true);
-      }
     } catch (reason) {
       void notifyError(reason, { domain: "rdp", operation: "sessionAction" });
     } finally {
@@ -433,7 +450,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   };
 
   const disconnect = async () => {
-    autoConnected.current = true;
+    cancelAutoConnect();
     cancelLoginAttempt();
     try {
       applySnapshot(await api.disconnect(sessionId));
@@ -449,6 +466,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     reconnectPassword?: string,
   ) => {
     if (reconnect) {
+      cancelAutoConnect();
       if (!(await connectWithSettings(nextDisplay, next, true, true, reconnectPassword)))
         return false;
     } else if (!(await saveProfile(nextDisplay, next))) return false;
@@ -548,6 +566,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
               draft={draft}
               setDraft={setDraft}
               onDomainChange={(domain) => {
+                cancelAutoConnect();
                 changePassword("");
                 invalidateSavedPassword();
                 setDraft((current) => ({ ...current, domain }));
@@ -555,12 +574,16 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
               password={password}
               savedPassword={savedPasswordAvailable}
               setPassword={(value) => {
+                cancelAutoConnect();
                 if (!value) invalidateSavedPassword();
                 changePassword(value);
               }}
               savedTarget={savedTarget}
               remember={remember}
-              setRemember={setRemember}
+              setRemember={(value) => {
+                cancelAutoConnect();
+                setRemember(value);
+              }}
               snapshot={snapshot}
               pending={pending}
               ready={ready}
