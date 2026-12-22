@@ -70,7 +70,7 @@ pub fn run(arguments: impl IntoIterator<Item = OsString>) -> i32 {
     let result = parse(arguments.into_iter().collect()).and_then(|command| match command {
         Command::Help => Ok((HELP.as_bytes().to_vec(), 0)),
         Command::Version => encode(
-            &serde_json::json!({"version": env!("CARGO_PKG_VERSION"), "apiVersion": VERSION}),
+            &serde_json::json!({"version": crate::build_info::VERSION, "apiVersion": VERSION}),
         ),
         Command::Describe => encode(&describe()),
         Command::Call {

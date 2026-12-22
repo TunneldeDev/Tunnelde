@@ -11,7 +11,7 @@ const workflow = (name) =>
     readFileSync(new URL(`../../../.github/workflows/${name}.yml`, import.meta.url), "utf8"),
   );
 
-test("frontend shards and native suites can run independently", () => {
+test("frontend shards and Linux debugger checks can run independently", () => {
   const { jobs } = workflow("ci");
   const web = jobs["web-tests"];
   assert.deepEqual(web.strategy.matrix.shard, ["1/2", "2/2"]);
@@ -22,17 +22,27 @@ test("frontend shards and native suites can run independently", () => {
       step.run?.includes("--features debugger --lib debugger::"),
     ),
   );
-  for (const platform of ["macos", "windows"]) {
-    const job = jobs[platform + "-app-check"];
-    assert.deepEqual(job.strategy.matrix.suite, ["default", "cli", "debugger"]);
-    assert.equal(job.strategy["fail-fast"], false);
-    for (const [suite, command] of [
-      ["default", "run-platform-tests.mjs platform"],
-      ["cli", "--test automation_cli"],
-      ["debugger", "--features debugger --lib debugger::"],
+});
+
+test("one macOS runner executes all three required suites while Windows retains its matrix", () => {
+  const { jobs, env } = workflow("ci");
+  const mac = jobs["macos-app-check"];
+  const windows = jobs["windows-app-check"];
+  assert.equal(mac.strategy?.matrix, undefined);
+  assert.equal(mac.env?.CI_RUST_SUITE ?? env.CI_RUST_SUITE, "default");
+  assert.deepEqual(windows.strategy.matrix.suite, ["default", "cli", "debugger"]);
+  assert.equal(windows.strategy["fail-fast"], false);
+  assert.equal(windows.env.CI_RUST_SUITE, "${{ matrix.suite }}");
+  for (const job of [mac, windows]) {
+    for (const [command, condition] of [
+      ["--lib --no-run", "env.CI_RUST_SUITE == 'default'"],
+      ["run-platform-tests.mjs platform", "env.CI_RUST_SUITE == 'default'"],
+      ["--test automation_cli", "runner.os == 'macOS' || env.CI_RUST_SUITE == 'cli'"],
+      ["--features debugger --lib debugger::", "runner.os == 'macOS' || env.CI_RUST_SUITE == 'debugger'"],
     ]) {
       const step = job.steps.find((candidate) => candidate.run?.includes(command));
-      assert.equal(step?.if, "matrix.suite == '" + suite + "'");
+      assert.equal(step?.if, condition, command);
+      assert(!step["continue-on-error"], command);
     }
   }
 });
