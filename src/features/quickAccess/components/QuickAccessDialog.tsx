@@ -6,6 +6,7 @@ import { useQuickAccess } from "@/store/quickAccess";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Select } from "@/components/ui/form/Select";
 import { SearchField } from "@/components/ui/form/SearchField";
+import { tabbableElements } from "@/components/ui/overlay/tabbableElements";
 import { QUICK_ACCESS_PAGE_SIZE, useQuickAccessController } from "../runtime/useController";
 import { QuickAccessEntries } from "./QuickAccessEntries";
 import { QuickAccessSurface } from "./QuickAccessSurface";
@@ -78,22 +79,28 @@ function QuickAccessDialog({ initialQuery }: { initialQuery: string }) {
         aria-modal="true"
         aria-label={t("palette.title")}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+          if (
+            event.defaultPrevented ||
+            event.nativeEvent.isComposing ||
+            event.nativeEvent.keyCode === 229
+          )
+            return;
           if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
             close();
           }
           if (event.key === "Tab") {
-            const nodes = Array.from(
-              panel.current?.querySelectorAll<HTMLElement>(
-                'input,button:not([disabled]),[tabindex="0"]',
-              ) ?? [],
-            );
+            const nodes = panel.current ? tabbableElements(panel.current) : [];
             const position = nodes.indexOf(document.activeElement as HTMLElement);
             if (nodes.length) {
               event.preventDefault();
-              nodes[(position + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length]?.focus();
+              const next = event.shiftKey
+                ? position <= 0
+                  ? nodes.length - 1
+                  : position - 1
+                : (position + 1) % nodes.length;
+              nodes[next]?.focus();
             }
           }
         }}
