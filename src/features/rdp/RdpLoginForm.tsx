@@ -118,6 +118,7 @@ export function RdpLoginForm({
         onChange={saveOptions}
         display={display}
         onDisplayChange={onDisplayChange}
+        disabled={!profileReady}
       />
       {savedTarget ? (
         <SwitchRow label={t("connect.remember")} checked={remember} onChange={setRemember} />

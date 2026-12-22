@@ -12,11 +12,13 @@ export function RdpAdvancedSettings({
   onChange,
   display,
   onDisplayChange,
+  disabled = false,
 }: {
   value: RdpConnectionOptions;
   onChange: (value: RdpConnectionOptions) => void;
   display: RdpDisplay;
   onDisplayChange: (value: RdpDisplay) => void;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const update = <K extends keyof RdpConnectionOptions>(key: K, next: RdpConnectionOptions[K]) =>
@@ -24,7 +26,7 @@ export function RdpAdvancedSettings({
 
   return (
     <Disclosure heading={t("rdp.advancedSettings")} summary={t("rdp.advancedHint")}>
-      <div className="rdp-advanced">
+      <fieldset className="rdp-advanced" disabled={disabled}>
         <RdpDisplaySettings
           display={display}
           customWidth={value.customWidth}
@@ -106,7 +108,7 @@ export function RdpAdvancedSettings({
             ))}
           </div>
         </fieldset>
-      </div>
+      </fieldset>
     </Disclosure>
   );
 }
