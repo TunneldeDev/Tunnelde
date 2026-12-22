@@ -83,6 +83,18 @@ async function popupTheme(page) {
   });
 }
 
+async function waitForHighlight(page, option) {
+  const id = await option.getAttribute("id");
+  await page.locator(`.td-select__control[aria-activedescendant="${id}"]:focus`).waitFor();
+}
+
+async function waitForDisplay(page, value) {
+  await page
+    .getByLabel("Mock display")
+    .and(page.getByText(value, { exact: true }))
+    .waitFor();
+}
+
 function assertBounded(layout, label) {
   const { toolbar, target, status, endpoint, icon, controls } = layout;
   const message = `${label}\n${JSON.stringify(layout)}`;
@@ -211,19 +223,30 @@ test("RDP resolution options remain visible, clickable and keyboard accessible i
   const page = await browser.newPage();
   page.setDefaultTimeout(5_000);
   try {
+    const listbox = page.getByRole("listbox");
+    const option = page.getByRole("option", { name: "1280 × 800", exact: true });
+    const last = page.getByRole("option", { name: "3840 × 2160", exact: true });
+    const locale = JSON.parse(await readFile(join(root, "src/i18n/zh-CN.json"), "utf8"));
+    const enterFullscreen = page.getByRole("button", { name: locale.rdp.fullscreen, exact: true });
+    const exitFullscreen = page.getByRole("button", {
+      name: locale.rdp.exitFullscreen,
+      exact: true,
+    });
     for (const theme of ["dark", "light"]) {
       for (const width of [1184, 360]) {
-        await page.setViewportSize({ width, height: 300 });
+        // The shorter viewport makes End scroll rows beneath the parked pointer.
+        const scrollsOnEnd = width === 1184;
+        await page.setViewportSize({ width, height: scrollsOnEnd ? 210 : 300 });
         await open(page, { theme, status: "connected", display: "custom" });
-        const actions = page.locator(".rdp-toolbar__actions > button");
         const select = page.locator(".td-select__control");
         await select.click();
         const ordinaryTheme = await popupTheme(page);
         await select.press("Escape");
-        await actions.nth(1).click();
+        await listbox.waitFor({ state: "detached" });
+        await enterFullscreen.click();
         await page.waitForFunction(() => document.fullscreenElement !== null);
+        await exitFullscreen.waitFor();
         await select.click();
-        const option = page.getByRole("option", { name: "1280 × 800", exact: true });
         await page.locator(".td-select__popup").evaluate(async (popup) => {
           await Promise.all(popup.getAnimations().map((animation) => animation.finished));
         });
@@ -257,44 +280,57 @@ test("RDP resolution options remain visible, clickable and keyboard accessible i
           ordinaryTheme,
           "Fullscreen preserves the ordinary popup theme",
         );
+        await option.hover();
+        await waitForHighlight(page, option);
         await option.click();
-        assert.equal(await page.getByLabel("Mock display").textContent(), "1280x800");
+        await waitForDisplay(page, "1280x800");
+        await listbox.waitFor({ state: "detached" });
         assert.equal(await select.evaluate((node) => document.activeElement === node), true);
         await page.keyboard.press("ArrowDown");
+        await waitForHighlight(page, option);
+        if (scrollsOnEnd) await option.and(page.locator(":hover")).waitFor();
         await page.keyboard.press("End");
-        const last = page.getByRole("option", { name: "3840 × 2160", exact: true });
-        assert.equal(
-          await select.getAttribute("aria-activedescendant"),
-          await last.getAttribute("id"),
-        );
+        if (scrollsOnEnd) {
+          await page
+            .locator('[role="option"]:hover')
+            .filter({ hasNotText: /1280 × 800|3840 × 2160/ })
+            .waitFor();
+        }
+        await waitForHighlight(page, last);
         await page.keyboard.press("Enter");
-        assert.equal(await page.getByLabel("Mock display").textContent(), "3840x2160");
-        assert.equal(await page.getByRole("listbox").count(), 0);
+        await waitForDisplay(page, "3840x2160");
+        await listbox.waitFor({ state: "detached" });
 
         // Exit while the popup is open without a pointer event dismissing it first.
         await select.click();
         await page.evaluate(() => document.exitFullscreen());
         await page.waitForFunction(() => document.fullscreenElement === null);
-        await page.getByRole("listbox").waitFor({ state: "detached" });
+        await listbox.waitFor({ state: "detached" });
+        await enterFullscreen.waitFor();
         assert.equal(await select.evaluate((node) => document.activeElement === node), true);
         await select.click();
         assert.equal(await page.locator("body > .td-select__popup").count(), 1);
         await option.click();
-        assert.equal(await page.getByLabel("Mock display").textContent(), "1280x800");
+        await waitForDisplay(page, "1280x800");
+        await listbox.waitFor({ state: "detached" });
         await page.keyboard.press("ArrowDown");
+        await waitForHighlight(page, option);
         await page.keyboard.press("End");
+        await waitForHighlight(page, last);
         await page.keyboard.press("Enter");
-        assert.equal(await page.getByLabel("Mock display").textContent(), "3840x2160");
+        await waitForDisplay(page, "3840x2160");
+        await listbox.waitFor({ state: "detached" });
 
         // Entry also dismisses a popup opened before the fullscreen transition.
         await select.click();
         await page.locator(".rdp-page").evaluate((node) => node.requestFullscreen());
         await page.waitForFunction(() => document.fullscreenElement !== null);
-        await page.getByRole("listbox").waitFor({ state: "detached" });
+        await listbox.waitFor({ state: "detached" });
+        await exitFullscreen.waitFor();
         await select.click();
         await option.click();
-        assert.equal(await page.getByLabel("Mock display").textContent(), "1280x800");
-        await actions.nth(1).click();
+        await waitForDisplay(page, "1280x800");
+        await exitFullscreen.click();
         await page.waitForFunction(() => document.fullscreenElement === null);
       }
     }

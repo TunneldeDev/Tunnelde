@@ -312,7 +312,8 @@ export function Select({
                     tabIndex={-1}
                     aria-selected={option.value === value}
                     className={cn("td-select__option", index === highlight && "is-highlight")}
-                    onMouseEnter={() => setHighlight(index)}
+                    // Opening or scrolling can put a row under a stationary mouse.
+                    onMouseMove={() => setHighlight(index)}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => commit(index)}
                   >
