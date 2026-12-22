@@ -5,6 +5,14 @@ import { rdpApi, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import { useToasts } from "@/store/ui/toasts";
 import "@/i18n/i18n";
 
+const native = vi.hoisted(() => ({
+  isTauri: vi.fn(() => false),
+  isMinimized: vi.fn(async () => false),
+  onResized: vi.fn(),
+}));
+vi.mock("@/lib/api/ipc", () => ({ isTauri: native.isTauri }));
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => native }));
+
 vi.mock("@/lib/api/rdp", () => ({
   rdpApi: { frame: vi.fn(), input: vi.fn(), session: vi.fn() },
 }));
@@ -35,6 +43,7 @@ function minimize(value: boolean) {
 let resized: ResizeObserverCallback;
 beforeEach(() => {
   hidden = false;
+  native.isTauri.mockReturnValue(false);
   vi.useFakeTimers();
   vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
   vi.stubGlobal(
@@ -50,6 +59,33 @@ beforeEach(() => {
   vi.mocked(rdpApi.frame).mockResolvedValue(Uint8Array.of(5));
   vi.mocked(rdpApi.input).mockResolvedValue(undefined);
   useToasts.setState({ items: [] });
+});
+it("tracks native minimization in WebView2 even when document.hidden stays false", async () => {
+  native.isTauri.mockReturnValue(true);
+  const stop = vi.fn();
+  native.onResized.mockResolvedValue(stop);
+  const view = desktop();
+  await advance(40);
+  const resize = native.onResized.mock.calls[0]![0] as () => void;
+  let release!: (value: boolean) => void;
+  native.isMinimized.mockReturnValueOnce(
+    new Promise((resolve) => {
+      release = resolve;
+    }),
+  );
+  act(resize);
+  native.isMinimized.mockResolvedValueOnce(true);
+  await act(async () => resize());
+  const count = vi.mocked(rdpApi.frame).mock.calls.length;
+  await act(async () => release(false));
+  await advance(1500);
+  expect(document.hidden).toBe(false);
+  expect(rdpApi.frame).toHaveBeenCalledTimes(count);
+  await act(async () => resize());
+  expect(rdpApi.frame).toHaveBeenLastCalledWith("desktop", 2, 0);
+  view.unmount();
+  await advance(1);
+  expect(stop).toHaveBeenCalledOnce();
 });
 afterEach(() => {
   vi.useRealTimers();

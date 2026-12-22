@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useSyncExternalStore,
   useRef,
   useState,
   type KeyboardEvent,
@@ -16,14 +15,9 @@ import type { RdpDesktopApi } from "./windowServices";
 import { fixedDesktopSize, type RdpDisplay } from "./display";
 import type { RdpCursorMode } from "@/lib/api/desktopHosts";
 import { createRdpFaultReporter, reconcileSurfaceFailure } from "./diagnostics";
+import { useRdpWindowVisibility } from "./useRdpWindowVisibility";
 
 type KeyRequest = Extract<RdpInputRequest, { kind: "key" }>;
-
-function subscribeVisibility(refresh: () => void) {
-  document.addEventListener("visibilitychange", refresh);
-  return () => document.removeEventListener("visibilitychange", refresh);
-}
-const documentVisible = () => !document.hidden;
 
 export function RdpSurface({
   sessionId,
@@ -54,7 +48,7 @@ export function RdpSurface({
 }) {
   const { t } = useTranslation();
   const controller = usePanelViewController();
-  const windowVisible = useSyncExternalStore(subscribeVisibility, documentVisible);
+  const windowVisible = useRdpWindowVisibility();
   const visible = panelVisible && windowVisible;
   const [canvasEpoch, resetCanvas] = useState(0);
   const interval = useRef<object | null>(null);
