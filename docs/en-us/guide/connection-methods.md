@@ -14,10 +14,23 @@ Existing hosts, shortcuts, SSH routes and SFTP still work as before.
 Create a host with protocol **RDP** and optionally save its username. Open it from
 Hosts or quick access, or select **RDP** in **Connection methods** and choose
 **Open desktop**. The remote desktop appears in a workspace tab. Enter the
-username, optional domain and password in that tab. Passwords are cleared after
-connection admission and are excluded from saved hosts and workspace snapshots.
+username, optional domain and password in that tab. With **Remember password**
+enabled for a saved host, **Connect** can reuse the vault password after a manual
+disconnect when the destination and login still match. The password field clears
+after connection admission. Workspace snapshots never include passwords.
 To launch a configured external RDP client instead, enable **Use an external RDP client**
 for that connection.
+
+Open **Advanced RDP settings** on the toolbar before or during a connection.
+**Restore defaults** changes the draft until you choose **Save**. Resolution,
+cursor and shortcut changes apply to the open desktop. For changes that need a
+new connection, choose **Save, reconnect later** to keep working or **Save and
+reconnect now** to apply them immediately. A saved host keeps its preferences.
+A one-off connection keeps them in the current tab.
+
+Restoring a minimized window refreshes the desktop. If an established connection
+loses its transport, the tab shows retry progress. **Cancel** stops the retries.
+Connection errors appear in the lower-right notification area.
 
 The native client uses TLS and CredSSP. Normal TLS validation checks the server
 certificate and name. If that validation fails, connection stops before sign-in
