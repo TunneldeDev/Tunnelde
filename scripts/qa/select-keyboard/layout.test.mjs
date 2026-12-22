@@ -188,3 +188,69 @@ test("restores Select focus for footer dialogs and handles a Select inside Dialo
 async function assertActive(page, locator, message) {
   assert.equal(await locator.evaluate((node) => node === document.activeElement), true, message);
 }
+
+test("dismisses an open Select footer on fullscreen entry and exit while preserving trigger focus", async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  page.setDefaultTimeout(5_000);
+  try {
+    for (const entering of [true, false]) {
+      await page.goto(`${server.resolvedUrls.local[0]}${scene}`);
+      const trigger = page.getByRole("button", { name: "Page language" });
+      if (!entering) {
+        await trigger.click();
+        await page.locator("main").evaluate((node) => node.requestFullscreen());
+        await page.waitForFunction(() => document.fullscreenElement !== null);
+        await page.getByRole("listbox").waitFor({ state: "detached" });
+      }
+      await trigger.click();
+      await trigger.press("Tab");
+      await assertActive(
+        page,
+        page.locator(".td-select__action"),
+        "Footer receives keyboard focus",
+      );
+      if (entering) await page.locator("main").evaluate((node) => node.requestFullscreen());
+      else await page.evaluate(() => document.exitFullscreen());
+      await page.waitForFunction(
+        (fullscreen) => !!document.fullscreenElement === fullscreen,
+        entering,
+      );
+      await page.getByRole("listbox").waitFor({ state: "detached" });
+      await assertActive(
+        page,
+        trigger,
+        "Fullscreen transition restores the focused footer's trigger",
+      );
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      assert.equal(await trigger.textContent(), "Chinese");
+      await assertActive(page, trigger, "Keyboard selection retains trigger focus");
+
+      await trigger.click();
+      await trigger.press("Tab");
+      const next = page.getByRole("button", { name: "After page select" });
+      await next.evaluate(async (node) => {
+        const transition = document.fullscreenElement
+          ? document.exitFullscreen()
+          : node.closest("main").requestFullscreen();
+        node.focus();
+        await transition;
+      });
+      await page.waitForFunction(
+        (fullscreen) => !!document.fullscreenElement === fullscreen,
+        !entering,
+      );
+      await page.getByRole("listbox").waitFor({ state: "detached" });
+      await assertActive(
+        page,
+        next,
+        "Fullscreen transition preserves an intentional move to another control",
+      );
+    }
+  } finally {
+    await page.close();
+    await browser.close();
+  }
+});

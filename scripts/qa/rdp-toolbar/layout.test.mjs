@@ -1,4 +1,4 @@
-/* global document */
+/* global document, getComputedStyle, innerWidth, innerHeight */
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -74,6 +74,13 @@ async function open(page, params) {
   await page.goto(`${server.resolvedUrls.local[0]}${scene}?${new URLSearchParams(params)}`);
   await page.locator(".rdp-toolbar").waitFor();
   await page.evaluate(() => document.fonts.ready);
+}
+
+async function popupTheme(page) {
+  return page.locator(".td-select__popup").evaluate((popup) => {
+    const style = getComputedStyle(popup);
+    return { background: style.backgroundColor, color: style.color, border: style.borderColor };
+  });
 }
 
 function assertBounded(layout, label) {
@@ -195,6 +202,102 @@ test("RDP actions wrap within narrow panels and keep custom resolution and fulls
       }
     }
     assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("RDP resolution options remain visible, clickable and keyboard accessible in browser fullscreen", async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5_000);
+  try {
+    for (const theme of ["dark", "light"]) {
+      for (const width of [1184, 360]) {
+        await page.setViewportSize({ width, height: 300 });
+        await open(page, { theme, status: "connected", display: "custom" });
+        const actions = page.locator(".rdp-toolbar__actions > button");
+        const select = page.locator(".td-select__control");
+        await select.click();
+        const ordinaryTheme = await popupTheme(page);
+        await select.press("Escape");
+        await actions.nth(1).click();
+        await page.waitForFunction(() => document.fullscreenElement !== null);
+        await select.click();
+        const option = page.getByRole("option", { name: "1280 × 800", exact: true });
+        await page.locator(".td-select__popup").evaluate(async (popup) => {
+          await Promise.all(popup.getAnimations().map((animation) => animation.finished));
+        });
+        assert.equal(
+          await option.evaluate((node) => {
+            const rect = node.getBoundingClientRect();
+            return node.contains(
+              document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+            );
+          }),
+          true,
+          `${theme} ${width} fullscreen resolution option receives pointer input`,
+        );
+        assert.equal(
+          await page.locator(".td-select__popup").evaluate((popup) => {
+            const rect = popup.getBoundingClientRect();
+            return (
+              document.fullscreenElement.contains(popup) &&
+              rect.x >= 8 &&
+              rect.right <= innerWidth - 8 &&
+              rect.y >= 8 &&
+              rect.bottom <= innerHeight - 8 &&
+              getComputedStyle(popup).position === "fixed"
+            );
+          }),
+          true,
+          "Fullscreen popup keeps its owning host and viewport bounds",
+        );
+        assert.deepEqual(
+          await popupTheme(page),
+          ordinaryTheme,
+          "Fullscreen preserves the ordinary popup theme",
+        );
+        await option.click();
+        assert.equal(await page.getByLabel("Mock display").textContent(), "1280x800");
+        assert.equal(await select.evaluate((node) => document.activeElement === node), true);
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("End");
+        const last = page.getByRole("option", { name: "3840 × 2160", exact: true });
+        assert.equal(
+          await select.getAttribute("aria-activedescendant"),
+          await last.getAttribute("id"),
+        );
+        await page.keyboard.press("Enter");
+        assert.equal(await page.getByLabel("Mock display").textContent(), "3840x2160");
+        assert.equal(await page.getByRole("listbox").count(), 0);
+
+        // Exit while the popup is open without a pointer event dismissing it first.
+        await select.click();
+        await page.evaluate(() => document.exitFullscreen());
+        await page.waitForFunction(() => document.fullscreenElement === null);
+        await page.getByRole("listbox").waitFor({ state: "detached" });
+        assert.equal(await select.evaluate((node) => document.activeElement === node), true);
+        await select.click();
+        assert.equal(await page.locator("body > .td-select__popup").count(), 1);
+        await option.click();
+        assert.equal(await page.getByLabel("Mock display").textContent(), "1280x800");
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("End");
+        await page.keyboard.press("Enter");
+        assert.equal(await page.getByLabel("Mock display").textContent(), "3840x2160");
+
+        // Entry also dismisses a popup opened before the fullscreen transition.
+        await select.click();
+        await page.locator(".rdp-page").evaluate((node) => node.requestFullscreen());
+        await page.waitForFunction(() => document.fullscreenElement !== null);
+        await page.getByRole("listbox").waitFor({ state: "detached" });
+        await select.click();
+        await option.click();
+        assert.equal(await page.getByLabel("Mock display").textContent(), "1280x800");
+        await actions.nth(1).click();
+        await page.waitForFunction(() => document.fullscreenElement === null);
+      }
+    }
   } finally {
     await page.close();
   }

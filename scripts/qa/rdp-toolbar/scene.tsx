@@ -52,4 +52,10 @@ function Scene() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<Scene />);
+createRoot(document.getElementById("root")!).render(
+  <div className="app">
+    <div className="panel" style={{ height: "100%" }}>
+      <Scene />
+    </div>
+  </div>,
+);
