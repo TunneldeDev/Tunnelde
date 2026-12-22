@@ -310,8 +310,13 @@ main-window-only. A transfer stages the same native session, privately moves an 
 password draft, and freezes input until ownership commits. Hiding, moving and returning
 preserve the session generation. Passwords never enter panel capsules or models.
 Login preflight admits one attempt per view. Hiding or closing the view retires an
-attempt before it starts a native connection. A full input queue cancels the
+attempt before it starts a native connection. Pure pointer moves leave two input
+queue slots available for lossless input by holding spare permits only while
+reserving and sending each move. A move that cannot preserve this headroom is
+discarded without retaining it for replay or changing the session or held
+key/button state. Lossless input that cannot enter the queue still cancels the
 session to prevent stuck keys or text sent with incomplete modifier transitions.
+Accepted input keeps its queue order.
 A closed receiver rejects input without cancelling the worker, which owns the
 terminal or recovery decision. Ownership releases follow the same distinction.
 
