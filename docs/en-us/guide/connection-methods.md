@@ -25,7 +25,8 @@ Open **Advanced RDP settings** on the toolbar before or during a connection.
 **Restore defaults** changes the draft until you choose **Save**. Resolution,
 cursor and shortcut changes apply to the open desktop. For changes that need a
 new connection, choose **Save, reconnect later** to keep working or **Save and
-reconnect now** to apply them immediately. A saved host keeps its preferences.
+reconnect now** to apply them immediately. If you have no saved password, enter
+a one-time password before reconnecting. A saved host keeps its preferences.
 A one-off connection keeps them in the current tab.
 
 Restoring a minimized window refreshes the desktop. If an established connection

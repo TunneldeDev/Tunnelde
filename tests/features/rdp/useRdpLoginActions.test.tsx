@@ -57,6 +57,18 @@ function fixture(extra: Partial<Props> = {}) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("RDP deliberate credential recovery", () => {
+  it("uses the reconnect prompt only for this request, without writing a draft or a password", async () => {
+    const f = fixture({ remember: false, savedTarget: null });
+    await act(async () => {
+      expect(
+        await f.result.current.connect("window", DEFAULT_RDP_OPTIONS, true, true, "once"),
+      ).toBe(true);
+    });
+    expect(f.props.writePassword).not.toHaveBeenCalled();
+    expect(f.api.profile).not.toHaveBeenCalled();
+    expect(f.api.disconnect).toHaveBeenCalledOnce();
+    expect(f.api.connect).toHaveBeenCalledWith(expect.objectContaining({ password: "once" }));
+  });
   it("loads a remembered password for reconnect without republishing the secret", async () => {
     const f = fixture();
     await act(async () => expect(await f.connect()).toBe(true));
