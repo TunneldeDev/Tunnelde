@@ -139,8 +139,8 @@ describe("PasswordInput", () => {
           rule instanceof CSSStyleRule && rule.selectorText.includes("::-ms-reveal"),
       );
       expect(rules).toHaveLength(1);
-      expect(rules[0].selectorText).toBe(".td-password-input > .td-input::-ms-reveal");
-      expect(rules[0].style.display).toBe("none");
+      expect(rules[0]?.selectorText).toBe(".td-password-input > .td-input::-ms-reveal");
+      expect(rules[0]?.style.display).toBe("none");
     } finally {
       style.remove();
     }
