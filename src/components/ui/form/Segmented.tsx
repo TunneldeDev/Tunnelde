@@ -1,5 +1,5 @@
 import { Minus, Plus } from "lucide-react";
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "@/components/ui/form/Button";
@@ -24,16 +24,67 @@ export function Segmented<T extends string>({
   onChange,
   label,
 }: SegmentedProps<T>) {
+  const composing = useRef(false);
+  const tabStop = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      composing.current ||
+      event.nativeEvent.isComposing ||
+      event.nativeEvent.keyCode === 229 ||
+      event.currentTarget.matches(":disabled")
+    )
+      return;
+
+    const direction =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (!direction) return;
+    const nextIndex = (index + direction + options.length) % options.length;
+    const next = options[nextIndex];
+    if (!next) return;
+    event.preventDefault();
+    const radios =
+      event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+    radios?.[nextIndex]?.focus();
+    if (next.value !== value) onChange(next.value);
+  };
+
   return (
-    <div className="td-segmented" role="radiogroup" aria-label={label}>
-      {options.map((option) => (
+    <div
+      className="td-segmented"
+      role="radiogroup"
+      aria-label={label}
+      onCompositionStart={() => {
+        composing.current = true;
+      }}
+      onCompositionEnd={() => {
+        composing.current = false;
+      }}
+      onBlur={() => {
+        composing.current = false;
+      }}
+    >
+      {options.map((option, index) => (
         <button
           key={option.value}
           type="button"
           role="radio"
           aria-checked={option.value === value}
+          tabIndex={index === tabStop ? 0 : -1}
           className={cn("td-segmented__item", option.value === value && "is-active")}
           onClick={() => onChange(option.value)}
+          onKeyDown={(event) => handleKeyDown(event, index)}
         >
           {option.label}
         </button>

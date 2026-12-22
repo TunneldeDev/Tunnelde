@@ -12,6 +12,13 @@ Keep the workbench → panel → section → content row hierarchy. Use existing
 ordinary cards use 14px padding and compact sections generally use 12px. Terminal/editor content
 and table rows retain their own density.
 
+Host protocol and SSH key source (`features/dialogs/HostProtocolFields.tsx`,
+`HostDialog.tsx`) and RDP resolution mode (`features/rdp/RdpDisplaySettings.tsx`)
+use `components/ui/form/Segmented.tsx`. Each group has one Tab stop at its selected
+radio, with wrapping arrow selection and focus. Keep the existing layout and
+focus styling at wide and narrow widths in both themes. Mode changes update the
+owning fields while preserving host ports and custom RDP dimensions.
+
 The default workbench and terminal use the silver folder mark’s slate background and mist-blue
 accent. Light mode pairs cool white surfaces with a darker steel blue. Primary buttons and active
 switches use the accent foreground for contrast. Saved custom colors take precedence.
