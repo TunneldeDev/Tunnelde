@@ -318,15 +318,17 @@ Manual **Release** recovery also offers `use_rust_cache: false` to compile from 
 a cache service outage without changing the source tag or cache namespace.
 
 PRs read Rust caches. Only `dev` and `main` save them. Each host's default test job writes the
-shared dependency cache. Every Rust test suite separately restores incremental compilation data
+shared dependency cache. Each Rust job restores incremental compilation data
 for its OS, architecture, compiler, profile, suite and lockfile. Daily keys can reuse the latest
 compatible entry. An incomplete incremental restore discards only `target/debug/incremental`.
 Release builds keep their own per-target dependency caches.
 
 Web runs two Vitest shards in parallel with static checks, browser QA and the production build.
 Native-only PRs run the frontend build once on Linux. Cargo tests use Tauri's development URL.
-Linux runs debugger checks alongside the default Rust tests and contracts. Windows and macOS
-each run default, CLI and debugger suites in parallel. The default suite compiles the library
+Linux runs debugger checks alongside the default Rust tests and contracts. Windows runs
+default, CLI and debugger suites in parallel. On macOS these suites run sequentially on
+one hosted runner and share the default job's Cargo cache. This reduces contention for
+hosted Macs. A failing suite fails the job. The default suite compiles the library
 tests once and reuses the Cargo-reported executable for platform filters and isolated credential
 tests. Required summaries check all selected suites and fail if change selection fails.
 

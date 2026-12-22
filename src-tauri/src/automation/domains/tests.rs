@@ -11,7 +11,7 @@ async fn emit_actual_local_api_contracts() {
         .unwrap();
     let mut samples = json!({"schema":contract::describe(), "samples":[
         {"method":"api.describe", "params":{}, "result":contract::describe()},
-        {"method":"app.info", "params":{}, "result":info(env!("CARGO_PKG_VERSION"))},
+        {"method":"app.info", "params":{}, "result":info(crate::build_info::VERSION)},
         {"method":"hosts.list", "params":{}, "result":hosts::project(&db, || Ok(())).unwrap()},
         {"method":"sessions.list", "params":{}, "result":sessions::project(vec![crate::ssh::SessionInfo {
             id:"session-fixture".into(),host_id:host.id.clone(),title:"Fixture".into(),address:"user@example.test:22".into(),

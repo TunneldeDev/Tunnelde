@@ -23,6 +23,12 @@ mod storage;
 mod update;
 mod vault;
 
+// The macro embeds a process-wide Info.plist symbol on macOS. Keep one expansion
+// for both application startup and the package version test.
+fn application_context() -> tauri::Context<tauri::Wry> {
+    tauri::generate_context!()
+}
+
 pub fn run() {
     use platform::{menu, tray, window};
 
@@ -507,7 +513,7 @@ pub fn run() {
             commands::known_hosts_list,
             commands::known_hosts_forget,
         ]))
-        .build(tauri::generate_context!())
+        .build(application_context())
         .expect("error while building Tunnelde")
         .run(|app, event| {
             if let tauri::RunEvent::ExitRequested {
