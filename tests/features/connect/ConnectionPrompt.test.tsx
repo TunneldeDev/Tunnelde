@@ -46,6 +46,23 @@ function noRaw() {
   expect(mock.invoke).not.toHaveBeenCalled();
   for (const fn of Object.values(mock.raw)) expect(fn).not.toHaveBeenCalled();
 }
+it("preserves saved-password focus and Enter submission without rewriting the credential", async () => {
+  const backend = services();
+  backend.credentialStatus.mockResolvedValue(true);
+  render(
+    <ConnectionPrompt host={host} services={backend} onConnected={vi.fn()} onClose={vi.fn()} />,
+  );
+  await screen.findByText("Trusted");
+  const password = screen.getByLabelText("Password");
+  expect(password).toHaveProperty("placeholder", "••••••••");
+  expect(password).toBe(document.activeElement);
+  fireEvent.keyDown(password, { key: "Enter", code: "Enter", isComposing: true });
+  expect(backend.connect).not.toHaveBeenCalled();
+  fireEvent.keyDown(password, { key: "Enter", code: "Enter" });
+  await waitFor(() => expect(backend.connect).toHaveBeenCalledOnce());
+  expect(backend.connect).toHaveBeenCalledWith(expect.objectContaining({ password: null }));
+  expect(backend.credential).not.toHaveBeenCalled();
+});
 it("projects host display metadata without credential paths, source tokens or mutable settings", () => {
   const projected = connectionPromptHost({
     ...host,

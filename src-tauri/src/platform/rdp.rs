@@ -82,6 +82,7 @@ struct Session {
     state: SessionSnapshot,
     frame: Frame,
     input: Option<RdpInputSender>,
+    resize_target: Option<(u16, u16)>,
     held: HashMap<String, ironrdp_pdu::input::fast_path::FastPathInputEvent>,
     cancel: tokio::sync::watch::Sender<bool>,
     retry: Option<ConnectRequest>,
@@ -110,6 +111,7 @@ impl Session {
             input.request_close();
         }
         self.frame = Frame::default();
+        self.resize_target = None;
         self.held.clear();
         self.retry = None;
         self.state.status = if error.is_some() {
@@ -196,6 +198,7 @@ impl Registry {
                 state: state.clone(),
                 frame: Frame::default(),
                 input: Some(input),
+                resize_target: None,
                 held: HashMap::new(),
                 cancel,
                 retry: None,

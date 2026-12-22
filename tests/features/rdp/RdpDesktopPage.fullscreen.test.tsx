@@ -1,3 +1,4 @@
+import { useToasts } from "@/store/ui/toasts";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RdpDesktopPage } from "@/features/rdp/RdpDesktopPage";
@@ -302,7 +303,11 @@ describe("RDP fullscreen ownership and input", () => {
     request.mockRejectedValueOnce(new Error("Fullscreen denied"));
     const { page } = await open();
     fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Fullscreen denied");
+    await waitFor(() =>
+      expect(useToasts.getState().items.some((item) => item.message === "Fullscreen denied")).toBe(
+        true,
+      ),
+    );
     request.mockImplementation(async () => {
       fullscreenElement = page;
     });
@@ -320,7 +325,9 @@ describe("RDP fullscreen ownership and input", () => {
     act(() => changed(page));
     act(() => receive(snapshot("error")));
     await waitFor(() => expect(exit).toHaveBeenCalledOnce());
-    expect(await screen.findByText("Exit denied")).toHaveProperty("role", "alert");
+    await waitFor(() =>
+      expect(useToasts.getState().items.some((item) => item.message === "Exit denied")).toBe(true),
+    );
     await screen.findByRole("button", { name: "Exit full screen" });
     expect(fireEvent.keyDown(page, combo)).toBe(false);
     expect(fireEvent.keyUp(page, combo)).toBe(false);
@@ -335,7 +342,7 @@ describe("RDP fullscreen ownership and input", () => {
     act(() => changed(page));
     act(() => receive(snapshot("disconnected")));
     await screen.findByRole("button", { name: "Exit full screen" });
-    await screen.findByRole("alert");
+    await waitFor(() => expect(useToasts.getState().items.length).toBeGreaterThan(0));
     expect(exit).toHaveBeenCalledOnce();
     act(() => changed(null));
     act(() => receive({ ...snapshot("connected"), revision: 3 }));
