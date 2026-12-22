@@ -1,4 +1,4 @@
-/* global document, innerWidth, innerHeight */
+/* global document, innerWidth, innerHeight, requestAnimationFrame */
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -230,6 +230,145 @@ test("command palette cycles tabbable controls without focusing results in eithe
     await browser.close();
   }
 });
+
+async function afterScroll(page) {
+  // Chromium can dispatch events for a new hit target after the scroll is painted.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+}
+
+for (const viewport of [
+  { width: 1280, height: 900 },
+  { width: 500, height: 480 },
+]) {
+  const size = `${viewport.width}x${viewport.height}`;
+  for (const [name, verify] of [
+    [
+      "keeps arrow selection while results scroll under a stationary pointer",
+      assertPointerSelection,
+    ],
+    ["reveals the selected row when a query replaces results at the same index", assertQueryReveal],
+  ]) {
+    test(`command palette ${name} at ${size}`, async () => {
+      const browser = await chromium.launch();
+      try {
+        const page = await browser.newPage({ viewport });
+        page.setDefaultTimeout(10_000);
+        await page.goto(`${server.resolvedUrls.local[0]}${scene}?keyboard&locale=en-US`);
+        await page.getByRole("button", { name: "Open command palette", exact: true }).click();
+        await page.getByRole("dialog").evaluate(async (node) => {
+          await Promise.all(node.getAnimations().map((animation) => animation.finished));
+        });
+        const input = page.getByRole("combobox");
+        await assertFocused(input, "The search input owns keyboard navigation");
+        const list = page.getByRole("listbox");
+        assert.ok((await list.getByRole("option").count()) > 30);
+        await verify(page, input, list);
+      } finally {
+        await browser.close();
+      }
+    });
+  }
+}
+
+async function resultIsVisible(list, result) {
+  const bounds = await list.boundingBox();
+  const row = await result.boundingBox();
+  return row.y >= bounds.y - 1 && row.y + row.height <= bounds.y + bounds.height + 1;
+}
+
+async function assertPointerSelection(page, input, list) {
+  const selected = list.getByRole("option", { selected: true });
+  const bounds = await list.boundingBox();
+  const x = bounds.x + 45;
+  const y = bounds.y + Math.floor(bounds.height * 0.36);
+  const hitIndex = (clientX, clientY) =>
+    page.evaluate(
+      ([x, y]) =>
+        document.elementFromPoint(x, y)?.closest("[data-result-index]")?.dataset.resultIndex,
+      [clientX, clientY],
+    );
+  await page.mouse.move(x, y);
+  await afterScroll(page);
+  const start = Number(await hitIndex(x, y));
+  assert.equal(await selected.getAttribute("data-result-index"), String(start));
+  const startScroll = await list.evaluate((node) => node.scrollTop);
+
+  for (let step = 1; step <= 30; step++) {
+    await page.keyboard.press("ArrowDown");
+    await afterScroll(page);
+    assert.equal(
+      await selected.getAttribute("data-result-index"),
+      String(start + step),
+      `ArrowDown ${step}`,
+    );
+    assert.equal(
+      await input.getAttribute("aria-activedescendant"),
+      await selected.getAttribute("id"),
+    );
+    assert.ok(
+      await resultIsVisible(list, selected),
+      `ArrowDown ${step} keeps the selected row visible`,
+    );
+  }
+  assert.ok((await list.evaluate((node) => node.scrollTop)) > startScroll);
+  await assertFocused(input, "Arrow navigation retains input focus");
+  const underPointer = await hitIndex(x + 5, y);
+  assert.ok(underPointer && underPointer !== String(start + 30));
+  await page.mouse.move(x + 5, y);
+  await afterScroll(page);
+  assert.equal(
+    await selected.getAttribute("data-result-index"),
+    underPointer,
+    "Pointer motion resumes selection",
+  );
+
+  await input.fill(">@id:page.welcome,page.about");
+  const about = list.getByRole("option", { name: /^About\b/ });
+  const welcome = list.getByRole("option", { name: /^Welcome\b/ });
+  await welcome.hover();
+  assert.equal(await welcome.getAttribute("aria-selected"), "true");
+  await page.keyboard.press("ArrowDown");
+  await afterScroll(page);
+  assert.equal(await about.getAttribute("aria-selected"), "true");
+  assert.ok(await resultIsVisible(list, welcome));
+  // Click at the current pointer location without dispatching another mouse move.
+  await page.mouse.down();
+  await page.mouse.up();
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  assert.equal(await page.getByLabel("Active page").textContent(), "page:welcome");
+}
+
+async function assertQueryReveal(page, input, list) {
+  const selected = list.getByRole("option", { selected: true });
+  const bounds = await list.boundingBox();
+  await page.mouse.move(bounds.x - 4, bounds.y + 10);
+  const original = await selected.textContent();
+  await list.evaluate((node) => (node.scrollTop = 800));
+  await afterScroll(page);
+  assert.equal(await list.evaluate((node) => node.scrollTop), 800);
+  assert.equal(await selected.getAttribute("data-result-index"), "0");
+  assert.equal(
+    await resultIsVisible(list, selected),
+    false,
+    "Manual scrolling can hide the selected row",
+  );
+
+  await input.fill(">Command");
+  await afterScroll(page);
+  assert.equal(await selected.getAttribute("data-result-index"), "0");
+  assert.notEqual(await selected.textContent(), original);
+  assert.equal(
+    await input.getAttribute("aria-activedescendant"),
+    await selected.getAttribute("id"),
+  );
+  const scrollTop = await list.evaluate((node) => node.scrollTop);
+  assert.ok(
+    await resultIsVisible(list, selected),
+    `Replacement row at index 0 is clipped at scrollTop ${scrollTop}`,
+  );
+}
 
 after(async () => {
   if (server)

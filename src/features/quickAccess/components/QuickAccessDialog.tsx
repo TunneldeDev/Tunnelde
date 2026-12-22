@@ -48,6 +48,7 @@ function QuickAccessDialog({ initialQuery }: { initialQuery: string }) {
     panel = useRef<HTMLDivElement>(null);
   const [previous] = useState(() => document.activeElement as HTMLElement | null);
   const id = useId();
+  const selectedResultId = filtered[current]?.id;
   useLayoutEffect(() => {
     // Paging/provider changes can remove the focused button. Keep modal keyboard
     // ownership when the browser returns focus to body after that removal.
@@ -60,10 +61,11 @@ function QuickAccessDialog({ initialQuery }: { initialQuery: string }) {
     };
   }, [previous]);
   useEffect(() => {
+    if (selectedResultId === undefined) return;
     panel.current
       ?.querySelector<HTMLElement>(`[data-result-index="${current}"]`)
       ?.scrollIntoView?.({ block: "nearest" });
-  }, [current]);
+  }, [current, query, selectedResultId]);
   return (
     <div
       className="td-palette-backdrop"

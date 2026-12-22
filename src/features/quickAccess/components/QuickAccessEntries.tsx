@@ -26,7 +26,8 @@ export function QuickAccessEntries({
             role="option"
             aria-selected={position === current}
             className={cn("td-palette__item", position === current && "is-active")}
-            onMouseEnter={() => setIndex(position)}
+            // Scrolling can put a different result under a stationary mouse.
+            onMouseMove={() => setIndex(position)}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => runNative(command)}
           >
