@@ -2,7 +2,7 @@ import type { KnownHostEntry } from "@/lib/api/types";
 import type { connectionClientSettings } from "@/lib/api/connections/clients";
 import type { HabitCategory, HabitDetail } from "@/lib/habits/types";
 import type { ProxyProfile } from "@/lib/api/network";
-import type { ReleaseHistory, SettingsPatch } from "@/lib/api/types";
+import type { ReleaseHistory, RollbackApproval, SettingsPatch } from "@/lib/api/types";
 import type { FontSelections, FontReference, FontCatalogue, FontInfo } from "@/lib/fonts/types";
 import type { SettingsSection } from "@/store/workspace/navigation";
 import type { ConfirmOptions } from "@/store/ui/dialogs";
@@ -52,7 +52,7 @@ export type SettingsCalls = {
   cssImport: { args: []; result: string | null };
   cssExport: { args: [string]; result: string | null };
   updateCheck: { args: [boolean?]; result: void };
-  updateInstall: { args: []; result: void };
+  updateInstall: { args: [RollbackApproval?]; result: void };
   updateSkip: { args: []; result: void };
   updateHistory: { args: [boolean?]; result: void };
   releaseHistory: { args: []; result: ReleaseHistory };

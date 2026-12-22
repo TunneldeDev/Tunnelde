@@ -359,6 +359,14 @@ retains the average baseline; a restart starts a new observation. Update setting
 official history by channel with retry, even without an available update. Arbitrary historical-version
 installation is not offered.
 
+After an explicit check in Settings, an older latest official release can appear as a rollback
+with the installed and target versions, target release notes and a visible backup/data compatibility
+warning. Installation requires a separate confirmation with Cancel focused by default. Each
+confirmation is bound to one check and version and is discarded on a recheck or selection change.
+The same flow works in detached Settings. Background and preference-triggered checks, the bounded
+Atom fallback and custom sources only offer upgrades. Rollbacks have no status-bar notification or
+Skip action. Platforms without in-app installation open the target's official release page.
+
 This round uses synthetic browser scenes with production components and automated tests. Physical
 native-window dragging, real remote sampling, Windows/Linux and final installers require separate
 acceptance. See [UI controls](ui-controls.md) for the shared conventions.
