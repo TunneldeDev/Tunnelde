@@ -23,6 +23,7 @@
     }
   },
   "searchUi": {
+    "category": "Kategorie",
     "filters": "Filtervoreinstellungen",
     "clear": "Suche löschen",
     "clearFilters": "Filter löschen, Suchtext beibehalten",
@@ -1439,6 +1440,15 @@
     "themes": "Themen"
   },
   "palette": {
+    "categories": {
+      "application": "Anwendung",
+      "view": "Ansicht",
+      "preferences": "Einstellungen",
+      "hosts": "Hosts",
+      "editor": "Editor",
+      "plugins": "Plugins",
+      "portForwarding": "Portweiterleitung"
+    },
     "title": "Schnellzugriff",
     "placeholder": "Dateien durchsuchen oder > Befehle, % Inhalt, @ Hosts eingeben",
     "empty": "Keine Ergebnisse",

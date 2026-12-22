@@ -1,4 +1,16 @@
 import type { SearchFieldDefinition } from "./query";
+import type { ParseKeys } from "i18next";
+
+/** Published category tokens stay stable while their labels follow the app locale. */
+export const COMMAND_CATEGORIES = {
+  Application: "palette.categories.application",
+  View: "palette.categories.view",
+  Preferences: "palette.categories.preferences",
+  Hosts: "palette.categories.hosts",
+  Editor: "palette.categories.editor",
+  Plugins: "palette.categories.plugins",
+  "Port Forwarding": "palette.categories.portForwarding",
+} as const satisfies Record<string, ParseKeys>;
 
 function field(
   key: string,
@@ -111,15 +123,7 @@ export const CONFIGURATION_SEARCH_FIELDS = [
 ];
 export const COMMAND_SEARCH_FIELDS = [
   field("id"),
-  field(
-    "category",
-    "searchUi.category",
-    Object.fromEntries(
-      ["Application", "View", "Preferences", "Hosts", "Editor", "Plugins", "Port Forwarding"].map(
-        (value) => [value, value],
-      ),
-    ),
-  ),
+  field("category", "searchUi.category", COMMAND_CATEGORIES),
   field("plugin"),
 ];
 export const QUICK_FILE_SEARCH_FIELDS = [

@@ -23,6 +23,7 @@
     }
   },
   "searchUi": {
+    "category": "カテゴリ",
     "filters": "フィルタープリセット",
     "clear": "検索をクリア",
     "clearFilters": "フィルターをクリアし、検索テキストを保持します",
@@ -1439,6 +1440,15 @@
     "themes": "テーマ"
   },
   "palette": {
+    "categories": {
+      "application": "アプリケーション",
+      "view": "表示",
+      "preferences": "環境設定",
+      "hosts": "ホスト",
+      "editor": "エディター",
+      "plugins": "プラグイン",
+      "portForwarding": "ポート転送"
+    },
     "title": "クイックアクセス",
     "placeholder": "ファイルを検索するか、> コマンド、% content、@ hosts と入力します。",
     "empty": "結果はありません",

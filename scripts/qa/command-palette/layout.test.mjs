@@ -130,7 +130,9 @@ test("command palette keeps typed input bounded with production styles and keybo
             `chromium ${viewport.width}x${viewport.height} ${theme} ${query.slice(0, 40)}`,
           );
           if (query === ">settings") {
-            assert.ok(await page.getByRole("option", { name: /^Settings Category:/ }).count());
+            assert.ok(
+              await page.getByRole("option", { name: "Settings Preferences", exact: true }).count(),
+            );
           }
           if (query === ">zzzz-no-matching-command") {
             assert.equal(await page.locator(".td-palette__list [role=option]").count(), 0);

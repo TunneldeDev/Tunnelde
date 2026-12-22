@@ -23,6 +23,7 @@
     }
   },
   "searchUi": {
+    "category": "Catégorie",
     "filters": "Préréglages de filtre",
     "clear": "Effacer la recherche",
     "clearFilters": "Effacer les filtres, conserver le texte de recherche",
@@ -1442,6 +1443,15 @@
     "themes": "Thèmes"
   },
   "palette": {
+    "categories": {
+      "application": "Application",
+      "view": "Affichage",
+      "preferences": "Préférences",
+      "hosts": "Hôtes",
+      "editor": "Éditeur",
+      "plugins": "Extensions",
+      "portForwarding": "Redirection de ports"
+    },
     "title": "Accès rapide",
     "placeholder": "Recherchez des fichiers ou tapez > commandes, % contenu, @ hôtes",
     "empty": "Aucun résultat",

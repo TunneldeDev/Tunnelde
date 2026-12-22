@@ -115,6 +115,7 @@
     }
   },
   "searchUi": {
+    "category": "分类",
     "filters": "筛选预设",
     "clear": "清空搜索",
     "clearFilters": "清除筛选，保留搜索文字",
@@ -1532,6 +1533,15 @@
     "themes": "主题"
   },
   "palette": {
+    "categories": {
+      "application": "应用",
+      "view": "视图",
+      "preferences": "偏好设置",
+      "hosts": "主机",
+      "editor": "编辑器",
+      "plugins": "插件",
+      "portForwarding": "端口转发"
+    },
     "title": "快速访问",
     "placeholder": "搜索文件，或输入 > 命令、% 内容、@ 主机",
     "empty": "没有匹配的结果",
