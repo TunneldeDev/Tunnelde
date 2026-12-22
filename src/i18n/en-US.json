@@ -3600,6 +3600,9 @@
     "domain": "Domain (optional)",
     "connect": "Connect",
     "disconnect": "Disconnect",
+    "reconnectProgress": "Attempt {{attempt}} of {{maximum}}",
+    "reconnectionFailed": "Could not reconnect. Sign in again to retry.",
+    "reconnectCertificateRequired": "The server certificate needs review. Sign in again to verify it.",
     "connecting": "Connecting…",
     "desktop": "Remote desktop",
     "keyboardInput": "Remote desktop keyboard input",
@@ -3620,6 +3623,7 @@
     "replaceCertificate": "Replace trusted certificate",
     "certificateStale": "The certificate review expired. Connect again to review the current certificate.",
     "status": {
+      "reconnecting": "Reconnecting…",
       "connected": "Connected",
       "connecting": "Connecting",
       "disconnected": "Disconnected",

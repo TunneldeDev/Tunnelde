@@ -461,3 +461,20 @@ fn rdp_gateway_has_no_arbitrary_session_or_command_selector() {
             .is_err()
     );
 }
+
+#[test]
+fn rdp_input_requires_the_captured_epoch_as_well_as_the_window_lease() {
+    let mut request = json!({"action":"input", "generation":2, "inputEpoch":3,
+        "lease":{"panelId":"rdp:session", "windowId":"child", "generation":4},
+        "request":{"kind":"secureAttention"}});
+    assert!(matches!(
+        serde_json::from_value::<Request>(request.clone()).unwrap(),
+        Request::Input {
+            generation: 2,
+            input_epoch: 3,
+            ..
+        }
+    ));
+    request.as_object_mut().unwrap().remove("inputEpoch");
+    assert!(serde_json::from_value::<Request>(request).is_err());
+}

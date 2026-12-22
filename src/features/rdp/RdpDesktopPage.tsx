@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import { RdpToolbar } from "./RdpToolbar";
+import { RdpConnectionStatus } from "./RdpConnectionStatus";
 import { RdpCertificateReview } from "./RdpCertificateReview";
 import type { DesktopHostProfile, DesktopHostTarget } from "@/lib/api/desktopHosts";
 import { fixedDesktopSize, isRdpDisplay, type RdpDisplay } from "./display";
@@ -45,6 +46,7 @@ function initialSession(sessionId: string): RdpSessionSnapshot {
   return {
     sessionId,
     generation: 0,
+    inputEpoch: 0,
     revision: 0,
     status: "disconnected",
     error: null,
@@ -111,7 +113,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const page = useRef<HTMLElement>(null);
   const { fullscreen, toggleFullscreen } = useRdpFullscreen(
     page,
-    active && visible && snapshot.status === "connected",
+    active && visible && (snapshot.status === "connected" || snapshot.status === "reconnecting"),
     setFormError,
   );
   useLayoutEffect(() => {
@@ -137,7 +139,13 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   const markConnectedHost = useCallback(
     (next: RdpSessionSnapshot) => {
-      if (next.status !== "connected" || next.sessionId !== sessionId || !next.target) return;
+      if (
+        next.status !== "connected" ||
+        next.sessionId !== sessionId ||
+        !next.target ||
+        next.inputEpoch > 0
+      )
+        return;
       const expected = savedTargetRef.current;
       if (!expected) return;
       const host = useHosts.getState().hosts.find((item) => item.id === expected.hostId);
@@ -195,6 +203,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       !!password ||
       snapshot.status === "probing" ||
       snapshot.status === "connecting" ||
+      snapshot.status === "reconnecting" ||
       snapshot.status === "connected",
   );
   const applySnapshot = useCallback(
@@ -300,6 +309,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       !active ||
       !visible ||
       snapshot.generation === 0 ||
+      snapshot.inputEpoch > 0 ||
       snapshot.status !== "disconnected" ||
       snapshot.certificate ||
       !password ||
@@ -386,7 +396,11 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       if (panelController) {
         const current = await api.session(sessionId);
         if (attempt.signal.aborted) return;
-        if (current?.status === "connected" || current?.status === "connecting") {
+        if (
+          current?.status === "connected" ||
+          current?.status === "connecting" ||
+          current?.status === "reconnecting"
+        ) {
           setFormError(t("rdp.alreadyConnected"));
           return;
         }
@@ -470,7 +484,12 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   const secureAttention = async () => {
     try {
-      await api.input(sessionId, snapshot.generation, { kind: "secureAttention" });
+      await api.input(
+        sessionId,
+        snapshot.generation,
+        { kind: "secureAttention" },
+        snapshot.inputEpoch,
+      );
     } catch (reason) {
       setFormError(presentError(reason));
     }
@@ -478,7 +497,10 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   const certificate = snapshot.certificate;
   const showDesktop = snapshot.status === "connected";
-  const showLogin = snapshot.status !== "connected" && snapshot.status !== "connecting";
+  const showLogin =
+    snapshot.status !== "connected" &&
+    snapshot.status !== "connecting" &&
+    snapshot.status !== "reconnecting";
 
   return (
     <section ref={page} className="rdp-page" aria-label={t("rdp.title")}>
@@ -514,9 +536,10 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
       {showDesktop ? (
         <RdpSurface
           api={api}
-          key={snapshot.generation}
+          key={`${snapshot.generation}:${snapshot.inputEpoch}`}
           sessionId={sessionId}
           generation={snapshot.generation}
+          inputEpoch={snapshot.inputEpoch}
           visible={visible}
           active={active}
           display={display}
@@ -527,13 +550,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         />
       ) : (
         <div className="rdp-connection">
-          {snapshot.status === "connecting" ? (
-            <div className="rdp-placeholder" role="status">
-              <span className="rdp-spinner" aria-hidden="true" />
-              <strong>{t("rdp.connecting")}</strong>
-              <span>{remoteDesktopTitle(draft)}</span>
-            </div>
-          ) : null}
+          <RdpConnectionStatus snapshot={snapshot} endpoint={remoteDesktopTitle(draft)} />
 
           {certificate ? (
             <RdpCertificateReview

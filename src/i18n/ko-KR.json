@@ -3599,6 +3599,9 @@
     "domain": "도메인(선택 사항)",
     "connect": "연결",
     "disconnect": "연결 끊기",
+    "reconnectProgress": "{{maximum}}회 중 {{attempt}}번째 시도",
+    "reconnectionFailed": "다시 연결하지 못했습니다. 다시 로그인하여 재시도하세요.",
+    "reconnectCertificateRequired": "서버 인증서를 확인해야 합니다. 다시 로그인하여 인증서를 검증하세요.",
     "connecting": "연결 중…",
     "desktop": "원격 데스크톱",
     "keyboardInput": "원격 데스크톱 키보드 입력",
@@ -3619,6 +3622,7 @@
     "replaceCertificate": "신뢰하는 인증서 교체",
     "certificateStale": "인증서 검토가 만료되었습니다. 다시 연결하여 현재 인증서를 확인하세요.",
     "status": {
+      "reconnecting": "다시 연결 중…",
       "connected": "연결됨",
       "connecting": "연결 중",
       "disconnected": "연결 끊김",

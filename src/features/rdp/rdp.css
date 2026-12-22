@@ -143,7 +143,8 @@
 .rdp-status.is-connected {
   background: var(--td-success, #36a477);
 }
-.rdp-status.is-connecting {
+.rdp-status.is-connecting,
+.rdp-status.is-reconnecting {
   background: var(--td-warning, #d89c32);
 }
 .rdp-status.is-error {

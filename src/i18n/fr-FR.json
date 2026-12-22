@@ -3614,6 +3614,9 @@
     "domain": "Domaine (facultatif)",
     "connect": "Se connecter",
     "disconnect": "Déconnecter",
+    "reconnectProgress": "Tentative {{attempt}} sur {{maximum}}",
+    "reconnectionFailed": "La reconnexion a échoué. Connectez-vous à nouveau pour réessayer.",
+    "reconnectCertificateRequired": "Le certificat du serveur doit être vérifié. Connectez-vous à nouveau pour le vérifier.",
     "connecting": "Connexion…",
     "desktop": "Bureau distant",
     "keyboardInput": "Saisie clavier du bureau distant",
@@ -3634,6 +3637,7 @@
     "replaceCertificate": "Remplacer le certificat approuvé",
     "certificateStale": "La vérification du certificat a expiré. Reconnectez-vous pour vérifier le certificat actuel.",
     "status": {
+      "reconnecting": "Reconnexion…",
       "connected": "Connecté",
       "connecting": "Connexion",
       "disconnected": "Déconnecté",

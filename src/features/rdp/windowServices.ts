@@ -54,7 +54,8 @@ export function createRdpWindowServices(
       trustCertificate: (_id, generation, fingerprint) =>
         client.rdp.trustCertificate(lease(), generation, fingerprint),
       disconnect: () => client.rdp.disconnect(lease()),
-      input: (_id, generation, request) => client.rdp.input(lease(), generation, request),
+      input: (_id, generation, request, inputEpoch) =>
+        client.rdp.input(lease(), generation, request, inputEpoch),
       frame: (_id, generation, after) => client.rdp.frame(lease(), generation, after),
     },
     password: {

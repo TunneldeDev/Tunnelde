@@ -45,6 +45,7 @@ const profile: DesktopHostProfile = {
 const state = (extra: Partial<RdpSessionSnapshot> = {}): RdpSessionSnapshot => ({
   sessionId,
   generation: 1,
+  inputEpoch: 0,
   revision: 0,
   status: "disconnected",
   error: null,

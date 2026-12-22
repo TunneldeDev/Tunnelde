@@ -30,7 +30,7 @@ export function RdpToolbar({
 }) {
   const { t } = useTranslation();
   const connected = status === "connected";
-  const hasSession = connected || status === "connecting";
+  const hasSession = connected || status === "connecting" || status === "reconnecting";
   return (
     <header className="rdp-toolbar">
       <div className="rdp-target">
@@ -43,7 +43,7 @@ export function RdpToolbar({
       </div>
       {hasSession || fullscreen ? (
         <div className="rdp-toolbar__actions">
-          {hasSession ? (
+          {hasSession && status !== "reconnecting" ? (
             <Select
               label={t("rdp.resolution")}
               value={display}
@@ -80,7 +80,11 @@ export function RdpToolbar({
               leading={<Unplug size={13} />}
               onClick={onDisconnect}
             >
-              {t(status === "connecting" ? "common.cancel" : "rdp.disconnect")}
+              {t(
+                status === "connecting" || status === "reconnecting"
+                  ? "common.cancel"
+                  : "rdp.disconnect",
+              )}
             </Button>
           ) : null}
         </div>

@@ -14,6 +14,13 @@ document.documentElement.dataset.theme = params.get("theme") ?? "dark";
 
 function Scene() {
   const page = useRef<HTMLElement>(null);
+  const [status, setStatus] = useState<"connecting" | "connected" | "reconnecting">(
+    params.get("status") === "reconnecting"
+      ? "reconnecting"
+      : params.get("status") === "connected"
+        ? "connected"
+        : "connecting",
+  );
   const [display, setDisplay] = useState<RdpDisplay>(
     params.get("display") === "custom" ? "custom" : "window",
   );
@@ -35,7 +42,7 @@ function Scene() {
               : "192.0.2.10"),
           port: params.get("port") ?? 3389,
         })}
-        status={params.get("status") === "connected" ? "connected" : "connecting"}
+        status={status}
         display={display}
         customWidth={3440}
         customHeight={1440}
@@ -51,6 +58,7 @@ function Scene() {
       <div className="rdp-surface">
         <output aria-label="Mock action">{action}</output>
         <output aria-label="Mock display">{display}</output>
+        <button onClick={() => setStatus("reconnecting")}>Mock recovery</button>
       </div>
     </section>
   );

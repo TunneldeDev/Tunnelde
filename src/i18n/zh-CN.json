@@ -3600,6 +3600,9 @@
     "domain": "域（可选）",
     "connect": "连接",
     "disconnect": "断开连接",
+    "reconnectProgress": "第 {{attempt}} 次尝试，共 {{maximum}} 次",
+    "reconnectionFailed": "自动重连失败。请重新连接。",
+    "reconnectCertificateRequired": "服务器证书需要核对。请重新连接并确认。",
     "connecting": "正在连接…",
     "desktop": "远程桌面",
     "keyboardInput": "远程桌面键盘输入",
@@ -3620,6 +3623,7 @@
     "replaceCertificate": "替换信任的证书",
     "certificateStale": "证书确认已过期，请重新连接以核对当前证书。",
     "status": {
+      "reconnecting": "正在重新连接…",
       "connected": "已连接",
       "connecting": "正在连接",
       "disconnected": "已断开",

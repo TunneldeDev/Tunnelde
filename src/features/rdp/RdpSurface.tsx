@@ -20,6 +20,7 @@ type KeyRequest = Extract<RdpInputRequest, { kind: "key" }>;
 export function RdpSurface({
   sessionId,
   generation,
+  inputEpoch,
   visible,
   active,
   api = rdpApi,
@@ -31,6 +32,7 @@ export function RdpSurface({
 }: {
   sessionId: string;
   generation: number;
+  inputEpoch: number;
   visible: boolean;
   active: boolean;
   api?: RdpDesktopApi;
@@ -57,10 +59,10 @@ export function RdpSurface({
   const send = useCallback(
     (request: RdpInputRequest) => {
       queue.current = queue.current
-        .then(() => api.input(sessionId, generation, request))
+        .then(() => api.input(sessionId, generation, request, inputEpoch))
         .catch((reason) => setError(presentError(reason)));
     },
-    [api, generation, sessionId],
+    [api, generation, sessionId, inputEpoch],
   );
 
   const releaseButtons = useCallback(() => {
@@ -235,12 +237,7 @@ export function RdpSurface({
   };
 
   return (
-    <div
-      ref={surface}
-      className="rdp-surface"
-      data-remote-desktop
-      data-cursor-mode={cursorMode}
-    >
+    <div ref={surface} className="rdp-surface" data-remote-desktop data-cursor-mode={cursorMode}>
       <canvas
         ref={canvas}
         className="rdp-frame"

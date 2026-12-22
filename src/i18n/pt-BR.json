@@ -3615,6 +3615,9 @@
     "domain": "Domínio (opcional)",
     "connect": "Conectar",
     "disconnect": "Desconectar",
+    "reconnectProgress": "Tentativa {{attempt}} de {{maximum}}",
+    "reconnectionFailed": "Não foi possível reconectar. Entre novamente para tentar de novo.",
+    "reconnectCertificateRequired": "O certificado do servidor precisa ser verificado. Entre novamente para verificá-lo.",
     "connecting": "Conectando…",
     "desktop": "Área de trabalho remota",
     "keyboardInput": "Entrada de teclado da área de trabalho remota",
@@ -3635,6 +3638,7 @@
     "replaceCertificate": "Substituir certificado confiável",
     "certificateStale": "A revisão do certificado expirou. Conecte novamente para verificar o certificado atual.",
     "status": {
+      "reconnecting": "Reconectando…",
       "connected": "Conectado",
       "connecting": "Conectando",
       "disconnected": "Desconectado",
