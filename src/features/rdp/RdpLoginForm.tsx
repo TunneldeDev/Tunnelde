@@ -8,20 +8,14 @@ import { SwitchRow } from "@/components/ui/form/Switch";
 import type { DesktopHostTarget } from "@/lib/api/desktopHosts";
 import type { RdpSessionSnapshot } from "@/lib/api/rdp";
 import type { LoginDraft } from "./loginDraft";
-import { RdpAdvancedSettings } from "./RdpAdvancedSettings";
-import type { RdpDisplay } from "./display";
-import type { RdpConnectionOptions } from "./options";
 
 interface Props {
   sessionId: string;
   draft: LoginDraft;
   setDraft: Dispatch<SetStateAction<LoginDraft>>;
+  onDomainChange: (domain: string) => void;
   password: string;
   setPassword: (value: string) => void;
-  options: RdpConnectionOptions;
-  saveOptions: (value: RdpConnectionOptions) => void;
-  display: RdpDisplay;
-  onDisplayChange: (value: RdpDisplay) => void;
   savedTarget: DesktopHostTarget | null;
   remember: boolean;
   setRemember: (value: boolean) => void;
@@ -29,7 +23,6 @@ interface Props {
   pending: boolean;
   ready: boolean;
   profileReady: boolean;
-  formError: string;
   onConnect: (event: FormEvent<HTMLFormElement>) => void;
 }
 
@@ -37,12 +30,9 @@ export function RdpLoginForm({
   sessionId,
   draft,
   setDraft,
+  onDomainChange,
   password,
   setPassword,
-  options,
-  saveOptions,
-  display,
-  onDisplayChange,
   savedTarget,
   remember,
   setRemember,
@@ -50,7 +40,6 @@ export function RdpLoginForm({
   pending,
   ready,
   profileReady,
-  formError,
   onConnect,
 }: Props) {
   const { t } = useTranslation();
@@ -100,9 +89,7 @@ export function RdpLoginForm({
             disabled={!ready || !profileReady}
             value={draft.domain}
             autoComplete="organization"
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, domain: event.target.value }))
-            }
+            onChange={(event) => onDomainChange(event.target.value)}
           />
         </Field>
       </div>
@@ -115,13 +102,6 @@ export function RdpLoginForm({
           onChange={(event) => setPassword(event.target.value)}
         />
       </Field>
-      <RdpAdvancedSettings
-        value={options}
-        onChange={saveOptions}
-        display={display}
-        onDisplayChange={onDisplayChange}
-        disabled={!profileReady}
-      />
       {savedTarget ? (
         <SwitchRow
           label={t("connect.remember")}
@@ -129,16 +109,6 @@ export function RdpLoginForm({
           onChange={setRemember}
           disabled={!ready || !profileReady}
         />
-      ) : null}
-      {snapshot.error ? (
-        <p className="rdp-error" role="alert">
-          {t(snapshot.error)}
-        </p>
-      ) : null}
-      {formError ? (
-        <p className="rdp-error" role="alert">
-          {formError}
-        </p>
       ) : null}
       <div className="rdp-login__actions">
         <Button

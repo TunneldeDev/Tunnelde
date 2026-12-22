@@ -6,12 +6,15 @@ import { RdpToolbar } from "./RdpToolbar";
 import { RdpConnectionStatus } from "./RdpConnectionStatus";
 import { RdpCertificateReview } from "./RdpCertificateReview";
 import type { DesktopHostProfile, DesktopHostTarget } from "@/lib/api/desktopHosts";
-import { fixedDesktopSize, isRdpDisplay, type RdpDisplay } from "./display";
+import { isRdpDisplay, type RdpDisplay } from "./display";
 import { validHost, validPort } from "@/features/connect/methods/validation";
 import { rdpApi, type RdpConnectionTarget, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import { api as ipcApi } from "@/lib/api/ipc";
 import { nativeEvents } from "@/lib/events/native";
-import { presentError } from "@/lib/api/errors";
+import { notifyError } from "@/lib/api/errors";
+import { useRdpLoginActions } from "./useRdpLoginActions";
+import { RdpAdvancedSettingsDialog } from "./RdpAdvancedSettings";
+import { createRdpFaultReporter } from "./diagnostics";
 import { RdpSurface } from "./RdpSurface";
 import { retainRemoteDesktopTarget } from "@/store/workspace/remoteDesktop";
 import { remoteDesktopTitle } from "@/lib/session/workspace/remoteDesktopTitle";
@@ -94,7 +97,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const [loginAttempt] = useState(() => createStore<AbortController | null>(() => null));
   const pending = useStore(loginAttempt, (attempt) => attempt !== null);
   const [trustPending, setTrustPending] = useState(false);
-  const [formError, setFormError] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const connectionFault = useRef(createRdpFaultReporter("connection"));
   const [display, setDisplay] = usePanelViewState<RdpDisplay>(
     "rdp.display",
     "window",
@@ -111,10 +115,13 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const viewActive = useRef(active && visible);
   const viewSpan = useRef(0);
   const page = useRef<HTMLElement>(null);
+  const fullscreenError = useCallback((message: string) => {
+    void notifyError(new Error(message), { domain: "rdp", operation: "fullscreen" });
+  }, []);
   const { fullscreen, toggleFullscreen } = useRdpFullscreen(
     page,
     active && visible && (snapshot.status === "connected" || snapshot.status === "reconnecting"),
-    setFormError,
+    fullscreenError,
   );
   useLayoutEffect(() => {
     const span = viewSpan.current;
@@ -160,7 +167,6 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   const applyProfile = useCallback(
     (profile: DesktopHostProfile) => {
-      setFormError("");
       setPassword(profile.password ?? "");
       setRemember(profile.password !== null);
       setDraft((current) => ({ ...current, domain: profile.options.domain }));
@@ -169,7 +175,9 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     },
     [setPassword, setRemember, setDraft, setDisplay, setOptions],
   );
-  const profileError = useCallback((reason: unknown) => setFormError(presentError(reason)), []);
+  const profileError = useCallback((reason: unknown) => {
+    void notifyError(reason, { domain: "rdp", operation: "loadProfile" });
+  }, []);
   const { profileReady, profileLoaded } = useRdpSavedProfile({
     api,
     target: savedTarget,
@@ -279,7 +287,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
           if (alive) applySnapshot(next);
         })
         .catch((reason) => {
-          if (alive) setFormError(presentError(reason));
+          if (alive) connectionFault.current.failed(reason);
         });
     }, 250);
     return () => {
@@ -303,6 +311,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     if (
       !target.hostId ||
       restoredDraft ||
+      settingsOpen ||
       autoConnected.current ||
       !ready ||
       !profileReady ||
@@ -322,6 +331,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   }, [
     target.hostId,
     restoredDraft,
+    settingsOpen,
     ready,
     profileReady,
     active,
@@ -332,120 +342,72 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     profileLoaded,
   ]);
 
-  const profileSaveQueue = useRef<Promise<void>>(Promise.resolve());
-  const saveProfile = useCallback(
-    async (
-      nextDisplay: RdpDisplay,
-      nextOptions: RdpConnectionOptions,
-      passwordToSave?: string,
-    ): Promise<boolean> => {
-      if (!savedTarget || !profileReady || !viewActive.current) return true;
-      const span = viewSpan.current;
-      const epoch = securityEpoch.current;
-      const isCurrent = () =>
-        viewActive.current &&
-        span === viewSpan.current &&
-        epoch === securityEpoch.current &&
-        savedTargetRef.current === savedTarget;
-      const request = {
-        action: "save" as const,
-        target: savedTarget,
-        ...(passwordToSave === undefined ? {} : { password: passwordToSave }),
-        options: { domain: draft.domain, display: nextDisplay, ...nextOptions },
-      };
-      const previous = profileSaveQueue.current;
-      const current = previous
-        .catch(() => undefined)
-        .then(() => (isCurrent() ? api.profile(request) : undefined))
-        .then(() => undefined);
-      profileSaveQueue.current = current;
-      try {
-        await current;
-        return isCurrent();
-      } catch (reason) {
-        if (isCurrent()) setFormError(t("rdp.profileSaveFailed", { error: presentError(reason) }));
-        return false;
-      }
+  const {
+    changePassword,
+    connect: connectWithSettings,
+    saveProfile,
+  } = useRdpLoginActions({
+    api,
+    sessionId,
+    draft,
+    password,
+    remember,
+    savedTarget,
+    profileReady,
+    ready,
+    viewActive,
+    viewSpan,
+    securityEpoch,
+    loginAttempt,
+    checkSession: !!panelController,
+    writePassword,
+    setPassword,
+    applySnapshot,
+    retainTarget: services?.retainTarget ?? retainRemoteDesktopTarget,
+    onMissingCredentials: (reconnect) => {
+      void notifyError(new Error("rdp.credentialsRequired"), {
+        domain: "rdp",
+        operation: reconnect ? "reconnect" : "connect",
+      });
     },
-    [api, draft.domain, profileReady, savedTarget, securityEpoch, t],
-  );
-
+    onConnectionError: (reason) => connectionFault.current.failed(reason),
+  });
   const connect = async (event?: FormEvent, justTrusted = false) => {
     event?.preventDefault();
-    if (!viewActive.current || !profileReady || !ready) return;
-    if (loginAttempt.getState()) return;
     if (snapshot.status === "probing" || (snapshot.certificate && !justTrusted)) return;
     if (!validHost(draft.host) || !validPort(draft.port)) {
-      setFormError(
-        t(
+      void notifyError(
+        new Error(
           !validHost(draft.host)
             ? "connectionMethods.invalidHost"
             : "connectionMethods.invalidPort",
         ),
+        { domain: "rdp", operation: "connect" },
       );
       return;
     }
-    if (!draft.username.trim() || !password) {
-      setFormError(t("rdp.credentialsRequired"));
-      return;
-    }
-    const attempt = new AbortController();
-    loginAttempt.setState(attempt, true);
-    setFormError("");
-    try {
-      if (panelController) {
-        const current = await api.session(sessionId);
-        if (attempt.signal.aborted) return;
-        if (
-          current?.status === "connected" ||
-          current?.status === "connecting" ||
-          current?.status === "reconnecting"
-        ) {
-          setFormError(t("rdp.alreadyConnected"));
-          return;
-        }
-      }
-      await writePassword(password);
-      if (attempt.signal.aborted) return;
-      if (!(await saveProfile(display, options, remember ? password : undefined))) return;
-      if (attempt.signal.aborted) return;
-      const next = await api.connect({
-        sessionId,
-        host: draft.host.trim(),
-        port: Number(draft.port),
-        username: draft.username.trim(),
-        domain: draft.domain.trim() || undefined,
-        password,
-        ...(savedTarget ? { hostId: savedTarget.hostId } : {}),
-        ...fixedDesktopSize(display, options.customWidth, options.customHeight),
-        ...options,
-      });
-      (services?.retainTarget ?? retainRemoteDesktopTarget)(sessionId, {
-        host: draft.host.trim(),
-        port: Number(draft.port),
-        username: draft.username.trim(),
-        ...(savedTarget ? { hostId: savedTarget.hostId } : {}),
-      });
-      applySnapshot(next);
-      setPassword("");
-    } catch (reason) {
-      if (!attempt.signal.aborted) {
-        setFormError(presentError(reason));
-        setPassword("");
-      }
-    } finally {
-      if (loginAttempt.getState() === attempt) loginAttempt.setState(null, true);
-    }
+    connectionFault.current.recovered();
+    await connectWithSettings(display, options, false, !!event);
   };
   useLayoutEffect(() => {
     currentConnect.current = connect;
   });
+  useEffect(() => {
+    if (snapshot.status === "error" && snapshot.error && !snapshot.certificate) {
+      connectionFault.current.failed(new Error(snapshot.error));
+    } else if (snapshot.status === "connected" || snapshot.status === "connecting") {
+      connectionFault.current.recovered();
+    }
+  }, [snapshot]);
+  useEffect(() => {
+    if (passwordError)
+      void notifyError(passwordError, { domain: "rdp", operation: "restorePassword" });
+  }, [passwordError]);
 
   const trustCertificate = async () => {
     const certificate = snapshot.certificate;
     if (!certificate || trustPending) return;
     setTrustPending(true);
-    setFormError("");
     try {
       const next = await api.trustCertificate(
         sessionId,
@@ -458,25 +420,34 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         await connect(undefined, true);
       }
     } catch (reason) {
-      setFormError(presentError(reason));
+      void notifyError(reason, { domain: "rdp", operation: "sessionAction" });
     } finally {
       setTrustPending(false);
     }
   };
 
   const disconnect = async () => {
+    autoConnected.current = true;
+    cancelLoginAttempt();
     try {
       applySnapshot(await api.disconnect(sessionId));
     } catch (reason) {
-      setFormError(presentError(reason));
+      void notifyError(reason, { domain: "rdp", operation: "sessionAction" });
     }
   };
 
-  const saveOptions = (next: RdpConnectionOptions) => {
+  const saveSettings = async (
+    next: RdpConnectionOptions,
+    nextDisplay: RdpDisplay,
+    reconnect: boolean,
+  ) => {
+    if (reconnect) {
+      if (!(await connectWithSettings(nextDisplay, next, true, true))) return false;
+    } else if (!(await saveProfile(nextDisplay, next))) return false;
     setOptions(next);
-    void saveProfile(display, next);
+    setDisplay(nextDisplay);
+    return true;
   };
-
   const saveDisplay = (next: RdpDisplay) => {
     setDisplay(next);
     void saveProfile(next, options);
@@ -491,7 +462,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         snapshot.inputEpoch,
       );
     } catch (reason) {
-      setFormError(presentError(reason));
+      void notifyError(reason, { domain: "rdp", operation: "sessionAction" });
     }
   };
 
@@ -516,26 +487,27 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
         onDisplayChange={(value) => {
           if (isRdpDisplay(value)) saveDisplay(value);
         }}
+        onSettings={() => setSettingsOpen(true)}
+        settingsDisabled={!ready || !profileReady || pending}
         onDisconnect={() => void disconnect()}
         onSecureAttention={() => void secureAttention()}
         fullscreen={fullscreen}
         onToggleFullscreen={() => void toggleFullscreen()}
       />
 
-      {formError && !showLogin ? (
-        <p className="rdp-error" role="alert">
-          {formError}
-        </p>
-      ) : null}
-      {passwordError ? (
-        <p className="rdp-error" role="alert">
-          {presentError(passwordError)}
-        </p>
-      ) : null}
+      <RdpAdvancedSettingsDialog
+        open={settingsOpen && active && visible}
+        connected={snapshot.status === "connected"}
+        value={options}
+        display={display}
+        onClose={() => setSettingsOpen(false)}
+        onSave={saveSettings}
+      />
 
       {showDesktop ? (
         <RdpSurface
           api={api}
+          onSnapshot={applySnapshot}
           key={`${snapshot.generation}:${snapshot.inputEpoch}`}
           sessionId={sessionId}
           generation={snapshot.generation}
@@ -565,12 +537,12 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
               sessionId={sessionId}
               draft={draft}
               setDraft={setDraft}
+              onDomainChange={(domain) => {
+                clearPassword();
+                setDraft((current) => ({ ...current, domain }));
+              }}
               password={password}
-              setPassword={setPassword}
-              options={options}
-              saveOptions={saveOptions}
-              display={display}
-              onDisplayChange={saveDisplay}
+              setPassword={changePassword}
               savedTarget={savedTarget}
               remember={remember}
               setRemember={setRemember}
@@ -578,7 +550,6 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
               pending={pending}
               ready={ready}
               profileReady={profileReady}
-              formError={formError}
               onConnect={(event) => void connect(event)}
             />
           ) : null}

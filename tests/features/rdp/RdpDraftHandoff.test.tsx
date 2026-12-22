@@ -1,3 +1,4 @@
+import { useToasts } from "@/store/ui/toasts";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -30,7 +31,7 @@ describe("RDP login draft across native window handoff", () => {
           domain: "OTHER",
         };
       const staged = f.mount(capsule, false);
-      await screen.findByRole("alert");
+      await waitFor(() => expect(useToasts.getState().items.length).toBeGreaterThan(0));
       await expect(staged.controller.waitReady(new AbortController().signal)).rejects.toBeDefined();
       staged.unmount();
       const owner = f.mount(capsule);
@@ -55,7 +56,8 @@ describe("RDP login draft across native window handoff", () => {
     fireEvent.click(screen.getByText("Advanced RDP settings"));
     fireEvent.click(screen.getByRole("switch", { name: "Clipboard synchronization" }));
     fireEvent.click(screen.getByRole("radio", { name: "Follow window" }));
-    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const saveCount = saves().length;
     const capsule = await f.capture(source);
     expect(f.password.write).toHaveBeenLastCalledWith(value, passwordIdentity);
@@ -149,7 +151,7 @@ describe("RDP login draft across native window handoff", () => {
       f.clearPrivate();
       if (failure === "rejected") f.password.read.mockRejectedValueOnce(new Error("stale lease"));
       const destination = f.mount(capsule, false);
-      await screen.findByRole("alert");
+      await waitFor(() => expect(useToasts.getState().items.length).toBeGreaterThan(0));
       await expect(
         destination.controller.waitReady(new AbortController().signal),
       ).rejects.toBeDefined();
@@ -175,7 +177,7 @@ describe("RDP login draft across native window handoff", () => {
         });
       else f.clearPrivate();
       const staged = f.mount(capsule, false);
-      await screen.findByRole("alert");
+      await waitFor(() => expect(useToasts.getState().items.length).toBeGreaterThan(0));
       await expect(staged.controller.waitReady(new AbortController().signal)).rejects.toBeDefined();
       staged.unmount();
       // A new empty flush is a new draft, and cannot revive an old capsule.
@@ -214,7 +216,7 @@ describe("RDP login draft across native window handoff", () => {
       f.clearPrivate();
       act(() => securityListeners.forEach((changed) => changed()));
       if (!complete) await act(async () => finish("unsent-secret"));
-      await screen.findByRole("alert");
+      await waitFor(() => expect(useToasts.getState().items.length).toBeGreaterThan(0));
       await expect(
         destination.controller.waitReady(new AbortController().signal),
       ).rejects.toBeDefined();
@@ -259,7 +261,9 @@ describe("RDP login draft across native window handoff", () => {
     destination.retarget({ ...target, hostId: "replacement" });
     await waitFor(() => expect(loads()).toHaveLength(2));
     expect(loads().at(-1)?.[0].target.hostId).toBe("replacement");
-    expect(screen.getByLabelText("Password")).toHaveProperty("value", "vault-secret");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Password")).toHaveProperty("value", "vault-secret"),
+    );
     expect(rdpApi.connect).toHaveBeenCalledOnce();
   });
 
