@@ -13,6 +13,7 @@ import { nativeEvents } from "@/lib/events/native";
 import { presentError } from "@/lib/api/errors";
 import { RdpSurface } from "./RdpSurface";
 import { retainRemoteDesktopTarget } from "@/store/workspace/remoteDesktop";
+import { remoteDesktopTitle } from "@/lib/session/workspace/remoteDesktopTitle";
 import { usePanelViewState, usePanelViewController } from "@/lib/panels/state/viewState";
 import { useRdpPassword } from "./useRdpPassword";
 import { useRdpSavedProfile } from "./useRdpSavedProfile";
@@ -482,7 +483,10 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   return (
     <section ref={page} className="rdp-page" aria-label={t("rdp.title")}>
       <RdpToolbar
-        endpoint={`${draft.host || target.host}:${draft.port || target.port}`}
+        endpoint={remoteDesktopTitle({
+          host: draft.host || target.host,
+          port: draft.port || target.port,
+        })}
         status={snapshot.status}
         display={display}
         customWidth={options.customWidth}
@@ -527,9 +531,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
             <div className="rdp-placeholder" role="status">
               <span className="rdp-spinner" aria-hidden="true" />
               <strong>{t("rdp.connecting")}</strong>
-              <span>
-                {draft.host}:{draft.port}
-              </span>
+              <span>{remoteDesktopTitle(draft)}</span>
             </div>
           ) : null}
 

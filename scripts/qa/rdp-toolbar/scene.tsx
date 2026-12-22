@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { setLanguage } from "@/i18n/i18n";
 import { RdpToolbar } from "@/features/rdp/RdpToolbar";
 import type { RdpDisplay } from "@/features/rdp/display";
+import { remoteDesktopTitle } from "@/lib/session/workspace/remoteDesktopTitle";
 
 const params = new URLSearchParams(window.location.search);
 await setLanguage(params.get("language") === "de-DE" ? "de-DE" : "zh-CN");
@@ -26,11 +27,14 @@ function Scene() {
   return (
     <section ref={page} className="rdp-page" style={{ height: "100%" }}>
       <RdpToolbar
-        endpoint={
-          params.has("long")
-            ? `${"long-desktop-address-".repeat(10)}.example.invalid:3389`
-            : "192.0.2.10:3389"
-        }
+        endpoint={remoteDesktopTitle({
+          host:
+            params.get("host") ??
+            (params.has("long")
+              ? `${"long-desktop-address-".repeat(10)}.example.invalid`
+              : "192.0.2.10"),
+          port: params.get("port") ?? 3389,
+        })}
         status={params.get("status") === "connected" ? "connected" : "connecting"}
         display={display}
         customWidth={3440}
