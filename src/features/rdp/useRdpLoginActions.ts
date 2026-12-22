@@ -14,8 +14,11 @@ interface Props {
   draft: LoginDraft;
   password: string;
   remember: boolean;
+  savedPasswordAvailable: boolean;
+  onSavedPassword: (available: boolean) => void;
   savedTarget: DesktopHostTarget | null;
   profileReady: boolean;
+  profileLoaded: boolean;
   ready: boolean;
   viewActive: RefObject<boolean>;
   viewSpan: RefObject<number>;
@@ -47,6 +50,9 @@ export function useRdpLoginActions(props: Props) {
   });
   const passwordRevision = useRef(0);
   const clearedByUser = useRef(false);
+  useLayoutEffect(() => {
+    if (props.savedPasswordAvailable) clearedByUser.current = false;
+  }, [props.savedPasswordAvailable]);
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const changePassword = (value: string) => {
     passwordRevision.current++;
@@ -120,6 +126,7 @@ export function useRdpLoginActions(props: Props) {
         !password &&
         allowSavedPassword &&
         p.remember &&
+        p.profileLoaded &&
         p.savedTarget &&
         !clearedByUser.current
       ) {
@@ -129,6 +136,7 @@ export function useRdpLoginActions(props: Props) {
           password = profile.password ?? "";
           loadedPassword = true;
         }
+        p.onSavedPassword(!!password);
       }
       if (!admitted()) return false;
       if (!p.draft.username.trim() || !password) {
@@ -155,6 +163,7 @@ export function useRdpLoginActions(props: Props) {
       if (reconnect || (!loadedPassword && passwordRevision.current > 0)) {
         if (!(await saveProfile(display, options, !reconnect && p.remember ? password : undefined)))
           return false;
+        if (!reconnect && p.remember) p.onSavedPassword(true);
       }
       if (!admitted()) return false;
       // Resolve usable credentials and save successfully before stopping the desktop.

@@ -16,6 +16,27 @@ import type { DesktopHostProfile } from "@/lib/api/desktopHosts";
 import { viewStateSnapshot } from "@/lib/session/workspace/viewState";
 
 describe("RDP login draft across native window handoff", () => {
+  it("reconnects a moved desktop on demand without claiming a confirmed saved password before reading", async () => {
+    const f = fixture();
+    const source = f.mount();
+    await screen.findByText("Desktop pixels");
+    const destination = f.mount(await f.capture(source), false);
+    await ready(destination.controller);
+    destination.activate();
+    fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
+    const password = await screen.findByLabelText("Password");
+    expect(password).toHaveProperty("value", "");
+    expect(password).toHaveProperty("placeholder", "");
+    expect(loads()).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(rdpApi.connect).toHaveBeenCalledTimes(2));
+    expect(rdpApi.connect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ password: "vault-secret", domain: "SAVED" }),
+    );
+    expect(loads()).toHaveLength(2);
+    expect(saves()).toHaveLength(0);
+  });
+
   it.each(["missing", "malformed", "identity mismatch"])(
     "rejects %s proof during staging but allows manual owned recovery",
     async (reason) => {
@@ -258,12 +279,19 @@ describe("RDP login draft across native window handoff", () => {
     const capsule = await f.capture(await f.sourceDraft("unsent-secret"));
     const destination = f.mount(capsule, false);
     await ready(destination.controller);
+    let finish!: (value: DesktopHostProfile) => void;
+    vi.mocked(rdpApi.profile).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     destination.retarget({ ...target, hostId: "replacement" });
     await waitFor(() => expect(loads()).toHaveLength(2));
     expect(loads().at(-1)?.[0].target.hostId).toBe("replacement");
-    await waitFor(() =>
-      expect(screen.getByLabelText("Password")).toHaveProperty("value", "vault-secret"),
-    );
+    expect(screen.getByLabelText("Password")).toHaveProperty("value", "");
+    expect(screen.getByRole("button", { name: "Connect" })).toHaveProperty("disabled", true);
+    await act(async () => finish({ ...profile, password: "replacement-secret" }));
+    expect(screen.getByLabelText("Password")).toHaveProperty("value", "replacement-secret");
     expect(rdpApi.connect).toHaveBeenCalledOnce();
   });
 

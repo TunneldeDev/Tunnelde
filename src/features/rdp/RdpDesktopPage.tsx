@@ -21,6 +21,7 @@ import { remoteDesktopTitle } from "@/lib/session/workspace/remoteDesktopTitle";
 import { usePanelViewState, usePanelViewController } from "@/lib/panels/state/viewState";
 import { useRdpPassword } from "./useRdpPassword";
 import { useRdpSavedProfile } from "./useRdpSavedProfile";
+import { useRdpSavedPassword } from "./useRdpSavedPassword";
 import { readRdpProfileHandoff, useRdpSavedTarget } from "./profileHandoff";
 import { useRdpFullscreen } from "./useRdpFullscreen";
 import type { RdpDesktopServices } from "./windowServices";
@@ -136,6 +137,11 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const savedTargetRef = useRef<DesktopHostTarget | null>(null);
   const markedGenerations = useRef(new Set<string>());
   const savedTarget = useRdpSavedTarget(target, draft);
+  const {
+    available: savedPasswordAvailable,
+    confirm: confirmSavedPassword,
+    invalidate: invalidateSavedPassword,
+  } = useRdpSavedPassword({ api, target: savedTarget, securityVersion }, draft.domain, remember);
   useLayoutEffect(() => {
     savedTargetRef.current = savedTarget;
   }, [savedTarget]);
@@ -163,13 +169,14 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
 
   const applyProfile = useCallback(
     (profile: DesktopHostProfile) => {
+      confirmSavedPassword(profile.options.domain, !!profile.password);
       setPassword(profile.password ?? "");
       setRemember(profile.password !== null);
       setDraft((current) => ({ ...current, domain: profile.options.domain }));
       setDisplay(profile.options.display);
       setOptions(normalizeRdpOptions(profile.options));
     },
-    [setPassword, setRemember, setDraft, setDisplay, setOptions],
+    [setPassword, setRemember, setDraft, setDisplay, setOptions, confirmSavedPassword],
   );
   const profileError = useCallback((reason: unknown) => {
     void notifyError(reason, { domain: "rdp", operation: "loadProfile" });
@@ -348,8 +355,11 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     draft,
     password,
     remember,
+    savedPasswordAvailable,
+    onSavedPassword: (available) => confirmSavedPassword(draft.domain, available),
     savedTarget,
     profileReady,
+    profileLoaded,
     ready,
     viewActive,
     viewSpan,
@@ -538,11 +548,16 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
               draft={draft}
               setDraft={setDraft}
               onDomainChange={(domain) => {
-                clearPassword();
+                changePassword("");
+                invalidateSavedPassword();
                 setDraft((current) => ({ ...current, domain }));
               }}
               password={password}
-              setPassword={changePassword}
+              savedPassword={savedPasswordAvailable}
+              setPassword={(value) => {
+                if (!value) invalidateSavedPassword();
+                changePassword(value);
+              }}
               savedTarget={savedTarget}
               remember={remember}
               setRemember={setRemember}

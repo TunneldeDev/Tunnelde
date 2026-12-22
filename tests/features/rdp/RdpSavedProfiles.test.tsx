@@ -71,6 +71,76 @@ beforeEach(() => {
 });
 
 describe("saved RDP connection workflow", () => {
+  it("shows the shared saved-password field after disconnect and loads only on deliberate reconnect", async () => {
+    vi.mocked(rdpApi.disconnect).mockResolvedValue(state({ generation: 2, revision: 2 }));
+    open();
+    await screen.findByText("Desktop pixels");
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    const password = await screen.findByLabelText("Password");
+    expect(password).toHaveProperty("value", "");
+    expect(password).toHaveProperty("placeholder", "••••••••");
+    expect(vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "load")).toHaveLength(
+      1,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(rdpApi.connect).toHaveBeenCalledTimes(2));
+    expect(rdpApi.connect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ password: "vault-secret", domain: "QA" }),
+    );
+    expect(vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "load")).toHaveLength(
+      2,
+    );
+    expect(vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "save")).toHaveLength(
+      0,
+    );
+  });
+
+  it.each(["clear", "domain", "remember", "host"])(
+    "invalidates the saved-password hint after %s is edited",
+    async (change) => {
+      vi.mocked(rdpApi.disconnect).mockResolvedValue(state({ generation: 2, revision: 2 }));
+      open();
+      await screen.findByText("Desktop pixels");
+      fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+      const password = await screen.findByLabelText("Password");
+      expect(password).toHaveProperty("placeholder", "••••••••");
+      if (change === "clear") {
+        fireEvent.change(password, { target: { value: "typed" } });
+        fireEvent.change(password, { target: { value: "" } });
+      }
+      if (change === "domain") {
+        fireEvent.change(screen.getByLabelText("Domain (optional)"), {
+          target: { value: "OTHER" },
+        });
+        fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "QA" } });
+      }
+      if (change === "remember")
+        fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
+      if (change === "host")
+        fireEvent.change(screen.getByLabelText("Host"), { target: { value: "other.test" } });
+      expect(password).toHaveProperty("placeholder", "");
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+      await act(async () => {});
+      expect(rdpApi.connect).toHaveBeenCalledOnce();
+      expect(
+        vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "load"),
+      ).toHaveLength(1);
+    },
+  );
+
+  it("removes the hint after a deliberate read misses and does not refill an empty password", async () => {
+    vi.mocked(rdpApi.disconnect).mockResolvedValue(state({ generation: 2, revision: 2 }));
+    open();
+    await screen.findByText("Desktop pixels");
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    const password = await screen.findByLabelText("Password");
+    vi.mocked(rdpApi.profile).mockResolvedValue({ ...profile, password: null });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(password).toHaveProperty("placeholder", ""));
+    expect(password).toHaveProperty("value", "");
+    expect(rdpApi.connect).toHaveBeenCalledOnce();
+  });
+
   it("keeps the loaded profile password but clears it when the user edits the domain", async () => {
     vi.mocked(rdpApi.session).mockResolvedValue(
       state({ status: "error", error: "rdp.connectionFailed" }),

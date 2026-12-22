@@ -3,7 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Field, Input } from "@/components/ui/form/Field";
-import { PasswordInput } from "@/components/ui/form/PasswordInput";
+import { SavedPasswordField } from "@/components/ui/form/SavedPasswordField";
 import { SwitchRow } from "@/components/ui/form/Switch";
 import type { DesktopHostTarget } from "@/lib/api/desktopHosts";
 import type { RdpSessionSnapshot } from "@/lib/api/rdp";
@@ -15,6 +15,7 @@ interface Props {
   setDraft: Dispatch<SetStateAction<LoginDraft>>;
   onDomainChange: (domain: string) => void;
   password: string;
+  savedPassword: boolean;
   setPassword: (value: string) => void;
   savedTarget: DesktopHostTarget | null;
   remember: boolean;
@@ -32,6 +33,7 @@ export function RdpLoginForm({
   setDraft,
   onDomainChange,
   password,
+  savedPassword,
   setPassword,
   savedTarget,
   remember,
@@ -93,15 +95,14 @@ export function RdpLoginForm({
           />
         </Field>
       </div>
-      <Field label={t("connect.password")} htmlFor={`rdp-password-${sessionId}`}>
-        <PasswordInput
-          id={`rdp-password-${sessionId}`}
-          disabled={!ready || !profileReady}
-          autoComplete="off"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </Field>
+      <SavedPasswordField
+        id={`rdp-password-${sessionId}`}
+        saved={savedPassword}
+        disabled={!ready || !profileReady}
+        autoComplete="off"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
       {savedTarget ? (
         <SwitchRow
           label={t("connect.remember")}

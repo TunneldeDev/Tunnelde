@@ -35,6 +35,9 @@ function fixture(extra: Partial<Props> = {}) {
     remember: true,
     savedTarget: target,
     profileReady: true,
+    profileLoaded: true,
+    savedPasswordAvailable: true,
+    onSavedPassword: vi.fn(),
     ready: true,
     viewActive: { current: true },
     viewSpan: { current: 0 },
@@ -91,6 +94,20 @@ describe("RDP deliberate credential recovery", () => {
     await act(async () => expect(await f.connect(false)).toBe(true));
     expect(f.api.profile).toHaveBeenCalledExactlyOnceWith({ action: "load", target });
     expect(f.api.disconnect).not.toHaveBeenCalled();
+    expect(f.props.onSavedPassword).toHaveBeenCalledWith(true);
+  });
+  it("loads on deliberate reconnect after hydration even without a local confirmation marker", async () => {
+    const f = fixture({ savedPasswordAvailable: false });
+    await act(async () => expect(await f.connect()).toBe(true));
+    expect(f.api.connect).toHaveBeenCalledWith(
+      expect.objectContaining({ password: "test-secret" }),
+    );
+  });
+  it("does not load credentials before profile hydration completes", async () => {
+    const f = fixture({ savedPasswordAvailable: false, profileLoaded: false });
+    await act(async () => expect(await f.connect()).toBe(false));
+    expect(f.api.profile).not.toHaveBeenCalled();
+    expect(f.api.disconnect).not.toHaveBeenCalled();
   });
   it.each([{ remember: false }, { savedTarget: null }] as Partial<Props>[])(
     "keeps the session if credentials cannot be recovered %j",
@@ -107,6 +124,7 @@ describe("RDP deliberate credential recovery", () => {
     vi.mocked(f.api.profile).mockResolvedValue({ ...profile, password });
     await act(async () => expect(await f.connect()).toBe(false));
     expect(f.api.disconnect).not.toHaveBeenCalled();
+    expect(f.props.onSavedPassword).toHaveBeenCalledWith(false);
   });
   it("rejects credentials for a different domain", async () => {
     const f = fixture({
