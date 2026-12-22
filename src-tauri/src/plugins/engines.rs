@@ -3,11 +3,11 @@
 impl super::manifest::PluginManifest {
     pub(super) fn require_runtime(&self) -> crate::error::AppResult<()> {
         if let Some(range) = self.engines.get("tunnelde") {
-            if !supports_host(range, env!("CARGO_PKG_VERSION")) {
+            if !supports_host(range, crate::build_info::VERSION) {
                 return Err(crate::error::AppError::PluginEngineUnsupported {
                     plugin_id: self.id.clone(),
                     plugin_version: self.version.clone(),
-                    host_version: env!("CARGO_PKG_VERSION").into(),
+                    host_version: crate::build_info::VERSION.into(),
                     required: range.clone(),
                 });
             }

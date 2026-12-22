@@ -69,6 +69,16 @@ Nightly workflow, and publication rejects creating, resuming or publishing Night
 releases. Use local development builds instead. Historical Nightly versions remain
 readable and comparable for compatibility with existing installations and metadata.
 
+`pnpm build:local` embeds `X.Y.Z-debug.<hash>` in the application and installer.
+It reads the stable base from the local `upstream/main` reference and uses the
+current commit's abbreviated Git hash. It does not fetch. If the reference is
+unavailable, it reports the checked-in version core as the fallback. Use
+`pnpm build:local --base-version X.Y.Z` to select a base explicitly. For an
+all-digit hash starting with zero, the suffix includes a leading `g` so it
+remains a valid SemVer identifier. The command builds the current working tree
+and leaves the release version files unchanged. It does not create signed
+updater artifacts or allocate a release tag.
+
 A build begins as a staging draft. It becomes public only after all four desktop
 targets, signatures and `latest.json` pass verification. Beta versions are
 public prereleases; only the current stable publication becomes Latest.
