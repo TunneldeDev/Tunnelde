@@ -156,6 +156,60 @@ fn saturated_motion_preserves_session_held_state_and_fifo_without_replay() {
 }
 
 #[test]
+fn motion_during_a_blocked_resize_leaves_room_for_more_than_one_click() {
+    let registry = Registry::default();
+    let (input, mut received) = RdpInputSender::channel(RDP_INPUT_EVENT_QUEUE_CAPACITY);
+    let (state, cancelled) = registry.register("session".into(), input, None).unwrap();
+    let mut sessions = registry.sessions();
+    let s = sessions.get_mut("session").unwrap();
+    connected(s);
+    admit_input(
+        s,
+        state.generation,
+        0,
+        InputRequest::Resize {
+            width: 1280,
+            height: 800,
+        },
+    )
+    .unwrap();
+    for _ in 0..2 * RDP_INPUT_EVENT_QUEUE_CAPACITY {
+        admit_input(
+            s,
+            state.generation,
+            0,
+            InputRequest::PointerMove { x: 1, y: 1 },
+        )
+        .unwrap();
+    }
+    for pressed in [true, false, true, false] {
+        admit_input(s, state.generation, 0, button(pressed)).unwrap();
+    }
+    assert!(!*cancelled.borrow());
+    assert!(s.held.is_empty());
+    assert!(matches!(
+        received.try_recv(),
+        Ok(RdpInputEvent::Resize { .. })
+    ));
+    assert_motion(receive(&mut received), 1, 1);
+    for _ in 0..4 {
+        assert!(
+            matches!(receive(&mut received), FastPathInputEvent::MouseEvent(mouse)
+            if mouse.flags.contains(PointerFlags::LEFT_BUTTON))
+        );
+    }
+    s.resize.received((1280, 800));
+    admit_input(
+        s,
+        state.generation,
+        0,
+        InputRequest::PointerMove { x: 3, y: 3 },
+    )
+    .unwrap();
+    assert_motion(receive(&mut received), 3, 3);
+}
+
+#[test]
 fn actual_queue_exhaustion_still_cancels_for_lossless_input() {
     for request in [
         control(true),
@@ -169,10 +223,6 @@ fn actual_queue_exhaustion_still_cancels_for_lossless_input() {
         },
         InputRequest::Text { text: "a".into() },
         InputRequest::SecureAttention,
-        InputRequest::Resize {
-            width: 1280,
-            height: 800,
-        },
     ] {
         let registry = Registry::default();
         let (input, mut received) = RdpInputSender::channel(1);

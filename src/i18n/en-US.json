@@ -3604,6 +3604,8 @@
     "connect": "Connect",
     "disconnect": "Disconnect",
     "reconnectProgress": "Attempt {{attempt}} of {{maximum}}",
+    "resizeStalled": "The remote desktop hasn’t switched to {{width}} × {{height}}. Reconnect at this resolution?",
+    "retryResize": "Reconnect",
     "reconnectionFailed": "Could not reconnect. Sign in again to retry.",
     "reconnectCertificateRequired": "The server certificate needs review. Sign in again to verify it.",
     "connecting": "Connecting…",

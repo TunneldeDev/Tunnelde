@@ -3618,6 +3618,8 @@
     "connect": "Se connecter",
     "disconnect": "Déconnecter",
     "reconnectProgress": "Tentative {{attempt}} sur {{maximum}}",
+    "resizeStalled": "Le Bureau à distance n’est pas encore passé à {{width}} × {{height}}. Se reconnecter avec cette résolution ?",
+    "retryResize": "Se reconnecter",
     "reconnectionFailed": "La reconnexion a échoué. Connectez-vous à nouveau pour réessayer.",
     "reconnectCertificateRequired": "Le certificat du serveur doit être vérifié. Connectez-vous à nouveau pour le vérifier.",
     "connecting": "Connexion…",

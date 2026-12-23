@@ -33,6 +33,11 @@ Restoring a minimized window refreshes the desktop. If an established connection
 loses its transport, the tab shows retry progress. **Cancel** stops the retries.
 Connection errors appear in the lower-right notification area.
 
+If the server requires a new connection to change resolution, Tunnelde reconnects
+at the latest requested size. If a size change remains pending for eight seconds,
+the lower-right notification offers **Reconnect**. You can dismiss it to keep
+waiting. It disappears when the requested desktop arrives.
+
 The native client uses TLS and CredSSP. Normal TLS validation checks the server
 certificate and name. If that validation fails, connection stops before sign-in
 and the tab shows the SHA-256 certificate fingerprint. Verify it through the

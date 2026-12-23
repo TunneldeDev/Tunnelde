@@ -21,6 +21,7 @@ mod frame;
 pub(crate) mod input;
 mod keyboard;
 pub(crate) mod preflight;
+mod resize;
 mod worker;
 use frame::Frame;
 use keyboard::keyboard_event;
@@ -63,6 +64,8 @@ pub(crate) struct SessionSnapshot {
     generation: u64,
     input_epoch: u64,
     reconnect_attempt: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stalled_resize: Option<resize::StalledResize>,
     certificate: Option<certificate::Challenge>,
     target: Option<ConnectionTarget>,
 }
@@ -82,7 +85,7 @@ struct Session {
     state: SessionSnapshot,
     frame: Frame,
     input: Option<RdpInputSender>,
-    resize_target: Option<(u16, u16)>,
+    resize: resize::Resize,
     held: HashMap<String, ironrdp_pdu::input::fast_path::FastPathInputEvent>,
     cancel: tokio::sync::watch::Sender<bool>,
     retry: Option<ConnectRequest>,
@@ -111,7 +114,7 @@ impl Session {
             input.request_close();
         }
         self.frame = Frame::default();
-        self.resize_target = None;
+        self.resize = Default::default();
         self.held.clear();
         self.retry = None;
         self.state.status = if error.is_some() {
@@ -186,6 +189,7 @@ impl Registry {
             revision: 0,
             input_epoch: 0,
             reconnect_attempt: 0,
+            stalled_resize: None,
             generation: self
                 .counter
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
@@ -198,7 +202,7 @@ impl Registry {
                 state: state.clone(),
                 frame: Frame::default(),
                 input: Some(input),
-                resize_target: None,
+                resize: Default::default(),
                 held: HashMap::new(),
                 cancel,
                 retry: None,
@@ -347,10 +351,7 @@ pub(crate) fn rdp_session(
     registry: tauri::State<'_, Registry>,
     session_id: String,
 ) -> Option<SessionSnapshot> {
-    registry
-        .sessions()
-        .get(&session_id)
-        .map(|s| s.state.clone())
+    registry.sessions().get(&session_id).map(Session::snapshot)
 }
 
 #[tauri::command]

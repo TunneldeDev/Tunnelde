@@ -538,6 +538,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
           sessionId={sessionId}
           generation={snapshot.generation}
           inputEpoch={snapshot.inputEpoch}
+          stalledResize={snapshot.stalledResize}
           visible={visible}
           active={active}
           display={display}

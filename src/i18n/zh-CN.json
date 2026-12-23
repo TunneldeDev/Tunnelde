@@ -3604,6 +3604,8 @@
     "connect": "连接",
     "disconnect": "断开连接",
     "reconnectProgress": "第 {{attempt}} 次尝试，共 {{maximum}} 次",
+    "resizeStalled": "远程桌面尚未切换到 {{width}} × {{height}}。要按此分辨率重新连接吗？",
+    "retryResize": "重新连接",
     "reconnectionFailed": "自动重连失败。请重新连接。",
     "reconnectCertificateRequired": "服务器证书需要核对。请重新连接并确认。",
     "connecting": "正在连接…",

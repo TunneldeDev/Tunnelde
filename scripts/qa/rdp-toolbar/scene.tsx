@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { setLanguage } from "@/i18n/i18n";
 import { RdpToolbar } from "@/features/rdp/RdpToolbar";
 import { RdpSurface } from "@/features/rdp/RdpSurface";
+import { ToastHost } from "@/components/ui/overlay/Toast";
 import { rdpApi, type RdpInputRequest } from "@/lib/api/rdp";
 import type { RdpDisplay } from "@/features/rdp/display";
 import { remoteDesktopTitle } from "@/lib/session/workspace/remoteDesktopTitle";
@@ -80,6 +81,7 @@ function Scene() {
           sessionId="qa-desktop"
           generation={1}
           inputEpoch={0}
+          stalledResize={params.has("stalled") ? { id: 9, width: 1920, height: 1080 } : undefined}
           active
           visible
           api={mockApi}
@@ -101,6 +103,7 @@ createRoot(document.getElementById("root")!).render(
   <div className="app">
     <div className="panel" style={{ height: "100%" }}>
       <Scene />
+      <ToastHost />
     </div>
   </div>,
 );

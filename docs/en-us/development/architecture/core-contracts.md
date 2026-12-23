@@ -320,6 +320,20 @@ Accepted input keeps its queue order.
 A closed receiver rejects input without cancelling the worker, which owns the
 terminal or recovery decision. Ownership releases follow the same distinction.
 
+Resolution requests also leave two release slots free. When the queue is busy,
+the worker retains only the latest unsent size and retries admission every 50 ms.
+While waiting for the new frame, further pointer motion requires progress on
+the client's input queue so repeated moves cannot crowd out clicks.
+After eight seconds without a matching desktop frame, session reads expose the
+pending dimensions and request ID. The visible active owner can confirm recovery
+through the existing input lease, generation and epoch checks. The worker checks
+the ID and pending state and handles confirmation outside the busy input queue.
+A matching frame retires the prompt. An idle desktop alone never triggers it.
+An IronRDP display fallback or a confirmed stalled resize uses the same bounded
+recovery path as transport loss. A fresh client requests the most recent size
+with a minimum login size of 640 × 480. The replacement does not replay the old
+queue or repeat a resize if the server negotiated a different size.
+
 After the first desktop frame, a typed transient socket failure can start up to
 three automatic reconnection attempts, delayed by 1, 3 and 6 seconds within a
 45-second recovery window. Each attempt has at most 12 seconds to deliver its

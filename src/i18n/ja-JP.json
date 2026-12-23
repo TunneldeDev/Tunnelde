@@ -3603,6 +3603,8 @@
     "connect": "接続",
     "disconnect": "切断",
     "reconnectProgress": "{{maximum}} 回中 {{attempt}} 回目の試行",
+    "resizeStalled": "リモートデスクトップが {{width}} × {{height}} に切り替わっていません。この解像度で再接続しますか？",
+    "retryResize": "再接続",
     "reconnectionFailed": "再接続できませんでした。再度サインインしてお試しください。",
     "reconnectCertificateRequired": "サーバー証明書の確認が必要です。再度サインインして確認してください。",
     "connecting": "接続中…",

@@ -135,6 +135,48 @@ function assertBounded(layout, label) {
   }
 }
 
+test("a pending resolution offers reconnect in the lower right, including fullscreen", async () => {
+  for (const [language, theme, width, fullscreen] of [
+    ["de-DE", "light", 360, false],
+    ["zh-CN", "dark", 1184, true],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    try {
+      const messages = JSON.parse(await readFile(join(root, `src/i18n/${language}.json`), "utf8"));
+      await open(page, { language, theme, status: "connected", keyboard: "1", stalled: "1" });
+      if (fullscreen) {
+        await page.getByRole("button", { name: messages.rdp.fullscreen, exact: true }).click();
+        await page.waitForFunction(() => document.fullscreenElement !== null);
+      }
+      const notice = page.locator(".td-toast");
+      await notice.waitFor();
+      assert.match(await notice.textContent(), /1920 × 1080/);
+      assert.ok(
+        await notice.evaluate((node) => {
+          const rect = node.getBoundingClientRect();
+          return (
+            rect.left >= 0 &&
+            rect.right <= innerWidth &&
+            rect.right > innerWidth - 50 &&
+            rect.bottom <= innerHeight &&
+            rect.bottom > innerHeight - 100 &&
+            node.scrollWidth <= node.clientWidth &&
+            (!document.fullscreenElement || document.fullscreenElement.contains(node))
+          );
+        }),
+      );
+      await notice.getByRole("button", { name: messages.rdp.retryResize }).click();
+      await notice.waitFor({ state: "detached" });
+      assert.deepEqual(
+        await page.evaluate(() => window.rdpInput.filter((event) => event.kind === "retryResize")),
+        [{ kind: "retryResize", id: 9 }],
+      );
+    } finally {
+      await page.close();
+    }
+  }
+});
+
 test("RDP keyboard input returns to a visible local toolbar and Tabs to its first control", async () => {
   const page = await browser.newPage();
   try {

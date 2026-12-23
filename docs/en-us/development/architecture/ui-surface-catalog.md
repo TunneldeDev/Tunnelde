@@ -124,6 +124,8 @@ and fingerprints before authentication, using a credential-free TLS preflight. A
 keyboard textarea supports composition and paste, while the canvas maps scaled mouse
 coordinates. Focus loss releases input. Hidden tabs suspend paint/resize while keeping
 the native session. An explicit switch can launch the configured external RDP client instead.
+An active visible desktop uses the shared lower-right notification to offer
+reconnection at a pending resolution. Recovery, hiding or retiring the view clears it.
 Connected toolbars show a localized `Ctrl+Alt+Home` return hint associated with remote
 keyboard input for assistive technology. From that input, the shortcut focuses the
 local toolbar with a visible outline and releases held input through blur. The next

@@ -3619,6 +3619,8 @@
     "connect": "Conectar",
     "disconnect": "Desconectar",
     "reconnectProgress": "Tentativa {{attempt}} de {{maximum}}",
+    "resizeStalled": "A área de trabalho remota ainda não mudou para {{width}} × {{height}}. Reconectar com essa resolução?",
+    "retryResize": "Reconectar",
     "reconnectionFailed": "Não foi possível reconectar. Entre novamente para tentar de novo.",
     "reconnectCertificateRequired": "O certificado do servidor precisa ser verificado. Entre novamente para verificá-lo.",
     "connecting": "Conectando…",

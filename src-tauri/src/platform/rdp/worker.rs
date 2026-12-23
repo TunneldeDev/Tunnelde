@@ -52,6 +52,7 @@ enum End {
     Closed,
     Failed(&'static str),
     Transient,
+    Resize,
     Timeout,
     Cancelled,
 }
@@ -60,6 +61,7 @@ impl End {
     fn retryable(&self, established: bool, recovering: bool, certificate: bool) -> bool {
         !certificate
             && (self == &Self::Transient && (established || recovering)
+                || self == &Self::Resize && established
                 || self == &Self::Timeout && recovering && !established)
     }
 }
@@ -67,22 +69,17 @@ impl End {
 enum Action {
     None,
     Publish,
-    AwaitFrame,
     End(End),
 }
 
 #[derive(Default)]
 struct Events {
     established: bool,
-    waiting: bool,
 }
 
 impl Events {
     fn new() -> Self {
-        Self {
-            waiting: true,
-            ..Self::default()
-        }
+        Self::default()
     }
 
     fn handle(&mut self, session: &mut Session, event: RdpOutputEvent) -> Action {
@@ -91,22 +88,22 @@ impl Events {
                 if session.frame.apply(update).is_err() {
                     return Action::End(End::Failed(FRAME_FAILED));
                 }
-                let first = self.waiting;
-                self.waiting = false;
+                let first = !self.established;
+                let was_stalled = session.resize.stalled().is_some();
+                session.resize.received(session.frame.size());
                 self.established = true;
                 session.state.status = "connected";
                 session.state.reconnect_attempt = 0;
                 session.state.revision += 1;
-                if first {
+                if first || (was_stalled && session.resize.stalled().is_none()) {
                     Action::Publish
                 } else {
                     Action::None
                 }
             }
-            RdpOutputEvent::DisplayResizeFallback(_) => {
-                self.waiting = true;
-                Action::AwaitFrame
-            }
+            // IronRDP is about to reconnect internally using the old input
+            // queue. Replace that client before admitting any more input.
+            RdpOutputEvent::DisplayResizeFallback(_) => Action::End(End::Resize),
             RdpOutputEvent::ConnectionFailure(error) => {
                 // TCP connect retains std::io::Error directly. Credential,
                 // negotiation and codec kinds expose their own typed source.
@@ -230,12 +227,21 @@ impl Budget {
 }
 
 impl Session {
-    fn reconnect(&mut self, attempt: u32) -> SessionSnapshot {
+    fn reconnect(&mut self, attempt: u32, request: &mut ConnectRequest) -> SessionSnapshot {
         if let Some(input) = self.input.take() {
             input.request_close();
         }
         self.frame = Frame::default();
-        self.resize_target = None;
+        // Renegotiate the latest accepted size, including on transport loss.
+        // Initial login has stricter lower bounds than Display Control.
+        let target = self.resize.target;
+        if let Some((width, height)) = target {
+            request.width = width.max(640);
+            request.height = height.max(480);
+        }
+        self.resize = Default::default();
+        // Don't loop if the server negotiates a different size on login.
+        self.resize.target = target;
         self.held.clear();
         self.retry = None;
         self.state.input_epoch += 1;
@@ -264,9 +270,28 @@ impl Worker<'_> {
             .map(f)
     }
 
+    async fn wait_for_resize_retry(&self) -> End {
+        let Some(wake) = self.update(|s| s.resize.wake.clone()) else {
+            return End::Cancelled;
+        };
+        loop {
+            wake.notified().await;
+            loop {
+                match self.update(Session::resize_progress) {
+                    None => return End::Cancelled,
+                    Some(resize::Progress::Reconnect) => return End::Resize,
+                    Some(resize::Progress::Idle) => break,
+                    Some(resize::Progress::Busy) => {
+                        tokio::time::sleep(Duration::from_millis(50)).await
+                    }
+                }
+            }
+        }
+    }
+
     pub(super) async fn run(
         self,
-        request: ConnectRequest,
+        mut request: ConnectRequest,
         mut attempt: Attempt,
         mut cancelled: watch::Receiver<bool>,
         mut publish: impl FnMut(&SessionSnapshot),
@@ -292,7 +317,9 @@ impl Worker<'_> {
                     budget = Budget::default();
                 }
                 if let Some(delay) = budget.next(Instant::now()) {
-                    let Some(next) = self.update(|s| s.reconnect(budget.attempt as u32)) else {
+                    let Some(next) =
+                        self.update(|s| s.reconnect(budget.attempt as u32, &mut request))
+                    else {
                         return;
                     };
                     publish(&next);
@@ -359,7 +386,8 @@ impl Worker<'_> {
         let end = {
             tokio::pin! { let run = client.run(); }
             let timeout = tokio::time::sleep_until(deadline);
-            tokio::pin!(timeout);
+            let resize = self.wait_for_resize_retry();
+            tokio::pin!(timeout, resize);
             let mut finished = false;
             loop {
                 if *cancelled.borrow() {
@@ -368,13 +396,14 @@ impl Worker<'_> {
                 let event = tokio::select! {
                     biased;
                     _ = cancelled.changed() => break End::Cancelled,
-                    () = &mut timeout, if events.waiting => break End::Timeout,
+                    () = &mut timeout, if !events.established => break End::Timeout,
+                    end = &mut resize => break end,
                     // Drain queued terminal events after run() completes.
                     () = &mut run, if !finished => { finished = true; continue; },
                     event = output.recv() => event,
                 };
                 let Some(event) = event else {
-                    break if events.waiting {
+                    break if !events.established {
                         End::Failed(FAILED)
                     } else {
                         End::Closed
@@ -392,7 +421,6 @@ impl Worker<'_> {
                             input.request_close();
                         }
                         s.frame = Frame::default();
-                        s.resize_target = None;
                         s.held.clear();
                     }
                     let snapshot = matches!(action, Action::Publish).then(|| s.state.clone());
@@ -403,22 +431,8 @@ impl Worker<'_> {
                 if let Some(snapshot) = snapshot {
                     publish(&snapshot);
                 }
-                match action {
-                    Action::End(end) => break end,
-                    Action::AwaitFrame => {
-                        // During recovery, a resize never extends the total window.
-                        timeout.as_mut().reset(
-                            if self
-                                .update(|s| s.state.reconnect_attempt > 0)
-                                .unwrap_or(false)
-                            {
-                                deadline
-                            } else {
-                                Instant::now() + Duration::from_secs(45)
-                            },
-                        );
-                    }
-                    _ => {}
+                if let Action::End(end) = action {
+                    break end;
                 }
             }
             // Dropping this future drops the entire old client, socket, input
