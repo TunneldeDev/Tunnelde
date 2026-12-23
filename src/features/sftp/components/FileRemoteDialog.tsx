@@ -34,16 +34,20 @@ export function FileRemoteDialog({
   const sessions = useSsh((state) => state.sessions);
   const [query, setQuery] = useState("");
   const [connecting, setConnecting] = useState<Host | null>(null);
+  const eligibleHosts = useMemo(
+    () => hosts.filter((host) => (host.protocol ?? "ssh") === "ssh"),
+    [hosts],
+  );
   const matches = useMemo(() => {
     const search = parseHostQuery(query);
     const collator = new Intl.Collator(i18n.resolvedLanguage, {
       numeric: true,
       sensitivity: "base",
     });
-    return hosts
-      .filter((host) => (host.protocol ?? "ssh") === "ssh" && matchesHostQuery(host, search))
+    return eligibleHosts
+      .filter((host) => matchesHostQuery(host, search))
       .sort((a, b) => Number(b.favorite) - Number(a.favorite) || collator.compare(a.name, b.name));
-  }, [hosts, query, i18n.resolvedLanguage]);
+  }, [eligibleHosts, query, i18n.resolvedLanguage]);
   if (connecting)
     return (
       <ConnectDialog host={connecting} after="sftp" onClose={onClose} onConnected={onConnected} />
@@ -99,7 +103,7 @@ export function FileRemoteDialog({
         ))}
         {!matches.length ? (
           <p className="sftp-pane__empty">
-            {t(hosts.length ? "sftp.noMatches" : "sftp.noSavedHosts")}
+            {t(eligibleHosts.length ? "sftp.noMatches" : "sftp.noSavedHosts")}
           </p>
         ) : null}
       </div>
