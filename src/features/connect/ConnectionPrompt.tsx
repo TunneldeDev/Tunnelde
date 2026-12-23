@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/form/Button";
 import { Field, Input, Switch } from "@/components/ui/form/Field";
+import { SavedPasswordField } from "@/components/ui/form/SavedPasswordField";
 import { ConfirmDialog } from "@/components/ui/overlay/ConfirmDialog";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { type SshSession } from "@/lib/api/types";
@@ -259,28 +260,21 @@ export function ConnectionPrompt(props: ConnectionPromptProps) {
 
           {interactive ? (
             <>
-              <Field
-                label={t("connect.password")}
-                hint={saved && password.length === 0 ? t("connect.savedHint") : undefined}
-                htmlFor="connect-password"
-              >
-                <Input
-                  id="connect-password"
-                  type="password"
-                  disabled={busy || reviewChanged}
-                  autoFocus
-                  autoComplete="off"
-                  placeholder={saved ? "••••••••" : undefined}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (isCredentialSubmit(event.nativeEvent)) {
-                      event.preventDefault();
-                      void (setup ? installKey() : submit());
-                    }
-                  }}
-                />
-              </Field>
+              <SavedPasswordField
+                id="connect-password"
+                saved={saved}
+                disabled={busy || reviewChanged}
+                autoFocus
+                autoComplete="off"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                onKeyDown={(event) => {
+                  if (isCredentialSubmit(event.nativeEvent)) {
+                    event.preventDefault();
+                    void (setup ? installKey() : submit());
+                  }
+                }}
+              />
               {!setup && !host.source && !pinned ? (
                 <div className="connect__remember">
                   <Switch

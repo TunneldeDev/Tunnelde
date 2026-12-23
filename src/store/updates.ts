@@ -3,7 +3,7 @@ import { create } from "zustand";
 
 import { presentError } from "@/lib/api/errors";
 import { api, isTauri } from "@/lib/api/ipc";
-import type { ReleaseHistory, UpdateState } from "@/lib/api/types";
+import type { ReleaseHistory, RollbackApproval, UpdateState } from "@/lib/api/types";
 import { toast } from "@/store/ui/toasts";
 import { useSettings } from "@/store/preferences/settings";
 import i18n from "@/i18n/i18n";
@@ -23,7 +23,7 @@ interface UpdatesStore {
   loadHistory: (retry?: boolean) => Promise<void>;
   refresh: () => Promise<void>;
   check: (force?: boolean) => Promise<void>;
-  install: () => Promise<void>;
+  install: (rollback?: RollbackApproval) => Promise<void>;
   skip: () => Promise<void>;
   apply: (state: UpdateState) => void;
 }
@@ -40,7 +40,7 @@ export const useUpdates = create<UpdatesStore>((set, get) => ({
 
   loadHistory: async (retry = false) => {
     const snapshot = matchingUpdateState(get().state, useSettings.getState().settings);
-    if (!isTauri() || !snapshot?.available || !snapshot.version) return;
+    if (!isTauri() || !snapshot?.available || snapshot.rollback || !snapshot.version) return;
     const key = updateHistoryKey(snapshot);
     const previous = get().history;
     if (previous?.key === key && (previous.loading || !retry)) return;
@@ -120,14 +120,14 @@ export const useUpdates = create<UpdatesStore>((set, get) => ({
     }
   },
 
-  install: async () => {
+  install: async (rollback) => {
     if (!isTauri() || get().busy) {
       return;
     }
     set({ busy: true });
     try {
       if (!(await checkpointEditorDrafts())) return;
-      await api.installUpdate();
+      await api.installUpdate(rollback);
     } catch (error) {
       set({ busy: false });
       toast(presentError(error), "error");

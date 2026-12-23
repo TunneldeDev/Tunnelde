@@ -15,6 +15,7 @@ import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 import { RdpDesktopPage } from "./RdpDesktopPage";
 import { createRdpWindowServices } from "./windowServices";
+import { useNativeRdpTitle } from "./nativeTitles";
 
 export interface RdpWindowModel extends WindowModelAppearance {
   target: RdpConnectionTarget;
@@ -83,6 +84,7 @@ export function MainNativeRdpPage({
 
 export function NativeRdpView(props: NativeViewProps) {
   const model = useNativeReadModel<RdpWindowModel>(props);
+  const title = useNativeRdpTitle(props.record, model?.target);
   const scope = useLocalPanelScope();
   const { t } = useTranslation();
   if (!model) return <div role="status" aria-busy="true" />;
@@ -98,7 +100,7 @@ export function NativeRdpView(props: NativeViewProps) {
   return (
     <NativePanelView panelId={props.record.panelId}>
       {scope ? (
-        <NativeWorkspaceFrame scope={scope} title={`${t("rdp.title")} · ${model.target.host}`}>
+        <NativeWorkspaceFrame scope={scope} title={title ?? t("rdp.title")}>
           {content}
         </NativeWorkspaceFrame>
       ) : (

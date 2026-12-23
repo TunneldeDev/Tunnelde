@@ -23,6 +23,7 @@
     }
   },
   "searchUi": {
+    "category": "Categoría",
     "filters": "Filtros preestablecidos",
     "clear": "Borrar búsqueda",
     "clearFilters": "Borrar filtros, mantener texto de búsqueda",
@@ -523,6 +524,9 @@
     "daily": "Una vez al día",
     "weekly": "Una vez por semana",
     "installHint": "Las actualizaciones utilizan paquetes firmados. La descarga e instalación reiniciará Tunnelde; Termine de ejecutar el trabajo antes de instalar.",
+    "rollbackAvailable": "La última versión oficial, v{{version}}, es anterior a la instalada.",
+    "rollbackAction": "Volver a v{{version}}",
+    "rollbackWarning": "Haz una copia de seguridad antes de volver a una versión anterior. Tunnelde se reiniciará durante la instalación y es posible que la versión anterior no pueda abrir tus datos actuales.",
     "waitForStable": "Está ejecutando una versión preliminar. El canal estable ofrecerá una versión estable una vez que sea más nuevo; no degradará automáticamente esta instalación.",
     "downloadingBytes": "Descargado {{size}}…",
     "checkAgain": "La selección de actualización cambió. Busque actualizaciones nuevamente antes de instalar.",
@@ -1442,6 +1446,15 @@
     "themes": "Temas"
   },
   "palette": {
+    "categories": {
+      "application": "Aplicación",
+      "view": "Vista",
+      "preferences": "Preferencias",
+      "hosts": "Hosts",
+      "editor": "Editor",
+      "plugins": "Complementos",
+      "portForwarding": "Reenvío de puertos"
+    },
     "title": "Acceso Rápido",
     "placeholder": "Busque archivos o escriba > comandos, % contenido, @ hosts",
     "empty": "Sin resultados",
@@ -3604,9 +3617,14 @@
     "domain": "Dominio (opcional)",
     "connect": "Conectar",
     "disconnect": "Desconectar",
+    "reconnectProgress": "Intento {{attempt}} de {{maximum}}",
+    "reconnectionFailed": "No se pudo restablecer la conexión. Vuelva a iniciar sesión para reintentarlo.",
+    "reconnectCertificateRequired": "Es necesario revisar el certificado del servidor. Vuelva a iniciar sesión para verificarlo.",
     "connecting": "Conectando…",
     "desktop": "Escritorio remoto",
     "keyboardInput": "Entrada de teclado del escritorio remoto",
+    "toolbar": "Barra de herramientas del escritorio remoto",
+    "keyboardToolbarHint": "Ctrl+Alt+Inicio para volver a la barra",
     "credentialsRequired": "Introduce un nombre de usuario y una contraseña.",
     "invalidCredentials": "Comprueba el usuario, el dominio y la contraseña.",
     "invalidInput": "La entrada o resolución del escritorio no es válida.",
@@ -3624,6 +3642,7 @@
     "replaceCertificate": "Sustituir el certificado de confianza",
     "certificateStale": "La revisión del certificado ha caducado. Vuelve a conectarte para verificar el certificado actual.",
     "status": {
+      "reconnecting": "Reconectando…",
       "connected": "Conectado",
       "connecting": "Conectando",
       "disconnected": "Desconectado",
@@ -3634,6 +3653,11 @@
     "followWindow": "Seguir ventana",
     "advancedSettings": "Configuración avanzada de RDP",
     "advancedHint": "Amplía para ver las opciones de pantalla y transporte.",
+    "restoreDefaults": "Restaurar valores predeterminados",
+    "reconnectSettingsTitle": "¿Aplicar los ajustes de conexión?",
+    "reconnectSettingsHint": "Estos ajustes se aplican al volver a conectar. Reconecte ahora o guárdelos para la próxima conexión.",
+    "saveForLater": "Guardar y reconectar más tarde",
+    "saveAndReconnect": "Guardar y reconectar ahora",
     "profileSaveFailed": "No se pudo guardar la configuración del host RDP. {{error}}",
     "customResolution": "Resolución personalizada",
     "presetResolution": "Resolución preestablecida",

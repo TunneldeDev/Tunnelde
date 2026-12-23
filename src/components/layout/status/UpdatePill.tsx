@@ -10,7 +10,7 @@ export function UpdatePill() {
   const state = useUpdates((value) => matchingUpdateState(value.state, settings));
   const openPage = useWorkspace((value) => value.openPage);
 
-  if (!state?.available || state.skipped || !state.version) {
+  if (!state?.available || state.rollback || state.skipped || !state.version) {
     return null;
   }
 

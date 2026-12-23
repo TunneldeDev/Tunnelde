@@ -14,9 +14,37 @@ use zeroize::Zeroizing;
 struct Binding {
     document: String,
     session: String,
-    password: Zeroizing<String>,
+    password: Option<PasswordDraft>,
     input_owner: Option<(String, Lease)>,
     saved_target: Option<crate::services::credentials::desktop::Target>,
+}
+
+struct PasswordDraft {
+    value: Zeroizing<String>,
+    receipt: String,
+    identity: PasswordIdentity,
+}
+
+#[derive(Clone, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct PasswordIdentity {
+    host_id: Option<String>,
+    host: String,
+    port: String,
+    username: String,
+    domain: String,
+}
+
+impl PasswordIdentity {
+    fn bounded(&self) -> bool {
+        self.host_id
+            .as_ref()
+            .is_none_or(|id| id.encode_utf16().count() <= 512)
+            && self.host.encode_utf16().count() <= 253
+            && self.port.encode_utf16().count() <= 5
+            && self.username.encode_utf16().count() <= 512
+            && self.domain.encode_utf16().count() <= 255
+    }
 }
 
 #[derive(Default)]
@@ -50,7 +78,7 @@ impl Ownership {
                 Binding {
                     document: document.into(),
                     session,
-                    password: Zeroizing::new(String::new()),
+                    password: None,
                     input_owner: None,
                     saved_target,
                 },
@@ -81,7 +109,13 @@ impl Ownership {
 
     pub(super) fn clear_rdp_passwords(&mut self) {
         for binding in self.rdp.views.values_mut() {
-            binding.password = Zeroizing::new(String::new());
+            binding.password = None;
+        }
+    }
+
+    fn clear_rdp_password(&mut self, id: &str) {
+        if let Some(binding) = self.rdp.views.get_mut(id) {
+            binding.password = None;
         }
     }
 
@@ -146,6 +180,42 @@ impl Ownership {
             .clone())
     }
 
+    fn read_rdp_password(
+        &self,
+        window: &str,
+        document: &str,
+        target: &Target,
+        identity: &PasswordIdentity,
+        receipt: Option<&str>,
+    ) -> Result<Option<&str>, &'static str> {
+        let binding = self.rdp_target(window, document, target)?;
+        Ok(binding.password.as_ref().and_then(|draft| {
+            (identity == &draft.identity && receipt == Some(draft.receipt.as_str()))
+                .then_some(draft.value.as_str())
+        }))
+    }
+
+    fn write_rdp_password(
+        &mut self,
+        window: &str,
+        document: &str,
+        lease: &Lease,
+        value: Zeroizing<String>,
+        identity: PasswordIdentity,
+    ) -> Result<String, &'static str> {
+        self.rdp_session_for_action(window, document, lease)?;
+        if value.len() > 4096 || !identity.bounded() {
+            return Err("rdp.invalidCredentials");
+        }
+        let receipt = uuid::Uuid::new_v4().to_string();
+        self.rdp.views.get_mut(&lease.panel_id).unwrap().password = Some(PasswordDraft {
+            value,
+            receipt: receipt.clone(),
+            identity,
+        });
+        Ok(receipt)
+    }
+
     fn rdp_profile_for_action(
         &self,
         window: &str,
@@ -181,10 +251,13 @@ pub(crate) enum Request {
     },
     ReadPassword {
         target: Target,
+        identity: PasswordIdentity,
+        receipt: Option<String>,
     },
     WritePassword {
         lease: Lease,
         value: Zeroizing<String>,
+        identity: PasswordIdentity,
     },
     Connect {
         lease: Lease,
@@ -209,6 +282,7 @@ pub(crate) enum Request {
     Input {
         lease: Lease,
         generation: u64,
+        input_epoch: u64,
         request: rdp::input::InputRequest,
     },
 }
@@ -292,28 +366,31 @@ fn dispatch(window: WebviewWindow, document: String, request: Request) -> AppRes
                 binding.session.clone()
             )))
         }
-        Request::ReadPassword { target } => {
-            let binding = owner
-                .rdp_target(caller, &document, &target)
+        Request::ReadPassword {
+            target,
+            identity,
+            receipt,
+        } => {
+            let password = owner
+                .read_rdp_password(caller, &document, &target, &identity, receipt.as_deref())
                 .map_err(native::invalid)?;
-            reply(json!(&*binding.password))
+            reply(json!(password))
         }
-        Request::WritePassword { lease, value } => {
-            owner
-                .rdp_session_for_action(caller, &document, &lease)
+        Request::WritePassword {
+            lease,
+            value,
+            identity,
+        } => {
+            let receipt = owner
+                .write_rdp_password(caller, &document, &lease, value, identity)
                 .map_err(native::invalid)?;
-            if value.len() > 4096 {
-                return Err(native::invalid("rdp.invalidCredentials"));
-            }
-            owner.rdp.views.get_mut(&lease.panel_id).unwrap().password = value;
-            reply(Value::Null)
+            reply(json!(receipt))
         }
         Request::Connect { lease, mut request } => {
             request.session_id = owner
                 .rdp_session_for_action(caller, &document, &lease)
                 .map_err(native::invalid)?;
-            owner.rdp.views.get_mut(&lease.panel_id).unwrap().password =
-                Zeroizing::new(String::new());
+            owner.clear_rdp_password(&lease.panel_id);
             reply(json!(rdp::rdp_connect(app.clone(), app.state(), request)?))
         }
         Request::Probe { lease, target } => {
@@ -352,12 +429,20 @@ fn dispatch(window: WebviewWindow, document: String, request: Request) -> AppRes
         Request::Input {
             lease,
             generation,
+            input_epoch,
             request,
         } => {
             let id = owner
                 .rdp_session_for_action(caller, &document, &lease)
                 .map_err(native::invalid)?;
-            rdp::input::rdp_input(app.clone(), app.state(), id, generation, request)?;
+            rdp::input::rdp_input(
+                app.clone(),
+                app.state(),
+                id,
+                generation,
+                input_epoch,
+                request,
+            )?;
             owner
                 .rdp
                 .views

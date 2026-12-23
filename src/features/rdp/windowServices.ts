@@ -4,9 +4,22 @@ import type { WindowViewRecord } from "@/lib/panels/native/windowViews";
 import type { RdpViewTarget } from "./windowClient";
 
 export type RdpDesktopApi = Omit<typeof rdpApi, "close">;
+export interface RdpPasswordIdentity {
+  hostId: string | null;
+  host: string;
+  port: string;
+  username: string;
+  domain: string;
+}
+export const isRdpPasswordReceipt = (value: unknown): value is string =>
+  typeof value === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
 export interface RdpPasswordTransport {
-  read(): Promise<string>;
-  write(value: string): Promise<void>;
+  /** null means no private draft, while "" is an intentionally empty draft. */
+  read(identity: RdpPasswordIdentity, receipt?: string): Promise<string | null>;
+  /** Every flush replaces the receipt, even if its password is unchanged. */
+  write(value: string, identity: RdpPasswordIdentity): Promise<string>;
+  isStaged(): boolean;
 }
 export interface RdpDesktopServices {
   api: RdpDesktopApi;
@@ -41,12 +54,14 @@ export function createRdpWindowServices(
       trustCertificate: (_id, generation, fingerprint) =>
         client.rdp.trustCertificate(lease(), generation, fingerprint),
       disconnect: () => client.rdp.disconnect(lease()),
-      input: (_id, generation, request) => client.rdp.input(lease(), generation, request),
+      input: (_id, generation, request, inputEpoch) =>
+        client.rdp.input(lease(), generation, request, inputEpoch),
       frame: (_id, generation, after) => client.rdp.frame(lease(), generation, after),
     },
     password: {
-      read: () => client.rdp.readPassword(target()),
-      write: (value) => client.rdp.writePassword(lease(), value),
+      read: (identity, receipt) => client.rdp.readPassword(target(), identity, receipt),
+      write: (value, identity) => client.rdp.writePassword(lease(), value, identity),
+      isStaged: () => current().staged,
     },
     // Main owns workspace persistence and observes native session targets.
     retainTarget() {},

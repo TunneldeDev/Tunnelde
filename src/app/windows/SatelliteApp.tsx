@@ -1,5 +1,6 @@
 import { NativeHostView, useNativeHostTitles } from "@/features/hosts/detail/NativeHostPage";
 import { NativeRdpView } from "@/features/rdp/NativeRdpPage";
+import { useNativeRdpTitles } from "@/features/rdp/nativeTitles";
 import {
   NativeEditorView,
   useNativeEditorTitles,
@@ -369,6 +370,7 @@ export function SatelliteApp() {
   const hostTitles = useNativeHostTitles((s) => s.titles);
   const fileTitles = useNativeFileTitles((state) => state.titles);
   const editorTitles = useNativeEditorTitles((state) => state.titles);
+  const rdpTitles = useNativeRdpTitles((state) => state.titles);
   const entries = useWindowViews((s) => s.entries);
   useEffect(() => {
     let disposed = false;
@@ -463,17 +465,21 @@ export function SatelliteApp() {
           entries={[...entries.values()].map((record) => ({
             id: record.panelId,
             icon: panelIcon(record.panelId),
-            title: record.panelId.startsWith("settings-view:")
-              ? t("settings.title")
-              : record.panelId.startsWith("editor-view:")
-                ? editorTitles[record.panelId]
-                : record.panelId.startsWith("host-view:")
-                  ? hostTitles[record.panelId]
-                  : record.panelId.startsWith("files:") || record.panelId.startsWith("sftp:")
-                    ? fileTitles[record.panelId]
-                    : record.panelId.startsWith("terminal:")
-                      ? (terminalTitles[record.panelId] ?? "Terminal")
-                      : undefined,
+            title: record.panelId.startsWith("rdp:")
+              ? rdpTitles[record.panelId]?.key === record.key
+                ? rdpTitles[record.panelId]!.title
+                : t("rdp.title")
+              : record.panelId.startsWith("settings-view:")
+                ? t("settings.title")
+                : record.panelId.startsWith("editor-view:")
+                  ? editorTitles[record.panelId]
+                  : record.panelId.startsWith("host-view:")
+                    ? hostTitles[record.panelId]
+                    : record.panelId.startsWith("files:") || record.panelId.startsWith("sftp:")
+                      ? fileTitles[record.panelId]
+                      : record.panelId.startsWith("terminal:")
+                        ? (terminalTitles[record.panelId] ?? "Terminal")
+                        : undefined,
             key: record.key,
             content: record.panelId.startsWith("rdp:") ? (
               <NativeRdpView client={client} record={record} presented={presented} />

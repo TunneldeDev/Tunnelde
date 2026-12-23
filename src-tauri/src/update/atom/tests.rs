@@ -23,6 +23,15 @@ fn selects_by_semver_and_channel_instead_of_publication_order() {
         ("nightly", "0.28.0-beta.1.d.2.gabcdef", 5),
     ] {
         let feeds = candidates(xml.as_bytes(), channel).unwrap();
+        assert!(feeds.iter().all(|feed| !feed.authoritative));
+        for feed in &feeds {
+            assert!(!crate::update::accepts_feed_release(
+                &Version::new(99, 0, 0),
+                feed.version.as_ref().unwrap(),
+                feed,
+                crate::update::CheckMode::Manual,
+            ));
+        }
         assert_eq!(feeds.len(), count);
         assert_eq!(feeds[0].version, Some(Version::parse(expected).unwrap()));
     }

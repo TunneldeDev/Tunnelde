@@ -1,5 +1,7 @@
 use super::*;
 
+mod mutations;
+
 fn fixture(protocol: &str) -> (db::Database, Target) {
     let db = db::Database::in_memory().unwrap();
     let input: crate::models::HostInput = serde_json::from_value(serde_json::json!({
@@ -69,6 +71,37 @@ fn desktop_options_preserve_cosmetic_edits_and_clear_with_destination_identity()
         db::hosts::update_host(conn, &target.host_id, &input.validate()?)?;
         assert_eq!(load_options(conn, &target.host_id)?.display, "window");
         assert!(target.check(conn).is_err());
+        Ok(())
+    })
+    .unwrap();
+}
+
+#[test]
+fn settings_only_save_cannot_move_a_remembered_password_to_a_different_domain() {
+    let (db, target) = fixture("rdp");
+    db.with(|conn| {
+        let owner = bindings::Owner::host(&target.host_id)?;
+        let tx = conn.unchecked_transaction()?;
+        let authority = "a".repeat(64);
+        let binding = bindings::capture(&tx, &owner)?;
+        let intent = bindings::begin(&tx, &binding, &authority, uuid::Uuid::new_v4())?;
+        bindings::written(&tx, &intent)?;
+        bindings::publish(&tx, &intent, &authority)?;
+        tx.commit()?;
+        let mut options = Options {
+            domain: "ORIGINAL".into(),
+            ..Default::default()
+        };
+        save_options(conn, &target, options.clone(), true)?;
+        options.domain = "EDITED".into();
+        options.display = "1280x800".into();
+        let saved = save_options(conn, &target, options.clone(), false)?;
+        assert_eq!(saved.domain, "ORIGINAL");
+        let loaded = load_options(conn, &target.host_id)?;
+        assert_eq!(loaded.domain, "ORIGINAL");
+        assert_eq!(loaded.display, "1280x800");
+        save_options(conn, &target, options, true)?;
+        assert_eq!(load_options(conn, &target.host_id)?.domain, "EDITED");
         Ok(())
     })
     .unwrap();

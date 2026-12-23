@@ -21,6 +21,7 @@ mod frame;
 pub(crate) mod input;
 mod keyboard;
 pub(crate) mod preflight;
+mod worker;
 use frame::Frame;
 use keyboard::keyboard_event;
 
@@ -60,6 +61,8 @@ pub(crate) struct SessionSnapshot {
     error: Option<&'static str>,
     revision: u64,
     generation: u64,
+    input_epoch: u64,
+    reconnect_attempt: u32,
     certificate: Option<certificate::Challenge>,
     target: Option<ConnectionTarget>,
 }
@@ -79,6 +82,7 @@ struct Session {
     state: SessionSnapshot,
     frame: Frame,
     input: Option<RdpInputSender>,
+    resize_target: Option<(u16, u16)>,
     held: HashMap<String, ironrdp_pdu::input::fast_path::FastPathInputEvent>,
     cancel: tokio::sync::watch::Sender<bool>,
     retry: Option<ConnectRequest>,
@@ -102,11 +106,12 @@ impl Session {
     }
 
     fn finish(&mut self, error: Option<&'static str>) -> SessionSnapshot {
-        let _ = self.cancel.send(true);
+        self.cancel.send_replace(true);
         if let Some(input) = self.input.take() {
             input.request_close();
         }
         self.frame = Frame::default();
+        self.resize_target = None;
         self.held.clear();
         self.retry = None;
         self.state.status = if error.is_some() {
@@ -116,18 +121,24 @@ impl Session {
         };
         self.state.error = error;
         self.state.certificate = None;
+        self.state.reconnect_attempt = 0;
         self.state.revision += 1;
         self.state.clone()
     }
 
     fn live(&self, generation: u64) -> bool {
-        self.state.generation == generation && self.input.is_some()
+        self.state.generation == generation
+            && !*self.cancel.borrow()
+            && matches!(
+                self.state.status,
+                "probing" | "connecting" | "connected" | "reconnecting"
+            )
     }
 }
 
 impl Drop for Session {
     fn drop(&mut self) {
-        let _ = self.cancel.send(true);
+        self.cancel.send_replace(true);
         if let Some(input) = self.input.take() {
             input.request_close();
         }
@@ -152,10 +163,18 @@ impl Registry {
         target: Option<ConnectionTarget>,
     ) -> AppResult<(SessionSnapshot, tokio::sync::watch::Receiver<bool>)> {
         let mut sessions = self.sessions();
-        if sessions.get(&id).is_some_and(|s| s.input.is_some()) {
+        if sessions
+            .get(&id)
+            .is_some_and(|s| s.live(s.state.generation))
+        {
             return Err(AppError::validation("rdp.alreadyConnected"));
         }
-        if sessions.values().filter(|s| s.input.is_some()).count() >= 8 {
+        if sessions
+            .values()
+            .filter(|s| s.live(s.state.generation))
+            .count()
+            >= 8
+        {
             return Err(AppError::validation("rdp.sessionLimit"));
         }
         let state = SessionSnapshot {
@@ -165,6 +184,8 @@ impl Registry {
             certificate: None,
             target,
             revision: 0,
+            input_epoch: 0,
+            reconnect_attempt: 0,
             generation: self
                 .counter
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
@@ -177,6 +198,7 @@ impl Registry {
                 state: state.clone(),
                 frame: Frame::default(),
                 input: Some(input),
+                resize_target: None,
                 held: HashMap::new(),
                 cancel,
                 retry: None,
@@ -236,31 +258,16 @@ pub(crate) fn rdp_connect(
     let id = uuid::Uuid::parse_str(&request.session_id)
         .map_err(|_| AppError::validation("rdp.invalidInput"))?
         .to_string();
-    let host = validate_host(&request.host)?.to_ascii_lowercase();
-    let observation = certificate::Observation::default();
-    let verifier = certificate::verifier(
-        app.state::<crate::state::AppState>().db.clone(),
-        host,
-        request.port,
-        observation.clone(),
-    );
+    let db = app.state::<crate::state::AppState>().db.clone();
     let target = ConnectionTarget {
         host: request.host.clone(),
         port: request.port,
         username: request.username.clone(),
         host_id: request.host_id.clone(),
     };
-    let config = build_config(request.clone(), verifier)?;
-    let (tx, mut rx) = ironrdp_client::output_channel::output_channel(8);
-    let client = RdpClient::new(config, tx).with_desktop_updates();
-    let (state, mut cancelled) =
-        registry.register(id.clone(), client.input_sender(), Some(target))?;
-    registry
-        .sessions()
-        .get_mut(&id)
-        .filter(|s| s.live(state.generation))
-        .ok_or_else(|| AppError::validation("rdp.invalidInput"))?
-        .retry = Some(request);
+    let attempt = worker::Attempt::new(&request, &db)?;
+    let (state, cancelled) =
+        registry.register(id.clone(), attempt.client.input_sender(), Some(target))?;
     // Close the race with vault locking after IPC admission.
     if app
         .state::<crate::state::AppState>()
@@ -273,89 +280,39 @@ pub(crate) fn rdp_connect(
     }
     let generation = state.generation;
     tauri::async_runtime::spawn_blocking(move || {
-        // IronRDP's future is !Send. Keep its socket and protocol state on one
-        // runtime, and keep protocol diagnostics (including input) out of logs.
+        // IronRDP's future is !Send. Keep protocol state on one runtime, and
+        // keep protocol diagnostics (including credentials and input) out of logs.
         let _guard = tracing::subscriber::set_default(tracing::subscriber::NoSubscriber::default());
-        let worker = app.clone();
-        let worker_id = id.clone();
-        let result = tokio::runtime::Builder::new_current_thread()
+        let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
-            .build()
-            .map(|rt| {
-                let result = rt.block_on(async move {
-                    tokio::pin! { let run = client.run(); }
-                    let timeout = tokio::time::sleep(Duration::from_secs(45));
-                    tokio::pin!(timeout);
-                    let mut waiting = true;
-                    let mut finished = false;
-                    loop {
-                        if *cancelled.borrow() {
-                            return None;
-                        }
-                        // Drain queued terminal events even if run() completes first.
-                        let event = tokio::select! {
-                            biased;
-                            _ = cancelled.changed() => return None,
-                            () = &mut timeout, if waiting => return Some(FAILED),
-                            () = &mut run, if !finished => { finished = true; continue; },
-                            event = rx.recv() => event,
-                        };
-                        match event {
-                            Some(RdpOutputEvent::DesktopUpdate(update)) => {
-                                let next = {
-                                    let registry = worker.state::<Registry>();
-                                    let mut sessions = registry.sessions();
-                                    let session = sessions
-                                        .get_mut(&worker_id)
-                                        .filter(|s| s.live(generation))?;
-                                    if session.frame.apply(update).is_err() {
-                                        return Some(FRAME_FAILED);
-                                    }
-                                    let first_frame = waiting;
-                                    waiting = false;
-                                    session.state.status = "connected";
-                                    session.retry = None;
-                                    session.state.revision += 1;
-                                    first_frame.then(|| session.state.clone())
-                                };
-                                if let Some(next) = next {
-                                    publish(&worker, &next);
-                                }
-                            }
-                            Some(RdpOutputEvent::DisplayResizeFallback(_)) => {
-                                waiting = true;
-                                timeout
-                                    .as_mut()
-                                    .reset(tokio::time::Instant::now() + Duration::from_secs(45));
-                            }
-                            Some(
-                                RdpOutputEvent::ConnectionFailure(_)
-                                | RdpOutputEvent::Terminated(Err(_)),
-                            ) => return Some(FAILED),
-                            Some(RdpOutputEvent::Terminated(Ok(_))) => return None,
-                            None => return waiting.then_some(FAILED),
-                            _ => {}
-                        }
+            .build();
+        match runtime {
+            Ok(runtime) => {
+                runtime.block_on(
+                    worker::Worker {
+                        registry: &app.state::<Registry>(),
+                        db: &db,
+                        id: &id,
+                        generation,
                     }
-                });
-                // Cancelling a connection must release its worker even if a
-                // system DNS lookup is still running in Tokio's blocking pool.
-                rt.shutdown_timeout(Duration::from_millis(250));
-                result
-            });
-        let registry = app.state::<Registry>();
-        let ended = registry
-            .sessions()
-            .get_mut(&id)
-            .filter(|s| s.live(generation))
-            .map(|s| {
-                s.finish_attempt(
-                    result.unwrap_or(Some(FAILED)),
-                    observation.lock().unwrap_or_else(|e| e.into_inner()).take(),
-                )
-            });
-        if let Some(ended) = ended {
-            publish(&app, &ended);
+                    .run(request, attempt, cancelled, |snapshot| {
+                        publish(&app, snapshot)
+                    }),
+                );
+                // A system DNS lookup must not keep a cancelled worker alive.
+                runtime.shutdown_timeout(Duration::from_millis(250));
+            }
+            Err(_) => {
+                let ended = app
+                    .state::<Registry>()
+                    .sessions()
+                    .get_mut(&id)
+                    .filter(|s| s.live(generation))
+                    .map(|s| s.finish(Some(FAILED)));
+                if let Some(ended) = ended {
+                    publish(&app, &ended);
+                }
+            }
         }
     });
     Ok(state)
@@ -415,7 +372,7 @@ pub(crate) fn frame_response(
     let mut sessions = registry.sessions();
     let session = sessions
         .get_mut(&session_id)
-        .filter(|s| s.live(generation) && s.state.status == "connected")
+        .filter(|s| s.live(generation) && s.state.status == "connected" && s.input.is_some())
         .ok_or_else(|| AppError::NotFound(FRAME_FAILED.into()))?;
     Ok(tauri::ipc::Response::new(
         session.frame.packet(after, session.state.revision),

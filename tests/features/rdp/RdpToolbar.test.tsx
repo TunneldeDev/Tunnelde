@@ -39,6 +39,12 @@ describe("RDP toolbar", () => {
       "cursorModes.both",
       "fullscreen",
       "exitFullscreen",
+      "toolbar",
+      "keyboardToolbarHint",
+      "status.reconnecting",
+      "reconnectProgress",
+      "reconnectionFailed",
+      "reconnectCertificateRequired",
     ];
     for (const locale of applicationLocales.filter((value) => value !== "en-US")) {
       for (const key of keys) {

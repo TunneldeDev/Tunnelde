@@ -520,16 +520,11 @@ jobs:
       - *save-incremental
 
   macos-app-check:
-    name: macOS (${{ matrix.suite }})
+    name: macOS (default, CLI and debugger)
     needs: changes
     runs-on: macos-latest
     if: needs.changes.outputs.native == 'true'
-    strategy: &platform-strategy
-      fail-fast: false
-      matrix:
-        suite: [default, cli, debugger]
-    env: &platform-env
-      CI_RUST_SUITE: ${{ matrix.suite }}
+    # Use one hosted Mac and share the default job's Cargo cache across suites.
     defaults: &platform-defaults
       run:
         shell: bash
@@ -542,43 +537,43 @@ jobs:
       - *incremental-key
       - *incremental
       - *reset-incremental
-      - name: Test opt-in debugger adapter
-        if: matrix.suite == 'debugger'
-        timeout-minutes: 30
-        run: |
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
-      - name: Test CLI
-        if: matrix.suite == 'cli'
-        timeout-minutes: 30
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli
       - name: Compile platform library tests once
-        if: matrix.suite == 'default'
+        if: env.CI_RUST_SUITE == 'default'
         timeout-minutes: 30
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/platform-tests.json"
       - name: Test platform behavior
-        if: matrix.suite == 'default'
+        if: env.CI_RUST_SUITE == 'default'
         timeout-minutes: 15
         run: node scripts/ci/build/run-platform-tests.mjs platform "$RUNNER_TEMP/platform-tests.json"
       - name: Test persistent macOS signing and Keychain access across builds
-        if: matrix.suite == 'default' && runner.os == 'macOS'
+        if: runner.os == 'macOS'
         timeout-minutes: 2
         # Web runs the signing configuration tests. Only this fixture needs a Mac.
         run: python3 scripts/release/tests/macos-signing-fixture.py
       - name: Test isolated Windows application credentials
-        if: matrix.suite == 'default' && runner.os == 'Windows'
+        if: env.CI_RUST_SUITE == 'default' && runner.os == 'Windows'
         timeout-minutes: 3
         run: TUNNELDE_TEST_APP_KEYRING=1 node scripts/ci/build/run-platform-tests.mjs ignored "$RUNNER_TEMP/platform-tests.json" vault::tests::system::application_credentials_are_isolated_and_survive_process_reconstruction
       - name: Test immutable credential bindings in isolated native keyring
-        if: matrix.suite == 'default'
+        if: env.CI_RUST_SUITE == 'default'
         timeout-minutes: 3
         run: TUNNELDE_TEST_APP_KEYRING=1 node scripts/ci/build/run-platform-tests.mjs ignored "$RUNNER_TEMP/platform-tests.json" services::credentials::native::tests::system::immutable_bindings_survive_restart_and_cleanup_preserves_other_services
       - name: Preserve isolated binding child diagnostics on failure
-        if: failure() && matrix.suite == 'default'
+        if: failure() && env.CI_RUST_SUITE == 'default'
         uses: actions/upload-artifact@v4
         with:
           name: native-binding-keyring-${{ runner.os }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/tunnelde-native-bindings-*/child.log
           if-no-files-found: ignore
+      - name: Test CLI
+        if: runner.os == 'macOS' || env.CI_RUST_SUITE == 'cli'
+        timeout-minutes: 30
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli
+      - name: Test opt-in debugger adapter
+        if: runner.os == 'macOS' || env.CI_RUST_SUITE == 'debugger'
+        timeout-minutes: 30
+        run: |
+          cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
       - *save-incremental
 
   windows-app-check:
@@ -586,8 +581,12 @@ jobs:
     needs: changes
     runs-on: windows-latest
     if: needs.changes.outputs.native == 'true'
-    strategy: *platform-strategy
-    env: *platform-env
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [default, cli, debugger]
+    env:
+      CI_RUST_SUITE: ${{ matrix.suite }}
     defaults: *platform-defaults
     steps: *platform-steps
 
