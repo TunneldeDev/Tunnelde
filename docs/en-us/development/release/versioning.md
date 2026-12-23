@@ -69,6 +69,10 @@ Nightly workflow, and publication rejects creating, resuming or publishing Night
 releases. Use local development builds instead. Historical Nightly versions remain
 readable and comparable for compatibility with existing installations and metadata.
 
+The checked-in version manifests on `dev` use `0.0.0` as a neutral placeholder. A
+release snapshot replaces that placeholder with its target version in the immutable
+tag, while `dev` itself does not carry a user-facing release version.
+
 `pnpm build:local` embeds `X.Y.Z-debug.<hash>` in the application and installer.
 It reads the stable base from the local `upstream/main` reference and uses the
 current commit's abbreviated Git hash. It does not fetch. If the reference is
