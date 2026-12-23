@@ -172,12 +172,13 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
             hostId: session.hostId,
             pinned: false,
           },
-          options?.replaceHostPreview && session.hostId ? `host:${session.hostId}` : undefined,
+          options,
         ),
       );
     },
 
-    openRemoteDesktop: (target) => set((state) => insert(state, remoteDesktopTab(target))),
+    openRemoteDesktop: (target) =>
+      set((state) => insert(state, remoteDesktopTab(target), { replaceHostPreview: true })),
     openVncDesktop: (target) => set((state) => insert(state, vncTab(target))),
 
     openSftp: (session) => {

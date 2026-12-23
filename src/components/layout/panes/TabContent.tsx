@@ -211,6 +211,7 @@ export function TabContent({ paneId }: { paneId?: string }) {
       if (
         event.type === "click" &&
         (!(event.target instanceof Element) ||
+          event.target.closest("[data-replace-preview]") ||
           !event.target.closest(
             "button,input,select,textarea,[role=button],[role=switch],[role=checkbox]",
           ))

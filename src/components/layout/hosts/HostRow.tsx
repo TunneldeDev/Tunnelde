@@ -296,8 +296,11 @@ export const HostRow = memo(function HostRow({
           }
           return;
         }
-        if (data.activation === "details") command("activate");
-        else {
+        if (data.activation === "details") {
+          // A new double click can start on the current RDP preview. Reopening
+          // it on the first click would keep it before Connect can replace it.
+          if (!active || host.protocol !== "rdp") command("activate");
+        } else {
           if (clickTimer.current) clearTimeout(clickTimer.current);
           clickTimer.current = setTimeout(() => {
             clickTimer.current = null;

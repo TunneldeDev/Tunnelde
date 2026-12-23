@@ -63,7 +63,6 @@ export function startHostDetailPublication(
                 host,
                 target: host ? (data.hostTargets[host.id] ?? null) : null,
                 groupName: data.groups.find((g) => g.id === host?.groupId)?.name,
-                hostCount: data.hosts.length,
                 allowMove: hostDetailAllowsMove(tab.hostId ?? ""),
                 forwarding: {
                   ...f,

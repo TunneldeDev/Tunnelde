@@ -39,13 +39,11 @@ export interface HostPageServices {
 export function HostPageView({
   host,
   groupName,
-  hostCount,
   services,
   children,
 }: {
   host: Host | null;
   groupName?: string;
-  hostCount: number;
   services: HostPageServices;
   children?: ReactNode;
 }) {
@@ -90,6 +88,7 @@ export function HostPageView({
             variant="primary"
             size="sm"
             leading={<PlugZap size={13} />}
+            data-replace-preview={host.protocol === "rdp" || undefined}
             onClick={services.connect}
           >
             {t("terminal.connect")}
@@ -198,9 +197,6 @@ export function HostPageView({
       </section>
 
       {children}
-      <div className="host-page__foot">
-        <span className="host-page__count">{t("status.hosts", { count: hostCount })}</span>
-      </div>
     </div>
   );
 }
@@ -221,7 +217,6 @@ export function HostPage({ hostId }: { hostId: string | null }) {
     <HostPageView
       host={host}
       groupName={data.data.groups.find((group) => group.id === host?.groupId)?.name}
-      hostCount={data.data.hosts.length}
       services={{
         connect: () => run("connect"),
         sftp: () => run("sftp"),

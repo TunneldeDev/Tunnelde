@@ -1,13 +1,46 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { rdpApi } from "@/lib/api/rdp";
 import { workspaceRecords } from "@/store/workspace";
-import { state } from "./workspace.testSupport";
+import { host, state } from "./workspace.testSupport";
 import { retainRemoteDesktopTarget } from "@/store/workspace/remoteDesktop";
 
 vi.mock("@/lib/api/rdp", () => ({ rdpApi: { close: vi.fn().mockResolvedValue(undefined) } }));
 beforeEach(() => vi.mocked(rdpApi.close).mockResolvedValue(undefined));
 
 describe("RDP workspace ownership", () => {
+  const desktop = { ...host("a", "Saved RDP"), protocol: "rdp" as const, port: 3389 };
+  const target = {
+    hostId: desktop.id,
+    host: desktop.host,
+    port: desktop.port,
+    username: desktop.username,
+  };
+
+  it("replaces only the matching preview in its original slot", () => {
+    state().openHost(desktop);
+    state().openPage("welcome");
+    state().openRemoteDesktop(target);
+    expect(state().panes[0]?.tabIds).toEqual([state().activeId, "page:welcome"]);
+    expect(state().tabs.find((tab) => tab.id === state().activeId)).toMatchObject({
+      kind: "rdp",
+      rdp: target,
+    });
+  });
+
+  it("preserves retained details and unrelated previews, including for a one-time connection", () => {
+    state().openHost(desktop);
+    state().keepTab("host:a");
+    state().openHost({ ...desktop, id: "b" });
+    state().openRemoteDesktop(target);
+    state().openRemoteDesktop({ host: target.host, port: target.port });
+    expect(state().tabs).toMatchObject([
+      { id: "host:a", preview: false },
+      { id: "host:b", preview: true },
+      { kind: "rdp", hostId: desktop.id },
+      { kind: "rdp", hostId: null },
+    ]);
+  });
+
   it("restores endpoint metadata with optional username and excludes credential payloads", () => {
     state().openRemoteDesktop({ host: "rdp.test", port: 3389 });
     const tab = state().tabs[0]!;

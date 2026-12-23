@@ -81,12 +81,7 @@ function Content({ client, record, model }: NativeViewProps & { model: HostDetai
         </div>
       )}
       <div className="provider-content" inert={!detail.allowMove}>
-        <HostPageView
-          host={host}
-          groupName={detail.groupName}
-          hostCount={detail.hostCount}
-          services={services}
-        >
+        <HostPageView host={host} groupName={detail.groupName} services={services}>
           {host?.source ? (
             <section className="card">
               <p className="connect__hint">{t("hostSources.configureHint")}</p>
