@@ -46,7 +46,8 @@ export function matchesSavedDesktopTarget(target: DesktopHostTarget, host: Host 
 
 export type DesktopHostRequest =
   | { action: "load"; target: DesktopHostTarget }
-  | { action: "save"; target: DesktopHostTarget; password?: string; options: DesktopHostOptions };
+  | { action: "save"; target: DesktopHostTarget; password?: string; options: DesktopHostOptions }
+  | { action: "forget"; target: DesktopHostTarget; options: DesktopHostOptions };
 export function desktopHostProfile(request: DesktopHostRequest) {
   return diagnosticInvoke<DesktopHostProfile>("desktop_host_profile", { request });
 }

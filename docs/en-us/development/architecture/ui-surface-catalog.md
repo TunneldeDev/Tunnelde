@@ -144,6 +144,12 @@ draft restore during staging blocks readiness and login so the source can retain
 An already-owned view restoring an outdated checkpoint keeps nonsecret edits, clears
 its password and allows manual reentry without initial saved-profile autofill.
 
+Submitting Connect with Remember password off forgets the prior vault password
+for the exact saved RDP host identity while saving domain, display and advanced
+options. The entered password authenticates that login and remains available for
+in-memory transport recovery. Option-only updates preserve the saved password.
+Turning Remember password on saves a password only when Connect is submitted.
+
 Unexpected transport loss after a desktop frame shows localized reconnect status
 and the current attempt out of three. Cancel stays keyboard accessible in main,
 moved and fullscreen views. Recovery preserves fullscreen with its explicit exit

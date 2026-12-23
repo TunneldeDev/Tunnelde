@@ -1,0 +1,486 @@
+use super::*;
+use crate::services::operations::Cancellation;
+use std::{cell::Cell, collections::BTreeMap, sync::Mutex};
+
+#[derive(Default)]
+struct Platform(Mutex<BTreeMap<String, String>>);
+impl native::Platform for Platform {
+    fn read(&self, item: &str) -> AppResult<Option<String>> {
+        Ok(self.0.lock().unwrap().get(item).cloned())
+    }
+    fn write(&self, item: &str, secret: &str) -> AppResult<()> {
+        self.0.lock().unwrap().insert(item.into(), secret.into());
+        Ok(())
+    }
+    fn delete(&self, item: &str) -> AppResult<()> {
+        self.0.lock().unwrap().remove(item);
+        Ok(())
+    }
+}
+
+fn authority(db: &db::Database, target: &Target) -> authority::HostAuthority {
+    db.with(|conn| authority::HostAuthority::capture(conn, &target.host_id))
+        .unwrap()
+}
+
+fn apply(
+    db: &db::Database,
+    service: &native::Service<'_, Platform>,
+    request: Request,
+    authority: &authority::HostAuthority,
+    access: impl Fn() -> AppResult<()>,
+) -> AppResult<Profile> {
+    let (job, _guard) = Cancellation::for_test("credentials.cancelled");
+    execute_checked(db, service, request, authority, access, &job)
+}
+
+fn save(target: &Target, password: Option<&str>, domain: &str) -> Request {
+    Request::Save {
+        target: target.clone(),
+        password: password.map(|value| Zeroizing::new(value.into())),
+        options: Options {
+            domain: domain.into(),
+            display: "custom".into(),
+            color_depth: 16,
+            redirect_printers: true,
+            clipboard_sync: false,
+            connection_speed: "lan".into(),
+            bitmap_cache: false,
+            desktop_composition: true,
+            custom_width: 1920,
+            custom_height: 1080,
+            application_shortcuts: false,
+            cursor_mode: "both".into(),
+            ..Default::default()
+        },
+    }
+}
+
+fn forget(target: &Target, domain: &str) -> Request {
+    let Request::Save { options, .. } = save(target, None, domain) else {
+        unreachable!()
+    };
+    Request::Forget {
+        target: target.clone(),
+        options,
+    }
+}
+
+fn load(db: &db::Database, service: &native::Service<'_, Platform>, target: &Target) -> Profile {
+    apply(
+        db,
+        service,
+        Request::Load {
+            target: target.clone(),
+        },
+        &authority(db, target),
+        || Ok(()),
+    )
+    .unwrap()
+}
+
+#[test]
+fn forget_unbinds_the_immutable_password_and_preserves_nonsecret_host_and_options() {
+    let (db, target) = fixture("rdp");
+    let platform = Platform::default();
+    let service = native::Service::new(&db, &platform, uuid::Uuid::new_v4()).unwrap();
+    apply(
+        &db,
+        &service,
+        save(&target, Some("saved-secret"), "BEFORE"),
+        &authority(&db, &target),
+        || Ok(()),
+    )
+    .unwrap();
+    let before = db
+        .with(|conn| db::hosts::find_host(conn, &target.host_id))
+        .unwrap();
+    let original = authority(&db, &target);
+    let result = apply(&db, &service, forget(&target, "WORK"), &original, || Ok(())).unwrap();
+    assert!(result.password.is_none());
+    // Forget publishes a tombstone even while the old physical item and a
+    // legacy item still exist. A fresh read must never fall back to either.
+    assert!(platform
+        .0
+        .lock()
+        .unwrap()
+        .values()
+        .any(|value| value == "saved-secret"));
+    platform
+        .0
+        .lock()
+        .unwrap()
+        .insert(target.host_id.clone(), "legacy-secret".into());
+    let loaded = load(&db, &service, &target);
+    assert!(loaded.password.is_none());
+    let Request::Save {
+        options: expected, ..
+    } = save(&target, None, "WORK")
+    else {
+        unreachable!()
+    };
+    assert_eq!(
+        serde_json::to_value(&loaded.options).unwrap(),
+        serde_json::to_value(expected).unwrap()
+    );
+    assert_eq!(
+        serde_json::to_value(loaded.options).unwrap(),
+        serde_json::to_value(result.options).unwrap()
+    );
+    assert_eq!(load_options_value(&db, &target)["domain"], "WORK");
+    let after = db
+        .with(|conn| db::hosts::find_host(conn, &target.host_id))
+        .unwrap();
+    assert_eq!(
+        serde_json::to_value(before).unwrap(),
+        serde_json::to_value(after).unwrap()
+    );
+    // Retirement of the forgotten item cannot delete a later replacement.
+    apply(
+        &db,
+        &service,
+        save(&target, Some("replacement-secret"), "WORK"),
+        &authority(&db, &target),
+        || Ok(()),
+    )
+    .unwrap();
+    loop {
+        let (job, _guard) = Cancellation::for_test("credentials.cancelled");
+        if !service.retire_one(&job).unwrap() {
+            break;
+        }
+    }
+    assert_eq!(
+        load(&db, &service, &target)
+            .password
+            .as_deref()
+            .map(|value| value.as_str()),
+        Some("replacement-secret")
+    );
+    assert!(!platform
+        .0
+        .lock()
+        .unwrap()
+        .values()
+        .any(|value| value == "saved-secret"));
+}
+
+fn load_options_value(db: &db::Database, target: &Target) -> serde_json::Value {
+    serde_json::to_value(db.with(|conn| load_options(conn, &target.host_id)).unwrap()).unwrap()
+}
+
+#[test]
+fn option_only_updates_preserve_the_existing_binding_for_rdp_and_vnc() {
+    for protocol in ["rdp", "vnc"] {
+        let (db, target) = fixture(protocol);
+        let platform = Platform::default();
+        let service = native::Service::new(&db, &platform, uuid::Uuid::new_v4()).unwrap();
+        apply(
+            &db,
+            &service,
+            save(&target, Some("saved-secret"), "BEFORE"),
+            &authority(&db, &target),
+            || Ok(()),
+        )
+        .unwrap();
+        let original = authority(&db, &target);
+        apply(
+            &db,
+            &service,
+            save(&target, None, "WORK"),
+            &original,
+            || Ok(()),
+        )
+        .unwrap();
+        assert!(authority(&db, &target).binding == original.binding);
+        let loaded = load(&db, &service, &target);
+        assert_eq!(
+            loaded.password.as_deref().map(|value| value.as_str()),
+            Some("saved-secret")
+        );
+        let expected_domain = if protocol == "rdp" { "BEFORE" } else { "WORK" };
+        assert_eq!(loaded.options.domain, expected_domain);
+        assert_eq!(loaded.options.custom_width, 1920);
+    }
+}
+
+#[test]
+fn stale_queued_binding_cannot_forget_a_replacement_or_publish_options() {
+    let (db, target) = fixture("rdp");
+    let platform = Platform::default();
+    let service = native::Service::new(&db, &platform, uuid::Uuid::new_v4()).unwrap();
+    let original = authority(&db, &target);
+    apply(
+        &db,
+        &service,
+        save(&target, Some("replacement-secret"), "CURRENT"),
+        &original,
+        || Ok(()),
+    )
+    .unwrap();
+    let error = apply(
+        &db,
+        &service,
+        forget(&target, "STALE"),
+        &original,
+        || Ok(()),
+    )
+    .err()
+    .unwrap();
+    assert_eq!(error.to_string(), "credentials.changed");
+    assert_eq!(load_options_value(&db, &target)["domain"], "CURRENT");
+    assert_eq!(
+        load(&db, &service, &target)
+            .password
+            .as_deref()
+            .map(|value| value.as_str()),
+        Some("replacement-secret")
+    );
+}
+
+#[test]
+fn binding_replacement_after_capture_rejects_forget_at_mutation() {
+    let (db, target) = fixture("rdp");
+    let platform = Platform::default();
+    let service = native::Service::new(&db, &platform, uuid::Uuid::new_v4()).unwrap();
+    let original = authority(&db, &target);
+    let checks = Cell::new(0);
+    let error = apply(&db, &service, forget(&target, "STALE"), &original, || {
+        let index = checks.get();
+        checks.set(index + 1);
+        if index == 1 {
+            apply(
+                &db,
+                &service,
+                save(&target, Some("replacement-secret"), "CURRENT"),
+                &authority(&db, &target),
+                || Ok(()),
+            )?;
+        }
+        Ok(())
+    })
+    .err()
+    .unwrap();
+    assert_eq!(error.to_string(), "credentials.changed");
+    assert_eq!(load_options_value(&db, &target)["domain"], "CURRENT");
+    assert_eq!(
+        load(&db, &service, &target)
+            .password
+            .as_deref()
+            .map(|value| value.as_str()),
+        Some("replacement-secret")
+    );
+}
+
+#[test]
+fn stale_destination_even_after_return_to_original_identity_cannot_forget() {
+    let (db, target) = fixture("rdp");
+    let platform = Platform::default();
+    let service = native::Service::new(&db, &platform, uuid::Uuid::new_v4()).unwrap();
+    let original = authority(&db, &target);
+    db.with(|conn| {
+        let input = |host: &str| -> AppResult<crate::models::HostInput> {
+            Ok(serde_json::from_value(serde_json::json!({
+                "name":"Desktop", "protocol":"rdp", "host":host, "port":3389, "username":"alex"
+            }))?)
+        };
+        db::hosts::update_host(conn, &target.host_id, &input("other.test")?.validate()?)?;
+        db::hosts::update_host(conn, &target.host_id, &input(&target.host)?.validate()?)?;
+        target.check(conn)?;
+        Ok(())
+    })
+    .unwrap();
+    apply(
+        &db,
+        &service,
+        save(&target, Some("replacement-secret"), "CURRENT"),
+        &authority(&db, &target),
+        || Ok(()),
+    )
+    .unwrap();
+    let error = apply(
+        &db,
+        &service,
+        forget(&target, "STALE"),
+        &original,
+        || Ok(()),
+    )
+    .err()
+    .unwrap();
+    assert_eq!(error.to_string(), "credentials.changed");
+    assert_eq!(load_options_value(&db, &target)["domain"], "CURRENT");
+    assert_eq!(
+        load(&db, &service, &target)
+            .password
+            .as_deref()
+            .map(|value| value.as_str()),
+        Some("replacement-secret")
+    );
+}
+
+#[test]
+fn forget_rechecks_access_before_mutation_and_option_publication() {
+    for revoked_at in 0..=2 {
+        let (db, target) = fixture("rdp");
+        let platform = Platform::default();
+        let service = native::Service::new(&db, &platform, uuid::Uuid::new_v4()).unwrap();
+        apply(
+            &db,
+            &service,
+            save(&target, Some("saved-secret"), "BEFORE"),
+            &authority(&db, &target),
+            || Ok(()),
+        )
+        .unwrap();
+        let checks = Cell::new(0);
+        let error = apply(
+            &db,
+            &service,
+            forget(&target, "STALE"),
+            &authority(&db, &target),
+            || {
+                let index = checks.get();
+                checks.set(index + 1);
+                if index == revoked_at {
+                    return Err(AppError::validation("panel.window.staleOwner"));
+                }
+                Ok(())
+            },
+        )
+        .err()
+        .unwrap();
+        assert_eq!(error.to_string(), "panel.window.staleOwner");
+        assert_eq!(load_options_value(&db, &target)["domain"], "BEFORE");
+        assert_eq!(
+            load(&db, &service, &target).password.is_none(),
+            revoked_at == 2
+        );
+    }
+}
+
+#[test]
+fn invalid_or_cancelled_forget_preserves_password_and_options() {
+    for cancelled in [false, true] {
+        let (db, target) = fixture("rdp");
+        let platform = Platform::default();
+        let service = native::Service::new(&db, &platform, uuid::Uuid::new_v4()).unwrap();
+        apply(
+            &db,
+            &service,
+            save(&target, Some("saved-secret"), "BEFORE"),
+            &authority(&db, &target),
+            || Ok(()),
+        )
+        .unwrap();
+        let (job, guard) = Cancellation::for_test("credentials.cancelled");
+        let mut request = forget(&target, "WORK");
+        if cancelled {
+            drop(guard);
+        } else if let Request::Forget { options, .. } = &mut request {
+            options.display = "invalid".into();
+        }
+        assert!(execute_checked(
+            &db,
+            &service,
+            request,
+            &authority(&db, &target),
+            || Ok(()),
+            &job
+        )
+        .is_err());
+        assert_eq!(load_options_value(&db, &target)["domain"], "BEFORE");
+        assert_eq!(
+            load(&db, &service, &target)
+                .password
+                .as_deref()
+                .map(|value| value.as_str()),
+            Some("saved-secret")
+        );
+    }
+}
+
+#[test]
+fn private_forget_accepts_desktop_targets_and_rejects_password_payloads() {
+    let (db, target) = fixture("vnc");
+    let platform = Platform::default();
+    let service = native::Service::new(&db, &platform, uuid::Uuid::new_v4()).unwrap();
+    apply(
+        &db,
+        &service,
+        save(&target, Some("saved-secret"), "BEFORE"),
+        &authority(&db, &target),
+        || Ok(()),
+    )
+    .unwrap();
+    apply(
+        &db,
+        &service,
+        forget(&target, "WORK"),
+        &authority(&db, &target),
+        || Ok(()),
+    )
+    .unwrap();
+    assert_eq!(load_options_value(&db, &target)["domain"], "WORK");
+    assert!(load(&db, &service, &target).password.is_none());
+    let encoded_target = serde_json::json!({ "hostId":"saved", "protocol":"rdp", "host":"desktop.test", "port":3389, "username":"alex" });
+    let request = serde_json::json!({ "action":"forget", "target":encoded_target, "options":{} });
+    assert!(serde_json::from_value::<Request>(request.clone()).is_ok());
+    for password in [
+        serde_json::json!("must-not-be-saved"),
+        serde_json::Value::Null,
+    ] {
+        let mut invalid = request.clone();
+        invalid["password"] = password;
+        assert!(serde_json::from_value::<Request>(invalid).is_err());
+    }
+}
+
+#[test]
+fn forget_rejects_substituted_protocol_endpoint_and_username_without_mutation() {
+    let (db, target) = fixture("rdp");
+    let platform = Platform::default();
+    let service = native::Service::new(&db, &platform, uuid::Uuid::new_v4()).unwrap();
+    apply(
+        &db,
+        &service,
+        save(&target, Some("saved-secret"), "BEFORE"),
+        &authority(&db, &target),
+        || Ok(()),
+    )
+    .unwrap();
+    let original = authority(&db, &target);
+    for changed in [
+        Target {
+            protocol: "vnc".into(),
+            ..target.clone()
+        },
+        Target {
+            host: "other.test".into(),
+            ..target.clone()
+        },
+        Target {
+            port: 3390,
+            ..target.clone()
+        },
+        Target {
+            username: "other".into(),
+            ..target.clone()
+        },
+    ] {
+        let error = apply(&db, &service, forget(&changed, "STALE"), &original, || {
+            Ok(())
+        })
+        .err()
+        .unwrap();
+        assert_eq!(error.to_string(), "credentials.changed");
+        assert!(authority(&db, &target).binding == original.binding);
+        assert_eq!(load_options_value(&db, &target)["domain"], "BEFORE");
+        assert_eq!(
+            load(&db, &service, &target)
+                .password
+                .as_deref()
+                .map(|value| value.as_str()),
+            Some("saved-secret")
+        );
+    }
+}

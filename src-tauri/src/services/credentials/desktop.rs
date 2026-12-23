@@ -155,11 +155,17 @@ pub(crate) enum Request {
         password: Option<Zeroizing<String>>,
         options: Options,
     },
+    Forget {
+        target: Target,
+        options: Options,
+    },
 }
 impl Request {
     pub(crate) fn target(&self) -> &Target {
         match self {
-            Self::Load { target } | Self::Save { target, .. } => target,
+            Self::Load { target } | Self::Save { target, .. } | Self::Forget { target, .. } => {
+                target
+            }
         }
     }
 }
@@ -188,61 +194,77 @@ pub(crate) async fn execute(
     let result = checked(move |job| {
         let state = app.state::<AppState>();
         let service = native::Service::new(&state.db, &state.vault, state.credentials.run)?;
-        let captured = service.capture(
-            bindings::Owner::host(&target.host_id)?,
+        execute_checked(
+            &state.db,
+            &service,
+            request,
+            &authority,
             || {
                 access()?;
                 state.vault.security().verify(security_generation)
             },
-            |conn| {
-                target.check(conn)?;
-                authority.check(conn)
-            },
-        )?;
-        service.require_binding(&captured, &authority.binding)?;
-        match request {
-            Request::Load { .. } => {
-                job.commit()?;
-                let options = state.db.with(|conn| {
-                    authority.check(conn)?;
-                    load_options(conn, &target.host_id)
-                })?;
-                // Read last: publication repeats access, lock-generation,
-                // destination and immutable binding checks after OS access.
-                let password = service.read_after_admission(&captured)?.map(Zeroizing::new);
-                Ok(Profile { password, options })
-            }
-            Request::Save {
-                password, options, ..
-            } => {
-                options.validate()?;
-                job.commit()?;
-                let replacing_password = password.is_some();
-                if let Some(password) = password {
-                    if password.is_empty() || password.len() > 4096 || password.contains('\0') {
-                        return Err(crate::error::AppError::validation("rdp.invalidCredentials"));
-                    }
-                    service.save_after_admission(&captured, &password)?;
-                }
-                access()?;
-                state.vault.security().verify(security_generation)?;
-                let options = state.db.with(|conn| {
-                    // Password publication changes the binding revision itself.
-                    // Check the destination before writing nonsecret options.
-                    target.check(conn)?;
-                    authority.check(conn)?;
-                    save_options(conn, &target, options, replacing_password)
-                })?;
-                Ok(Profile {
-                    password: None,
-                    options,
-                })
-            }
-        }
+            job,
+        )
     })
     .await;
     schedule_cleanup(&cleanup);
     result
+}
+
+/// The worker's checked profile boundary, shared with controlled-vault tests.
+fn execute_checked<P: native::Platform>(
+    db: &db::Database,
+    service: &native::Service<'_, P>,
+    request: Request,
+    authority: &authority::HostAuthority,
+    access: impl Fn() -> AppResult<()>,
+    job: &crate::services::operations::Cancellation,
+) -> AppResult<Profile> {
+    let target = request.target().clone();
+    let captured = service.capture(bindings::Owner::host(&target.host_id)?, &access, |conn| {
+        target.check(conn)?;
+        authority.check(conn)
+    })?;
+    service.require_binding(&captured, &authority.binding)?;
+    let (options, password, forget) = match request {
+        Request::Load { .. } => {
+            job.commit()?;
+            let options = db.with(|conn| {
+                authority.check(conn)?;
+                load_options(conn, &target.host_id)
+            })?;
+            // Read last: publication repeats access, lock-generation,
+            // destination and immutable binding checks after OS access.
+            let password = service.read_after_admission(&captured)?.map(Zeroizing::new);
+            return Ok(Profile { password, options });
+        }
+        Request::Save {
+            password, options, ..
+        } => (options, password, false),
+        Request::Forget { options, .. } => (options, None, true),
+    };
+    options.validate()?;
+    job.commit()?;
+    let replacing_password = password.is_some();
+    if forget {
+        service.forget_after_admission(&captured)?;
+    } else if let Some(password) = password {
+        if password.is_empty() || password.len() > 4096 || password.contains('\0') {
+            return Err(crate::error::AppError::validation("rdp.invalidCredentials"));
+        }
+        service.save_after_admission(&captured, &password)?;
+    }
+    access()?;
+    let options = db.with(|conn| {
+        // Credential publication changes the binding revision itself.
+        target.check(conn)?;
+        authority.check(conn)?;
+        save_options(conn, &target, options, replacing_password)
+    })?;
+    Ok(Profile {
+        password: None,
+        options,
+    })
 }
 
 fn save_options(
