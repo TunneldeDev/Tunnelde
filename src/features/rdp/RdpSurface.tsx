@@ -16,6 +16,7 @@ import { fixedDesktopSize, type RdpDisplay } from "./display";
 import type { RdpCursorMode } from "@/lib/api/desktopHosts";
 import { createRdpFaultReporter, reconcileSurfaceFailure } from "./diagnostics";
 import { useRdpWindowVisibility } from "./useRdpWindowVisibility";
+import { toast, useToasts } from "@/store/ui/toasts";
 
 type KeyRequest = Extract<RdpInputRequest, { kind: "key" }>;
 
@@ -23,6 +24,7 @@ export function RdpSurface({
   sessionId,
   generation,
   inputEpoch,
+  stalledResize,
   visible: panelVisible,
   onSnapshot,
   active,
@@ -38,6 +40,7 @@ export function RdpSurface({
   sessionId: string;
   generation: number;
   inputEpoch: number;
+  stalledResize?: RdpSessionSnapshot["stalledResize"];
   visible: boolean;
   onSnapshot?: (value: RdpSessionSnapshot) => void;
   active: boolean;
@@ -54,6 +57,25 @@ export function RdpSurface({
   const controller = usePanelViewController();
   const windowVisible = useRdpWindowVisibility();
   const visible = panelVisible && windowVisible;
+  const { id, width, height } = stalledResize ?? {};
+  useLayoutEffect(() => {
+    if (!active || !visible || id === undefined) return;
+    let current = true;
+    const action = {
+      label: t("rdp.retryResize"),
+      onClick: async () => {
+        if (current && !document.hidden)
+          await api.input(sessionId, generation, { kind: "retryResize", id }, inputEpoch);
+      },
+    };
+    toast(t("rdp.resizeStalled", { width, height }), "info", action);
+    return () => {
+      current = false;
+      const store = useToasts.getState();
+      const notice = store.items.find((item) => item.action === action);
+      if (notice) store.dismiss(notice.id);
+    };
+  }, [active, visible, id, width, height, api, sessionId, generation, inputEpoch, t]);
   const [canvasEpoch, resetCanvas] = useState(0);
   const interval = useRef<object | null>(null);
   useLayoutEffect(() => {

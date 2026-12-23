@@ -20,6 +20,9 @@ pub(crate) enum InputRequest {
         width: u16,
         height: u16,
     },
+    RetryResize {
+        id: u64,
+    },
     PointerMove {
         x: u16,
         y: u16,
@@ -96,28 +99,16 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
             return send_input(session, RdpInputEvent::FastPath(text_events(&text)?));
         }
         InputRequest::Resize { width, height } => {
-            if !valid_size(width, height) {
-                return Err(AppError::validation("rdp.invalidInput"));
-            }
-            // Frames can lag queued resizes. Compare the latest accepted target
-            // first so A -> B -> A still sends the final A while the frame is A.
-            if session
-                .resize_target
-                .unwrap_or_else(|| session.frame.size())
-                == (width, height)
-            {
-                return Ok(());
-            }
-            send_input(
-                session,
-                RdpInputEvent::Resize {
-                    width,
-                    height,
-                    scale_factor: 100,
-                    physical_size: None,
-                },
-            )?;
-            session.resize_target = Some((width, height));
+            let input = session
+                .input
+                .as_ref()
+                .ok_or_else(|| AppError::validation(FRAME_FAILED))?;
+            return session
+                .resize
+                .request(input, session.frame.size(), (width, height));
+        }
+        InputRequest::RetryResize { id } => {
+            session.resize.confirm(id);
             return Ok(());
         }
         InputRequest::PointerMove { x, y } => {
@@ -128,7 +119,15 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
                 .input
                 .as_ref()
                 .ok_or_else(|| AppError::validation(FRAME_FAILED))?;
-            return send_pointer_move(input, x, y);
+            return session.resize.send_motion(
+                input,
+                RdpInputEvent::FastPath(smallvec![FastPathInputEvent::MouseEvent(MousePdu {
+                    flags: PointerFlags::MOVE,
+                    number_of_wheel_rotation_units: 0,
+                    x_position: x,
+                    y_position: y,
+                })]),
+            );
         }
         InputRequest::PointerButton {
             button,
@@ -215,26 +214,22 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
     Ok(())
 }
 
-fn send_pointer_move(input: &RdpInputSender, x: u16, y: u16) -> AppResult<()> {
+// Admission is serialized by the registry. Neither a resize nor disposable
+// motion may consume the two slots needed for key-up and button-up.
+pub(super) fn send_with_release_capacity(
+    input: &RdpInputSender,
+    event: RdpInputEvent,
+) -> AppResult<bool> {
     use tokio::sync::mpsc::error::TrySendError;
-
-    // Admission is serialized by the registry. Hold two permits until this move
-    // is enqueued so subsequent key-up and button-up events can still fit.
     let send = || {
         let _key_release = input.try_reserve()?;
         let _button_release = input.try_reserve()?;
-        input.try_reserve()?.send(RdpInputEvent::FastPath(smallvec![
-            FastPathInputEvent::MouseEvent(MousePdu {
-                flags: PointerFlags::MOVE,
-                number_of_wheel_rotation_units: 0,
-                x_position: x,
-                y_position: y,
-            }),
-        ]));
+        input.try_reserve()?.send(event);
         Ok(())
     };
     match send() {
-        Ok(()) | Err(TrySendError::Full(())) => Ok(()),
+        Ok(()) => Ok(true),
+        Err(TrySendError::Full(())) => Ok(false),
         Err(TrySendError::Closed(())) => Err(AppError::validation(FRAME_FAILED)),
     }
 }
@@ -372,10 +367,6 @@ mod tests {
                 text: "text".into(),
             },
             InputRequest::SecureAttention,
-            InputRequest::Resize {
-                width: 1280,
-                height: 800,
-            },
         ] {
             let registry = Registry::default();
             let (input, mut received) = RdpInputSender::channel(1);

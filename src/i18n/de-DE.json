@@ -3603,6 +3603,8 @@
     "connect": "Verbinden",
     "disconnect": "Trennen",
     "reconnectProgress": "Versuch {{attempt}} von {{maximum}}",
+    "resizeStalled": "Der Remotedesktop ist noch nicht auf {{width}} × {{height}} umgestellt. Mit dieser Auflösung neu verbinden?",
+    "retryResize": "Neu verbinden",
     "reconnectionFailed": "Die Verbindung konnte nicht wiederhergestellt werden. Melden Sie sich erneut an.",
     "reconnectCertificateRequired": "Das Serverzertifikat muss geprüft werden. Melden Sie sich zur Prüfung erneut an.",
     "connecting": "Verbindung wird hergestellt…",

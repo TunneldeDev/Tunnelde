@@ -10,6 +10,7 @@ export interface RdpSessionSnapshot {
   generation: number;
   inputEpoch: number;
   reconnectAttempt?: number;
+  stalledResize?: { id: number; width: number; height: number };
   revision: number;
 
   status: RdpStatus;
@@ -64,6 +65,7 @@ export type RdpInputRequest =
   | { kind: "secureAttention" }
   | { kind: "text"; text: string }
   | { kind: "resize"; width: number; height: number }
+  | { kind: "retryResize"; id: number }
   | { kind: "pointerMove"; x: number; y: number }
   | { kind: "pointerButton"; button: number; pressed: boolean; x: number; y: number }
   | { kind: "wheel"; delta: number; x: number; y: number }

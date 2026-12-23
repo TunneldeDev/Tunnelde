@@ -115,13 +115,16 @@ fn real_events_require_a_fresh_frame_and_fence_already_dispatched_input() {
         "key:ControlLeft".into(),
         keyboard_event("ControlLeft", "Control", false, true).unwrap(),
     );
-    s.resize_target = Some((1600, 900));
-    let next = s.reconnect(1);
+    s.resize.target = Some((1600, 900));
+    let mut login = request();
+    let next = s.reconnect(1, &mut login);
     assert_eq!(next.generation, state.generation);
     assert_eq!(next.input_epoch, 1);
     assert!(s.frame.packet(0, next.revision).is_empty());
     assert!(s.held.is_empty());
-    assert!(s.resize_target.is_none());
+    assert_eq!((login.width, login.height), (1600, 900));
+    assert_eq!(s.resize.target, Some((1600, 900)));
+    assert!(s.snapshot().stalled_resize.is_none());
     assert!(s.input.is_none());
     let (input, mut received) = RdpInputSender::channel(128);
     s.input = Some(input);
@@ -393,6 +396,113 @@ async fn authentication_denial_is_terminal_without_another_login_attempt() {
 }
 
 #[tokio::test]
+async fn resize_fallback_retires_old_input_and_frame_before_the_next_login() {
+    use ironrdp_client::rdp::DisplayResizeFallbackReason;
+    let registry = Registry::default();
+    let db = Database::in_memory().unwrap();
+    let request = request();
+    let attempt = scripted(
+        &request,
+        &db,
+        vec![
+            frame(0),
+            RdpOutputEvent::DisplayResizeFallback(
+                DisplayResizeFallbackReason::ReactivationTimedOut,
+            ),
+            frame(1),
+        ],
+    );
+    let (state, cancelled) = registry
+        .register("test".into(), attempt.client.input_sender(), None)
+        .unwrap();
+    let mut states = Vec::new();
+    Worker {
+        registry: &registry,
+        db: &db,
+        id: "test",
+        generation: state.generation,
+    }
+    .run(request, attempt, cancelled, |snapshot| {
+        states.push(snapshot.status);
+        let mut sessions = registry.sessions();
+        let s = sessions.get_mut("test").unwrap();
+        if snapshot.status == "connected" {
+            s.resize.target = Some((1920, 1080));
+        } else if snapshot.status == "reconnecting" {
+            assert_eq!(snapshot.input_epoch, 1);
+            assert_eq!(s.frame.size(), (0, 0));
+            assert!(s.input.is_none());
+            assert_eq!(s.resize.target, Some((1920, 1080)));
+            s.finish(None);
+        }
+    })
+    .await;
+    assert_eq!(states, ["connected", "reconnecting"]);
+    assert!(!End::Resize.retryable(false, false, false));
+    assert!(!End::Resize.retryable(true, false, true));
+}
+
+#[tokio::test(start_paused = true)]
+async fn user_can_reconnect_at_the_latest_size_even_if_the_protocol_queue_never_drains() {
+    let registry = Registry::default();
+    let db = Database::in_memory().unwrap();
+    let (input, mut received) = RdpInputSender::channel(3);
+    let (state, _cancel) = registry.register("test".into(), input, None).unwrap();
+    let worker = Worker {
+        registry: &registry,
+        db: &db,
+        id: "test",
+        generation: state.generation,
+    };
+    worker
+        .update(|s| {
+            Events::new().handle(s, frame(0));
+            for width in [1280, 1600, 1920] {
+                input::admit_input(
+                    s,
+                    state.generation,
+                    0,
+                    input::InputRequest::Resize {
+                        width,
+                        height: 1080,
+                    },
+                )
+                .unwrap();
+            }
+        })
+        .unwrap();
+    let confirm = async {
+        tokio::time::sleep(Duration::from_secs(9)).await;
+        worker
+            .update(|s| {
+                let snapshot = serde_json::to_value(s.snapshot()).unwrap();
+                let notice = &snapshot["stalledResize"];
+                assert_eq!(notice["width"], 1920);
+                let request = serde_json::from_value(serde_json::json!({
+                    "kind": "retryResize", "id": notice["id"]
+                }))
+                .unwrap();
+                input::admit_input(s, state.generation, 0, request).unwrap();
+            })
+            .unwrap();
+    };
+    let (end, ()) = tokio::join!(
+        tokio::time::timeout(Duration::from_secs(10), worker.wait_for_resize_retry()),
+        confirm,
+    );
+    assert_eq!(end.unwrap(), End::Resize);
+    let mut login = request();
+    let next = worker.update(|s| s.reconnect(1, &mut login)).unwrap();
+    assert_eq!(next.input_epoch, 1);
+    assert_eq!((login.width, login.height), (1920, 1080));
+    assert!(matches!(
+        received.try_recv(),
+        Ok(RdpInputEvent::Resize { width: 1280, .. })
+    ));
+    assert!(received.try_recv().is_err());
+}
+
+#[tokio::test]
 async fn certificate_observation_is_current_and_recovery_cannot_create_an_automatic_trust_retry() {
     for (authenticated, established, expected) in [
         (false, false, "rdp.certificateRequired"),
@@ -456,7 +566,11 @@ fn cancelled_generation_cannot_install_a_fresh_client_after_setup() {
     let registry = Registry::default();
     let db = Database::in_memory().unwrap();
     let (state, _) = session(&registry);
-    registry.sessions().get_mut("test").unwrap().reconnect(1);
+    registry
+        .sessions()
+        .get_mut("test")
+        .unwrap()
+        .reconnect(1, &mut request());
     let attempt = Attempt::new(&request(), &db).unwrap();
     registry.sessions().get_mut("test").unwrap().finish(None);
     let worker = Worker {

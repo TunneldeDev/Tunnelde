@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RdpSurface } from "@/features/rdp/RdpSurface";
+import { ToastHost } from "@/components/ui/overlay/Toast";
 import { rdpApi, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import { useToasts } from "@/store/ui/toasts";
 import "@/i18n/i18n";
@@ -92,6 +93,63 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   useToasts.setState({ items: [] });
+});
+function stalled(id?: number, active = true) {
+  return (
+    <>
+      <ToastHost />
+      <RdpSurface
+        sessionId="desktop"
+        generation={2}
+        inputEpoch={3}
+        stalledResize={id ? { id, width: 1920, height: 1080 } : undefined}
+        active={active}
+        visible
+      />
+    </>
+  );
+}
+
+it("offers one reconnect for an outstanding resolution, never for an idle desktop", async () => {
+  vi.mocked(rdpApi.frame).mockResolvedValue(new Uint8Array());
+  const view = render(stalled());
+  await advance(15_000);
+  expect(useToasts.getState().items).toHaveLength(0);
+  view.rerender(stalled(7));
+  view.rerender(stalled(7));
+  await advance(6000);
+  expect(screen.getByText(/1920 × 1080/)).toBeTruthy();
+  const button = screen.getByRole("button", { name: "Reconnect" });
+  expect(rdpApi.input).not.toHaveBeenCalled();
+  await act(async () => fireEvent.click(button));
+  expect(rdpApi.input).toHaveBeenCalledExactlyOnceWith(
+    "desktop",
+    2,
+    { kind: "retryResize", id: 7 },
+    3,
+  );
+  expect(useToasts.getState().items).toHaveLength(0);
+});
+
+it("retires stale resize prompts on recovery, replacement, deactivation, minimize and close", async () => {
+  const view = render(stalled(1));
+  const old = useToasts.getState().items[0]!.action!;
+  view.rerender(stalled(2));
+  expect(useToasts.getState().items).toHaveLength(1);
+  await old.onClick();
+  view.rerender(stalled());
+  expect(useToasts.getState().items).toHaveLength(0);
+  view.rerender(stalled(3, false));
+  expect(useToasts.getState().items).toHaveLength(0);
+  view.rerender(stalled(3));
+  minimize(true);
+  expect(useToasts.getState().items).toHaveLength(0);
+  minimize(false);
+  const latest = useToasts.getState().items[0]!.action!;
+  view.unmount();
+  await latest.onClick();
+  expect(useToasts.getState().items).toHaveLength(0);
+  expect(rdpApi.input).not.toHaveBeenCalled();
 });
 it("pauses a still-active tab on minimize, releases input and requests all pixels on restore", async () => {
   desktop();

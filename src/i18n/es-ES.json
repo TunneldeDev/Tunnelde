@@ -3618,6 +3618,8 @@
     "connect": "Conectar",
     "disconnect": "Desconectar",
     "reconnectProgress": "Intento {{attempt}} de {{maximum}}",
+    "resizeStalled": "El escritorio remoto aún no ha cambiado a {{width}} × {{height}}. ¿Quieres volver a conectarte con esta resolución?",
+    "retryResize": "Volver a conectar",
     "reconnectionFailed": "No se pudo restablecer la conexión. Vuelva a iniciar sesión para reintentarlo.",
     "reconnectCertificateRequired": "Es necesario revisar el certificado del servidor. Vuelva a iniciar sesión para verificarlo.",
     "connecting": "Conectando…",

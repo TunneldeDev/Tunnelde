@@ -3604,6 +3604,8 @@
     "connect": "連線",
     "disconnect": "中斷連線",
     "reconnectProgress": "第 {{attempt}} 次嘗試，共 {{maximum}} 次",
+    "resizeStalled": "遠端桌面尚未切換到 {{width}} × {{height}}。要以此解析度重新連線嗎？",
+    "retryResize": "重新連線",
     "reconnectionFailed": "重新連線失敗。請重新登入以重試。",
     "reconnectCertificateRequired": "伺服器憑證需要重新檢查。請重新登入以驗證憑證。",
     "connecting": "正在連線…",
