@@ -1,3 +1,4 @@
+import { desktopTabTarget } from "@/lib/session/connections/desktopLogin";
 import type { RdpConnectionTarget } from "@/lib/api/rdp";
 import type { WorkspaceTab } from "./model";
 import { useWorkspace } from "./index";
@@ -30,7 +31,7 @@ export function remoteDesktopTab(target: RdpConnectionTarget): WorkspaceTab {
     title: remoteDesktopTitle(target),
     hostId: target.hostId ?? null,
     pinned: false,
-    rdp: { host: target.host, port: target.port, username: target.username, hostId: target.hostId },
+    rdp: desktopTabTarget(target),
   };
 }
 

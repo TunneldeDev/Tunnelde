@@ -28,6 +28,7 @@ export interface DesktopHostOptions {
   cursorMode?: RdpCursorMode;
 }
 export interface DesktopHostProfile {
+  remembered?: boolean;
   password: string | null;
   options: DesktopHostOptions;
 }
@@ -45,6 +46,7 @@ export function matchesSavedDesktopTarget(target: DesktopHostTarget, host: Host 
 }
 
 export type DesktopHostRequest =
+  | { action: "inspect"; target: DesktopHostTarget }
   | { action: "load"; target: DesktopHostTarget }
   | { action: "save"; target: DesktopHostTarget; password?: string; options: DesktopHostOptions }
   | { action: "forget"; target: DesktopHostTarget; options: DesktopHostOptions };

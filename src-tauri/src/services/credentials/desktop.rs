@@ -147,6 +147,9 @@ impl Options {
     deny_unknown_fields
 )]
 pub(crate) enum Request {
+    Inspect {
+        target: Target,
+    },
     Load {
         target: Target,
     },
@@ -163,9 +166,10 @@ pub(crate) enum Request {
 impl Request {
     pub(crate) fn target(&self) -> &Target {
         match self {
-            Self::Load { target } | Self::Save { target, .. } | Self::Forget { target, .. } => {
-                target
-            }
+            Self::Inspect { target }
+            | Self::Load { target }
+            | Self::Save { target, .. }
+            | Self::Forget { target, .. } => target,
         }
     }
 }
@@ -173,6 +177,8 @@ impl Request {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Profile {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    remembered: Option<bool>,
     password: Option<Zeroizing<String>>,
     options: Options,
 }
@@ -227,6 +233,22 @@ fn execute_checked<P: native::Platform>(
     })?;
     service.require_binding(&captured, &authority.binding)?;
     let (options, password, forget) = match request {
+        Request::Inspect { .. } => {
+            // Selecting a host may display its settings, but must never read a vault secret.
+            job.commit()?;
+            access()?;
+            return db.with(|conn| {
+                authority.check(conn)?;
+                Ok(Profile {
+                    remembered: Some(matches!(
+                        authority.binding.physical(),
+                        Some(bindings::Physical::Immutable(_))
+                    )),
+                    password: None,
+                    options: load_options(conn, &target.host_id)?,
+                })
+            });
+        }
         Request::Load { .. } => {
             job.commit()?;
             let options = db.with(|conn| {
@@ -236,7 +258,11 @@ fn execute_checked<P: native::Platform>(
             // Read last: publication repeats access, lock-generation,
             // destination and immutable binding checks after OS access.
             let password = service.read_after_admission(&captured)?.map(Zeroizing::new);
-            return Ok(Profile { password, options });
+            return Ok(Profile {
+                remembered: None,
+                password,
+                options,
+            });
         }
         Request::Save {
             password, options, ..
@@ -262,6 +288,7 @@ fn execute_checked<P: native::Platform>(
         save_options(conn, &target, options, replacing_password)
     })?;
     Ok(Profile {
+        remembered: None,
         password: None,
         options,
     })

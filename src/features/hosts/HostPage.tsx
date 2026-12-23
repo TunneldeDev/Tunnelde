@@ -1,3 +1,6 @@
+import type { HostLogin } from "./detail/DesktopLoginForm";
+import { useDesktopHostLogin } from "./detail/useDesktopHostLogin";
+import { useSecurity } from "@/features/security/api";
 import { ForwardingSection } from "@/features/forwarding/ForwardingSection";
 import { HostFieldsSection } from "./HostFieldsSection";
 import { HostDetailsSections } from "./HostDetailsSections";
@@ -40,11 +43,13 @@ export function HostPageView({
   host,
   groupName,
   services,
+  login,
   children,
 }: {
   host: Host | null;
   groupName?: string;
   services: HostPageServices;
+  login?: HostLogin;
   children?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -88,11 +93,15 @@ export function HostPageView({
             variant="primary"
             size="sm"
             leading={<PlugZap size={13} />}
-            data-replace-preview={host.protocol === "rdp" || undefined}
-            onClick={services.connect}
+            data-replace-preview
+            form={login?.id}
+            disabled={login?.disabled}
+            type={login ? "submit" : "button"}
+            onClick={login ? undefined : services.connect}
           >
             {t("terminal.connect")}
           </Button>
+          {login?.settings}
           {(host.protocol ?? "ssh") === "ssh" && (
             <>
               <Button
@@ -144,12 +153,13 @@ export function HostPageView({
 
       <section className="card">
         <h2 className="card__title">{t("host.details")}</h2>
+        {login?.fields}
         <dl className="detail-grid">
-          {(host.protocol ?? "ssh") !== "serial" && (
+          {!login && (host.protocol ?? "ssh") !== "serial" && (
             <Detail label={t("host.address")} value={host.host} />
           )}
           <Detail label={t("host.protocol")} value={(host.protocol ?? "ssh").toUpperCase()} />
-          {(host.protocol ?? "ssh") !== "serial" && (
+          {!login && (host.protocol ?? "ssh") !== "serial" && (
             <Detail label={t("host.port")} value={String(host.port)} />
           )}
           {(host.protocol ?? "ssh") === "serial" ? (
@@ -202,39 +212,75 @@ export function HostPageView({
 }
 
 /** Main-only composition retains plugin renderers and singleton dialogs. */
-export function HostPage({ hostId }: { hostId: string | null }) {
+export function HostPage({
+  hostId,
+  active = true,
+  login,
+}: {
+  hostId: string | null;
+  active?: boolean;
+  login?: HostLogin;
+}) {
   const data = useHostPanel();
   const host = data.data.hosts.find((item) => item.id === hostId) ?? null;
+  const generation = useSecurity((s) => (s.status?.locked ? "locked" : s.status?.generation));
   const action = usePanelLeaseAction();
   const run = (operation: HostDetailOperation) => {
     if (!host) return;
     const command = { operation, host: data.hostTarget(host.id) };
-    void (action({ kind: "hostDetail", command }) ?? executeHostPanelCommand(command)).catch(
-      (error) => notifyError(error, { domain: "hosts.detail", operation }),
+    // In a desktop session the lease belongs to the desktop. Only the main
+    // workspace supplies this slot and can dispatch local Host commands.
+    const request = login ? undefined : action({ kind: "hostDetail", command });
+    void (request ?? executeHostPanelCommand(command)).catch((error) =>
+      notifyError(error, { domain: "hosts.detail", operation }),
     );
   };
-  return (
-    <HostPageView
-      host={host}
-      groupName={data.data.groups.find((group) => group.id === host?.groupId)?.name}
-      services={{
-        connect: () => run("connect"),
-        sftp: () => run("sftp"),
-        monitor: () => run("monitor"),
-        processes: () => run("processes"),
-        favorite: () => run("favorite"),
-        edit: () => run("edit"),
-        remove: () => run("delete"),
-        duplicate: () => run("duplicate"),
-      }}
-    >
-      {host && (
-        <>
-          {(host.protocol ?? "ssh") === "ssh" && <ForwardingSection key={host.id} host={host} />}
-          {!host.source && <HostFieldsSection key={`fields:${host.id}`} hostId={host.id} />}
-          {!host.source && <HostDetailsSections key={`details:${host.id}`} hostId={host.id} />}
-        </>
-      )}
-    </HostPageView>
+  const services: HostPageServices = {
+    connect: () => run("connect"),
+    sftp: () => run("sftp"),
+    monitor: () => run("monitor"),
+    processes: () => run("processes"),
+    favorite: () => run("favorite"),
+    edit: () => run("edit"),
+    remove: () => run("delete"),
+    duplicate: () => run("duplicate"),
+  };
+  const groupName = data.data.groups.find((group) => group.id === host?.groupId)?.name;
+  const children = host && (
+    <>
+      {(host.protocol ?? "ssh") === "ssh" && <ForwardingSection key={host.id} host={host} />}
+      {!host.source && <HostFieldsSection key={`fields:${host.id}`} hostId={host.id} />}
+      {!host.source && <HostDetailsSections key={`details:${host.id}`} hostId={host.id} />}
+    </>
   );
+  const props = { host, groupName, services, children };
+  if (!login && host && (host.protocol === "rdp" || host.protocol === "vnc")) {
+    const revision = data.hostTarget(host.id).revision;
+    return (
+      <DesktopHostDetails
+        key={revision + ":" + generation}
+        {...props}
+        host={host}
+        active={active}
+        revision={revision}
+      />
+    );
+  }
+  return <HostPageView {...props} login={login} />;
+}
+
+function DesktopHostDetails({
+  active,
+  revision,
+  ...props
+}: {
+  active: boolean;
+  revision: string;
+  host: Host;
+  groupName?: string;
+  services: HostPageServices;
+  children: ReactNode;
+}) {
+  const login = useDesktopHostLogin(props.host, revision, active, props.services.connect);
+  return <HostPageView {...props} login={login} />;
 }

@@ -112,8 +112,10 @@ test("VNC decodes a fragmented framebuffer and sends keyboard and pointer input"
         await assertViewport(failureViewport);
         await password.fill("fixture-rejected-password");
         await failure.getByRole("button", { name: "Verbinden", exact: true }).click();
-        await failure.getByRole("alert").waitFor();
-        assert.ok((await failure.getByRole("alert").textContent()).includes("Anmeldung"));
+        const notice = failure.locator(".td-toasts .td-toast--error");
+        await notice.waitFor();
+        assert.ok((await notice.textContent()).includes("Anmeldung"));
+        assert.equal(await failure.locator(".vnc-page [role=alert]").count(), 0);
         assert.equal(await password.inputValue(), "");
         await assertViewport(failureViewport);
         assert.ok(

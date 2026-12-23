@@ -1,3 +1,4 @@
+import { desktopTabTarget } from "@/lib/session/connections/desktopLogin";
 import type { VncTarget } from "@/lib/api/vnc";
 import { validHost } from "@/features/connect/methods/validation";
 import { matchesSavedDesktopTarget, type DesktopHostTarget } from "@/lib/api/desktopHosts";
@@ -48,7 +49,7 @@ export function vncTab(target: VncTarget): WorkspaceTab {
     title: remoteDesktopTitle(target),
     hostId: target.hostId ?? null,
     pinned: false,
-    vnc: { host: target.host, port: target.port, hostId: target.hostId, username: target.username },
+    vnc: desktopTabTarget(target),
   };
 }
 

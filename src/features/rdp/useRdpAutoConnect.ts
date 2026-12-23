@@ -23,11 +23,12 @@ export function useRdpAutoConnect(
     initial?: Identity & { domain: string };
   }>({ hydrated: false, retired: restored, origin: identity });
   const acceptProfile = useCallback(
-    (domain: string, hasPassword: boolean) => {
+    (domain: string, hasPassword: boolean, submitted = false) => {
       const state = permission.current;
       if (state.hydrated) return;
       state.hydrated = true;
-      if (hasPassword && target) state.initial = { api, target, securityVersion, domain };
+      if (hasPassword && (target || submitted))
+        state.initial = { api, target, securityVersion, domain };
     },
     [api, target, securityVersion],
   );

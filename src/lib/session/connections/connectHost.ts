@@ -1,3 +1,4 @@
+import { desktopDestination } from "./desktopLogin";
 import i18n from "@/i18n/i18n";
 import { presentError } from "@/lib/api/errors";
 import { launchConnection } from "@/lib/api/connections/clients";
@@ -25,27 +26,18 @@ export function externalConnectionRequest(host: Host) {
 export async function connectHostDirectly(
   host: Host,
   after: "terminal" | "sftp" | "monitor" | "processes" = "terminal",
+  revision?: string,
 ): Promise<void> {
-  if (host.protocol === "rdp") {
-    useWorkspace
-      .getState()
-      .openRemoteDesktop({
-        host: host.host,
-        port: host.port,
-        username: host.username,
-        ...(!host.source ? { hostId: host.id } : {}),
-      });
-    return;
-  }
-  if (host.protocol === "vnc") {
-    useWorkspace
-      .getState()
-      .openVncDesktop({
-        host: host.host,
-        port: host.port,
-        ...(!host.source ? { hostId: host.id } : {}),
-        username: host.username,
-      });
+  if (host.protocol === "rdp" || host.protocol === "vnc") {
+    try {
+      const target = desktopDestination(host, revision);
+      const workspace = useWorkspace.getState();
+      const open = host.protocol === "rdp" ? workspace.openRemoteDesktop : workspace.openVncDesktop;
+      if (host.id !== target.hostId) open(target, host.id);
+      else open(target);
+    } catch (error) {
+      toast(presentError(error), "error");
+    }
     return;
   }
   const external = externalConnectionRequest(host);
@@ -75,31 +67,31 @@ export async function connectHostDirectly(
     return;
   }
   if (after === "monitor") {
-    const existing = useSsh.getState().sessions.find(
-      (item) =>
-        item.hostId === host.id && item.purpose !== "forwarding" && item.purpose !== "mounts",
-    );
+    const existing = useSsh
+      .getState()
+      .sessions.find(
+        (item) =>
+          item.hostId === host.id && item.purpose !== "forwarding" && item.purpose !== "mounts",
+      );
     if (existing) {
       useWorkspace.getState().openMonitor(existing);
       return;
     }
   }
   let prompt: Promise<void> | undefined;
-  const session = await useSsh
-    .getState()
-    .connect(
-      {
-        hostId: host.id,
-        ...(after === "monitor" ? { background: true, purpose: "monitor" as const } : {}),
-        cols: 120,
-        rows: 32,
-      },
-      (error) => {
-        prompt = new Promise<void>((resolve) =>
-          useDialogs.getState().openConnect(host, after, "connect", presentError(error), resolve),
-        );
-      },
-    );
+  const session = await useSsh.getState().connect(
+    {
+      hostId: host.id,
+      ...(after === "monitor" ? { background: true, purpose: "monitor" as const } : {}),
+      cols: 120,
+      rows: 32,
+    },
+    (error) => {
+      prompt = new Promise<void>((resolve) =>
+        useDialogs.getState().openConnect(host, after, "connect", presentError(error), resolve),
+      );
+    },
+  );
   if (!session) {
     await prompt;
     return;

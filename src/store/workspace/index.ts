@@ -177,9 +177,12 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
       );
     },
 
-    openRemoteDesktop: (target) =>
-      set((state) => insert(state, remoteDesktopTab(target), { replaceHostPreview: true })),
-    openVncDesktop: (target) => set((state) => insert(state, vncTab(target))),
+    openRemoteDesktop: (target, fromHostId) =>
+      set((state) =>
+        insert(state, remoteDesktopTab(target), { replaceHostPreview: true, fromHostId }),
+      ),
+    openVncDesktop: (target, fromHostId) =>
+      set((state) => insert(state, vncTab(target), { replaceHostPreview: true, fromHostId })),
 
     openSftp: (session) => {
       set((state) =>

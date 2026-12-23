@@ -6,14 +6,15 @@ interface Props extends Omit<PasswordInputProps, "value"> {
   id: string;
   value: string;
   saved: boolean;
+  label?: string;
 }
 
 /** Presentation only. Credential ownership and submission stay with the caller. */
-export function SavedPasswordField({ saved, value, ...input }: Props) {
+export function SavedPasswordField({ saved, value, label, ...input }: Props) {
   const { t } = useTranslation();
   return (
     <Field
-      label={t("connect.password")}
+      label={label ?? t("connect.password")}
       htmlFor={input.id}
       hint={saved && !value ? t("connect.savedHint") : undefined}
     >
