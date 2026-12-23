@@ -39,7 +39,7 @@ export async function startVncScene() {
       root,
       logLevel: "error",
       build: { outDir: output },
-      preview: { host: "127.0.0.1", port: 0 },
+      preview: { host: "127.0.0.1", strictPort: false },
     });
     browser = await chromium.launch();
     return { browser, url: `${server.resolvedUrls.local[0]}${scene}`, close };
