@@ -1,6 +1,7 @@
 import type { VncTarget } from "@/lib/api/vnc";
 import { validHost } from "@/features/connect/methods/validation";
 import { matchesSavedDesktopTarget, type DesktopHostTarget } from "@/lib/api/desktopHosts";
+import { remoteDesktopTitle } from "@/lib/session/workspace/remoteDesktopTitle";
 import { useHosts } from "@/store/hosts/hosts";
 import { useWorkspace } from "./index";
 import type { WorkspaceTab } from "./model";
@@ -28,7 +29,7 @@ export function retainVncTarget(
         );
       return {
         ...tab,
-        title: `${destination.host.includes(":") ? `[${destination.host}]` : destination.host}:${destination.port}`,
+        title: remoteDesktopTitle(destination),
         hostId: saved ? submitted.hostId : null,
         vnc: {
           host: destination.host,
@@ -44,7 +45,7 @@ export function vncTab(target: VncTarget): WorkspaceTab {
   return {
     id: `vnc:${crypto.randomUUID()}`,
     kind: "vnc",
-    title: `${target.host.includes(":") ? `[${target.host}]` : target.host}:${target.port}`,
+    title: remoteDesktopTitle(target),
     hostId: target.hostId ?? null,
     pinned: false,
     vnc: { host: target.host, port: target.port, hostId: target.hostId, username: target.username },
