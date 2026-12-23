@@ -12,7 +12,7 @@ import {
 } from "@/lib/api/desktopHosts";
 import { captureError } from "@/lib/api/errors";
 import type { Host } from "@/lib/api/types";
-import type { HostFormState } from "./HostDialog";
+import type { HostFormState } from "./model";
 import "@/features/rdp/rdp.css";
 
 function savedTarget(host: Host | null): DesktopHostTarget | undefined {
@@ -23,7 +23,12 @@ function savedTarget(host: Host | null): DesktopHostTarget | undefined {
 
 const defaults: DesktopHostOptions = { domain: "", display: "window", ...DEFAULT_RDP_OPTIONS };
 
-export function useDesktopHostEditor(host: Host | null, form: HostFormState, section?: "rdp") {
+export function useDesktopHostEditor(
+  host: Host | null,
+  form: HostFormState,
+  prefix: string,
+  section?: "rdp" | "route",
+) {
   const { t } = useTranslation();
   const [target, setTarget] = useState(() => savedTarget(host));
   const [previous, setPrevious] = useState<{
@@ -85,9 +90,9 @@ export function useDesktopHostEditor(host: Host | null, form: HostFormState, sec
       form.username.trim() !== previous.target.username ||
       (protocol === "rdp" && options?.domain !== previous.options.domain));
   const domain = protocol === "rdp" && ready && (
-    <Field label={t("rdp.domain")} htmlFor="host-domain" className="grow">
+    <Field label={t("rdp.domain")} htmlFor={prefix + "host-domain"} className="grow">
       <Input
-        id="host-domain"
+        id={prefix + "host-domain"}
         value={rdp.domain}
         autoComplete="organization"
         spellCheck={false}
@@ -135,6 +140,15 @@ export function useDesktopHostEditor(host: Host | null, form: HostFormState, sec
 
   return {
     ready,
+    dirty:
+      protocol === "rdp"
+        ? JSON.stringify(rdp) !==
+          JSON.stringify(
+            previous?.target.protocol === "rdp"
+              ? { ...previous.options, ...normalizeRdpOptions(previous.options) }
+              : defaults,
+          )
+        : protocol === "vnc" && fit !== (previous?.options.fit ?? true),
     domain,
     settings,
     changedIdentity,

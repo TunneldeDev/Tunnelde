@@ -1,13 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
-import { DialogHost } from "@/features/dialogs/DialogHost";
+import { Fixture, begin, editing } from "./fixture";
 import { DEFAULT_RDP_OPTIONS } from "@/features/rdp/options";
 import { desktopHostProfile } from "@/lib/api/desktopHosts";
 import { api } from "@/lib/api/ipc";
 import type { Host } from "@/lib/api/types";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
-import { useDialogs } from "@/store/ui/dialogs";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
@@ -59,22 +58,22 @@ beforeEach(async () => {
   useHosts.setState({ groups: [], hosts: [host] });
   useWorkspace.setState({ renameHost: vi.fn(), openHost: vi.fn() });
   useSettings.setState({ settings: DEFAULT_SETTINGS });
-  useDialogs.setState({ dialog: { kind: "host", host } });
+  begin(host);
 });
 
-it("inspects without reading a password and saves options and fields once in the same dialog", async () => {
-  render(<DialogHost />);
+it("inspects without reading a password and saves options and fields once in the same panel", async () => {
+  render(<Fixture />);
   await waitForSave();
   expect(inspect).toHaveBeenCalledExactlyOnceWith({
     action: "inspect",
     target: { hostId: host.id, protocol: "rdp", host: host.host, port: 3389, username: "alex" },
   });
   expect(api.credentialStatus).not.toHaveBeenCalled();
-  expect(screen.getByLabelText<HTMLInputElement>("Password").value).toBe("");
+  expect(screen.queryByLabelText("Password")).toBeNull();
   expect(screen.getByLabelText<HTMLInputElement>(i18n.t("rdp.domain")).value).toBe("OFFICE");
   input("Name", "Work");
   advanced();
-  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
   const clipboard = screen.getByRole("switch", { name: i18n.t("rdp.clipboardSync") });
   expect(clipboard.getAttribute("aria-checked")).toBe("false");
@@ -85,7 +84,7 @@ it("inspects without reading a password and saves options and fields once in the
   expect(save).not.toHaveBeenCalled();
   advanced();
   submit();
-  await waitFor(() => expect(useDialogs.getState().dialog.kind).toBe("none"));
+  await waitFor(() => expect(editing()).toBe(false));
   expect(save).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       id: host.id,
@@ -106,7 +105,7 @@ it("inspects without reading a password and saves options and fields once in the
 });
 
 it("restores only the advanced draft and discards every edit on Cancel", async () => {
-  render(<DialogHost />);
+  render(<Fixture />);
   await waitForSave();
   input(i18n.t("rdp.domain"), "OTHER");
   expect(screen.getByText(i18n.t("host.passwordRemoveHint"))).toBeTruthy();
@@ -123,9 +122,9 @@ it("restores only the advanced draft and discards every edit on Cancel", async (
 });
 
 it("creates RDP with one password and one settings draft, retrying vault failure on the same host", async () => {
-  useDialogs.setState({ dialog: { kind: "host", host: null } });
+  begin(null);
   save.mockResolvedValueOnce({ host, credentialError: new Error("Vault unavailable") });
-  render(<DialogHost />);
+  render(<Fixture />);
   select("RDP");
   input("Name", host.name);
   input("Host", host.host);
@@ -151,7 +150,7 @@ it("creates RDP with one password and one settings draft, retrying vault failure
   });
   expect(JSON.stringify(save.mock.calls[0]![0].desktop)).not.toContain("fixture");
   submit();
-  await waitFor(() => expect(useDialogs.getState().dialog.kind).toBe("none"));
+  await waitFor(() => expect(editing()).toBe(false));
   expect(save.mock.calls[1]![0]).toMatchObject({
     id: host.id,
     desktop: { previous: { options: save.mock.calls[0]![0].desktop!.options } },
@@ -162,7 +161,7 @@ it("creates RDP with one password and one settings draft, retrying vault failure
 
 it("protects unread desktop settings from click and form submission, then retries without losing fields", async () => {
   inspect.mockRejectedValueOnce(new Error("Missing preferences"));
-  render(<DialogHost />);
+  render(<Fixture />);
   await screen.findByText("Missing preferences");
   input("Name", "Retry");
   expect(button("Save").disabled).toBe(true);
@@ -180,13 +179,13 @@ it("protects unread desktop settings from click and form submission, then retrie
 
 it("keeps VNC scaling separate from RDP settings when switching protocols", async () => {
   const vnc = { ...host, protocol: "vnc" as const, port: 5900 };
-  useDialogs.setState({ dialog: { kind: "host", host: vnc } });
+  begin(vnc);
   inspect.mockResolvedValueOnce({
     password: null,
     remembered: false,
     options: { domain: "", display: "window", fit: false },
   });
-  render(<DialogHost />);
+  render(<Fixture />);
   await waitForSave();
   const fit = screen.getByRole("switch", { name: i18n.t("vnc.fit") });
   expect(fit.getAttribute("aria-checked")).toBe("false");
@@ -202,4 +201,32 @@ it("keeps VNC scaling separate from RDP settings when switching protocols", asyn
     display: "window",
     fit: true,
   });
+});
+
+it("validates before saving and connects the committed endpoint from the save menu", async () => {
+  begin(null);
+  render(<Fixture />);
+  select("RDP");
+  const connect = vi
+    .spyOn(useWorkspace.getState(), "openRemoteDesktop")
+    .mockImplementation(() => {});
+  const saveAndConnect = () => {
+    fireEvent.click(button("Save options"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Save and connect" }));
+  };
+  saveAndConnect();
+  expect(document.activeElement).toBe(screen.getByLabelText("Name"));
+  expect(save).not.toHaveBeenCalled();
+  expect(connect).not.toHaveBeenCalled();
+  input("Name", host.name);
+  input("Host", host.host);
+  saveAndConnect();
+  await waitFor(() => expect(connect).toHaveBeenCalledOnce());
+  expect(connect).toHaveBeenCalledWith({
+    hostId: host.id,
+    host: host.host,
+    port: host.port,
+    username: host.username,
+  });
+  expect(editing()).toBe(false);
 });

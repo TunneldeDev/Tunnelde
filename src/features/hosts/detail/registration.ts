@@ -22,6 +22,7 @@ export function hostDetailIds() {
 export const hostDetailTabId = (panelId: string) =>
   [...useHostDetailRegistrations.getState().entries].find(([, v]) => v === panelId)?.[0];
 export function hostDetailAllowsMove(hostId: string) {
+  if (useWorkspace.getState().tabs.some((t) => t.hostId === hostId && t.hostEdit)) return false;
   const host = useHosts.getState().hosts.find((h) => h.id === hostId);
   if (!host) return true; // deleted hosts retain a transferable empty state
   if (useSettings.getState().settings.uiProviders.forwarding && !host.source) return false;

@@ -209,6 +209,14 @@
     "clearSearch": "ホスト検索のクリア"
   },
   "host": {
+    "basic": "基本情報",
+    "identity": "認証",
+    "organization": "グループ、タグとメモ",
+    "stored": "保存済み",
+    "replace": "変更",
+    "saveOptions": "保存オプション",
+    "saveConnect": "保存して接続",
+    "unsaved": "次のホストの未保存の変更は失われます：{{names}}。",
     "protocol": "プロトコル",
     "invalidProtocol": "この操作ではこのプロトコルを使用できません。",
     "removeSshSettings": "保存すると、このホストの SSH プロキシと踏み台ホストの設定が消去され、保存済みの SSH パスワードと鍵ファイルの関連付けが解除されます。",
@@ -3594,6 +3602,7 @@
     "externalVnc": "この接続に外部 VNC クライアントを使用する"
   },
   "rdp": {
+    "devices": "デバイスと入力",
     "sendCtrlAltDelete": "Ctrl+Alt+Del を送信",
     "title": "RDP デスクトップ",
     "open": "デスクトップを開く",

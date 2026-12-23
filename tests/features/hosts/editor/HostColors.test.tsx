@@ -2,9 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
 import { api } from "@/lib/api/ipc";
-import { DialogHost } from "@/features/dialogs/DialogHost";
+import { Fixture, begin, editing } from "./fixture";
 import type { Host } from "@/lib/api/types";
-import { useDialogs } from "@/store/ui/dialogs";
 import { useHosts } from "@/store/hosts/hosts";
 import { useWorkspace } from "@/store/workspace";
 import { useSettings } from "@/store/preferences/settings";
@@ -39,12 +38,13 @@ beforeEach(async () => {
   useHosts.setState({ groups: [], hosts: [host], updateHost, createHost });
   useWorkspace.setState({ renameHost: vi.fn(), openHost: vi.fn() });
   useSettings.setState({ settings: { ...DEFAULT_SETTINGS } });
-  useDialogs.setState({ dialog: { kind: "host", host } });
+  begin(host);
 });
 
 describe("host color editing", () => {
   it("preserves an existing host color when saving other host fields", async () => {
-    render(<DialogHost />);
+    render(<Fixture />);
+    fireEvent.click(screen.getByText("Group, labels and notes"));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Web renamed" } });
     await waitFor(() =>
       expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
@@ -63,7 +63,8 @@ describe("host color editing", () => {
   });
 
   it("keeps picker changes in the host draft, applies on Save and allows removing the color", async () => {
-    render(<DialogHost />);
+    render(<Fixture />);
+    fireEvent.click(screen.getByText("Group, labels and notes"));
     fireEvent.click(screen.getByRole("button", { name: "Host color" }));
     fireEvent.change(screen.getByRole("textbox", { name: "HEX" }), {
       target: { value: "#abcdef" },
@@ -85,10 +86,11 @@ describe("host color editing", () => {
     );
   });
 
-  it("keeps host dialog open and its color unchanged when cancelling the nested picker", async () => {
+  it("keeps host editor open and its color unchanged when cancelling the nested picker", async () => {
     await act(async () => {
-      render(<DialogHost />);
+      render(<Fixture />);
     });
+    fireEvent.click(screen.getByText("Group, labels and notes"));
     fireEvent.click(screen.getByRole("button", { name: "Host color" }));
     const picker = screen.getByRole("dialog", { name: "Host color" });
     fireEvent.change(within(picker).getByRole("textbox", { name: "HEX" }), {
@@ -96,13 +98,14 @@ describe("host color editing", () => {
     });
     fireEvent.click(within(picker).getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("button", { name: "Host color" }).textContent).toContain("#123456");
-    expect(useDialogs.getState().dialog.kind).toBe("host");
+    expect(editing()).toBe(true);
     expect(api.saveHostEditor).not.toHaveBeenCalled();
   });
 
   it("stores a newly chosen color when creating a host", async () => {
-    useDialogs.setState({ dialog: { kind: "host", host: null } });
-    render(<DialogHost />);
+    begin(null);
+    render(<Fixture />);
+    fireEvent.click(screen.getByText("Group, labels and notes"));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "New server" } });
     fireEvent.change(screen.getByLabelText("Host"), { target: { value: "192.168.0.1" } });
     fireEvent.click(screen.getByRole("button", { name: "Host color" }));
@@ -128,7 +131,8 @@ describe("host color editing", () => {
 
   it("uses the current accent as the default and lets picker Reset remove the host override", async () => {
     useSettings.setState({ settings: { ...DEFAULT_SETTINGS, accent: "#2468ac" } });
-    render(<DialogHost />);
+    render(<Fixture />);
+    fireEvent.click(screen.getByText("Group, labels and notes"));
     fireEvent.click(screen.getByRole("button", { name: "Host color" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset color" }));
     expect((screen.getByRole("textbox", { name: "HEX" }) as HTMLInputElement).value).toBe(

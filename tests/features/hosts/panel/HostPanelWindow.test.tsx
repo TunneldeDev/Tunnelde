@@ -72,7 +72,9 @@ const initialHosts = useHosts.getState(),
   initialDialogs = useDialogs.getState(),
   initialWorkspace = useWorkspace.getState();
 beforeEach(() => {
-  vi.mocked(desktopHostProfile).mockReset();
+  vi.mocked(desktopHostProfile)
+    .mockReset()
+    .mockResolvedValue({ password: null, options: { domain: "", display: "window" } });
   useHosts.setState({ ...initialHosts, hosts: [host("a"), host("b")], groups: [group] });
   useSettings.setState({
     ...initialSettings,
@@ -191,17 +193,17 @@ it.each(["ssh", "rdp", "vnc", "telnet", "serial"] as const)(
     const heading = await screen.findByRole("heading", { name: item.name });
     const details = heading.closest(".host-page")!;
     expect(details.querySelector("form, input, textarea, select, .desktop-login")).toBeNull();
-    expect(details.querySelector("dl")?.textContent).toContain(item.host);
+    expect(details.querySelector(".host-head__meta")?.textContent).toContain(item.host);
     if (["rdp", "ssh", "vnc"].includes(protocol))
-      expect(details.querySelector("dl")?.textContent).toContain(item.username);
+      expect(details.querySelector(".host-head__meta")?.textContent).toContain(item.username);
     if (protocol !== "rdp")
       expect(screen.queryByRole("button", { name: i18n.t("rdp.advancedSettings") })).toBeNull();
     expect(desktopHostProfile).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: i18n.t("common.edit") }));
-    await waitFor(() =>
-      expect(useDialogs.getState().dialog).toMatchObject({ kind: "host", host: { id: item.id } }),
-    );
-    expect(useWorkspace.getState().tabs).toMatchObject([{ kind: "host", preview: true }]);
+    await waitFor(() => expect(screen.getByLabelText("Name")).toBeTruthy());
+    expect(useWorkspace.getState().tabs).toMatchObject([
+      { kind: "host", preview: false, hostEdit: { initial: { id: item.id } } },
+    ]);
     page.unmount();
   },
 );
@@ -262,7 +264,7 @@ it("opens the RDP settings in the shared editor from a preview without connectin
   const summary = await screen.findByText(label, { selector: "summary" });
   expect(summary.closest("details")?.open).toBe(true);
   expect(document.activeElement).toBe(summary);
-  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(desktopHostProfile).toHaveBeenCalledExactlyOnceWith({
     action: "inspect",
     target: expect.objectContaining({ hostId: "a", protocol: "rdp" }),
@@ -413,15 +415,13 @@ it("rejects stale target mutations, revalidates after revealing main and never e
     "pluginView.hostChanged",
   );
   expect(favorite).not.toHaveBeenCalled();
-  const current = hostPanelSource.snapshot().hostTargets.a!,
-    open = vi.fn();
-  useDialogs.setState({ openHost: open });
+  const current = hostPanelSource.snapshot().hostTargets.a!;
   await expect(
     executeHostPanelCommand({ operation: "edit", host: current }, async () => {
       useHosts.setState({ hosts: [] });
     }),
   ).rejects.toThrow("pluginView.hostChanged");
-  expect(open).not.toHaveBeenCalled();
+  expect(useWorkspace.getState().tabs.some((t) => t.hostEdit)).toBe(false);
   useHosts.setState({
     hosts: [
       {

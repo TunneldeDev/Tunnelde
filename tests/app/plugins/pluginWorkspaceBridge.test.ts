@@ -478,10 +478,10 @@ describe("plugin workspace bridge authorization and live state", () => {
         },
       },
     });
-    useDialogs.getState().openHost();
+    useDialogs.getState().openGroup();
     await expect(runPluginWorkspaceRequest(request("workspace.close", { tabId }))).rejects.toThrow(
       "dialog.busy",
     );
-    expect(useDialogs.getState().dialog.kind).toBe("host");
+    expect(useDialogs.getState().dialog.kind).toBe("group");
   });
 });

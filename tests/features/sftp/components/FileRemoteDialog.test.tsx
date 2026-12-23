@@ -1,3 +1,4 @@
+import { useWorkspace } from "@/store/workspace";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
@@ -72,7 +73,7 @@ describe("remote file connection selection", () => {
     expect(screen.queryByRole("button", { name: /desktop/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "New host" }));
     expect(closed).toHaveBeenCalledOnce();
-    expect(useDialogs.getState().dialog).toEqual({ kind: "host", host: null, groupId: null });
+    expect(useWorkspace.getState().tabs.some((tab) => tab.hostEdit && !tab.hostId)).toBe(true);
     expect(connected).not.toHaveBeenCalled();
   });
 

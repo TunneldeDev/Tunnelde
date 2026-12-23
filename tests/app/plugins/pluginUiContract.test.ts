@@ -112,10 +112,10 @@ it("requires an explicit confirmation and otherwise returns false", async () => 
       useDialogs.getState().close();
     }
     if (action === "dismiss") useDialogs.getState().close();
-    if (action === "replace") useDialogs.getState().openHost();
+    if (action === "replace") useDialogs.getState().openGroup();
     if (action === "timeout") await vi.advanceTimersByTimeAsync(55_000);
     expect(await pending).toBe(action === "confirm");
-    if (action === "replace") expect(useDialogs.getState().dialog.kind).toBe("host");
+    if (action === "replace") expect(useDialogs.getState().dialog.kind).toBe("group");
     useDialogs.getState().close();
   }
 });
@@ -133,14 +133,14 @@ it("preserves large confirmations and validates their independent boundary", asy
 });
 
 it("rejects a busy dialog and cancelled request without replacing user UI", async () => {
-  useDialogs.getState().openHost();
+  useDialogs.getState().openGroup();
   await expect(call("ui.confirm", { message: "Continue?" })).rejects.toThrow("dialog.busy");
   const controller = new AbortController();
   controller.abort();
   await expect(call("ui.confirm", { message: "Continue?" }, controller.signal)).rejects.toThrow(
     "requestCancelled",
   );
-  expect(useDialogs.getState().dialog.kind).toBe("host");
+  expect(useDialogs.getState().dialog.kind).toBe("group");
 });
 
 afterAll(() => {

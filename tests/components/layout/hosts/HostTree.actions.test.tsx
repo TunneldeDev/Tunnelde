@@ -32,7 +32,9 @@ import { ContextMenuHost } from "@/components/ui/overlay/ContextMenu";
 
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
 
-vi.mock("@/lib/session/connections/connectHost", () => ({ connectHostDirectly: vi.fn(async () => undefined) }));
+vi.mock("@/lib/session/connections/connectHost", () => ({
+  connectHostDirectly: vi.fn(async () => undefined),
+}));
 
 const host = (id: string, name: string, sortOrder: number): Host => ({
   id,
@@ -62,7 +64,6 @@ beforeEach(() => {
   useContextMenu.setState({ menu: null });
   useHosts.setState({ hosts: [host("a", "alpha", 0), host("b", "beta", 1)], groups: [] });
   useDialogs.setState({
-    openHost: vi.fn(),
     openGroup: vi.fn(),
     openConnect: vi.fn(),
     confirm: vi.fn(),
@@ -104,7 +105,7 @@ describe("HostTree keyboard navigation", () => {
     const toolbar = screen.getByRole("toolbar", { name: "Hosts" });
     expect(toolbar.contains(screen.getByRole("combobox"))).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Add host" }));
-    expect(useDialogs.getState().openHost).not.toHaveBeenCalled();
+    expect(useWorkspace.getState().tabs.some((t) => t.hostEdit)).toBe(false);
     expect(screen.getByRole("menuitem", { name: "Import SSH config" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Import Tunnelde hosts" })).toBeTruthy();
     expect(
@@ -116,7 +117,7 @@ describe("HostTree keyboard navigation", () => {
       screen.getByRole("button", { name: "Export hosts" }).querySelector(".lucide-file-output"),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("menuitem", { name: "New host" }));
-    expect(useDialogs.getState().openHost).toHaveBeenCalledTimes(1);
+    expect(useWorkspace.getState().tabs.filter((t) => t.hostEdit)).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "New group" }));
     expect(useDialogs.getState().openGroup).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Tunnelde")).toBeNull();
@@ -194,9 +195,8 @@ describe("HostTree keyboard navigation", () => {
     render(<HostTree />);
     fireEvent.click(screen.getAllByRole("treeitem")[0]!, { detail: 1 });
     vi.advanceTimersByTime(300);
-    expect(
-      action === "terminal" ? useDialogs.getState().openConnect : useDialogs.getState().openHost,
-    ).toHaveBeenCalledTimes(1);
+    if (action === "terminal") expect(useDialogs.getState().openConnect).toHaveBeenCalledTimes(1);
+    else expect(useWorkspace.getState().tabs.filter((t) => t.hostEdit)).toHaveLength(1);
     vi.useRealTimers();
   });
 
@@ -211,7 +211,7 @@ describe("HostTree keyboard navigation", () => {
     fireEvent.click(row, { detail: 2 });
     fireEvent.doubleClick(row, { detail: 2 });
     vi.advanceTimersByTime(300);
-    expect(useDialogs.getState().openHost).not.toHaveBeenCalled();
+    expect(useWorkspace.getState().tabs.some((t) => t.hostEdit)).toBe(false);
     expect(useDialogs.getState().openConnect).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });

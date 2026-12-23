@@ -209,6 +209,14 @@
     "clearSearch": "Borrar búsqueda de host"
   },
   "host": {
+    "basic": "Conexión",
+    "identity": "Autenticación",
+    "organization": "Grupo, etiquetas y notas",
+    "stored": "Guardada",
+    "replace": "Cambiar",
+    "saveOptions": "Opciones de guardado",
+    "saveConnect": "Guardar y conectar",
+    "unsaved": "Se perderán los cambios sin guardar en estos hosts: {{names}}.",
     "protocol": "Protocolo",
     "invalidProtocol": "Protocolo incompatible con esta acción.",
     "removeSshSettings": "Al guardar se borrarán los ajustes del proxy SSH y de los hosts de salto de este host. Se desvincularán la contraseña SSH guardada y el archivo de clave.",
@@ -3609,6 +3617,7 @@
     "externalVnc": "Usar un cliente VNC externo para esta conexión"
   },
   "rdp": {
+    "devices": "Dispositivos y entrada",
     "sendCtrlAltDelete": "Enviar Ctrl+Alt+Supr",
     "title": "Escritorio RDP",
     "open": "Abrir escritorio",

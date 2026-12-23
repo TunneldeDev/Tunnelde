@@ -27,6 +27,7 @@ export function RdpAdvancedSettings({
   disabled = false,
 }: FieldsProps) {
   const { t } = useTranslation();
+  const cursorName = useId();
   const update = <K extends keyof RdpConnectionOptions>(key: K, next: RdpConnectionOptions[K]) =>
     onChange({ ...value, [key]: next });
 
@@ -67,6 +68,19 @@ export function RdpAdvancedSettings({
         </Field>
       </div>
       <SwitchRow
+        label={t("rdp.bitmapCache")}
+        hint={t("rdp.bitmapCacheHint")}
+        checked={value.bitmapCache}
+        onChange={(checked) => update("bitmapCache", checked)}
+      />
+      <SwitchRow
+        label={t("rdp.desktopComposition")}
+        hint={t("rdp.desktopCompositionHint")}
+        checked={value.desktopComposition}
+        onChange={(checked) => update("desktopComposition", checked)}
+      />
+      <h3 className="rdp-devices">{t("rdp.devices")}</h3>
+      <SwitchRow
         label={t("rdp.applicationShortcuts")}
         hint={t("rdp.applicationShortcutsHint")}
         checked={value.applicationShortcuts}
@@ -84,18 +98,6 @@ export function RdpAdvancedSettings({
         checked={value.redirectPrinters}
         onChange={(checked) => update("redirectPrinters", checked)}
       />
-      <SwitchRow
-        label={t("rdp.bitmapCache")}
-        hint={t("rdp.bitmapCacheHint")}
-        checked={value.bitmapCache}
-        onChange={(checked) => update("bitmapCache", checked)}
-      />
-      <SwitchRow
-        label={t("rdp.desktopComposition")}
-        hint={t("rdp.desktopCompositionHint")}
-        checked={value.desktopComposition}
-        onChange={(checked) => update("desktopComposition", checked)}
-      />
       <fieldset className="rdp-cursor-mode">
         <legend>{t("rdp.cursorMode")}</legend>
         <div role="radiogroup" aria-label={t("rdp.cursorMode")}>
@@ -103,7 +105,7 @@ export function RdpAdvancedSettings({
             <label key={mode}>
               <input
                 type="radio"
-                name="rdp-cursor-mode"
+                name={cursorName}
                 value={mode}
                 checked={value.cursorMode === mode}
                 onChange={() => update("cursorMode", mode)}

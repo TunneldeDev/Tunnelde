@@ -12,8 +12,8 @@ Keep the workbench → panel → section → content row hierarchy. Use existing
 ordinary cards use 14px padding and compact sections generally use 12px. Terminal/editor content
 and table rows retain their own density.
 
-Host protocol and SSH key source (`features/dialogs/HostProtocolFields.tsx`,
-`HostDialog.tsx`) and RDP resolution mode (`features/rdp/RdpDisplaySettings.tsx`)
+Host protocol and SSH key source (`features/hosts/editor/HostProtocolFields.tsx`,
+`HostEditor.tsx`) and RDP resolution mode (`features/rdp/RdpDisplaySettings.tsx`)
 use `components/ui/form/Segmented.tsx`. Each group has one Tab stop at its selected
 radio, with wrapping arrow selection and focus. Keep the existing layout and
 focus styling at wide and narrow widths in both themes. Mode changes update the
@@ -111,9 +111,8 @@ Independent Settings windows dispatch only the closed method and action through
 the current main-owner lease.
 
 SSH, RDP, VNC, Telnet and serial share a read-only Host details page. Previewing a host
-does not inspect its desktop profile, retrieve credentials or probe the endpoint. Edit opens
-the shared host dialog. For saved RDP hosts, Advanced RDP settings beside Connect opens
-the same dialog with the settings expanded and focused. The actions wrap in narrow panes.
+does not inspect its desktop profile, retrieve credentials or probe the endpoint. Edit switches the same tab into a host editor. New hosts and copies of external hosts use this editor and create nothing until saved. Show the protocol and endpoint once in the heading. Keep Favorite beside the title, expose Connect, Files and Edit, and put Monitor, Processes, Duplicate and Delete in More. RDP advanced settings and SSH routes open the corresponding section directly.
+Keep connection and authentication visible, with expandable protocol and organization sections. Use two columns when wide and one when narrow. Keep Cancel, Save and the Save and connect menu in a fixed header. Changing hosts preserves the editor tab. Mark dirty tabs and confirm before discarding on cancel, close or exit. Editing returns to main and drafts stay out of workspace records.
 Connect starts the session. A saved RDP host prompts for missing credentials in a dialog
 and keeps certificate review in the session tab. Cancelling or disconnecting returns to
 the host details in the same slot or reuses open details. On restart, saved desktop tabs
@@ -567,9 +566,9 @@ action shows the main unlock screen, and failures appear beside the action.
 
 ### Saved host protocols
 
-HostDialog selects SSH, RDP, VNC, Telnet or serial. SSH exposes keys, saved credentials and routes. RDP and VNC also save usernames and allow password entry directly in the editor. The same dialog includes RDP domain and expandable Advanced settings or VNC Fit to view. Restore defaults changes only the advanced draft. Save commits all fields together for the next connection. Cancel discards the draft. Unread desktop settings block saving that protocol until a successful retry. Passwords go to the native vault, independently of the nonsecret host fields. Double click loads those credentials for the exact saved destination; changing protocol, address, port, username or RDP domain invalidates the old binding. Serial discovery can be refreshed and the native client validates the selected device again before handoff. Host search accepts `@protocol:rdp` and other protocol IDs. Older entries default to SSH.
+HostEditor selects SSH, RDP, VNC, Telnet or serial. SSH exposes keys, saved credentials and routes. RDP and VNC also save usernames and allow password entry directly in the editor. The same panel includes RDP domain and expandable Advanced settings or VNC Fit to view. Restore defaults changes only the advanced draft. Save commits all fields together for the next connection. Cancel discards the draft. Unread desktop settings block saving that protocol until a successful retry. Passwords go to the native vault, independently of the nonsecret host fields. Double click loads those credentials for the exact saved destination; changing protocol, address, port, username or RDP domain invalidates the old binding. Serial discovery can be refreshed and the native client validates the selected device again before handoff. Host search accepts `@protocol:rdp` and other protocol IDs. Older entries default to SSH.
 
-In `features/dialogs/HostDialog.tsx`, protocol choices and the saved password action wrap on narrow screens. When editing a saved SSH host, the route must load before it can be edited or saved as SSH. A failed read shows the reason and Retry below the protocol choices. Switching away and back preserves this state and any loaded route edits. Other protocols can be saved independently. A warning explains that saving the switch clears the SSH route and unlinks the password and key file.
+In `features/hosts/editor/HostEditor.tsx`, protocol choices and the saved password action wrap on narrow screens. When editing a saved SSH host, the route must load before it can be edited or saved as SSH. A failed read shows the reason and Retry below the protocol choices. Switching away and back preserves this state and any loaded route edits. Other protocols can be saved independently. A warning explains that saving the switch clears the SSH route and unlinks the password and key file.
 
 ### Server load cards
 

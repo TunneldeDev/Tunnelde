@@ -10,6 +10,7 @@ export type HostPanelCommand =
         | "connect"
         | "open"
         | "edit"
+        | "editRoute"
         | "editRdpSettings"
         | "delete"
         | "favorite"

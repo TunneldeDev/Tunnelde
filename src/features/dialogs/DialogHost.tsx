@@ -19,8 +19,6 @@ import { useDialogs } from "@/store/ui/dialogs";
 
 import { useHosts } from "@/store/hosts/hosts";
 
-import { HostDialog } from "./HostDialog";
-
 function GroupDialog({ group, onClose }: { group: Group | null; onClose: () => void }) {
   const { t } = useTranslation();
   const createGroup = useHosts((state) => state.createGroup);
@@ -89,16 +87,6 @@ export function DialogHost() {
   switch (dialog.kind) {
     case "connectionMethods":
       return <ConnectionMethodsDialog onClose={close} />;
-    case "host":
-      return (
-        <HostDialog
-          key={dialog.host?.id ?? `new:${dialog.groupId ?? ""}`}
-          host={dialog.host}
-          groupId={dialog.groupId}
-          section={dialog.section}
-          onClose={close}
-        />
-      );
     case "group":
       return <GroupDialog key={dialog.group?.id ?? "new"} group={dialog.group} onClose={close} />;
     case "connect":

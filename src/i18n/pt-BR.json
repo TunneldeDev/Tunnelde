@@ -209,6 +209,14 @@
     "clearSearch": "Limpar pesquisa de host"
   },
   "host": {
+    "basic": "Conexão",
+    "identity": "Autenticação",
+    "organization": "Grupo, etiquetas e notas",
+    "stored": "Salva",
+    "replace": "Substituir",
+    "saveOptions": "Opções de salvamento",
+    "saveConnect": "Salvar e conectar",
+    "unsaved": "Alterações não salvas nestes hosts serão perdidas: {{names}}.",
     "protocol": "Protocolo",
     "invalidProtocol": "Protocolo incompatível com esta operação.",
     "removeSshSettings": "Ao salvar, as configurações de proxy SSH e de hosts intermediários deste host serão removidas. A senha SSH salva e o arquivo de chave serão desvinculados deste host.",
@@ -3610,6 +3618,7 @@
     "externalVnc": "Usar um cliente VNC externo para esta conexão"
   },
   "rdp": {
+    "devices": "Dispositivos e entrada",
     "sendCtrlAltDelete": "Enviar Ctrl+Alt+Del",
     "title": "Área de trabalho RDP",
     "open": "Abrir área de trabalho",

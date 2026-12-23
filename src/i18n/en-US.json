@@ -301,6 +301,14 @@
     "clearSearch": "Clear host search"
   },
   "host": {
+    "basic": "Connection",
+    "identity": "Authentication",
+    "organization": "Group, labels and notes",
+    "stored": "Saved",
+    "replace": "Replace",
+    "saveOptions": "Save options",
+    "saveConnect": "Save and connect",
+    "unsaved": "Unsaved host changes will be lost: {{names}}.",
     "protocol": "Protocol",
     "invalidProtocol": "Unsupported host protocol for this operation.",
     "removeSshSettings": "Saving this change clears this host’s SSH proxy and jump hosts and unlinks any saved SSH password and key file.",
@@ -3595,6 +3603,7 @@
     "externalVnc": "Use an external VNC client for this connection"
   },
   "rdp": {
+    "devices": "Devices and input",
     "sendCtrlAltDelete": "Send Ctrl+Alt+Del",
     "title": "RDP desktop",
     "open": "Open desktop",

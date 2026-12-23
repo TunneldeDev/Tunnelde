@@ -452,3 +452,38 @@
   font-size: 12px;
   color: var(--td-muted);
 }
+
+.host-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.host-name-row > button {
+  flex: none;
+}
+.host-summary .detail-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.host-settings-link {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--td-border);
+}
+.host-settings-link .td-btn {
+  color: var(--td-accent);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 26px;
+  max-width: 100%;
+}
+.host-note,
+.host-page .td-tag {
+  overflow-wrap: anywhere;
+}
+.host-page .td-tag {
+  min-height: 20px;
+  height: auto;
+  max-width: 100%;
+}

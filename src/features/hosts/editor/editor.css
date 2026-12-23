@@ -1,0 +1,203 @@
+.host-form__protocol .td-segmented,
+.host-form__password {
+  flex-wrap: wrap;
+}
+
+.host-form__password > .td-password-input {
+  flex: 1 1 10rem;
+}
+
+.host-form__protocol .td-segmented__item {
+  flex: 1 0 auto;
+}
+
+.host-form__notice {
+  --notice-color: var(--td-orange);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--notice-color);
+  border-radius: var(--td-radius-sm);
+  background: color-mix(in srgb, var(--notice-color) 8%, var(--td-panel));
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.host-form__notice.is-error {
+  --notice-color: var(--td-red);
+}
+
+.host-form__notice > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--notice-color);
+}
+
+.host-form__notice > span {
+  flex: 1;
+}
+
+.host-form__notice strong {
+  display: block;
+}
+
+.host-form__advanced > summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+.host-form__advanced[open] > summary {
+  margin-bottom: 8px;
+}
+.host-form__advanced {
+  border-top: 1px solid var(--td-border);
+
+  padding: 4px 0;
+}
+
+.host-form__advanced > .rdp-advanced {
+  margin-bottom: 10px;
+}
+
+.host-editor {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  container-type: inline-size;
+}
+.host-editor__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--td-border);
+}
+.host-editor__head h1 {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.host-editor__head h1 span {
+  font-weight: 400;
+  color: var(--td-muted);
+}
+.host-editor__actions,
+.host-editor__save,
+.host-form__saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.host-form__saved {
+  color: var(--td-muted);
+  font-size: 12px;
+  margin-right: auto;
+}
+.host-editor__actions {
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.host-editor__save {
+  gap: 1px;
+}
+.host-editor__save .td-btn {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.host-editor__save .td-menu__trigger {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  height: 28px;
+  width: 26px;
+  --td-surface-fill: var(--td-accent);
+  background: var(--td-surface-background, var(--td-surface-fill));
+  color: var(--td-accent-foreground, #fff);
+}
+.host-editor__save .td-menu__trigger:hover {
+  --td-surface-fill: var(--td-accent-strong);
+}
+.host-editor__save .td-menu__trigger:disabled {
+  opacity: 0.45;
+}
+.host-form {
+  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 20px 24px;
+  scroll-padding: 16px;
+}
+.host-form__inner {
+  /* Keep the two-column form readable in a maximized workspace. */
+  max-inline-size: 58rem;
+  margin-inline: auto;
+}
+.host-form__inner h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.host-form__inner h2:not(:first-child) {
+  padding-top: 16px;
+  border-top: 1px solid var(--td-border);
+}
+.host-form .form-row,
+.host-form__connection {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.host-form .form-row .port {
+  width: 100%;
+}
+.host-form__connection > :not(.td-field) {
+  grid-column: 1/-1;
+}
+.host-form .td-field,
+.host-form .form-row > *,
+.host-form details {
+  min-width: 0;
+}
+.host-form .field-row {
+  flex-wrap: wrap;
+}
+.host-form .field-row > .td-input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.host-form .td-btn {
+  white-space: normal;
+  height: auto;
+  min-height: 26px;
+  overflow-wrap: anywhere;
+}
+.host-form summary {
+  color: var(--td-text);
+  overflow-wrap: anywhere;
+}
+.host-form__advanced > summary {
+  font-size: 13px;
+  font-weight: 600;
+}
+.host-form__advanced > summary::marker {
+  color: var(--td-muted);
+}
+@container (max-width: 690px) {
+  .host-form .form-row,
+  .host-form__connection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .host-form,
+  .host-editor__head {
+    padding: 14px;
+  }
+  .host-editor__head h1 span {
+    display: none;
+  }
+}

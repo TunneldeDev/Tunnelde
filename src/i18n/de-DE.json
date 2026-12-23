@@ -209,6 +209,14 @@
     "clearSearch": "Hostsuche löschen"
   },
   "host": {
+    "basic": "Verbindung",
+    "identity": "Authentifizierung",
+    "organization": "Gruppe, Tags und Notizen",
+    "stored": "Gespeichert",
+    "replace": "Ersetzen",
+    "saveOptions": "Speicheroptionen",
+    "saveConnect": "Speichern und verbinden",
+    "unsaved": "Ungespeicherte Hoständerungen gehen verloren: {{names}}.",
     "protocol": "Protokoll",
     "invalidProtocol": "Protokoll für diese Aktion nicht unterstützt.",
     "removeSshSettings": "Beim Speichern werden SSH-Proxy und Sprunghosts für diesen Host entfernt. Die Verknüpfungen mit dem gespeicherten SSH-Passwort und der Schlüsseldatei werden aufgehoben.",
@@ -3594,6 +3602,7 @@
     "externalVnc": "Für diese Verbindung einen externen VNC-Client verwenden"
   },
   "rdp": {
+    "devices": "Geräte und Eingabe",
     "sendCtrlAltDelete": "Strg+Alt+Entf senden",
     "title": "RDP-Desktop",
     "open": "Desktop öffnen",

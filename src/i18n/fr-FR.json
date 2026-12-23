@@ -209,6 +209,14 @@
     "clearSearch": "Effacer la recherche d'hôte"
   },
   "host": {
+    "basic": "Connexion",
+    "identity": "Authentification",
+    "organization": "Groupe, étiquettes et notes",
+    "stored": "Enregistré",
+    "replace": "Remplacer",
+    "saveOptions": "Options d’enregistrement",
+    "saveConnect": "Enregistrer et se connecter",
+    "unsaved": "Les modifications non enregistrées seront perdues pour ces hôtes : {{names}}.",
     "protocol": "Protocole",
     "invalidProtocol": "Protocole incompatible avec cette action.",
     "removeSshSettings": "L’enregistrement effacera les paramètres du proxy SSH et des hôtes de rebond de cet hôte. Le mot de passe SSH enregistré et le fichier de clé ne seront plus associés à cet hôte.",
@@ -3609,6 +3617,7 @@
     "externalVnc": "Utiliser un client VNC externe pour cette connexion"
   },
   "rdp": {
+    "devices": "Périphériques et saisie",
     "sendCtrlAltDelete": "Envoyer Ctrl+Alt+Suppr",
     "title": "Bureau RDP",
     "open": "Ouvrir le bureau",

@@ -7,7 +7,7 @@ import { Select } from "@/components/ui/form/Select";
 import { Segmented } from "@/components/ui/form/Segmented";
 import type { HostProtocol, SerialOptions } from "@/lib/api/types";
 import { connectionClient } from "@/lib/api/connections/clients";
-import type { HostFormState } from "./HostDialog";
+import type { HostFormState } from "./model";
 
 export const defaultSerial: SerialOptions = {
   dataBits: 8,
@@ -17,6 +17,7 @@ export const defaultSerial: SerialOptions = {
 };
 const defaultPorts = { ssh: "22", rdp: "3389", vnc: "5900", telnet: "23", serial: "" };
 interface Props {
+  prefix: string;
   form: HostFormState;
   set: <K extends keyof HostFormState>(key: K, value: HostFormState[K]) => void;
   errors: { host?: string; port?: string };
@@ -25,6 +26,7 @@ interface Props {
   routeLoad: { error: string; retry: () => void } | null;
 }
 export function HostProtocolFields({
+  prefix,
   form,
   set,
   errors,
@@ -78,26 +80,31 @@ export function HostProtocolFields({
           ))}
       </Field>
       {form.protocol === "serial" ? (
-        <SerialFields form={form} set={set} errors={errors} />
+        <SerialFields prefix={prefix} form={form} set={set} errors={errors} />
       ) : (
         <div className="form-row">
           <Field
             label={t("host.address")}
             error={errors.host}
-            htmlFor="host-address"
+            htmlFor={prefix + "host-address"}
             className="grow"
           >
             <Input
-              id="host-address"
+              id={prefix + "host-address"}
               value={form.host}
               placeholder={t("host.addressPlaceholder")}
               spellCheck={false}
               onChange={(event) => set("host", event.target.value)}
             />
           </Field>
-          <Field label={t("host.port")} error={errors.port} htmlFor="host-port" className="port">
+          <Field
+            label={t("host.port")}
+            error={errors.port}
+            htmlFor={prefix + "host-port"}
+            className="port"
+          >
             <Input
-              id="host-port"
+              id={prefix + "host-port"}
               inputMode="numeric"
               value={form.port}
               onChange={(event) => set("port", event.target.value.replace(/[^\d]/g, ""))}
@@ -112,7 +119,12 @@ export function HostProtocolFields({
   );
 }
 
-function SerialFields({ form, set, errors }: Pick<Props, "form" | "set" | "errors">) {
+function SerialFields({
+  prefix,
+  form,
+  set,
+  errors,
+}: Pick<Props, "prefix" | "form" | "set" | "errors">) {
   const { t } = useTranslation();
   const [devices, setDevices] = useState<string[]>([]);
   const [revision, refresh] = useState(0);
@@ -143,7 +155,7 @@ function SerialFields({ form, set, errors }: Pick<Props, "form" | "set" | "error
     choices: (string | number)[],
     labels?: string[],
   ) => {
-    const id = "host-" + key;
+    const id = prefix + "host-" + key;
     return (
       <Field key={key} label={label} htmlFor={id} className="grow">
         <Select
@@ -170,7 +182,7 @@ function SerialFields({ form, set, errors }: Pick<Props, "form" | "set" | "error
     <>
       <Field
         label={t("connectionMethods.serial")}
-        htmlFor="host-device"
+        htmlFor={prefix + "host-device"}
         error={errors.host}
         hint={
           status === "error"
@@ -182,7 +194,7 @@ function SerialFields({ form, set, errors }: Pick<Props, "form" | "set" | "error
       >
         <div className="field-row">
           <Input
-            id="host-device"
+            id={prefix + "host-device"}
             value={form.serialDevice}
             placeholder="COM3 / /dev/ttyUSB0"
             spellCheck={false}

@@ -1,3 +1,4 @@
+import { openHostEditor } from "@/store/workspace/hostEditor";
 import { presentError } from "@/lib/api/errors";
 import { api, events, isTauri } from "@/lib/api/ipc";
 import type { Host, SshSession } from "@/lib/api/types";
@@ -15,7 +16,10 @@ import { useBackgroundGuard, useViewState } from "@/lib/session/workspace/viewSt
 import { useDialogs } from "@/store/ui/dialogs";
 import { useHosts } from "@/store/hosts/hosts";
 import { usePlugins } from "@/store/plugins";
-import { authorizePluginAction, reportPluginExecutionFailure } from "@/store/plugins/pluginSecurity";
+import {
+  authorizePluginAction,
+  reportPluginExecutionFailure,
+} from "@/store/plugins/pluginSecurity";
 import { useSsh } from "@/store/session/ssh";
 import "@/features/plugins/chat/pluginChat.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -113,7 +117,7 @@ export function usePluginChat({
   );
   const openHost = useCallback(() => {
     if (services) services.openHost?.();
-    else useDialogs.getState().openHost();
+    else openHostEditor();
   }, [services]);
   const update = (next: PluginChatBlock | ((previous: PluginChatBlock) => PluginChatBlock)) => {
     const value = typeof next === "function" ? next(current.current) : next;
