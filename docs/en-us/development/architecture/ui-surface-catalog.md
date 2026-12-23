@@ -434,6 +434,11 @@ panels. Invalidate old results when routes or measurement semantics change; neve
 
 Text selections invert the region foreground and background across ordinary text, syntax-highlighted editors and terminals. Inactive selections remain legible; do not use a low-contrast accent tint.
 
+The remote file picker in `features/sftp/components/FileRemoteDialog.tsx` searches SSH profiles,
+including legacy profiles without a protocol. With no eligible hosts it shows add-host guidance,
+including in an RDP/VNC-only workspace. When a search excludes every eligible host it shows no
+matches. The New host footer action remains available.
+
 File-browser previews navigate the current pane’s visible sorted files, excluding folders. Arrow keys move between files; another Space closes the preview and held-key repeats do not close it. Closing Quick Look returns keyboard focus to the file browser without resetting its list scroll position. A docked preview follows single-file selection in its originating pane and reads only the current target. Its labelled **Edit text** and **Open in Quick Look** actions stay in the workspace tab bar rather than taking another header row; narrow panes collapse them to titled icons. Target changes release old tickets and discard late results. Inputs, buttons and media controls retain their keys; Shift+arrows still select text. The host owns navigation without expanding plugin read authority.
 
 File-browser details draw one focus/drop frame on the fixed viewport, never an outline or shadow on scrolling content. Horizontal and vertical scrolling leave the frame in place. Column view marks the current column heading; row selection keeps its accent fill. Buttons and inputs retain their keyboard focus indicators.
