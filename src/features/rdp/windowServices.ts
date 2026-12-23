@@ -1,4 +1,4 @@
-import type { rdpApi, RdpConnectionTarget } from "@/lib/api/rdp";
+import type { rdpApi, RdpConnectionTarget, RdpSessionSnapshot } from "@/lib/api/rdp";
 import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import type { WindowViewRecord } from "@/lib/panels/native/windowViews";
 import type { RdpViewTarget } from "./windowClient";
@@ -25,6 +25,7 @@ export interface RdpDesktopServices {
   api: RdpDesktopApi;
   password: RdpPasswordTransport;
   retainTarget(sessionId: string, target: RdpConnectionTarget): void;
+  returnToHost?(snapshot: RdpSessionSnapshot): Promise<void>;
 }
 
 export function createRdpWindowServices(
@@ -65,5 +66,8 @@ export function createRdpWindowServices(
     },
     // Main owns workspace persistence and observes native session targets.
     retainTarget() {},
+    async returnToHost({ generation, revision }) {
+      await client.action(lease(), { kind: "rdpReturnToHost", generation, revision });
+    },
   };
 }

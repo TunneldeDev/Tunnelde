@@ -24,7 +24,13 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
   const updateIds = new Set(
     records.filter((record) => record.kind === "updates").map((record) => record.id),
   );
-  const normalizeId = (id: string) => (updateIds.has(id) ? "page:settings" : id);
+  // Restore the saved host without initiating a connection or loading credentials.
+  const existingDetails = new Set(
+    records.filter((r) => r.kind === "host" && r.hostId).map((r) => r.id),
+  );
+  const savedDesktops = new Map<string, string>();
+  const normalizeId = (id: string) =>
+    updateIds.has(id) ? "page:settings" : (savedDesktops.get(id) ?? id);
   if (updateIds.size && !records.some((record) => record.kind === "settings")) {
     useNavigation.getState().selectSettings("updates");
   }
@@ -146,6 +152,21 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
     if (record.kind === "host" && !record.hostId) {
       continue;
     }
+    if (remoteDesktop && record.hostId) {
+      const id = `host:${record.hostId}`;
+      // Keep an existing details tab in its own pane, even when the desktop came first.
+      if (existingDetails.has(id)) continue;
+      savedDesktops.set(record.id, id);
+      if (!tabs.some((item) => item.id === id))
+        tabs.push({
+          id,
+          kind: "host",
+          hostId: record.hostId,
+          title: record.title,
+          pinned: record.pinned,
+        });
+      continue;
+    }
     if (record.kind === "sidebar" && !sidebarViewOf(record.id)) continue;
     if (tabs.some((tab) => tab.id === record.id)) continue;
     if (settingsEditor && !useEditors.getState().entries[SETTINGS_EDITOR_ID])
@@ -218,6 +239,7 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
           ? snapshot.previewTabIds.filter((id): id is string => typeof id === "string")
           : [],
       );
+      for (const id of savedDesktops.values()) previews.add(id);
       const seen = new Set<string>();
       const paneIds = new Set<string>();
       const valid = new Set(tabs.map((tab) => tab.id));

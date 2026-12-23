@@ -45,6 +45,7 @@ function model(host = "desktop.example", port = 3389): RdpWindowModel {
     appearance: createDefaultSettings(),
     language: "en-US",
     platform: "windows",
+    fromHost: true,
     target: { host, port, username: "private-login", hostId: "saved-host" },
   };
 }

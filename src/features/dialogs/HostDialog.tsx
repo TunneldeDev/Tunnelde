@@ -86,10 +86,12 @@ export function fromHost(host: Host): HostFormState {
 export function HostDialog({
   host,
   groupId,
+  section,
   onClose,
 }: {
   host: Host | null;
   groupId?: string | null;
+  section?: "rdp";
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -102,7 +104,7 @@ export function HostDialog({
     host ? fromHost(host) : { ...EMPTY, groupId: groupId ?? "" },
   );
   const sshHostId = host && !host.source && (host.protocol ?? "ssh") === "ssh" ? host.id : null;
-  const desktop = useDesktopHostEditor(host, form);
+  const desktop = useDesktopHostEditor(host, form, section);
   const acceptsPassword =
     form.protocol === "rdp" ||
     form.protocol === "vnc" ||
@@ -320,7 +322,7 @@ export function HostDialog({
         <Field label={t("host.name")} error={errors.name} htmlFor="host-name">
           <Input
             id="host-name"
-            autoFocus
+            autoFocus={!section}
             value={form.name}
             placeholder={t("host.namePlaceholder")}
             onChange={(event) => set("name", event.target.value)}

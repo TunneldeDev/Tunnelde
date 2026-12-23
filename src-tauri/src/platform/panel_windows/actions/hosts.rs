@@ -36,6 +36,9 @@ pub(crate) enum HostCommand {
     Edit {
         host: HostTarget,
     },
+    EditRdpSettings {
+        host: HostTarget,
+    },
     Delete {
         host: HostTarget,
     },
@@ -143,6 +146,7 @@ impl HostCommand {
             | Self::Sftp { host }
             | Self::Favorite { host }
             | Self::Edit { host }
+            | Self::EditRdpSettings { host }
             | Self::Delete { host }
             | Self::Duplicate { host } => Some(&host.id),
             _ => None,
@@ -155,6 +159,7 @@ impl HostCommand {
             | Self::Connect { host }
             | Self::Open { host }
             | Self::Edit { host }
+            | Self::EditRdpSettings { host }
             | Self::Delete { host }
             | Self::Favorite { host }
             | Self::Duplicate { host }

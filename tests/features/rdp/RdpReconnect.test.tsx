@@ -80,6 +80,35 @@ beforeEach(() => {
 });
 
 describe("RDP automatic recovery", () => {
+  it("returns to the saved host only after a deliberate disconnect", async () => {
+    const onReturnToHost = vi.fn();
+    render(<RdpDesktopPage {...{ sessionId, target, onReturnToHost }} active visible />);
+    await screen.findByLabelText("Remote desktop");
+    act(() => receive(reconnect()));
+    expect(onReturnToHost).not.toHaveBeenCalled();
+    act(() => receive(state({ revision: 3, inputEpoch: 1 })));
+    fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
+    await waitFor(() =>
+      expect(onReturnToHost).toHaveBeenCalledExactlyOnceWith(
+        state({ status: "disconnected", inputEpoch: 1, revision: 4 }),
+      ),
+    );
+    expect(document.querySelector(".desktop-login")).toBeNull();
+  });
+
+  it("lets the user cancel a failed initial probe with no native session", async () => {
+    vi.mocked(rdpApi.session).mockResolvedValue(null);
+    vi.mocked(rdpApi.probe).mockRejectedValue(new Error("rdp.frameUnavailable"));
+    const onReturnToHost = vi.fn();
+    render(<RdpDesktopPage {...{ sessionId, target, onReturnToHost }} active visible />);
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(onReturnToHost).toHaveBeenCalledWith(expect.objectContaining({ generation: 0 })),
+    );
+    expect(rdpApi.disconnect).not.toHaveBeenCalled();
+  });
+
   it("keeps Cancel terminal when a moved view has hydrated a saved password", async () => {
     vi.mocked(rdpApi.session).mockResolvedValue(reconnect());
     let hydrate!: (profile: Awaited<ReturnType<typeof rdpApi.profile>>) => void;

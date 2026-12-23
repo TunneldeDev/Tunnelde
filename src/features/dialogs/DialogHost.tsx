@@ -95,6 +95,7 @@ export function DialogHost() {
           key={dialog.host?.id ?? `new:${dialog.groupId ?? ""}`}
           host={dialog.host}
           groupId={dialog.groupId}
+          section={dialog.section}
           onClose={close}
         />
       );

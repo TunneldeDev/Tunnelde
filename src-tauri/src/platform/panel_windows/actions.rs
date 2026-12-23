@@ -36,6 +36,10 @@ pub(crate) enum ViewAction {
     HostDetail {
         command: hosts::HostCommand,
     },
+    RdpReturnToHost {
+        generation: u64,
+        revision: u64,
+    },
     Hosts {
         command: hosts::HostCommand,
     },
@@ -351,6 +355,7 @@ impl ViewAction {
             Self::Terminal { .. } => "terminal",
             Self::Plugins { .. } => "plugins",
             Self::HostDetail { .. } => "hostDetail",
+            Self::RdpReturnToHost { .. } => "rdp",
             Self::Hosts { .. } => "hosts",
             Self::Preview { .. } => "filePreview",
             Self::RefreshKnownHosts {} | Self::ForgetKnownHost { .. } => "knownHosts",
@@ -373,6 +378,7 @@ impl ViewAction {
             Self::Terminal { command } => command.valid(),
             Self::Plugins { command } => command.valid(),
             Self::HostDetail { command } => command.valid() && command.detail_host().is_some(),
+            Self::RdpReturnToHost { .. } => true,
             Self::Hosts { command } => command.valid(),
             Self::Preview {
                 id,

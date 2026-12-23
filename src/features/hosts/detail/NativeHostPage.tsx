@@ -61,6 +61,7 @@ function Content({ client, record, model }: NativeViewProps & { model: HostDetai
     processes: () => run("processes"),
     favorite: () => run("favorite"),
     edit: () => run("edit"),
+    editRdpSettings: () => run("editRdpSettings"),
     remove: () => run("delete"),
     duplicate: () => run("duplicate"),
   };

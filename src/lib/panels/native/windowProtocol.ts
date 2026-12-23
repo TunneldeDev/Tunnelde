@@ -86,6 +86,7 @@ export interface NativePanelSnapshot {
 export type PanelViewAction =
   | { kind: "settings"; command: SettingsWindowCommand }
   | { kind: "hostDetail"; command: HostDetailCommand }
+  | { kind: "rdpReturnToHost"; generation: number; revision: number }
   | { kind: "editor"; command: EditorWindowCommand }
   | { kind: "files"; command: FileWindowCommand }
   | {

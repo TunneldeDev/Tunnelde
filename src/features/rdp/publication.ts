@@ -42,7 +42,11 @@ export function startRdpPublication(
               };
               publishers.set(tab.id, publisher);
             }
-            const model: RdpWindowModel = { ...appearance(), target: session?.target ?? tab.rdp! };
+            const model: RdpWindowModel = {
+              ...appearance(),
+              target: session?.target ?? tab.rdp!,
+              fromHost: !!tab.hostId,
+            };
             const encoded = JSON.stringify(model);
             if (disposed || encoded === publisher.encoded) continue;
             await client.control({

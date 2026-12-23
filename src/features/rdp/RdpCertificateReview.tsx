@@ -7,10 +7,12 @@ export function RdpCertificateReview({
   certificate,
   pending,
   onTrust,
+  onCancel,
 }: {
   certificate: RdpCertificateChallenge;
   pending: boolean;
   onTrust(): void;
+  onCancel?(): void;
 }) {
   const { t } = useTranslation();
   const certificateChanged = Boolean(certificate.previousFingerprint);
@@ -39,6 +41,11 @@ export function RdpCertificateReview({
       >
         {t(certificateChanged ? "rdp.replaceCertificate" : "rdp.trustCertificate")}
       </Button>
+      {onCancel && (
+        <Button disabled={pending} onClick={onCancel}>
+          {t("common.cancel")}
+        </Button>
+      )}
     </section>
   );
 }

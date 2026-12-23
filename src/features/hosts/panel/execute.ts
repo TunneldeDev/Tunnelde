@@ -306,6 +306,10 @@ export async function executeHostPanelCommand(
     case "edit":
       useDialogs.getState().openHost(mutable());
       break;
+    case "editRdpSettings":
+      if (host.protocol !== "rdp") throw new Error("pluginView.hostChanged");
+      useDialogs.getState().openHost(mutable(), null, "rdp");
+      break;
     case "delete":
       mutable();
       useDialogs.getState().confirm({

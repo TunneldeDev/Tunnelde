@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { StoreApi } from "zustand/vanilla";
 import { nativeEvents } from "@/lib/events/native";
 import type { DesktopHostTarget } from "@/lib/api/desktopHosts";
@@ -27,6 +27,7 @@ export function useRdpSession({
   applySnapshot: (next: RdpSessionSnapshot) => void;
   onFailure: (reason: unknown) => void;
 }) {
+  const [probeFailed, setProbeFailed] = useState(false);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -81,7 +82,9 @@ export function useRdpSession({
           if (alive) applySnapshot(next);
         })
         .catch((reason) => {
-          if (alive) onFailure(reason);
+          if (!alive) return;
+          setProbeFailed(true);
+          onFailure(reason);
         });
     }, 250);
     return () => {
@@ -101,4 +104,5 @@ export function useRdpSession({
     loginAttempt,
     onFailure,
   ]);
+  return probeFailed;
 }

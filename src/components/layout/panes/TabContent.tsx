@@ -114,6 +114,7 @@ function TabBody({
           <MainNativeRdpPage
             active={active}
             visible={visible}
+            fromHost={!!tab.hostId}
             sessionId={tab.id.replace("rdp:", "")}
             target={tab.rdp}
           />
