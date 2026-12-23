@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { matchesGlob } from "node:path";
 import test from "node:test";
 import yaml from "js-yaml";
 import { releasePlatforms } from "../publishing/platforms.mjs";
@@ -23,42 +22,6 @@ test("frontend shards and Linux debugger checks can run independently", () => {
       step.run?.includes("--features debugger --lib debugger::"),
     ),
   );
-});
-
-test("desktop PR selection covers native inputs without rebuilding for frontend-only edits", () => {
-  const { changes } = workflow("ci").jobs;
-  const filter = changes.steps.find((step) => step.id === "filter");
-  const rules = yaml.load(filter.with.filters);
-  assert.equal(
-    changes.outputs.platform,
-    "${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.platform }}",
-  );
-  const selects = (group, path) => rules[group].some((pattern) => matchesGlob(path, pattern));
-  for (const path of [
-    "src-tauri/src/lib.rs",
-    "src-tauri/Cargo.lock",
-    "assets/brand/trayTemplate@2x.png",
-    "src/i18n/locales.json",
-    "src/i18n/native/zh-CN.json",
-    "tests/fixtures/local-api/candidate-v1.json",
-    "scripts/ci/build/run-platform-tests.mjs",
-    "scripts/release/publishing/macos-signing.mjs",
-    "scripts/release/tests/macos-signing-fixture.py",
-    ".github/actions/setup-rust/action.yml",
-    ".github/workflows/ci.yml",
-  ]) {
-    assert(selects("native", path), path);
-    assert(selects("platform", path), path);
-  }
-  for (const path of [
-    "src/app/App.tsx",
-    "src/styles/theme.css",
-    "pnpm-lock.yaml",
-    "scripts/ci/docs/check-docs.mjs",
-  ]) {
-    assert(selects("web", path) && selects("native", path), path);
-    assert(!selects("platform", path), path);
-  }
 });
 
 test("each desktop host shares one library build and only repeats native CLI scenarios", () => {
@@ -115,11 +78,17 @@ test("required summaries only skip drafts and explicitly unselected checks", () 
     ["windows", "windows-app-check"],
   ]) {
     const summary = jobs["required-" + group];
-    assert.equal(summary.if, "always()");
-    for (const id of ["draft-check", "changes", primary, secondary].filter(Boolean))
+    assert.equal(
+      summary.if,
+      "always() && github.event_name != 'push' && !github.event.pull_request.draft",
+    );
+    for (const id of ["changes", primary, secondary].filter(Boolean))
       assert(summary.needs.includes(id));
     const [step] = summary.steps;
-    assert.equal(step.env.RUN_CHECKS, "${{ needs.draft-check.outputs.run_checks }}");
+    assert.equal(
+      step.env.LIMITED,
+      "${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}",
+    );
     assert.equal(step.env.CHANGES, "${{ needs.changes.result }}");
     const output = { web: "web", rust: "native", macos: "platform", windows: "platform" }[group];
     assert.equal(step.env.SELECTED, "${{ needs.changes.outputs." + output + " }}");
@@ -129,7 +98,8 @@ test("required summaries only skip drafts and explicitly unselected checks", () 
       const run = spawnSync(bash, ["-ec", step.run], {
         env: {
           ...process.env,
-          RUN_CHECKS: "true",
+          LIMITED: "true",
+          GITHUB_STEP_SUMMARY: "/dev/null",
           CHANGES: "success",
           SELECTED: "true",
           RESULT: "success",
@@ -140,9 +110,10 @@ test("required summaries only skip drafts and explicitly unselected checks", () 
       assert.equal(run.status, expected, group + " " + JSON.stringify(overrides));
     };
     check(0);
-    check(0, { RUN_CHECKS: "false", CHANGES: "skipped", SELECTED: "", RESULT: "skipped" });
+    check(0, { LIMITED: "false" });
+    check(1, { LIMITED: "false", SELECTED: "false", RESULT: "skipped", SECONDARY: "skipped" });
     check(0, { SELECTED: "false", RESULT: "skipped", SECONDARY: "skipped" });
-    check(1, { RUN_CHECKS: "" });
+    check(1, { SELECTED: "false", RESULT: "failure" });
     check(1, { CHANGES: "failure", SELECTED: "false" });
     check(1, { SELECTED: "" });
     for (const result of ["failure", "cancelled", "skipped"]) {
@@ -163,7 +134,26 @@ test("public package acceptance remains manual and executes its platform checks"
       ),
     );
   }
-  const guards = workflow("macos-ota-probe").jobs.guards;
-  assert.equal(guards["runs-on"], "macos-15");
-  assert(guards.steps.some((step) => step.run?.includes("xcrun clang")));
+  const { jobs } = workflow("ci");
+  const native = "bash scripts/qa/macos-upgrade/check-native.sh";
+  assert(
+    jobs["macos-app-check"].steps.some(
+      (step) => step.run === native && step.if === "runner.os == 'macOS'",
+    ),
+  );
+  for (const script of ["archive_test.py", "credential_test.py"])
+    assert(jobs.web.steps.some((step) => step.run?.includes(script)));
+  for (const [name, job] of [
+    ["macos-ota-probe", "probe"],
+    ["macos-public-ota", "original"],
+  ]) {
+    const config = workflow(name);
+    assert.deepEqual(Object.keys(config.on), ["workflow_dispatch"]);
+    const { steps } = config.jobs[job];
+    const guard = steps.findIndex((step) => step.run === native + " " + job);
+    const acceptance = steps.findIndex((step) =>
+      step.run?.startsWith("node scripts/qa/macos-upgrade/"),
+    );
+    assert(guard >= 0 && guard < acceptance);
+  }
 });

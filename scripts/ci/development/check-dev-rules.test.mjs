@@ -60,21 +60,23 @@ jobs:
         run: pnpm exec vitest run --shard=\${{ matrix.shard }}
   required-web:
     name: Web
-    needs: [draft-check, changes, web, web-tests]
-    if: always()
+    needs: [changes, web, web-tests]
+    if: always() && github.event_name != 'push' && !github.event.pull_request.draft
     steps:
       - name: Require web checks when selected
         env:
-          RUN_CHECKS: \${{ needs.draft-check.outputs.run_checks }}
+          LIMITED: \${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
           CHANGES: \${{ needs.changes.result }}
           SELECTED: \${{ needs.changes.outputs.web }}
           RESULT: \${{ needs.web.result }}
           SECONDARY: \${{ needs.web-tests.result }}
         run: |
-          if [ "$RUN_CHECKS" = false ]; then exit 0; fi
-          test "$RUN_CHECKS" = true
           test "$CHANGES" = success
-          if [ "$SELECTED" = false ]; then exit 0; fi
+          if [ "$LIMITED" = true ] && [ "$SELECTED" = false ]; then
+            test "$RESULT" = skipped
+            test "$SECONDARY" = skipped
+            exit 0
+          fi
           test "$SELECTED" = true
           test "$RESULT" = success
           test "$SECONDARY" = success
@@ -177,10 +179,11 @@ test("selected test jobs are protected by an always-running failure-propagating 
   for (const change of [
     (ci) =>
       ci.replace("needs.changes.outputs.web == 'true'", "needs.changes.outputs.web == 'false'"),
-    (ci) =>
-      ci.replace("[draft-check, changes, web, web-tests]", "[draft-check, changes, web-tests]"),
-    (ci) => ci.replace("[draft-check, changes, web, web-tests]", "[draft-check, changes, web]"),
+    (ci) => ci.replace("[changes, web, web-tests]", "[changes, web-tests]"),
+    (ci) => ci.replace("[changes, web, web-tests]", "[changes, web]"),
     (ci) => ci.replace("if: always()", "if: success()"),
+    (ci) => ci.replace("github.base_ref == 'dev'", "github.base_ref == 'main'"),
+    (ci) => ci.replace('test "$RESULT" = skipped', "true"),
     (ci) => ci.replace('test "$RESULT" = success', 'test "$RESULT" != success'),
     (ci) => ci.replace("needs.web-tests.result", "needs.web.result"),
     (ci) => ci.replace("name: Web\n", "name: Optional Web\n"),

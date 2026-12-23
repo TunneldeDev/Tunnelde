@@ -22,6 +22,7 @@ import {
   generated,
   main,
   oldHead,
+  prepareVerifiedBeta,
   publicationFixture,
   repo,
 } from "./automation.support.mjs";
@@ -211,7 +212,7 @@ test("published releases are never rebuilt and channel mismatches are rejected",
 test("Beta uses versioned manifests, its own immutable tag and does not become latest stable", async () => {
   const f = fixture();
   const plan = await planDevelopment(f);
-  const tag = await prepareBeta({ ...f, plan });
+  const tag = await prepareVerifiedBeta(f, plan);
   assert.equal(tag, "v0.26.2-beta.1");
   const release = f.calls.find((call) => call.createRelease).createRelease;
   assert.equal(release.prerelease, true);
@@ -233,7 +234,7 @@ test("beta sequences advance numerically using tags even after releases are reti
       [oldHead]: `Release-source: ${oldHead}`,
     },
   });
-  assert.equal(await prepareBeta({ ...f, plan: await planDevelopment(f) }), "v0.26.2-beta.9");
+  assert.equal(await prepareVerifiedBeta(f, await planDevelopment(f)), "v0.26.2-beta.9");
   assert.equal(f.references["tags/v0.26.2-beta.8"], oldHead);
 });
 
@@ -241,7 +242,7 @@ test("each target stable version starts its own beta sequence at one", async () 
   for (const version of ["0.26.3", "0.27.0", "1.0.0"]) {
     const f = fixture({ refs: { "tags/v0.26.2-beta.99.2": oldHead } });
     const plan = { ...(await planDevelopment(f)), version };
-    assert.equal(await prepareBeta({ ...f, plan }), `v${version}-beta.1`);
+    assert.equal(await prepareVerifiedBeta(f, plan), `v${version}-beta.1`);
   }
 });
 
@@ -297,7 +298,7 @@ test("historical multipart Beta tags reserve their original sequence", async () 
     refs: { [`tags/${tag}`]: oldHead },
     messages: { [oldHead]: `Release-source: ${oldHead}` },
   });
-  assert.equal(await prepareBeta({ ...f, plan: await planDevelopment(f) }), "v0.26.2-beta.3");
+  assert.equal(await prepareVerifiedBeta(f, await planDevelopment(f)), "v0.26.2-beta.3");
   assert.equal(f.references[`tags/${tag}`], oldHead);
 });
 

@@ -33,11 +33,16 @@ test("pull-request CI selects platform jobs for non-draft reviewable heads", () 
   assert.deepEqual(new Set(ci.on.pull_request.branches), new Set(["main", "dev"]));
   assert(ci.on.pull_request.types.includes("ready_for_review"));
   const selection = ci.jobs.changes;
-  assert.equal(selection.needs, "draft-check");
-  assert.equal(selection.if, "needs.draft-check.outputs.run_checks == 'true'");
+  assert.equal(selection.name, "Repository hygiene");
   assert.equal(
-    ci.jobs["draft-check"].steps[0].env.IS_DRAFT,
-    "${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}",
+    selection.if,
+    "github.event_name != 'pull_request' || !github.event.pull_request.draft",
+  );
+  assert.deepEqual(ci.on.push.branches, ["dev"]);
+  assert(
+    selection.steps.some(
+      (step) => step.id === "select" && step.run === "node scripts/ci/build/select-checks.mjs",
+    ),
   );
   for (const name of [
     "web",
@@ -55,8 +60,6 @@ test("pull-request CI selects platform jobs for non-draft reviewable heads", () 
         : "native";
     assert.equal(ci.jobs[name].if, `needs.changes.outputs.${output} == 'true'`);
   }
-  for (const name of ["required-web", "required-rust", "required-macos", "required-windows"])
-    assert.equal(ci.jobs[name].if, "always()");
 });
 
 test("pull-request CI isolates draft and ready concurrency while cancelling stale same-state runs", () => {
@@ -65,7 +68,7 @@ test("pull-request CI isolates draft and ready concurrency while cancelling stal
     "${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}";
   assert.equal(
     ci.concurrency.group,
-    "ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}",
+    "ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}",
   );
   assert.equal(
     ci.concurrency["cancel-in-progress"],
@@ -81,11 +84,6 @@ test("pull-request CI isolates draft and ready concurrency while cancelling stal
   const readyGroup = groupFor(false);
   assert.notEqual(draftGroup, readyGroup);
   assert.equal(groupFor(false), readyGroup);
-
-  for (const name of ["required-web", "required-rust", "required-macos", "required-windows"]) {
-    assert(ci.jobs[name].needs.includes("draft-check"));
-    assert.equal(ci.jobs[name].if, "always()");
-  }
 });
 
 test("PR policy runs on the ordinary pull_request event without checking out PR code", () => {

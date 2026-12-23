@@ -5,11 +5,11 @@
 ## Branches and normal workflow
 
 `dev` is the default branch and contribution target. `main` is stable. Both require PRs,
-resolved review conversations and the seven CI/policy checks. Dev requires linear history. Squash merge
+resolved review conversations and the required CI and policy checks for their workflow stage. Dev requires linear history. Squash merge
 ordinary work into `dev`, or rebase merge to preserve meaningful individual commits; only the
 generated release promotion targets `main`, where **Create a merge commit** is the only allowed method.
 
-1. A `dev` push runs CI and **Development**. Automation resolves the actual `dev` and `main`
+1. A `dev` push checks repository hygiene, refreshes affected Linux caches and runs **Development**. Automation resolves the actual `dev` and `main`
    refs and collects changes after the last promoted dev commit recorded on main in
    `.github/release-source.json`. Dev does not need to contain main's release commits.
 2. One generated `release/dev-to-main` PR is created as a draft and refreshed without spending
@@ -22,9 +22,11 @@ generated release promotion targets `main`, where **Create a merge commit** is t
    head. Only the maintainer marks the final reviewed head **Ready for review**; that transition
    starts the exact-head PR CI matrix. Do not mark a draft ready while dev is still producing
    release-bound changes.
-3. Dev pushes do not publish installers. Use **Prepare Beta → Run workflow** to select the
-   current dev snapshot, synchronize its four desktop version files and changelog in an isolated commit,
-   and create the next immutable `vX.Y.Z-beta.N` tag. Beta is an explicit testing milestone.
+3. Use **Prepare Beta → Run workflow** on `dev` to select an unpublished snapshot. For a new
+   milestone, CI tests the selected `dev` commit on Linux, Windows and macOS in parallel. After
+   success, recheck both branch tips and the proposed tag, synchronize the four version files
+   and CHANGELOG in a separate commit, then allocate the immutable `vX.Y.Z-beta.N` tag.
+   A failed preflight consumes no number. An existing draft resumes with its original tag.
 4. **Publish version** listens to `push.tags: ["v*"]`. Stable tags publish stable releases; Beta
    tags publish prereleases. Direct tag pushes must already have matching version manifests and
    release notes and belong to the correct branch history. Lightweight and annotated tags work.
@@ -32,7 +34,7 @@ generated release promotion targets `main`, where **Create a merge commit** is t
    this same publisher with the exact tag. Repeating an already public tag skips rebuilding it.
 5. When the development batch is complete, mark the generated release PR **Ready for review**.
    Review the version and changelog, wait for its exact-head full CI, then **Create a merge commit** into main.
-   **Stable release** verifies the reviewed parents and tree and tags the exact merged commit;
+   **Stable release** checks the reviewed parents and tree, then tags the merge without repeating CI.
    **Publish version** builds Windows, Linux, Apple Silicon and Intel macOS packages.
 6. Every build first shares one staging draft. Only after all desktop artifacts, signatures and
    `latest.json` pass verification does it become public. Titles are the complete version tag,

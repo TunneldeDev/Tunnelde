@@ -8,19 +8,21 @@ import {
   releaseTitle,
 } from "../metadata/channels.mjs";
 import { ensureRelease, prepareTaggedRelease, publishRelease } from "../publishing/releases.mjs";
-import { prepareBeta } from "../publishing/snapshots.mjs";
 import {
   dev,
   fixture,
   generated,
   history,
+  main,
   oldHead,
+  prepareVerifiedBeta,
   publicationFixture,
 } from "./automation.support.mjs";
 
 const withdrawn = "v3.0.0-beta.1";
 const planFor = (f, version) => ({
   dev,
+  main,
   version,
   files: f.files,
   history,
@@ -49,7 +51,7 @@ test("Beta allocation uses the highest actual or withdrawn sequence for its targ
       refs: existing ? { [`tags/${existing}`]: oldHead } : {},
       messages: { [oldHead]: `Release-source: ${oldHead}` },
     });
-    assert.equal(await prepareBeta({ ...f, plan: planFor(f, version) }), expected);
+    assert.equal(await prepareVerifiedBeta(f, planFor(f, version)), expected);
     assert.equal(f.calls.find((call) => call.createRelease).createRelease.tag_name, expected);
     assert.equal(f.references[`tags/${expected}`], generated);
     if (existing) assert.equal(f.references[`tags/${existing}`], oldHead);
@@ -67,7 +69,7 @@ test("a restored withdrawn tag is skipped during automatic same-source recovery"
           ? []
           : [{ tag_name: withdrawn, target_commitish: oldHead, prerelease: true, draft }],
     });
-    assert.equal(await prepareBeta({ ...f, plan: planFor(f, "3.0.0") }), "v3.0.0-beta.2");
+    assert.equal(await prepareVerifiedBeta(f, planFor(f, "3.0.0")), "v3.0.0-beta.2");
     assert.equal(f.references[`tags/${withdrawn}`], oldHead);
     assert.equal(
       f.calls.find((call) => call.createRelease).createRelease.tag_name,
@@ -79,7 +81,7 @@ test("a restored withdrawn tag is skipped during automatic same-source recovery"
 test("an incomplete permitted Beta still resumes its existing same-source tag", async () => {
   const tag = "v3.0.0-beta.2";
   const f = fixture({ refs: { [`tags/${tag}`]: oldHead } });
-  assert.equal(await prepareBeta({ ...f, plan: planFor(f, "3.0.0") }), tag);
+  assert.equal(await prepareVerifiedBeta(f, planFor(f, "3.0.0")), tag);
   assert.equal(f.references[`tags/${tag}`], oldHead);
   assert.equal(
     f.calls.some((call) => call.commit || call.tree || call.createRef),

@@ -14,6 +14,8 @@ merge that PR with **Create a merge commit** after required checks pass.
   draft. It does not promote incomplete work automatically.
 - Use `pnpm build:local` for intermediate development testing.
   Local builds do not consume Beta milestones.
+- **Prepare Beta** checks the selected development commit on all three platforms before creating a new tag.
+  A failed check or a changed source stops preparation without reserving a number.
 - Failed builds reserve their tag. Retry the same immutable source/tag instead
   of allocating another number. A beta.9 retry is allowed.
 - Do not delete tags to reset a counter, pad numeric identifiers with zeroes,
@@ -48,7 +50,12 @@ already installed newer version.
 
 > !rule-id `beta-publication`
 >
-> Enforce Beta sequence 1–9, immutable retries, no Nightly and no Beta promotion to Latest.
+> Require complete CI before allocating a new Beta in Prepare Beta. Enforce Beta sequence 1–9, immutable retries, no Nightly and no Beta promotion to Latest.
+>
+> - !check [release-tests](../../../../scripts/release/tests/beta-ci.test.mjs)
+>   - !case `a new Beta requires successful CI for the selected dev commit before allocating a number`
+>   - !case `moving either branch or the Beta sequence invalidates a completed preflight`
+>   - !case `Prepare Beta gates writes on a read-only full workflow or an existing tag`
 >
 > - !check [release-tests](../../../../scripts/release/tests/automation.lifecycle.publishing.test.mjs)
 >   - !case `Beta uses versioned manifests, its own immutable tag and does not become latest stable`

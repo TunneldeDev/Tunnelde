@@ -4,7 +4,9 @@ The main CI workflow builds the frontend once on Linux. Web owns the build when 
 
 ## Test selection
 
-Linux runs the full default Rust suite, CLI contracts and debugger tests. On pull requests, macOS and Windows jobs run for native sources, embedded resources, fixtures and relevant CI tooling. Frontend-only changes still run the Linux integration checks. Pushes to `dev` and `main` and manual runs select all platforms.
+The [selector](../../../../scripts/ci/build/select-checks.mjs) compares the tested merge tree with its base. Drafts skip detailed checks. Ready PRs to `dev` use only Linux. UI changes run Web, native changes run Rust and the debugger, and shared contracts, mixed or unknown inputs run both. Linux also runs the portable OTA tests. The required Windows and macOS summaries report that desktop validation is deferred.
+
+A `dev` push checks repository hygiene and refreshes Linux caches only for relevant dependency or toolchain changes. Release PRs to `main`, new Beta preparations and manual CI runs start the complete Linux suites and both desktop jobs in parallel. A failed, cancelled or missing suite blocks release validation. The Mac also compiles and checks both native OTA tools. Actual GUI and OTA acceptance remains manual. Merging into `main` starts stable publication without a second CI matrix.
 
 Each desktop host compiles one library test binary with the debugger enabled, including the native window and filesystem branches. The [platform filters](../../../../scripts/ci/build/run-platform-tests.mjs) select cases that depend on the host, such as real process collectors, file sharing, atomic replacement and storage locks. Keep portable protocol, parser and in-memory tests in the Linux suite. Run isolated keyring tests separately and signing checks on macOS. The CLI tests build both binaries with default features and exercise redirected I/O and socket behavior.
 

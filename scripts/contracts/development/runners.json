@@ -202,7 +202,7 @@
     "command": "node scripts/ci/contracts/check-storage-recovery-contract.mjs \"$RUNNER_TEMP/host-storage-recovery.json\" .tmp/ci/storage-recovery-consumer/sdk"
   },
   "tracked-tree": {
-    "job": "hygiene",
+    "job": "changes",
     "step": "Check tracked files",
     "kind": "script",
     "command": "bash scripts/ci/repository/check-tree.sh"
