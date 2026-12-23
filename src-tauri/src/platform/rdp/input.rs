@@ -6,6 +6,9 @@ use ironrdp_pdu::input::{
 };
 use smallvec::smallvec;
 
+#[cfg(test)]
+mod resize_tests;
+
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum InputRequest {
@@ -49,22 +52,38 @@ pub(crate) fn rdp_input(
     registry: tauri::State<'_, Registry>,
     session_id: String,
     generation: u64,
+    input_epoch: u64,
     request: InputRequest,
 ) -> AppResult<()> {
     let mut sessions = registry.sessions();
     let session = sessions
         .get_mut(&session_id)
         .ok_or_else(|| AppError::NotFound(FRAME_FAILED.into()))?;
-    if !session.live(generation) || session.state.status != "connected" {
-        return Err(AppError::validation(FRAME_FAILED));
-    }
-    let result = apply_input(session, request);
-    let ended = session.input.is_none().then(|| session.state.clone());
+    let was_live = session.live(session.state.generation);
+    let result = admit_input(session, generation, input_epoch, request);
+    let ended =
+        (was_live && !session.live(session.state.generation)).then(|| session.state.clone());
     drop(sessions);
     if let Some(ended) = ended {
         publish(&app, &ended);
     }
     result
+}
+
+pub(super) fn admit_input(
+    session: &mut Session,
+    generation: u64,
+    input_epoch: u64,
+    request: InputRequest,
+) -> AppResult<()> {
+    if !session.live(generation)
+        || session.state.status != "connected"
+        || session.input.is_none()
+        || session.state.input_epoch != input_epoch
+    {
+        return Err(AppError::validation(FRAME_FAILED));
+    }
+    apply_input(session, request)
 }
 
 fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
@@ -80,7 +99,16 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
             if !valid_size(width, height) {
                 return Err(AppError::validation("rdp.invalidInput"));
             }
-            return send_input(
+            // Frames can lag queued resizes. Compare the latest accepted target
+            // first so A -> B -> A still sends the final A while the frame is A.
+            if session
+                .resize_target
+                .unwrap_or_else(|| session.frame.size())
+                == (width, height)
+            {
+                return Ok(());
+            }
+            send_input(
                 session,
                 RdpInputEvent::Resize {
                     width,
@@ -88,18 +116,19 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
                     scale_factor: 100,
                     physical_size: None,
                 },
-            );
+            )?;
+            session.resize_target = Some((width, height));
+            return Ok(());
         }
         InputRequest::PointerMove { x, y } => {
             if !session.frame.contains(x, y) {
                 return Err(AppError::validation("rdp.invalidInput"));
             }
-            FastPathInputEvent::MouseEvent(MousePdu {
-                flags: PointerFlags::MOVE,
-                number_of_wheel_rotation_units: 0,
-                x_position: x,
-                y_position: y,
-            })
+            let input = session
+                .input
+                .as_ref()
+                .ok_or_else(|| AppError::validation(FRAME_FAILED))?;
+            return send_pointer_move(input, x, y);
         }
         InputRequest::PointerButton {
             button,
@@ -186,18 +215,44 @@ fn apply_input(session: &mut Session, request: InputRequest) -> AppResult<()> {
     Ok(())
 }
 
-fn send_input(session: &mut Session, event: RdpInputEvent) -> AppResult<()> {
-    if session
-        .input
-        .as_ref()
-        .is_none_or(|input| input.try_send(event).is_err())
-    {
-        // Continuing after dropped input can leave a key held or a text commit
-        // under the wrong modifiers. Cancellation bypasses the bounded queue.
-        session.finish(Some(FRAME_FAILED));
-        return Err(AppError::validation(FRAME_FAILED));
+fn send_pointer_move(input: &RdpInputSender, x: u16, y: u16) -> AppResult<()> {
+    use tokio::sync::mpsc::error::TrySendError;
+
+    // Admission is serialized by the registry. Hold two permits until this move
+    // is enqueued so subsequent key-up and button-up events can still fit.
+    let send = || {
+        let _key_release = input.try_reserve()?;
+        let _button_release = input.try_reserve()?;
+        input.try_reserve()?.send(RdpInputEvent::FastPath(smallvec![
+            FastPathInputEvent::MouseEvent(MousePdu {
+                flags: PointerFlags::MOVE,
+                number_of_wheel_rotation_units: 0,
+                x_position: x,
+                y_position: y,
+            }),
+        ]));
+        Ok(())
+    };
+    match send() {
+        Ok(()) | Err(TrySendError::Full(())) => Ok(()),
+        Err(TrySendError::Closed(())) => Err(AppError::validation(FRAME_FAILED)),
     }
-    Ok(())
+}
+
+fn send_input(session: &mut Session, event: RdpInputEvent) -> AppResult<()> {
+    use tokio::sync::mpsc::error::TrySendError;
+    match session.input.as_ref().map(|input| input.try_send(event)) {
+        Some(Ok(())) => Ok(()),
+        Some(Err(TrySendError::Full(_))) => {
+            // Continuing after dropped input can leave a key held or a text
+            // commit under the wrong modifiers. Cancellation bypasses the queue.
+            session.finish(Some(FRAME_FAILED));
+            Err(AppError::validation(FRAME_FAILED))
+        }
+        // run() can drop the receiver before the worker publishes recovery.
+        // The worker owns the terminal/recovery decision across that interval.
+        Some(Err(TrySendError::Closed(_))) | None => Err(AppError::validation(FRAME_FAILED)),
+    }
 }
 
 /// Called under the panel ownership lock before another renderer can write.
@@ -207,19 +262,19 @@ pub(crate) fn release_held(app: &tauri::AppHandle, session_id: &str) {
     let Some(session) = sessions.get_mut(session_id) else {
         return;
     };
-    if session.held.is_empty() {
-        return;
-    }
-    let events = session.held.drain().map(|(_, event)| event).collect();
-    if session
-        .input
-        .as_ref()
-        .is_some_and(|input| input.try_send(RdpInputEvent::FastPath(events)).is_err())
-    {
-        // A saturated input queue cannot leave modifiers down indefinitely.
-        let snapshot = session.finish(Some(FRAME_FAILED));
+    let was_live = session.live(session.state.generation);
+    release_session_held(session);
+    if was_live && !session.live(session.state.generation) {
+        let snapshot = session.state.clone();
         drop(sessions);
         publish(app, &snapshot);
+    }
+}
+
+fn release_session_held(session: &mut Session) {
+    if !session.held.is_empty() {
+        let events = session.held.drain().map(|(_, event)| event).collect();
+        let _ = send_input(session, RdpInputEvent::FastPath(events));
     }
 }
 
@@ -266,6 +321,9 @@ fn text_events(text: &str) -> AppResult<smallvec::SmallVec<[FastPathInputEvent; 
     }
     Ok(events)
 }
+
+#[cfg(test)]
+mod backpressure_tests;
 
 #[cfg(test)]
 mod tests {
@@ -345,19 +403,43 @@ mod tests {
     }
 
     #[test]
-    fn closed_input_stops_the_session_but_invalid_text_keeps_it_usable() {
+    fn closed_input_rejects_without_cancelling_the_recovery_owner() {
         let registry = Registry::default();
         let (input, received) = RdpInputSender::channel(1);
         let (state, cancelled) = registry.register("session".into(), input, None).unwrap();
         let mut sessions = registry.sessions();
         let session = sessions.get_mut("session").unwrap();
+        session.state.status = "connected";
         assert!(apply_input(session, InputRequest::Text { text: "\0".into() }).is_err());
         assert!(session.live(state.generation));
         assert!(!*cancelled.borrow());
         drop(received);
-        assert!(apply_input(session, control(true)).is_err());
-        assert!(!session.live(state.generation));
-        assert!(*cancelled.borrow());
+        assert!(admit_input(session, state.generation, 0, control(true)).is_err());
+        assert_eq!(session.state.status, "connected");
+        assert!(session.live(state.generation));
+        assert!(!*cancelled.borrow());
+    }
+
+    #[test]
+    fn ownership_release_distinguishes_closed_receiver_from_full_live_queue() {
+        for closed in [false, true] {
+            let registry = Registry::default();
+            let (input, mut received) = RdpInputSender::channel(1);
+            let (state, cancelled) = registry.register("session".into(), input, None).unwrap();
+            let mut sessions = registry.sessions();
+            let session = sessions.get_mut("session").unwrap();
+            apply_input(session, control(true)).unwrap();
+            received.try_recv().unwrap();
+            if closed {
+                drop(received);
+            } else {
+                apply_input(session, control(true)).unwrap();
+            }
+            release_session_held(session);
+            assert!(session.held.is_empty());
+            assert_eq!(*cancelled.borrow(), !closed);
+            assert_eq!(session.live(state.generation), closed);
+        }
     }
 
     #[test]

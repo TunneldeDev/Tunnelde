@@ -69,6 +69,7 @@ beforeEach(() => {
   current = {
     sessionId,
     generation: 1,
+    inputEpoch: 0,
     revision: 0,
     status: "disconnected",
     error: null,
@@ -147,8 +148,8 @@ export function fixture() {
     await screen.findByText("Desktop pixels");
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await screen.findByLabelText("Password");
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value } });
     fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "DRAFT" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value } });
     fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
     return source;
   }

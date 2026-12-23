@@ -1,11 +1,11 @@
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 
 import { IconButton } from "@/components/ui/form/Button";
 import { cn } from "@/lib/text/format";
 import { HelpHint, HelpPresentationProvider } from "../form/HelpHint";
 import { tabbableElements } from "./tabbableElements";
+import { FullscreenPortal } from "./FullscreenPortal";
 
 interface DialogProps {
   open: boolean;
@@ -132,39 +132,40 @@ function DialogContent({
     return null;
   }
 
-  return createPortal(
-    <div
-      className="td-backdrop"
-      onMouseDown={(event) => {
-        if (dismissible && event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <section
-        ref={panel}
-        tabIndex={-1}
-        className={cn("td-dialog", className)}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        style={{ width }}
+  return (
+    <FullscreenPortal>
+      <div
+        className="td-backdrop"
+        onMouseDown={(event) => {
+          if (dismissible && event.target === event.currentTarget) {
+            onClose();
+          }
+        }}
       >
-        <header className="td-dialog__head">
-          <div className="td-help-label">
-            <h2 className="td-dialog__title">{title}</h2>
-            {help ? <HelpHint label={title}>{help}</HelpHint> : null}
-          </div>
-          <IconButton label={closeLabel} size="sm" disabled={!dismissible} onClick={onClose}>
-            <X size={14} />
-          </IconButton>
-        </header>
-        <HelpPresentationProvider value="tooltip">
-          <div className="td-dialog__body">{children}</div>
-        </HelpPresentationProvider>
-        {footer ? <footer className="td-dialog__foot">{footer}</footer> : null}
-      </section>
-    </div>,
-    document.body,
+        <section
+          ref={panel}
+          tabIndex={-1}
+          className={cn("td-dialog", className)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          style={{ width }}
+        >
+          <header className="td-dialog__head">
+            <div className="td-help-label">
+              <h2 className="td-dialog__title">{title}</h2>
+              {help ? <HelpHint label={title}>{help}</HelpHint> : null}
+            </div>
+            <IconButton label={closeLabel} size="sm" disabled={!dismissible} onClick={onClose}>
+              <X size={14} />
+            </IconButton>
+          </header>
+          <HelpPresentationProvider value="tooltip">
+            <div className="td-dialog__body">{children}</div>
+          </HelpPresentationProvider>
+          {footer ? <footer className="td-dialog__foot">{footer}</footer> : null}
+        </section>
+      </div>
+    </FullscreenPortal>
   );
 }

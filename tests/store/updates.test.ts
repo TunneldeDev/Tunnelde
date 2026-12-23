@@ -74,6 +74,13 @@ describe("release history independent of installation", () => {
     expect(useUpdates.getState().history?.data).toBe(history);
   });
 
+  it("keeps rollback notes local to the selected package", async () => {
+    useUpdates.setState({ state: { ...state, rollback: true } });
+    await useUpdates.getState().loadHistory();
+    await useUpdates.getState().loadHistory(true);
+    expect(mock.updateHistory).not.toHaveBeenCalled();
+  });
+
   it("ignores a late history result when settings change and allows loading after switching back", async () => {
     let resolve!: (value: ReleaseHistory) => void;
     mock.updateHistory.mockReturnValueOnce(
@@ -127,6 +134,16 @@ describe("release history independent of installation", () => {
 });
 
 describe("update operation state", () => {
+  it("forwards explicit rollback approval through installation", async () => {
+    useSettings.setState({ settings: { ...settings, editorDraftRecovery: false } });
+    const approval = { version: "0.26.0", checkId: "checked-official-release" };
+    useUpdates.setState({
+      state: { ...state, rollback: true, version: approval.version, checkId: approval.checkId },
+    });
+    await useUpdates.getState().install(approval);
+    expect(mock.installUpdate).toHaveBeenCalledExactlyOnceWith(approval);
+  });
+
   it("offers persistent diagnostic navigation for a structured source failure", async () => {
     mock.checkUpdates.mockRejectedValueOnce({
       code: "update",

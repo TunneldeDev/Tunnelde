@@ -310,8 +310,47 @@ main-window-only. A transfer stages the same native session, privately moves an 
 password draft, and freezes input until ownership commits. Hiding, moving and returning
 preserve the session generation. Passwords never enter panel capsules or models.
 Login preflight admits one attempt per view. Hiding or closing the view retires an
-attempt before it starts a native connection. A failed input enqueue cancels the
+attempt before it starts a native connection. Pure pointer moves leave two input
+queue slots available for lossless input by holding spare permits only while
+reserving and sending each move. A move that cannot preserve this headroom is
+discarded without retaining it for replay or changing the session or held
+key/button state. Lossless input that cannot enter the queue still cancels the
 session to prevent stuck keys or text sent with incomplete modifier transitions.
+Accepted input keeps its queue order.
+A closed receiver rejects input without cancelling the worker, which owns the
+terminal or recovery decision. Ownership releases follow the same distinction.
+
+After the first desktop frame, a typed transient socket failure can start up to
+three automatic reconnection attempts, delayed by 1, 3 and 6 seconds within a
+45-second recovery window. Each attempt has at most 12 seconds to deliver its
+first frame. The native worker retains the originally admitted Zeroizing login
+request and constructs a fresh client, verifier observation, input queue and
+clipboard backend for the same endpoint and identity. Standard reauthentication
+lets the server choose whether to resume its desktop. Built-in ARC stays disabled.
+Enabled channels can announce current clipboard/device state during fresh setup.
+Dropping old queues does not promise continuity of clipboard file transfers or
+remote drive operations. Those OS/server behaviors require separate acceptance.
+Initial failures and graceful disconnects never start retries. Retry socket setup
+failures and timeouts may consume the remaining budget. Authentication, denial,
+certificate, negotiation and protocol failures stop recovery. Since the client
+has no public connection subphase event, EOF/reset during negotiation or login is
+also terminal. Informational logon notifications and warnings preserve the session.
+
+The logical session generation and window lease survive recovery. An input epoch
+advances before every retry, rejecting commands dispatched before the interruption.
+Old clients and their queues are dropped before replacement. Held input, frames
+and frontend render/input bookkeeping are reset, and only a fresh frame admits
+input again. Recovery does not record another host use or save a profile. Cancel,
+close, vault lock and generation retirement cancel backoff and setup. Changed
+certificate trust during recovery requires a fresh explicit login and review.
+Credentials never enter snapshots or persistence and are released with the worker.
+
+Document visibility gates frame polling and resize requests independently of
+panel visibility. Hide releases held input. Restore and canvas context recovery
+request a complete frame. A retired surface cannot report a late failure, and
+unavailable-frame rejections reconcile with native session state before notifying.
+Sample recurring input, session and frame errors independently. Keep only the
+operation and safe IPC metadata, excluding request bodies and endpoint identities.
 
 A saved RDP profile hydrates only after the mounted view has an active, visible
 native owner and its private password transport is ready. A completed load survives
@@ -338,6 +377,12 @@ retains validated nonsecret fields, clears its password and permits manual input
 It suppresses initial saved-profile hydration, so the old checkpoint cannot revive
 or replace the user's draft with a vault password. Authorization and transport errors
 still block readiness. Identity or security changes retain normal invalidation.
+Explicit Connect and settings reconnect can load a remembered password again
+for the exact saved target and domain. Validate view ownership, active span,
+draft and security generation before using a late result. A manually cleared
+password stays empty. Check credentials and persist changes before disconnecting
+an existing desktop to apply settings.
+
 Login capture accepts bounded partial text, including empty fields, rather than
 requiring a connectable endpoint. Host, port, username and domain limits are 253, 5,
 512 and 255 UTF-16 code units, within the existing 1 MiB capsule limit. Probe and
@@ -358,5 +403,5 @@ close, cancellation, vault lock, page reload and app exit cancel the worker, inc
 during connection setup. Restored workspaces require authentication again.
 
 Regression evidence lives in `platform/rdp/tests.rs`, `platform/rdp/certificate.rs`,
-`platform/rdp/input.rs` and `tests/features/rdp`. Live-server acceptance covers
+`platform/rdp/input.rs`, `platform/rdp/worker/tests.rs` and `tests/features/rdp`. Live-server acceptance covers
 Windows/xrdp sign-in, cursor, IME, resize and certificate replacement.

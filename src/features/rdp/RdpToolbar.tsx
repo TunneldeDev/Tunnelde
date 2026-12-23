@@ -1,5 +1,6 @@
-import { Maximize2, Minimize2, Monitor, Unplug } from "lucide-react";
+import { Maximize2, Minimize2, Monitor, Settings2, Unplug } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { Ref } from "react";
 import { Button } from "@/components/ui/form/Button";
 import { Select } from "@/components/ui/form/Select";
 import type { RdpStatus } from "@/lib/api/rdp";
@@ -16,6 +17,10 @@ export function RdpToolbar({
   onSecureAttention,
   fullscreen = false,
   onToggleFullscreen,
+  ref,
+  keyboardHintId,
+  onSettings,
+  settingsDisabled = false,
 }: {
   endpoint: string;
   status: RdpStatus;
@@ -27,23 +32,50 @@ export function RdpToolbar({
   onSecureAttention(): void;
   fullscreen?: boolean;
   onToggleFullscreen?(): void;
+  ref?: Ref<HTMLElement>;
+  keyboardHintId?: string;
+  onSettings?(): void;
+  settingsDisabled?: boolean;
 }) {
   const { t } = useTranslation();
   const connected = status === "connected";
-  const hasSession = connected || status === "connecting";
+  const hasSession = connected || status === "connecting" || status === "reconnecting";
   return (
-    <header className="rdp-toolbar">
+    <header
+      ref={ref}
+      className="rdp-toolbar"
+      role="group"
+      aria-label={t("rdp.toolbar")}
+      tabIndex={-1}
+    >
       <div className="rdp-target">
-        <Monitor size={15} aria-hidden="true" />
-        <strong>{endpoint}</strong>
-        <span className={`rdp-status is-${status}`} aria-hidden="true" />
-        <span className="rdp-status-label" role="status" aria-live="polite">
-          {t(`rdp.status.${status}`)}
-        </span>
+        <div className="rdp-target__identity">
+          <Monitor size={15} aria-hidden="true" />
+          <strong>{endpoint}</strong>
+          <span className={`rdp-status is-${status}`} aria-hidden="true" />
+          <span className="rdp-status-label" role="status" aria-live="polite">
+            {t(`rdp.status.${status}`)}
+          </span>
+        </div>
+        {connected ? (
+          <span id={keyboardHintId} className="rdp-toolbar__keyboard-hint">
+            {t("rdp.keyboardToolbarHint")}
+          </span>
+        ) : null}
       </div>
-      {hasSession || fullscreen ? (
+      {hasSession || fullscreen || onSettings ? (
         <div className="rdp-toolbar__actions">
-          {hasSession ? (
+          {onSettings ? (
+            <Button
+              size="sm"
+              leading={<Settings2 size={13} />}
+              disabled={settingsDisabled}
+              onClick={onSettings}
+            >
+              {t("rdp.advancedSettings")}
+            </Button>
+          ) : null}
+          {hasSession && status !== "reconnecting" ? (
             <Select
               label={t("rdp.resolution")}
               value={display}
@@ -80,7 +112,11 @@ export function RdpToolbar({
               leading={<Unplug size={13} />}
               onClick={onDisconnect}
             >
-              {t(status === "connecting" ? "common.cancel" : "rdp.disconnect")}
+              {t(
+                status === "connecting" || status === "reconnecting"
+                  ? "common.cancel"
+                  : "rdp.disconnect",
+              )}
             </Button>
           ) : null}
         </div>

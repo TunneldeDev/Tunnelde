@@ -326,12 +326,20 @@ pub fn update_state(state: State<'_, AppState>) -> UpdateState {
 
 #[tauri::command]
 pub async fn update_check(app: AppHandle, force: Option<bool>) -> AppResult<UpdateState> {
-    update::check(app, force.unwrap_or(true)).await
+    let mode = if force.unwrap_or(true) {
+        update::CheckMode::Manual
+    } else {
+        update::CheckMode::Scheduled
+    };
+    update::check(app, mode).await
 }
 
 #[tauri::command]
-pub async fn update_install(app: AppHandle) -> AppResult<UpdateState> {
-    update::install(app).await
+pub async fn update_install(
+    app: AppHandle,
+    rollback: Option<update::RollbackApproval>,
+) -> AppResult<UpdateState> {
+    update::install(app, rollback).await
 }
 
 #[tauri::command]

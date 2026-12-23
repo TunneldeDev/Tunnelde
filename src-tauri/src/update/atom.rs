@@ -91,6 +91,7 @@ fn candidates(bytes: &[u8], channel: &str) -> AppResult<Vec<Feed>> {
             version: Some(version),
             notes: None,
             manifest: None,
+            authoritative: false,
         })
         .collect())
 }

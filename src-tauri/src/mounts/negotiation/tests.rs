@@ -214,6 +214,17 @@ impl Drop for Fixture {
     }
 }
 
+async fn assert_capacity_returned(permits: &Semaphore) {
+    // The server observing CLOSE and the client receiving its ACK are separate
+    // events. Retirement owns the permit until the client side settles.
+    let permit = tokio::time::timeout(Duration::from_secs(3), permits.acquire())
+        .await
+        .expect("SSH channel did not release its capacity")
+        .expect("SSH channel capacity semaphore closed");
+    drop(permit);
+    assert_eq!(permits.available_permits(), 1);
+}
+
 #[tokio::test]
 async fn confirms_success_before_returning_stream_and_keeps_parent_usable() {
     let fixture = Fixture::start(Reply::Success).await;
@@ -275,7 +286,7 @@ async fn stalled_subsystem_times_out_and_returns_capacity() {
     .expect("expected failure");
     assert_eq!(error.to_string(), "mounts.negotiationTimeout");
     fixture.closed(1).await;
-    assert_eq!(permits.available_permits(), 1);
+    assert_capacity_returned(&permits).await;
     fixture.sibling_roundtrip().await;
 }
 
@@ -297,17 +308,7 @@ async fn cancelling_subsystem_wait_closes_channel_without_waiting_for_timeout() 
     task.abort();
     assert!(task.await.err().expect("expected failure").is_cancelled());
     fixture.closed(1).await;
-    // The server observing CLOSE and the client receiving its ACK are separate
-    // events. Retirement owns the permit until the client side settles, so wait
-    // for that proof instead of racing the SSH event loop.
-    tokio::time::timeout(Duration::from_secs(3), async {
-        while permits.available_permits() == 0 {
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .expect("cancelled channel did not release its capacity");
-    assert_eq!(permits.available_permits(), 1);
+    assert_capacity_returned(&permits).await;
     fixture.sibling_roundtrip().await;
 }
 
@@ -343,7 +344,7 @@ async fn timed_out_open_retains_bounded_waiter_and_closes_late_confirmation() {
         .expect("pending open");
     pending.accept().await;
     fixture.closed(1).await;
-    assert_eq!(permits.available_permits(), 1);
+    assert_capacity_returned(&permits).await;
     assert!(!fixture.handle.is_closed());
 }
 
@@ -369,13 +370,7 @@ async fn session_disposal_settles_unconfirmed_open() {
         .disconnect(russh::Disconnect::ByApplication, "", "en")
         .await
         .unwrap();
-    tokio::time::timeout(Duration::from_secs(3), async {
-        while permits.available_permits() == 0 {
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .expect("open waiter survived session disposal");
+    assert_capacity_returned(&permits).await;
 }
 
 struct WorkFence(Option<tokio::sync::oneshot::Sender<()>>);

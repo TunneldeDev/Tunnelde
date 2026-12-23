@@ -51,19 +51,19 @@ describe("VNC login layout with production controls and styles", () => {
               path: join(screenshots, `vnc-login-${panelWidth}-${theme}.png`),
             });
 
-          // Native tab order also includes the shared password reveal action.
+          // Empty passwords have no reveal action or extra tab stop.
+          const reveal = form.getByRole("button", { name: "Show password", exact: true });
+          assert.equal(await reveal.count(), 0);
           await host.focus();
-          for (const control of [
-            port,
-            username,
-            password,
-            form.getByRole("button", { name: "Show password", exact: true }),
-            remember,
-            submit,
-          ]) {
+          for (const control of [port, username, password, remember, submit]) {
             await page.keyboard.press("Tab");
             assert.equal(await control.evaluate((node) => node === document.activeElement), true);
           }
+          await password.fill("fixture");
+          await page.keyboard.press("Tab");
+          assert.equal(await reveal.evaluate((node) => node === document.activeElement), true);
+          await password.fill("");
+          assert.equal(await reveal.count(), 0);
           // Sample one layout so focus scrolling cannot move the origin between measurements.
           const bounds = await form
             .locator('input, [role="switch"], button[type="submit"]')
@@ -139,7 +139,7 @@ describe("VNC login layout with production controls and styles", () => {
       await target.waitFor();
       const password = form.locator('input[id$="-password"]');
       assert.ok((await target.boundingBox()).y > (await password.boundingBox()).y);
-      await password.focus();
+      await password.fill("fixture");
       await page.keyboard.press("Tab");
       assert.equal(
         await form
