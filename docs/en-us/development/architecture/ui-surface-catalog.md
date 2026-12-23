@@ -182,8 +182,12 @@ surfaces stop forwarding input while retaining the connection. Closing or lockin
 closes the transport. Security generation changes also clear credential drafts
 and pending server approval, including a lock/unlock between status refreshes.
 Local floating panes retain the same main-document DOM portal and noVNC owner.
-Workspace snapshots retain only host and port. Browser
-acceptance exercises a fragmented RFB fixture in wide/narrow, light/dark scenes
+The tab title and retained endpoint update from the submitted transport destination only
+when the current noVNC client connects successfully. Pending, failed and retired attempts
+leave them intact. Saved-host association survives only for the same submitted identity
+while it still matches the saved host. This update does not start another connection.
+Workspace snapshots retain only host and port and restore a disconnected login form.
+Browser acceptance exercises a fragmented RFB fixture in wide/narrow, light/dark scenes
 and checks rendered pixels, returned input and German credential-failure forms.
 Saved-login scenes use a visible inactive pane with an empty profile to check field
 grouping and native tab order without automatically connecting or loading credentials.

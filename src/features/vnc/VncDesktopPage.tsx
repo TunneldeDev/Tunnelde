@@ -27,6 +27,7 @@ import { useSecurity } from "@/features/security/api";
 import type { VncTarget } from "@/lib/api/vnc";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { useHosts } from "@/store/hosts/hosts";
+import { retainVncTarget } from "@/store/workspace/vnc";
 import { VncSocket } from "./VncSocket";
 import "./vnc.css";
 
@@ -223,6 +224,7 @@ export function VncDesktopPage({
     setStatus("connecting");
     submittedTarget.current = savedTarget;
     submittedPassword.current = password;
+    const destination = { host: host.trim(), port: Number(port) };
     const transport = new VncSocket(sessionId);
     let rfb: RFB;
     try {
@@ -253,6 +255,7 @@ export function VncDesktopPage({
       const submitted = submittedPassword.current;
       submittedPassword.current = "";
       const expected = submittedTarget.current;
+      retainVncTarget(sessionId, destination, expected);
       const host = expected
         ? useHosts.getState().hosts.find((item) => item.id === expected.hostId)
         : undefined;
@@ -305,7 +308,7 @@ export function VncDesktopPage({
           if (client.current === rfb) disconnect();
         });
     });
-    void transport.open({ host: host.trim(), port: Number(port) });
+    void transport.open(destination);
   };
   useLayoutEffect(() => {
     currentConnect.current = connect;
