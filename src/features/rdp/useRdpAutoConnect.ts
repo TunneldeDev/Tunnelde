@@ -1,4 +1,4 @@
-import { useCallback, useRef, type RefObject } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import type { DesktopHostTarget } from "@/lib/api/desktopHosts";
 import type { RdpDesktopApi } from "./windowServices";
 
@@ -16,6 +16,7 @@ export function useRdpAutoConnect(
   securityEpoch: RefObject<number>,
 ) {
   const { api, target, securityVersion } = identity;
+  const [waiting, setWaiting] = useState(false);
   const permission = useRef<{
     hydrated: boolean;
     retired: boolean;
@@ -27,14 +28,19 @@ export function useRdpAutoConnect(
       const state = permission.current;
       if (state.hydrated) return;
       state.hydrated = true;
-      if (hasPassword && target) state.initial = { api, target, securityVersion, domain };
+      if (hasPassword && target && !state.retired) {
+        state.initial = { api, target, securityVersion, domain };
+        setWaiting(true);
+      }
     },
     [api, target, securityVersion],
   );
   const cancel = useCallback(() => {
     permission.current.retired = true;
+    setWaiting(false);
   }, []);
   const consume = useCallback(() => {
+    setWaiting(false);
     const { initial, retired, origin } = permission.current;
     if (
       retired ||
@@ -52,5 +58,5 @@ export function useRdpAutoConnect(
     permission.current.retired = true;
     return true;
   }, [api, target, securityVersion, domain, securityEpoch]);
-  return { acceptProfile, cancel, consume };
+  return { acceptProfile, cancel, consume, waiting };
 }

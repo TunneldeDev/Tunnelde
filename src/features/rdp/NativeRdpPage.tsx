@@ -16,21 +16,25 @@ import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 import { RdpDesktopPage } from "./RdpDesktopPage";
 import { createRdpWindowServices } from "./windowServices";
 import { useNativeRdpTitle } from "./nativeTitles";
+import { returnToHost } from "./returnToHost";
 
 export interface RdpWindowModel extends WindowModelAppearance {
   target: RdpConnectionTarget;
+  fromHost: boolean;
 }
 
 function BoundDesktop({
   client,
   record,
   target,
+  fromHost,
   active,
   visible,
 }: {
   client: PanelWindowClient;
   record: WindowViewRecord;
   target: RdpConnectionTarget;
+  fromHost: boolean;
   active: boolean;
   visible: boolean;
 }) {
@@ -50,6 +54,7 @@ function BoundDesktop({
       sessionId={record.panelId.slice(4)}
       target={target}
       services={services}
+      onReturnToHost={fromHost ? services.returnToHost : undefined}
       active={active && usable}
       visible={visible && usable}
     />
@@ -59,22 +64,30 @@ function BoundDesktop({
 export function MainNativeRdpPage({
   sessionId,
   target,
+  fromHost = !!target.hostId,
   active,
   visible,
 }: {
   sessionId: string;
   target: RdpConnectionTarget;
+  fromHost?: boolean;
   active: boolean;
   visible: boolean;
 }) {
   const panelId = `rdp:${sessionId}`;
   const record = useWindowViews((state) => state.entries.get(panelId));
   const client = windowViews()?.client;
-  if (!isTauri()) return <RdpDesktopPage {...{ sessionId, target, active, visible }} />;
+  if (!isTauri())
+    return (
+      <RdpDesktopPage
+        {...{ sessionId, target, active, visible }}
+        onReturnToHost={fromHost ? () => returnToHost(panelId) : undefined}
+      />
+    );
   return (
     <NativePanelView panelId={panelId}>
       {record && client ? (
-        <BoundDesktop {...{ client, record, target, active, visible }} />
+        <BoundDesktop {...{ client, record, target, fromHost, active, visible }} />
       ) : (
         <div role="status" aria-busy="true" />
       )}
@@ -93,6 +106,7 @@ export function NativeRdpView(props: NativeViewProps) {
       client={props.client}
       record={props.record}
       target={model.target}
+      fromHost={model.fromHost}
       visible={scope?.visible ?? true}
       active={scope?.visible ?? true}
     />

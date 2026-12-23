@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { desktopHostProfile } from "@/lib/api/desktopHosts";
 import { HostTree } from "@/components/layout/hosts/HostTree";
+import { DialogHost } from "@/features/dialogs/DialogHost";
 import { TabContent, WorkspaceContents } from "@/components/layout/panes/TabContent";
 import { HostPanelScope } from "@/features/hosts/panel/context";
 import { createHostTargetIndex, projectHost } from "@/features/hosts/panel/projection";
@@ -193,7 +194,8 @@ it.each(["ssh", "rdp", "vnc", "telnet", "serial"] as const)(
     expect(details.querySelector("dl")?.textContent).toContain(item.host);
     if (["rdp", "ssh", "vnc"].includes(protocol))
       expect(details.querySelector("dl")?.textContent).toContain(item.username);
-    expect(screen.queryByRole("button", { name: i18n.t("rdp.advancedSettings") })).toBeNull();
+    if (protocol !== "rdp")
+      expect(screen.queryByRole("button", { name: i18n.t("rdp.advancedSettings") })).toBeNull();
     expect(desktopHostProfile).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: i18n.t("common.edit") }));
     await waitFor(() =>
@@ -250,7 +252,35 @@ async function preview(protocol: "rdp" | "vnc" = "rdp") {
   return { row, connect, page };
 }
 
-it("loads saved RDP options only on connection and keeps one tab after disconnect", async () => {
+it("opens the RDP settings in the shared editor from a preview without connecting", async () => {
+  const { page } = await preview();
+  const dialogs = render(<DialogHost />);
+  const label = i18n.t("rdp.advancedSettings");
+  const open = screen.getByRole("button", { name: label });
+  open.focus();
+  fireEvent.click(open);
+  const summary = await screen.findByText(label, { selector: "summary" });
+  expect(summary.closest("details")?.open).toBe(true);
+  expect(document.activeElement).toBe(summary);
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(desktopHostProfile).toHaveBeenCalledExactlyOnceWith({
+    action: "inspect",
+    target: expect.objectContaining({ hostId: "a", protocol: "rdp" }),
+  });
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("common.cancel") }));
+  expect(document.activeElement).toBe(open);
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("common.edit") }));
+  const regular = await screen.findByText(label, { selector: "summary" });
+  expect(regular.closest("details")?.open).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("common.cancel") }));
+  expect(useWorkspace.getState().tabs).toMatchObject([{ kind: "host", preview: true }]);
+  expect(rdpApi.probe).not.toHaveBeenCalled();
+  expect(rdpApi.connect).not.toHaveBeenCalled();
+  dialogs.unmount();
+  page.unmount();
+});
+
+it("loads saved RDP options on connection and returns to the same host after cancellation", async () => {
   const { row, page } = await preview();
   fireEvent.click(row, { detail: 1 });
   fireEvent.click(row, { detail: 2 });
@@ -265,10 +295,77 @@ it("loads saved RDP options only on connection and keeps one tab after disconnec
   );
   expect(useWorkspace.getState().tabs).toMatchObject([{ kind: "rdp", hostId: "a" }]);
   fireEvent.click(await screen.findByRole("button", { name: i18n.t("common.cancel") }));
-  await screen.findByDisplayValue("OFFICE");
-  expect(screen.getByLabelText("Password").closest(".host-page")).toBeNull();
-  expect(useWorkspace.getState().tabs).toMatchObject([{ kind: "rdp", hostId: "a" }]);
+  await screen.findByRole("button", { name: i18n.t("rdp.advancedSettings") });
+  await waitFor(() =>
+    expect(useWorkspace.getState().tabs).toMatchObject([
+      { kind: "host", hostId: "a", preview: true },
+    ]),
+  );
+  expect(screen.queryByLabelText("Password")).toBeNull();
+  expect(screen.queryByText(i18n.t("rdp.signIn"))).toBeNull();
   expect(rdpApi.connect).toHaveBeenCalledOnce();
+  page.unmount();
+});
+
+it("asks only for missing credentials and cancels back to the saved host", async () => {
+  const { page, connect } = await preview();
+  vi.mocked(desktopHostProfile).mockResolvedValue({
+    password: null,
+    options: { domain: "OFFICE", display: "window" },
+  });
+  fireEvent.click(connect);
+  const dialog = await screen.findByRole("dialog", { name: i18n.t("rdp.signIn") });
+  expect(dialog.querySelector(".connect__target")?.textContent).toBe(
+    "OFFICE\\qa@a.example.invalid:3389",
+  );
+  expect(dialog.querySelector(".connect__remember")).toBeTruthy();
+  expect(dialog.contains(screen.getByLabelText("Password"))).toBe(true);
+  expect(document.querySelector(".desktop-login")).toBeNull();
+  for (const label of ["host.address", "host.port", "host.username", "rdp.domain"] as const)
+    expect(screen.queryByLabelText(i18n.t(label))).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("common.cancel") }));
+  await screen.findByRole("heading", { name: "Host a" });
+  expect(rdpApi.connect).not.toHaveBeenCalled();
+  expect(useWorkspace.getState().tabs).toMatchObject([{ kind: "host", hostId: "a" }]);
+  page.unmount();
+});
+
+it("opens only the credentials prompt after certificate approval and submits once", async () => {
+  const { page, connect } = await preview();
+  vi.mocked(desktopHostProfile).mockResolvedValue({
+    password: null,
+    options: { domain: "OFFICE", display: "window" },
+  });
+  vi.mocked(rdpApi.probe).mockImplementation(async (id) => ({
+    ...idle(id),
+    status: "error",
+    error: "rdp.certificateRequired",
+    certificate: {
+      host: "a.example.invalid",
+      port: 3389,
+      fingerprint: "SHA256:qa",
+      previousFingerprint: null,
+    },
+  }));
+  vi.spyOn(rdpApi, "trustCertificate").mockImplementation(async (id) => ({
+    ...idle(id),
+    revision: 2,
+  }));
+  fireEvent.click(connect);
+  const trust = await screen.findByRole("button", { name: i18n.t("rdp.trustCertificate") });
+  expect(screen.queryByLabelText("Password")).toBeNull();
+  fireEvent.click(trust);
+  const password = await screen.findByLabelText("Password");
+  fireEvent.change(password, { target: { value: "test-only" } });
+  fireEvent.keyDown(password, { key: "Enter", keyCode: 229 });
+  expect(rdpApi.connect).not.toHaveBeenCalled();
+  fireEvent.keyDown(password, { key: "Enter" });
+  await waitFor(() =>
+    expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ domain: "OFFICE", username: "qa", password: "test-only" }),
+    ),
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
   page.unmount();
 });
 

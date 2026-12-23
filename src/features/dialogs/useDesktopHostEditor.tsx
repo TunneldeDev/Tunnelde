@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Field, Input } from "@/components/ui/form/Field";
@@ -23,7 +23,7 @@ function savedTarget(host: Host | null): DesktopHostTarget | undefined {
 
 const defaults: DesktopHostOptions = { domain: "", display: "window", ...DEFAULT_RDP_OPTIONS };
 
-export function useDesktopHostEditor(host: Host | null, form: HostFormState) {
+export function useDesktopHostEditor(host: Host | null, form: HostFormState, section?: "rdp") {
   const { t } = useTranslation();
   const [target, setTarget] = useState(() => savedTarget(host));
   const [previous, setPrevious] = useState<{
@@ -66,6 +66,16 @@ export function useDesktopHostEditor(host: Host | null, form: HostFormState) {
         ? { domain: "", display: "window", fit }
         : undefined;
   const ready = protocol !== target?.protocol || !!previous;
+  const advanced = useRef<HTMLDetailsElement>(null);
+  const focusAdvanced = useRef(section === "rdp");
+  useLayoutEffect(() => {
+    const details = advanced.current;
+    if (!focusAdvanced.current || !details) return;
+    focusAdvanced.current = false;
+    details.open = true;
+    details.querySelector("summary")?.focus({ preventScroll: true });
+    details.scrollIntoView?.({ block: "start" });
+  }, [ready, protocol]);
   const changedIdentity =
     !!previous &&
     remembered &&
@@ -107,7 +117,7 @@ export function useDesktopHostEditor(host: Host | null, form: HostFormState) {
       </p>
     )
   ) : protocol === "rdp" ? (
-    <details className="host-form__advanced">
+    <details ref={advanced} className="host-form__advanced">
       <summary>{t("rdp.advancedSettings")}</summary>
       <RdpAdvancedSettings
         value={normalizeRdpOptions(rdp)}

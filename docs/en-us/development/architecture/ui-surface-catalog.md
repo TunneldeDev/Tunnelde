@@ -112,8 +112,12 @@ the current main-owner lease.
 
 SSH, RDP, VNC, Telnet and serial share a read-only Host details page. Previewing a host
 does not inspect its desktop profile, retrieve credentials or probe the endpoint. Edit opens
-the shared host dialog. Connect starts the session. Any required login or certificate
-review stays in the session tab. Errors use shared notifications.
+the shared host dialog. For saved RDP hosts, Advanced RDP settings beside Connect opens
+the same dialog with the settings expanded and focused. The actions wrap in narrow panes.
+Connect starts the session. A saved RDP host prompts for missing credentials in a dialog
+and keeps certificate review in the session tab. Cancelling or disconnecting returns to
+the host details in the same slot or reuses open details. On restart, saved desktop tabs
+restore as host details. Errors use shared notifications.
 
 TELNET and serial clients own their external windows and disconnect actions. VNC and RDP
 default to embedded desktops in workspace tabs. RDP uses `features/rdp/RdpDesktopPage.tsx`.
@@ -122,7 +126,7 @@ Detached RDP tabs use the localized RDP label while metadata loads, then the sam
 Titles follow the current native view and are cleared when it moves away or closes.
 The toolbar and connection progress share the tab title's endpoint formatter, including
 IPv6 brackets. Toolbar fallback values and partially edited endpoint strings are preserved.
-Its endpoint/login form,
+The one-time endpoint/login form,
 connecting/cancel, reconnecting/cancel, connected canvas, disconnect, error and certificate-review states
 remain available in narrow split panels. Certificate review shows native endpoint
 and fingerprints before authentication, using a credential-free TLS preflight. Approval continues the pending login without another password entry. The hidden
@@ -161,8 +165,9 @@ Unexpected transport loss after a desktop frame shows localized reconnect status
 and the current attempt out of three. Cancel stays keyboard accessible in main,
 moved and fullscreen views. Recovery preserves fullscreen with its explicit exit
 action. The old canvas is removed and fresh frames rebuild the desktop after
-reauthentication. Failure or cancellation returns to the same login draft for
-manual retry. A certificate change asks for a fresh login and certificate review.
+reauthentication. Failed recovery allows manual retry. Cancelling returns to
+host details for saved hosts and to the login draft for temporary connections.
+A certificate change asks for a fresh login and certificate review.
 
 Fullscreen belongs to this page and is released when its connection ends, fails,
 becomes inactive or hidden, or the page unmounts. `Ctrl+Alt+Enter` consumes its Enter

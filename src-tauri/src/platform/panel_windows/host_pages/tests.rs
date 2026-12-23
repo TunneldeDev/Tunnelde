@@ -36,6 +36,24 @@ fn host_actions_cannot_escape_the_bound_host_or_command_grammar() {
             MAIN,
             &main,
             &lease,
+            command("other", "editRdpSettings"),
+            std::time::Instant::now()
+        )
+        .is_err());
+    assert!(owner
+        .request_action(
+            MAIN,
+            &main,
+            &lease,
+            command("host", "editRdpSettings"),
+            std::time::Instant::now()
+        )
+        .is_ok());
+    assert!(owner
+        .request_action(
+            MAIN,
+            &main,
+            &lease,
             command("host", "duplicate"),
             std::time::Instant::now()
         )

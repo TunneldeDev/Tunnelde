@@ -1,16 +1,21 @@
+import { Button } from "@/components/ui/form/Button";
 import { useTranslation } from "react-i18next";
 import type { RdpSessionSnapshot } from "@/lib/api/rdp";
 
 export function RdpConnectionStatus({
   snapshot,
   endpoint,
+  preparing = false,
+  onCancel,
 }: {
   snapshot: RdpSessionSnapshot;
   endpoint: string;
+  preparing?: boolean;
+  onCancel?(): void;
 }) {
   const { t } = useTranslation();
   const reconnecting = snapshot.status === "reconnecting";
-  if (!reconnecting && snapshot.status !== "connecting") return null;
+  if (!preparing && !reconnecting && snapshot.status !== "connecting") return null;
   return (
     <div className="rdp-placeholder" role="status">
       <span className="rdp-spinner" aria-hidden="true" />
@@ -21,6 +26,7 @@ export function RdpConnectionStatus({
         </span>
       ) : null}
       <span>{endpoint}</span>
+      {preparing && onCancel && <Button onClick={onCancel}>{t("common.cancel")}</Button>}
     </div>
   );
 }

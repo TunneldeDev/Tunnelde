@@ -10,6 +10,7 @@ fn host_commands_are_closed_bounded_and_incarnation_qualified() {
         "connect",
         "open",
         "edit",
+        "editRdpSettings",
         "delete",
         "favorite",
         "saveCopy",

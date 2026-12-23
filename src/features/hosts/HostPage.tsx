@@ -1,7 +1,17 @@
 import { ForwardingSection } from "@/features/forwarding/ForwardingSection";
 import { HostFieldsSection } from "./HostFieldsSection";
 import { HostDetailsSections } from "./HostDetailsSections";
-import { Activity, List, Copy, FolderTree, Pencil, PlugZap, Star, Trash2 } from "lucide-react";
+import {
+  Activity,
+  List,
+  Copy,
+  FolderTree,
+  Pencil,
+  PlugZap,
+  Settings2,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { usePanelLeaseAction } from "@/lib/panels/state/interaction";
 import { executeHostPanelCommand } from "./panel/execute";
 import { notifyError } from "@/lib/api/errors";
@@ -32,6 +42,7 @@ export interface HostPageServices {
   processes(): void;
   favorite(): void;
   edit(): void;
+  editRdpSettings(): void;
   remove(): void;
   duplicate(): void;
 }
@@ -93,6 +104,17 @@ export function HostPageView({
           >
             {t("terminal.connect")}
           </Button>
+          {host.protocol === "rdp" && !host.source && (
+            <Button
+              size="sm"
+              variant="secondary"
+              leading={<Settings2 size={13} />}
+              data-replace-preview
+              onClick={services.editRdpSettings}
+            >
+              {t("rdp.advancedSettings")}
+            </Button>
+          )}
           {(host.protocol ?? "ssh") === "ssh" && (
             <>
               <Button
@@ -229,6 +251,7 @@ export function HostPage({ hostId }: { hostId: string | null }) {
         processes: () => run("processes"),
         favorite: () => run("favorite"),
         edit: () => run("edit"),
+        editRdpSettings: () => run("editRdpSettings"),
         remove: () => run("delete"),
         duplicate: () => run("duplicate"),
       }}

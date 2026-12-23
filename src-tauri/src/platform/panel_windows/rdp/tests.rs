@@ -1,5 +1,45 @@
 use super::*;
 
+#[test]
+fn return_to_host_requires_the_registered_desktop_and_accepts_no_host_input() {
+    let mut owner = Ownership::default();
+    let document = owner.register(MAIN).unwrap();
+    owner.ready(MAIN, &document).unwrap();
+    let action = || super::super::actions::ViewAction::RdpReturnToHost {
+        generation: 1,
+        revision: 2,
+    };
+    let raw = owner.add_panel(MAIN, &document, "rdp").unwrap();
+    assert!(owner
+        .request_action(MAIN, &document, &raw, action(), std::time::Instant::now())
+        .is_err());
+    let lease = owner
+        .bind_rdp(MAIN, &document, &uuid::Uuid::new_v4().to_string(), None)
+        .unwrap();
+    let now = std::time::Instant::now();
+    let job = owner
+        .request_action(MAIN, &document, &lease, action(), now)
+        .unwrap();
+    assert_eq!(owner.claim_actions(MAIN, &document, now).unwrap().len(), 1);
+    owner
+        .remove_panel(MAIN, &document, &lease.panel_id)
+        .unwrap();
+    let done = super::super::actions::ActionResult::Done { value: json!(null) };
+    owner
+        .complete_action(MAIN, &document, &job, done, now)
+        .unwrap();
+    assert!(owner
+        .action_result(MAIN, &document, &job, now)
+        .unwrap()
+        .is_some());
+    assert!(
+        serde_json::from_value::<super::super::actions::ViewAction>(json!({
+            "kind":"rdpReturnToHost", "generation":1, "revision":2, "hostId":"other"
+        }))
+        .is_err()
+    );
+}
+
 fn identity() -> PasswordIdentity {
     PasswordIdentity {
         host_id: Some("saved".into()),

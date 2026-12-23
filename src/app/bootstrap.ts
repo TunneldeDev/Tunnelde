@@ -199,11 +199,12 @@ async function persistLatest(): Promise<void> {
 }
 
 function pruneMissingHosts(): void {
-  const known = new Set(useHosts.getState().hosts.map((host) => host.id));
+  const known = new Map(useHosts.getState().hosts.map((host) => [host.id, host.name]));
   for (const tab of useWorkspace.getState().tabs) {
-    if (tab.kind === "host" && tab.hostId && !known.has(tab.hostId)) {
-      useWorkspace.getState().close(tab.id);
-    }
+    if (tab.kind !== "host" || !tab.hostId) continue;
+    const name = known.get(tab.hostId);
+    if (name === undefined) useWorkspace.getState().close(tab.id);
+    else if (name !== tab.title) useWorkspace.getState().renameHost(tab.hostId, name);
   }
 }
 

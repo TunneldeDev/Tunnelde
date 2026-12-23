@@ -29,6 +29,7 @@ const services = (): HostPageServices => ({
   processes: vi.fn(),
   favorite: vi.fn(),
   edit: vi.fn(),
+  editRdpSettings: vi.fn(),
   remove: vi.fn(),
   duplicate: vi.fn(),
 });
@@ -113,6 +114,7 @@ it("preserves discovery-host restrictions and offers an explicit saved copy", ()
     <HostPageView
       host={{
         ...host,
+        protocol: "rdp",
         source: { pluginId: "p", pluginName: "Discovery", id: "s", entryId: "a", label: "Fleet" },
       }}
       services={effects}
@@ -120,6 +122,7 @@ it("preserves discovery-host restrictions and offers an explicit saved copy", ()
   );
   expect(screen.queryByRole("button", { name: /^Delete$/ })).toBeNull();
   expect(screen.queryByRole("button", { name: /^Edit$/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Advanced RDP settings" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /^Save as my host$/ }));
   expect(effects.duplicate).toHaveBeenCalledOnce();
 });

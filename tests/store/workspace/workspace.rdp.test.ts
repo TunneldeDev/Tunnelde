@@ -3,8 +3,12 @@ import { rdpApi } from "@/lib/api/rdp";
 import { workspaceRecords } from "@/store/workspace";
 import { host, state } from "./workspace.testSupport";
 import { retainRemoteDesktopTarget } from "@/store/workspace/remoteDesktop";
+import { returnFromRdpWindow, returnToHost } from "@/features/rdp/returnToHost";
+import { useHosts } from "@/store/hosts/hosts";
 
-vi.mock("@/lib/api/rdp", () => ({ rdpApi: { close: vi.fn().mockResolvedValue(undefined) } }));
+vi.mock("@/lib/api/rdp", () => ({
+  rdpApi: { session: vi.fn(), close: vi.fn().mockResolvedValue(undefined) },
+}));
 beforeEach(() => vi.mocked(rdpApi.close).mockResolvedValue(undefined));
 
 describe("RDP workspace ownership", () => {
@@ -52,6 +56,72 @@ describe("RDP workspace ownership", () => {
     expect(JSON.stringify(records)).not.toContain("secret");
     state().hydrate(records);
     expect(state().tabs[0]?.rdp).toEqual({ host: "new.test", port: 3390, username: undefined });
+  });
+
+  it("restores saved desktops as a single host preview without connecting", () => {
+    state().openRemoteDesktop(target);
+    state().openRemoteDesktop(target);
+    state().hydrate(workspaceRecords());
+    expect(state().activeId).toBe("host:a");
+    expect(state().tabs).toMatchObject([{ id: "host:a", kind: "host", preview: true }]);
+    expect(state().tabs[0]?.rdp).toBeUndefined();
+  });
+
+  it("restores retained details in their own pane when a saved desktop precedes them", () => {
+    state().openPage("welcome");
+    state().openRemoteDesktop(target);
+    state().openHost(desktop);
+    state().togglePin("host:a");
+    state().splitTab("host:a", "row", "after", "pane-1");
+    const pane = state().panes.find((item) => item.tabIds.includes("host:a"))!;
+    state().hydrate(workspaceRecords());
+    expect(state().panes.find((item) => item.tabIds.includes("host:a"))?.id).toBe(pane.id);
+    expect(state().tabs.find((tab) => tab.id === "host:a")?.pinned).toBe(true);
+    expect(state().tabs.some((tab) => tab.kind === "rdp")).toBe(false);
+  });
+
+  it("returns only the disconnected generation to the original slot and releases it once", async () => {
+    useHosts.setState({ hosts: [desktop] });
+    state().openHost(desktop);
+    state().openPage("welcome");
+    state().openRemoteDesktop(target);
+    const id = state().activeId!;
+    const snapshot = {
+      sessionId: id.slice(4),
+      generation: 4,
+      revision: 2,
+      inputEpoch: 0,
+      status: "disconnected" as const,
+      certificate: null,
+      error: null,
+    };
+    vi.mocked(rdpApi.session).mockResolvedValue(snapshot);
+    await expect(returnFromRdpWindow(id, { generation: 3, revision: 2 })).rejects.toThrow(
+      "staleOwner",
+    );
+    expect(state().activeId).toBe(id);
+    await returnFromRdpWindow(id, snapshot);
+    expect(state().panes[0]?.tabIds).toEqual(["host:a", "page:welcome"]);
+    expect(state().activeId).toBe("host:a");
+    expect(state().tabs.find((t) => t.id === "host:a")).toMatchObject({
+      preview: true,
+      title: desktop.name,
+    });
+    await vi.waitFor(() => expect(rdpApi.close).toHaveBeenCalledExactlyOnceWith(id.slice(4)));
+  });
+
+  it("reuses pinned host details without consuming an unrelated preview", () => {
+    useHosts.setState({ hosts: [desktop] });
+    state().openHost(desktop);
+    state().togglePin("host:a");
+    state().openHost(host("b", "Other"));
+    state().openRemoteDesktop(target);
+    returnToHost(state().activeId!);
+    expect(state().activeId).toBe("host:a");
+    expect(state().tabs).toMatchObject([
+      { id: "host:a", pinned: true },
+      { id: "host:b", preview: true },
+    ]);
   });
 
   it("releases native sessions for close and close others while preserving a moved tab", async () => {

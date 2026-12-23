@@ -68,6 +68,8 @@ impl Ownership {
             !self.settings_page_registered(&lease.panel_id)
         } else if let ViewAction::HostDetail { ref command } = request {
             self.host_page_host(&lease.panel_id) != command.detail_host()
+        } else if matches!(request, ViewAction::RdpReturnToHost { .. }) {
+            !self.rdp_registered(&lease.panel_id)
         } else if matches!(request, ViewAction::RefreshForwarding {})
             && self.host_page_registered(&lease.panel_id)
         {
@@ -235,33 +237,21 @@ impl Ownership {
         }
         // Revoking/removing a panel or promoting a new lease also retires old
         // replies. A still-registered document alone is not result authority.
-        let closed_preview = matches!(
+        // Closing a preview, disconnecting a terminal or returning to a host
+        // can remove the requesting panel. Only acknowledge an empty success
+        // to the original document, never a payload or a replacement lease.
+        let closed_by_action = matches!(
             &job.request,
             ViewAction::Preview {
                 command: PreviewCommand::Close {} | PreviewCommand::Edit {},
                 ..
-            }
+            } | ViewAction::Terminal {
+                command: TerminalCommand::Disconnect {}
+            } | ViewAction::RdpReturnToHost { .. }
         ) && matches!(&job.result, Some(ActionResult::Done { value }) if value.is_null())
             && !self.panels.contains_key(&job.lease.panel_id)
             && self.document(&job.lease.window_id) == Some(job.source_document.as_str());
-        // Disconnecting a terminal removes the terminal panel as part of the
-        // successful effect. Its originating document still needs to receive
-        // the empty acknowledgement instead of a stale-owner error.
-        let closed_terminal_disconnect = matches!(
-            (&job.request, &job.result),
-            (
-                ViewAction::Terminal {
-                    command: TerminalCommand::Disconnect {}
-                },
-                Some(ActionResult::Done { value })
-            ) if value.is_null()
-        ) && !self.panels.contains_key(&job.lease.panel_id)
-            && self.document(&job.lease.window_id) == Some(job.source_document.as_str());
-        // A successful close/edit may have removed its own panel before the
-        // originating document polls. A terminal disconnect has the same
-        // self-retirement semantics. Admit only the empty acknowledgement,
-        // never a payload, replacement lease or reloaded document's reply.
-        if !closed_preview && !closed_terminal_disconnect {
+        if !closed_by_action {
             self.owned(&job.lease.window_id, &job.source_document, &job.lease)?;
         }
         let result = job.result.clone();
