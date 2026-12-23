@@ -20,13 +20,13 @@ test("local identity defaults to locally available upstream stable and allows an
   f.upstream("2.13.0");
   const hash = f.git("rev-parse", "--short=12", "HEAD");
   assert.deepEqual(localBuildIdentity(f.root), {
-    version: `2.13.0-debug.${hash}`,
+    version: localDebugVersion("2.13.0", hash),
     baseVersion: "2.13.0",
     source: "local upstream/main",
   });
   assert.equal(
     localBuildIdentity(f.root, { baseVersion: "2.14.0" }).version,
-    `2.14.0-debug.${hash}`,
+    localDebugVersion("2.14.0", hash),
   );
   assert.deepEqual(localBuildOptions(["--base-version", "2.14.0"]), { baseVersion: "2.14.0" });
   assert.equal(f.git("status", "--porcelain"), "");
