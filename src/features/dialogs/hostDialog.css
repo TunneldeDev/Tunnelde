@@ -3,8 +3,8 @@
   flex-wrap: wrap;
 }
 
-.host-form .host-form__password > .td-input {
-  flex-basis: 10rem;
+.host-form__password > .td-password-input {
+  flex: 1 1 10rem;
 }
 
 .host-form__protocol .td-segmented__item {
@@ -41,4 +41,23 @@
 
 .host-form__notice strong {
   display: block;
+}
+
+.host-form__advanced > summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+.host-form__advanced[open] > summary {
+  margin-bottom: 8px;
+}
+.host-form__advanced {
+  border-top: 1px solid var(--td-border);
+  border-bottom: 1px solid var(--td-border);
+  padding: 4px 0;
+}
+
+.host-form__advanced > .rdp-advanced {
+  margin-bottom: 10px;
 }

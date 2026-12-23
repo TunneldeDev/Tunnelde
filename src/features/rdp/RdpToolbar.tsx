@@ -66,7 +66,14 @@ export function RdpToolbar({
       {hasSession || fullscreen || onSettings ? (
         <div className="rdp-toolbar__actions">
           {onSettings ? (
-            <RdpSettingsButton disabled={settingsDisabled} onClick={onSettings} />
+            <Button
+              size="sm"
+              leading={<Settings2 size={13} />}
+              disabled={settingsDisabled}
+              onClick={onSettings}
+            >
+              {t("rdp.advancedSettings")}
+            </Button>
           ) : null}
           {hasSession && status !== "reconnecting" ? (
             <Select
@@ -115,26 +122,5 @@ export function RdpToolbar({
         </div>
       ) : null}
     </header>
-  );
-}
-
-export function RdpSettingsButton({
-  disabled,
-  onClick,
-}: {
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Button
-      size="sm"
-      data-replace-preview
-      leading={<Settings2 size={13} />}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {t("rdp.advancedSettings")}
-    </Button>
   );
 }

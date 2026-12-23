@@ -22,29 +22,14 @@ import { movePanelToWindow } from "@/lib/panels/native/windowMoves";
 export const useNativeHostTitles = create<{ titles: Record<string, string> }>(() => ({
   titles: {},
 }));
-export function MainNativeHostPage({
-  tabId,
-  hostId,
-  active = true,
-}: {
-  tabId: string;
-  hostId: string | null;
-  active?: boolean;
-}) {
+export function MainNativeHostPage({ tabId, hostId }: { tabId: string; hostId: string | null }) {
   const id = useHostDetailRegistrations((s) => s.entries.get(tabId));
   const record = useWindowViews((s) => s.entries.get(id ?? ""));
-  if (!isTauri()) return <HostPage hostId={hostId} active={active} />;
+  if (!isTauri()) return <HostPage hostId={hostId} />;
   if (!id) return <div role="status" aria-busy="true" />;
   return (
     <NativePanelView panelId={id}>
-      {record ? (
-        <HostPage
-          hostId={hostId}
-          active={active && !record.staged && !record.moving && !record.failed}
-        />
-      ) : (
-        <div role="status" aria-busy="true" />
-      )}
+      {record ? <HostPage hostId={hostId} /> : <div role="status" aria-busy="true" />}
     </NativePanelView>
   );
 }

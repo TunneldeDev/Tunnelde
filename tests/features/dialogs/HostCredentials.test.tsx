@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { apiMock } = vi.hoisted(() => ({
@@ -7,6 +7,13 @@ const { apiMock } = vi.hoisted(() => ({
     credentialStatus: vi.fn(),
     saveHostEditor: vi.fn(),
   },
+}));
+vi.mock("@/lib/api/desktopHosts", () => ({
+  desktopHostProfile: vi.fn(async () => ({
+    password: null,
+    remembered: false,
+    options: { domain: "", display: "window" },
+  })),
 }));
 vi.mock("@/lib/api/ipc", () => ({ api: apiMock }));
 
@@ -188,7 +195,9 @@ describe("host protocol changes", () => {
     async (input) => {
       const changeProtocol = (name: string, key: string) => {
         if (input === "keyboard") {
-          const current = screen.getByRole("radio", { checked: true });
+          const current = within(
+            screen.getByRole("radiogroup", { name: i18n.t("host.protocol") }),
+          ).getByRole("radio", { checked: true });
           current.focus();
           fireEvent.keyDown(current, { key });
           expect(document.activeElement).toBe(screen.getByRole("radio", { name }));
@@ -234,6 +243,11 @@ describe("host password editing", () => {
         dialog: { kind: "host", host: { ...host, protocol, port: 3389 } },
       });
       render(<DialogHost />);
+      await waitFor(() =>
+        expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(
+          false,
+        ),
+      );
       fireEvent.change(screen.getByLabelText("Password"), { target: { value: "desktop-secret" } });
       expect(screen.queryByLabelText("Authentication")).toBeNull();
       fireEvent.change(screen.getByLabelText("User"), { target: { value: "remote-user" } });

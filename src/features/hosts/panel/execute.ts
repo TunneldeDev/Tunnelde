@@ -183,14 +183,12 @@ export async function executeHostPanelCommand(
     }
   }
   let host = resolveHostTarget(command.host);
+  const external = (host.protocol ?? "ssh") !== "ssh";
   const connect = () => {
-    if (host.protocol === "rdp" || host.protocol === "vnc")
-      void connectHostDirectly(host, "terminal", command.host.revision);
-    else if (external || useSettings.getState().settings.hostDirectConnect)
+    if (external || useSettings.getState().settings.hostDirectConnect)
       void connectHostDirectly(host);
     else useDialogs.getState().openConnect(host, "terminal");
   };
-  const external = (host.protocol ?? "ssh") !== "ssh";
   if (external && ["sftp", "monitor", "copySsh", "installKey"].includes(command.operation))
     return false;
   const mutable = () => {

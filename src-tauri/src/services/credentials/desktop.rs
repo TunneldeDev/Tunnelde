@@ -61,7 +61,7 @@ fn application_shortcuts() -> bool {
 fn cursor_mode() -> String {
     "remote".into()
 }
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Options {
     #[serde(default)]
@@ -234,7 +234,7 @@ fn execute_checked<P: native::Platform>(
     service.require_binding(&captured, &authority.binding)?;
     let (options, password, forget) = match request {
         Request::Inspect { .. } => {
-            // Selecting a host may display its settings, but must never read a vault secret.
+            // Opening the host editor must never read a vault secret.
             job.commit()?;
             access()?;
             return db.with(|conn| {
@@ -308,15 +308,62 @@ fn save_options(
             options.domain = load_options(conn, &target.host_id)?.domain;
         }
     }
-    conn.execute(
-        "INSERT INTO desktop_host_options(host_id, options) VALUES (?1, ?2)
-         ON CONFLICT(host_id) DO UPDATE SET options=excluded.options",
-        rusqlite::params![target.host_id, serde_json::to_string(&options)?],
-    )?;
+    write_options(conn, &target.host_id, &options)?;
     Ok(options)
 }
 
-fn load_options(conn: &rusqlite::Connection, id: &str) -> AppResult<Options> {
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct EditorOptions {
+    pub(super) previous: Option<InspectedOptions>,
+    pub(super) options: Options,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct InspectedOptions {
+    pub(super) target: Target,
+    pub(super) options: Options,
+}
+
+impl EditorOptions {
+    // Check before updating the host, which can clear the previous options.
+    pub(super) fn check(&self, conn: &rusqlite::Connection, id: Option<&str>) -> AppResult<()> {
+        self.options.validate()?;
+        if let Some(previous) = &self.previous {
+            previous.target.check(conn)?;
+            if Some(previous.target.host_id.as_str()) != id
+                || load_options(conn, &previous.target.host_id)? != previous.options
+            {
+                return Err(crate::error::AppError::validation("credentials.changed"));
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn persist(&self, conn: &rusqlite::Connection, host: &Host) -> AppResult<()> {
+        if !matches!(host.protocol.as_str(), "rdp" | "vnc") {
+            return Err(crate::error::AppError::validation("host.invalidProtocol"));
+        }
+        // The domain is part of the login identity. Revoke it before publishing
+        // the new domain, even if storing a replacement password will fail.
+        if host.protocol == "rdp" && load_options(conn, &host.id)?.domain != self.options.domain {
+            bindings::invalidate(conn, &bindings::Owner::host(&host.id)?)?;
+        }
+        write_options(conn, &host.id, &self.options)
+    }
+}
+
+fn write_options(conn: &rusqlite::Connection, id: &str, options: &Options) -> AppResult<()> {
+    conn.execute(
+        "INSERT INTO desktop_host_options(host_id, options) VALUES (?1, ?2)
+         ON CONFLICT(host_id) DO UPDATE SET options=excluded.options",
+        rusqlite::params![id, serde_json::to_string(options)?],
+    )?;
+    Ok(())
+}
+
+pub(super) fn load_options(conn: &rusqlite::Connection, id: &str) -> AppResult<Options> {
     let encoded: Option<String> = conn
         .query_row(
             "SELECT options FROM desktop_host_options WHERE host_id=?1",

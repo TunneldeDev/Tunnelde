@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import { RdpToolbar, RdpSettingsButton } from "./RdpToolbar";
+import { RdpToolbar } from "./RdpToolbar";
 import { RdpConnectionStatus } from "./RdpConnectionStatus";
 import { RdpCertificateReview } from "./RdpCertificateReview";
 import type { DesktopHostProfile, DesktopHostTarget } from "@/lib/api/desktopHosts";
@@ -10,7 +10,6 @@ import { isRdpDisplay, type RdpDisplay } from "./display";
 import { rdpApi, type RdpConnectionTarget, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import { api as ipcApi } from "@/lib/api/ipc";
 import { useRdpSession } from "./useRdpSession";
-import { desktopSubmission } from "@/lib/session/connections/desktopLogin";
 import { notifyError } from "@/lib/api/errors";
 import { useRdpLoginActions } from "./useRdpLoginActions";
 import { RdpAdvancedSettingsDialog } from "./RdpAdvancedSettings";
@@ -30,7 +29,7 @@ import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { useHosts } from "@/store/hosts/hosts";
 import { matchesSavedRdpConnection } from "./savedHostUsage";
 import { endpointError, isLoginDraft, type LoginDraft } from "./loginDraft";
-import { DesktopLoginForm, type RenderHostLogin } from "@/features/hosts/detail/DesktopLoginForm";
+import { DesktopLoginForm } from "@/features/connect/DesktopLoginForm";
 import {
   DEFAULT_RDP_OPTIONS,
   isRdpConnectionOptions,
@@ -45,7 +44,6 @@ interface Props {
   sessionId: string;
   target: RdpConnectionTarget;
   services?: RdpDesktopServices;
-  renderHost?: RenderHostLogin;
 }
 
 function initialSession(sessionId: string): RdpSessionSnapshot {
@@ -62,20 +60,11 @@ function initialSession(sessionId: string): RdpSessionSnapshot {
 
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 
-export function RdpDesktopPage({
-  sessionId,
-  target,
-  active,
-  visible,
-  services,
-  renderHost,
-}: Props) {
+export function RdpDesktopPage({ sessionId, target, active, visible, services }: Props) {
   const { t } = useTranslation();
   const panelController = usePanelViewController();
   const api = services?.api ?? rdpApi;
   const [restoredDraft] = useState(() => !!panelController?.read("rdp.login", isLoginDraft));
-  const [submission] = useState(() => (restoredDraft ? undefined : desktopSubmission(target)));
-  const manual = !!submission && !submission.reuseSaved;
   const [profileHandoff] = useState(() =>
     services?.password ? readRdpProfileHandoff(panelController, target) : null,
   );
@@ -86,7 +75,7 @@ export function RdpDesktopPage({
       host: target.host,
       port: String(target.port),
       username: target.username ?? "",
-      domain: submission?.options.domain ?? "",
+      domain: "",
     },
     isLoginDraft,
   );
@@ -114,19 +103,15 @@ export function RdpDesktopPage({
   const [connectionFault] = useState(() => createRdpFaultReporter("connection"));
   const [display, setDisplay] = usePanelViewState<RdpDisplay>(
     "rdp.display",
-    submission?.options.display ?? "window",
+    "window",
     isRdpDisplay,
   );
   const [options, setOptions] = usePanelViewState<RdpConnectionOptions>(
     "rdp.options",
-    submission ? normalizeRdpOptions(submission.options) : DEFAULT_RDP_OPTIONS,
+    DEFAULT_RDP_OPTIONS,
     isRdpConnectionOptions,
   );
-  const [remember, setRemember] = usePanelViewState<boolean>(
-    "rdp.remember",
-    submission?.remember ?? true,
-    isBoolean,
-  );
+  const [remember, setRemember] = usePanelViewState<boolean>("rdp.remember", true, isBoolean);
   const viewActive = useRef(active && visible);
   const viewSpan = useRef(0);
   const page = useRef<HTMLElement>(null);
@@ -199,7 +184,7 @@ export function RdpDesktopPage({
       acceptAutoProfile(profile.options.domain, !!profile.password);
       confirmSavedPassword(profile.options.domain, !!profile.password);
       setPassword(profile.password ?? "");
-      setRemember(submission?.remember ?? profile.password !== null);
+      setRemember(profile.password !== null);
       setDraft((current) => ({ ...current, domain: profile.options.domain }));
       setDisplay(profile.options.display);
       setOptions(normalizeRdpOptions(profile.options));
@@ -212,7 +197,6 @@ export function RdpDesktopPage({
       setOptions,
       confirmSavedPassword,
       acceptAutoProfile,
-      submission,
     ],
   );
   const profileError = useCallback((reason: unknown) => {
@@ -223,7 +207,7 @@ export function RdpDesktopPage({
     target: savedTarget,
     enabled: ready && active && visible,
     privateReady: ready,
-    recovered: recovered || manual,
+    recovered,
     securityEpoch,
     securityVersion,
     handoff: profileHandoff,
@@ -300,7 +284,9 @@ export function RdpDesktopPage({
       snapshot.status !== "disconnected" ||
       snapshot.certificate ||
       !password ||
-      (!submission && (!savedPasswordAvailable || !savedTarget || !profileLoaded))
+      !savedPasswordAvailable ||
+      !savedTarget ||
+      !profileLoaded
     )
       return;
     if (!consumeAutoConnect()) return;
@@ -317,7 +303,6 @@ export function RdpDesktopPage({
     consumeAutoConnect,
     savedTarget,
     profileLoaded,
-    submission,
   ]);
 
   const {
@@ -353,14 +338,6 @@ export function RdpDesktopPage({
     },
     onConnectionError: (reason) => connectionFault.failed(reason),
   });
-  const hydrated = useRef(false);
-  useLayoutEffect(() => {
-    if (!ready || !submission || !manual || hydrated.current || securityVersion !== 0) return;
-    hydrated.current = true;
-    const value = submission.takePassword();
-    changePassword(value);
-    acceptAutoProfile(submission.options.domain, !!value, true);
-  }, [ready, submission, manual, securityVersion, changePassword, acceptAutoProfile]);
   const connect = async (event?: FormEvent) => {
     event?.preventDefault();
     if (event) cancelAutoConnect();
@@ -371,7 +348,7 @@ export function RdpDesktopPage({
       return;
     }
     connectionFault.recovered();
-    await connectWithSettings(display, options, false, !!event || !!submission);
+    await connectWithSettings(display, options, false, !!event);
   };
   useLayoutEffect(() => {
     currentConnect.current = connect;
@@ -456,10 +433,8 @@ export function RdpDesktopPage({
     snapshot.status !== "connecting" &&
     snapshot.status !== "reconnecting";
 
-  const formId = renderHost && showLogin ? "login-" + sessionId : undefined;
   const fields = showLogin ? (
     <DesktopLoginForm
-      hostFormId={formId}
       sessionId={sessionId}
       draft={draft}
       setDraft={setDraft}
@@ -497,47 +472,29 @@ export function RdpDesktopPage({
     />
   ) : null;
   const settingsDisabled = !ready || !profileReady || pending;
-  const hostLogin =
-    renderHost && formId
-      ? renderHost({
-          id: formId,
-          disabled: settingsDisabled || snapshot.status === "probing" || !!certificate,
-          fields: (
-            <>
-              {review}
-              {fields}
-            </>
-          ),
-          settings: (
-            <RdpSettingsButton disabled={settingsDisabled} onClick={() => setSettingsOpen(true)} />
-          ),
-        })
-      : null;
   return (
     <section ref={page} className="rdp-page" aria-label={t("rdp.title")}>
-      {!hostLogin && (
-        <RdpToolbar
-          ref={toolbar}
-          keyboardHintId={keyboardHintId}
-          endpoint={remoteDesktopTitle({
-            host: draft.host || target.host,
-            port: draft.port || target.port,
-          })}
-          status={snapshot.status}
-          display={display}
-          customWidth={options.customWidth}
-          customHeight={options.customHeight}
-          onDisplayChange={(value) => {
-            if (isRdpDisplay(value)) saveDisplay(value);
-          }}
-          onSettings={() => setSettingsOpen(true)}
-          settingsDisabled={settingsDisabled}
-          onDisconnect={() => void disconnect()}
-          onSecureAttention={() => void secureAttention()}
-          fullscreen={fullscreen}
-          onToggleFullscreen={() => void toggleFullscreen()}
-        />
-      )}
+      <RdpToolbar
+        ref={toolbar}
+        keyboardHintId={keyboardHintId}
+        endpoint={remoteDesktopTitle({
+          host: draft.host || target.host,
+          port: draft.port || target.port,
+        })}
+        status={snapshot.status}
+        display={display}
+        customWidth={options.customWidth}
+        customHeight={options.customHeight}
+        onDisplayChange={(value) => {
+          if (isRdpDisplay(value)) saveDisplay(value);
+        }}
+        onSettings={() => setSettingsOpen(true)}
+        settingsDisabled={settingsDisabled}
+        onDisconnect={() => void disconnect()}
+        onSecureAttention={() => void secureAttention()}
+        fullscreen={fullscreen}
+        onToggleFullscreen={() => void toggleFullscreen()}
+      />
 
       <RdpAdvancedSettingsDialog
         key={securityVersion}
@@ -550,34 +507,33 @@ export function RdpDesktopPage({
         onSave={saveSettings}
       />
 
-      {hostLogin ??
-        (showDesktop ? (
-          <RdpSurface
-            api={api}
-            onSnapshot={applySnapshot}
-            key={`${snapshot.generation}:${snapshot.inputEpoch}`}
-            sessionId={sessionId}
-            generation={snapshot.generation}
-            inputEpoch={snapshot.inputEpoch}
-            stalledResize={snapshot.stalledResize}
-            visible={visible}
-            active={active}
-            display={display}
-            customWidth={options.customWidth}
-            customHeight={options.customHeight}
-            applicationShortcuts={options.applicationShortcuts}
-            cursorMode={options.cursorMode}
-            keyboardHintId={keyboardHintId}
-            onFocusToolbar={() => toolbar.current?.focus({ preventScroll: true })}
-          />
-        ) : (
-          <div className="rdp-connection">
-            <RdpConnectionStatus snapshot={snapshot} endpoint={remoteDesktopTitle(draft)} />
+      {showDesktop ? (
+        <RdpSurface
+          api={api}
+          onSnapshot={applySnapshot}
+          key={`${snapshot.generation}:${snapshot.inputEpoch}`}
+          sessionId={sessionId}
+          generation={snapshot.generation}
+          inputEpoch={snapshot.inputEpoch}
+          stalledResize={snapshot.stalledResize}
+          visible={visible}
+          active={active}
+          display={display}
+          customWidth={options.customWidth}
+          customHeight={options.customHeight}
+          applicationShortcuts={options.applicationShortcuts}
+          cursorMode={options.cursorMode}
+          keyboardHintId={keyboardHintId}
+          onFocusToolbar={() => toolbar.current?.focus({ preventScroll: true })}
+        />
+      ) : (
+        <div className="rdp-connection">
+          <RdpConnectionStatus snapshot={snapshot} endpoint={remoteDesktopTitle(draft)} />
 
-            {review}
-            {fields}
-          </div>
-        ))}
+          {review}
+          {fields}
+        </div>
+      )}
     </section>
   );
 }

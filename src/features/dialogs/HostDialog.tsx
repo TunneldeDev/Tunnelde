@@ -1,46 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-
 import { useTranslation } from "react-i18next";
-
 import { Button } from "@/components/ui/form/Button";
-
 import { Dialog } from "@/components/ui/overlay/Dialog";
-
 import { Field, Input, Switch, Textarea } from "@/components/ui/form/Field";
-
 import { Select } from "@/components/ui/form/Select";
 import { PasswordInput } from "@/components/ui/form/PasswordInput";
-
 import { Segmented } from "@/components/ui/form/Segmented";
-
 import { TagInput, type TagInputHandle } from "@/components/ui/form/TagInput";
-
 import { ColorPicker } from "@/components/ui/form/ColorPicker";
-
 import { resolveAccent } from "@/lib/prefs/colors";
-
 import { useResolvedTheme } from "@/lib/prefs/useResolvedTheme";
-
 import { AUTH_LABELS, AUTH_METHODS } from "@/lib/prefs/labels";
-
 import { api } from "@/lib/api/ipc";
-
 import { captureError, notifyError, presentError } from "@/lib/api/errors";
-
 import { HostProtocolFields, defaultSerial } from "./HostProtocolFields";
 import type { AuthMethod, Host, HostProtocol, SerialOptions } from "@/lib/api/types";
-
 import { useHosts } from "@/store/hosts/hosts";
-
 import { toast } from "@/store/ui/toasts";
-
 import { useWorkspace } from "@/store/workspace";
-
 import { ConnectionRouteEditor } from "@/features/hosts/ConnectionRouteEditor";
-
 import type { ConnectionRoute } from "@/lib/api/network";
-
 import { useSettings } from "@/store/preferences/settings";
+import { useDesktopHostEditor } from "./useDesktopHostEditor";
 import "./hostDialog.css";
 
 export interface HostFormState {
@@ -121,8 +102,7 @@ export function HostDialog({
     host ? fromHost(host) : { ...EMPTY, groupId: groupId ?? "" },
   );
   const sshHostId = host && !host.source && (host.protocol ?? "ssh") === "ssh" ? host.id : null;
-  const credentialHostId =
-    host && !host.source && ["ssh", "rdp", "vnc"].includes(host.protocol ?? "ssh") ? host.id : null;
+  const desktop = useDesktopHostEditor(host, form);
   const acceptsPassword =
     form.protocol === "rdp" ||
     form.protocol === "vnc" ||
@@ -144,7 +124,9 @@ export function HostDialog({
   }>({});
   const [saving, setSaving] = useState(false);
   const [password, setPassword] = useState("");
-  const [savedPassword, setSavedPassword] = useState(false);
+  const [sshPassword, setSshPassword] = useState(false);
+  const savedPassword =
+    form.protocol === "ssh" ? sshPassword && sameCredentialProtocol : desktop.savedPassword;
   const [removePassword, setRemovePassword] = useState(false);
   const [credentialStatusError, setCredentialStatusError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -158,12 +140,12 @@ export function HostDialog({
   const existingTags = useHosts((state) => state.hosts);
 
   useEffect(() => {
-    if (credentialHostId === null) return;
+    if (sshHostId === null) return;
     let active = true;
     void api
-      .credentialStatus(credentialHostId)
+      .credentialStatus(sshHostId)
       .then((saved) => {
-        if (active) setSavedPassword(saved);
+        if (active) setSshPassword(saved);
       })
       .catch((cause: unknown) => {
         if (active) {
@@ -177,7 +159,7 @@ export function HostDialog({
     return () => {
       active = false;
     };
-  }, [credentialHostId]);
+  }, [sshHostId]);
 
   useEffect(() => {
     if (sshHostId === null) return;
@@ -203,7 +185,7 @@ export function HostDialog({
   };
 
   const submit = async () => {
-    if (pendingSave.current || !routeToSave) return;
+    if (pendingSave.current || !routeToSave || !desktop.ready) return;
     const nextErrors: typeof errors = {};
     if (!form.name.trim()) {
       nextErrors.name = t("error.required");
@@ -272,6 +254,7 @@ export function HostDialog({
         id: persistedHost?.id ?? null,
         input,
         route: routeToSave,
+        desktop: desktop.edit,
         credential:
           acceptsPassword && password.length > 0
             ? { action: "save", password }
@@ -282,6 +265,7 @@ export function HostDialog({
       const saved = result.host;
       if (result.credentialError != null) {
         setPersistedHost(saved);
+        desktop.committed(saved);
         setSaveError(
           t("host.credentialSaveFailed", { error: presentError(result.credentialError) }),
         );
@@ -314,7 +298,11 @@ export function HostDialog({
           <Button variant="ghost" disabled={saving} onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button variant="primary" disabled={saving || !routeToSave} onClick={() => void submit()}>
+          <Button
+            variant="primary"
+            disabled={saving || !routeToSave || !desktop.ready}
+            onClick={() => void submit()}
+          >
             {t("common.save")}
           </Button>
         </>
@@ -374,6 +362,7 @@ export function HostDialog({
                 onChange={(event) => set("username", event.target.value)}
               />
             </Field>
+            {desktop.domain}
             {form.protocol === "ssh" && (
               <Field label={t("host.authMethod")} htmlFor="host-auth" className="grow">
                 <Select
@@ -395,11 +384,11 @@ export function HostDialog({
           <Field
             label={t("connect.password")}
             htmlFor="host-password"
-            hintPresentation={removePassword ? "inline" : undefined}
+            hintPresentation={removePassword || desktop.changedIdentity ? "inline" : undefined}
             hint={
-              removePassword
+              removePassword || (desktop.changedIdentity && !password)
                 ? t("host.passwordRemoveHint")
-                : savedPassword && sameCredentialProtocol
+                : savedPassword
                   ? t("host.passwordSavedHint")
                   : t("host.passwordHint")
             }
@@ -410,11 +399,7 @@ export function HostDialog({
                 id="host-password"
                 autoComplete="new-password"
                 disabled={saving}
-                placeholder={
-                  savedPassword && sameCredentialProtocol && !removePassword
-                    ? "••••••••"
-                    : undefined
-                }
+                placeholder={savedPassword && !removePassword ? "••••••••" : undefined}
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
@@ -422,7 +407,7 @@ export function HostDialog({
                   if (event.target.value) setRemovePassword(false);
                 }}
               />
-              {savedPassword && sameCredentialProtocol ? (
+              {savedPassword ? (
                 <Button
                   size="sm"
                   variant={removePassword ? "ghost" : "ghost-danger"}
@@ -439,6 +424,8 @@ export function HostDialog({
             </div>
           </Field>
         ) : null}
+
+        {desktop.settings}
 
         <div className="form-row">
           <Field label={t("host.group")} htmlFor="host-group" className="grow">
@@ -518,9 +505,7 @@ export function HostDialog({
           </>
         ) : null}
 
-        {credentialError &&
-        (form.protocol !== "ssh" ||
-          (form.authMethod !== "password" && form.authMethod !== "keyboardInteractive")) ? (
+        {credentialError && !acceptsPassword ? (
           <p className="td-field__error" role="alert">
             {credentialError}
           </p>

@@ -1,9 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import type { RenderHostLogin } from "@/features/hosts/detail/DesktopLoginForm";
-import { matchesSavedDesktopTarget } from "@/lib/api/desktopHosts";
-import { useHosts } from "@/store/hosts/hosts";
 import { EmptyState } from "@/components/ui/display/Misc";
 import { useNavigation } from "@/store/workspace/navigation";
 import { useWorkspace, type WorkspaceTab } from "@/store/workspace";
@@ -14,9 +11,6 @@ const WelcomePage = lazy(() =>
 );
 const VncDesktopPage = lazy(() =>
   import("@/features/vnc/VncDesktopPage").then((m) => ({ default: m.VncDesktopPage })),
-);
-const HostPage = lazy(() =>
-  import("@/features/hosts/HostPage").then((m) => ({ default: m.HostPage })),
 );
 const MainNativeHostPage = lazy(() =>
   import("@/features/hosts/detail/NativeHostPage").then((m) => ({ default: m.MainNativeHostPage })),
@@ -91,38 +85,10 @@ function TabBody({
   active: boolean;
   visible: boolean;
 }) {
-  const endpoint = tab.rdp ?? tab.vnc;
-  const hostId = useHosts((state) => {
-    if (!endpoint?.hostId || (tab.kind !== "rdp" && tab.kind !== "vnc")) return;
-    const host = state.hosts.find((item) => item.id === endpoint.hostId);
-    if (
-      matchesSavedDesktopTarget(
-        {
-          ...endpoint,
-          hostId: endpoint.hostId,
-          protocol: tab.kind,
-          username: endpoint.username ?? "",
-        },
-        host,
-      )
-    )
-      return endpoint.hostId;
-  });
-  const renderHost: RenderHostLogin | undefined = hostId
-    ? (login) => <HostPage hostId={hostId} login={login} />
-    : undefined;
   const body = (() => {
     switch (tab.kind) {
       case "vnc":
-        return tab.vnc ? (
-          <VncDesktopPage
-            renderHost={renderHost}
-            sessionId={tab.id.slice(4)}
-            target={tab.vnc}
-            active={active}
-            visible={visible}
-          />
-        ) : null;
+        return tab.vnc ? <VncDesktopPage sessionId={tab.id.slice(4)} target={tab.vnc} active={active} visible={visible} /> : null;
       case "sidebar": {
         const view = sidebarViewOf(tab.id);
         return view ? <SidebarMount view={view} docked /> : null;
@@ -130,7 +96,7 @@ function TabBody({
       case "welcome":
         return <WelcomePage />;
       case "host":
-        return <MainNativeHostPage tabId={tab.id} hostId={tab.hostId} active={active} />;
+        return <MainNativeHostPage tabId={tab.id} hostId={tab.hostId} />;
       case "settings":
         return <MainNativeSettingsPage tabId={tab.id} visible={visible} />;
       case "knownHosts":
@@ -146,7 +112,6 @@ function TabBody({
       case "rdp":
         return tab.rdp ? (
           <MainNativeRdpPage
-            renderHost={renderHost}
             active={active}
             visible={visible}
             sessionId={tab.id.replace("rdp:", "")}
@@ -244,12 +209,12 @@ export function TabContent({ paneId }: { paneId?: string }) {
     // native capture can reset their DOM value before React reads the edit.
     const keep = (event: Event) => {
       if (
-        (event.target instanceof Element && event.target.closest("[data-replace-preview]")) ||
-        (event.type === "click" &&
-          (!(event.target instanceof Element) ||
-            !event.target.closest(
-              "button,input,select,textarea,[role=button],[role=switch],[role=checkbox]",
-            )))
+        event.type === "click" &&
+        (!(event.target instanceof Element) ||
+          event.target.closest("[data-replace-preview]") ||
+          !event.target.closest(
+            "button,input,select,textarea,[role=button],[role=switch],[role=checkbox]",
+          ))
       )
         return;
       const id = (event.target as Element | null)?.closest<HTMLElement>("[data-content-tab-id]")

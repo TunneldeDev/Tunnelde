@@ -44,6 +44,7 @@ pub(crate) struct HostEdit {
     pub(crate) input: crate::models::HostInput,
     pub(crate) route: crate::network::ConnectionRoute,
     pub(crate) credential: CredentialChange,
+    desktop: Option<desktop::EditorOptions>,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,15 +61,22 @@ fn persist_host(
     id: Option<&str>,
     draft: &crate::models::HostDraft,
     route: &crate::network::ConnectionRoute,
+    desktop: Option<&desktop::EditorOptions>,
     admit: impl FnOnce() -> AppResult<()>,
 ) -> AppResult<(crate::models::Host, authority::HostAuthority)> {
     crate::db::atomic(conn, |conn| {
         admit()?;
+        if let Some(options) = desktop {
+            options.check(conn, id)?;
+        }
         let host = match id {
             Some(id) => crate::db::hosts::update_host(conn, id, draft)?,
             None => crate::db::hosts::create_host(conn, draft)?,
         };
         crate::network::save_route_at(conn, &host.id, route)?;
+        if let Some(options) = desktop {
+            options.persist(conn, &host)?;
+        }
         let authority = authority::HostAuthority::capture(conn, &host.id)?;
         Ok((host, authority))
     })
@@ -109,9 +117,14 @@ pub(crate) async fn host_editor_save(app: AppHandle, edit: HostEdit) -> AppResul
     let result = checked(move |job| {
         let state = app.state::<AppState>();
         let (host, authority) = state.db.with(|conn| {
-            persist_host(conn, edit.id.as_deref(), &draft, &edit.route, || {
-                job.commit()
-            })
+            persist_host(
+                conn,
+                edit.id.as_deref(),
+                &draft,
+                &edit.route,
+                edit.desktop.as_ref(),
+                || job.commit(),
+            )
         })?;
         crate::services::hosts::service(&app, &state).published_save(&host, edit.id.is_none());
         // Return committed fields even when Keychain persistence fails. The UI

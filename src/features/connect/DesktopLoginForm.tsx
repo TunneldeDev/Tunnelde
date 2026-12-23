@@ -10,14 +10,6 @@ import type { RdpSessionSnapshot } from "@/lib/api/rdp";
 import type { LoginDraft } from "@/features/rdp/loginDraft";
 import "@/features/rdp/rdp.css";
 
-export interface HostLogin {
-  id: string;
-  fields: ReactNode;
-  settings?: ReactNode;
-  disabled?: boolean;
-}
-export type RenderHostLogin = (login: HostLogin) => ReactNode;
-
 interface Props {
   sessionId: string;
   draft: LoginDraft;
@@ -30,7 +22,6 @@ interface Props {
   remember: boolean;
   setRemember: (value: boolean) => void;
   snapshot?: RdpSessionSnapshot;
-  hostFormId?: string;
   protocol?: "rdp" | "vnc";
   endpointLocked?: boolean;
   children?: ReactNode;
@@ -52,7 +43,6 @@ export function DesktopLoginForm({
   remember,
   setRemember,
   snapshot,
-  hostFormId,
   protocol = "rdp",
   endpointLocked,
   children,
@@ -77,13 +67,11 @@ export function DesktopLoginForm({
   );
   return (
     <form
-      id={hostFormId}
       className={vnc ? "desktop-login vnc-login" : "desktop-login"}
-      data-replace-preview={hostFormId ? true : undefined}
       onSubmit={onConnect}
       aria-busy={pending}
     >
-      {!hostFormId && !vnc && <h2>{t("rdp.signIn")}</h2>}
+      {!vnc && <h2>{t("rdp.signIn")}</h2>}
       <div className="form-row">
         <Field label={t("host.address")} htmlFor={`rdp-host-${sessionId}`} className="grow">
           <Input
@@ -119,7 +107,6 @@ export function DesktopLoginForm({
           <Input
             id={`rdp-username-${sessionId}`}
             value={draft.username}
-            disabled={!!hostFormId && endpointLocked}
             autoComplete="username"
             spellCheck={false}
             onChange={(event) =>
@@ -152,24 +139,22 @@ export function DesktopLoginForm({
         />
       ) : null}
       {vnc && <p className="vnc-hint">{t("vnc.transportHint")}</p>}
-      {!hostFormId && (
-        <div className="desktop-login__actions">
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={
-              pending ||
-              !ready ||
-              !profileReady ||
-              snapshot?.status === "probing" ||
-              !!snapshot?.certificate
-            }
-            leading={pending ? <RefreshCw size={13} /> : undefined}
-          >
-            {t(pending ? "rdp.connecting" : "terminal.connect")}
-          </Button>
-        </div>
-      )}
+      <div className="desktop-login__actions">
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={
+            pending ||
+            !ready ||
+            !profileReady ||
+            snapshot?.status === "probing" ||
+            !!snapshot?.certificate
+          }
+          leading={pending ? <RefreshCw size={13} /> : undefined}
+        >
+          {t(pending ? "rdp.connecting" : "terminal.connect")}
+        </Button>
+      </div>
     </form>
   );
 }
