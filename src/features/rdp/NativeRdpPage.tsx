@@ -1,3 +1,4 @@
+import type { RenderHostLogin } from "@/features/hosts/detail/DesktopLoginForm";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { NativePanelView } from "@/components/layout/panels/NativePanelView";
@@ -27,12 +28,14 @@ function BoundDesktop({
   target,
   active,
   visible,
+  renderHost,
 }: {
   client: PanelWindowClient;
   record: WindowViewRecord;
   target: RdpConnectionTarget;
   active: boolean;
   visible: boolean;
+  renderHost?: RenderHostLogin;
 }) {
   const services = useMemo(
     () =>
@@ -50,6 +53,7 @@ function BoundDesktop({
       sessionId={record.panelId.slice(4)}
       target={target}
       services={services}
+      renderHost={renderHost}
       active={active && usable}
       visible={visible && usable}
     />
@@ -61,20 +65,22 @@ export function MainNativeRdpPage({
   target,
   active,
   visible,
+  renderHost,
 }: {
   sessionId: string;
   target: RdpConnectionTarget;
   active: boolean;
   visible: boolean;
+  renderHost?: RenderHostLogin;
 }) {
   const panelId = `rdp:${sessionId}`;
   const record = useWindowViews((state) => state.entries.get(panelId));
   const client = windowViews()?.client;
-  if (!isTauri()) return <RdpDesktopPage {...{ sessionId, target, active, visible }} />;
+  if (!isTauri()) return <RdpDesktopPage {...{ sessionId, target, active, visible, renderHost }} />;
   return (
     <NativePanelView panelId={panelId}>
       {record && client ? (
-        <BoundDesktop {...{ client, record, target, active, visible }} />
+        <BoundDesktop {...{ client, record, target, active, visible, renderHost }} />
       ) : (
         <div role="status" aria-busy="true" />
       )}

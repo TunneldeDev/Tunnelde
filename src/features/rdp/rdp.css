@@ -286,7 +286,7 @@
 }
 
 /* One readable login block also fills narrow split panels. */
-.rdp-login,
+.desktop-login,
 .rdp-certificate {
   display: grid;
   width: 100%;
@@ -295,24 +295,24 @@
   gap: 14px;
 }
 
-.rdp-login h2 {
+.desktop-login h2 {
   margin: 0 0 4px;
   font-size: 16px;
   font-weight: 600;
 }
-.rdp-login .form-row,
+.desktop-login .form-row,
 .rdp-advanced .form-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-.rdp-login .form-row > *,
+.desktop-login .form-row > *,
 .rdp-advanced .form-row > * {
   width: 100%;
   min-width: 0;
   max-width: none;
 }
-.rdp-login__actions {
+.desktop-login__actions {
   display: flex;
   justify-content: flex-end;
 }
@@ -371,7 +371,7 @@
 }
 
 @container (max-width: 420px) {
-  .rdp-login .form-row {
+  .desktop-login .form-row {
     grid-template-columns: minmax(0, 1fr);
   }
   .rdp-connection {

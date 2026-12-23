@@ -3,9 +3,13 @@ use crate::services::operations::Cancellation;
 use std::{cell::Cell, collections::BTreeMap, sync::Mutex};
 
 #[derive(Default)]
-struct Platform(Mutex<BTreeMap<String, String>>);
+struct Platform(
+    Mutex<BTreeMap<String, String>>,
+    std::sync::atomic::AtomicUsize,
+);
 impl native::Platform for Platform {
     fn read(&self, item: &str) -> AppResult<Option<String>> {
+        self.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         Ok(self.0.lock().unwrap().get(item).cloned())
     }
     fn write(&self, item: &str, secret: &str) -> AppResult<()> {
@@ -77,6 +81,50 @@ fn load(db: &db::Database, service: &native::Service<'_, Platform>, target: &Tar
         || Ok(()),
     )
     .unwrap()
+}
+
+#[test]
+fn host_preview_reads_preferences_and_binding_status_without_opening_the_password() {
+    let (db, target) = fixture("rdp");
+    let platform = Platform::default();
+    let service = native::Service::new(&db, &platform, uuid::Uuid::new_v4()).unwrap();
+    apply(
+        &db,
+        &service,
+        save(&target, Some("secret"), "QA"),
+        &authority(&db, &target),
+        || Ok(()),
+    )
+    .unwrap();
+    let inspect = || {
+        apply(
+            &db,
+            &service,
+            Request::Inspect {
+                target: target.clone(),
+            },
+            &authority(&db, &target),
+            || Ok(()),
+        )
+        .unwrap()
+    };
+    let reads = || platform.1.load(std::sync::atomic::Ordering::Relaxed);
+    let before = reads();
+    let profile = inspect();
+    assert_eq!(reads(), before);
+    assert!(profile.password.is_none());
+    assert_eq!(profile.remembered, Some(true));
+    assert_eq!(profile.options.domain, "QA");
+    assert_eq!(profile.options.display, "custom");
+    apply(
+        &db,
+        &service,
+        forget(&target, "QA"),
+        &authority(&db, &target),
+        || Ok(()),
+    )
+    .unwrap();
+    assert_eq!(inspect().remembered, Some(false));
 }
 
 #[test]

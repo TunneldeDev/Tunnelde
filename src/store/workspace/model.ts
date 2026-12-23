@@ -96,8 +96,8 @@ export interface WorkspaceStore {
   forgetSidebar: (view: SidebarView) => void;
   openHost: (host: Host, options?: OpenTabOptions) => void;
   openTerminal: (session: SshSession, options?: { replaceHostPreview?: boolean }) => void;
-  openRemoteDesktop: (target: RdpConnectionTarget) => void;
-  openVncDesktop: (target: VncTarget) => void;
+  openRemoteDesktop: (target: RdpConnectionTarget, fromHostId?: string) => void;
+  openVncDesktop: (target: VncTarget, fromHostId?: string) => void;
   openSftp: (session: SshSession) => void;
   openFilePane: (options: FilePaneOptions, title: string) => string;
   retainFilePane: (tabId: string, options: FilePaneOptions, title: string) => void;

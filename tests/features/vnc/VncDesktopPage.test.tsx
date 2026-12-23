@@ -1,3 +1,8 @@
+import { notifyError } from "@/lib/api/errors";
+vi.mock("@/lib/api/errors", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  notifyError: vi.fn(),
+}));
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
@@ -334,7 +339,11 @@ describe("VNC desktop lifecycle", () => {
     });
     render(<VncDesktopPage {...props} />);
     connect();
-    expect(screen.getByRole("alert").textContent).toBeTruthy();
+    expect(vi.mocked(notifyError)).toHaveBeenCalledWith(new Error("vnc.connectionFailed"), {
+      domain: "vnc",
+      operation: "connect",
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(mocks.close).toHaveBeenCalledOnce();
     connect();
     expect(mocks.open).toHaveBeenCalledOnce();
@@ -442,7 +451,11 @@ describe("VNC desktop lifecycle", () => {
     connect();
     expect((screen.getByLabelText("Password (if required)") as HTMLInputElement).value).toBe("");
     act(() => client.dispatchEvent(new CustomEvent("disconnect", { detail: { clean: false } })));
-    expect(screen.getByRole("alert").textContent).toBe(i18n.t("vnc.connectionFailed"));
+    expect(vi.mocked(notifyError)).toHaveBeenCalledWith(new Error("vnc.connectionFailed"), {
+      domain: "vnc",
+      operation: "connect",
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
     connect();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(mocks.open).toHaveBeenCalledTimes(2);

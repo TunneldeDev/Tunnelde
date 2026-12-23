@@ -9,18 +9,17 @@ import {
   type FormEvent,
 } from "react";
 import RFB from "@novnc/novnc";
-import { CircleAlert } from "lucide-react";
+import { DesktopLoginForm, type RenderHostLogin } from "@/features/hosts/detail/DesktopLoginForm";
+import { desktopSubmission } from "@/lib/session/connections/desktopLogin";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Field, Input } from "@/components/ui/form/Field";
-import { PasswordInput } from "@/components/ui/form/PasswordInput";
-import { SwitchRow } from "@/components/ui/form/Switch";
 import {
   desktopHostProfile,
   matchesSavedDesktopTarget,
   type DesktopHostTarget,
 } from "@/lib/api/desktopHosts";
-import { presentError } from "@/lib/api/errors";
+import { notifyError } from "@/lib/api/errors";
 import { api as ipcApi } from "@/lib/api/ipc";
 import { validHost, validPort } from "@/features/connect/methods/validation";
 import { useSecurity } from "@/features/security/api";
@@ -38,11 +37,13 @@ export function VncDesktopPage({
   target,
   active,
   visible,
+  renderHost,
 }: {
   sessionId: string;
   target: VncTarget;
   active: boolean;
   visible: boolean;
+  renderHost?: RenderHostLogin;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -58,10 +59,13 @@ export function VncDesktopPage({
   const [password, setPassword] = useState("");
   const [credentialTarget, setCredentialTarget] = useState("");
   const [needs, setNeeds] = useState<string[]>([]);
-  const [error, setError] = useState("");
+  const [submission] = useState(() => desktopSubmission(target));
+  const [manualReady, setManualReady] = useState(false);
+  const report = (reason: unknown, operation = "connect") =>
+    void notifyError(reason, { domain: "vnc", operation });
   const [server, setServer] = useState<{ client: RFB; fingerprint: string } | null>(null);
-  const [fit, setFit] = useState(true);
-  const [remember, setRemember] = useState(true);
+  const [fit, setFit] = useState(submission?.options.fit ?? true);
+  const [remember, setRemember] = useState(submission?.remember ?? true);
   const [profileLoadedFor, setProfileLoadedFor] = useState<DesktopHostTarget | null>(null);
   const autoConnected = useRef(false);
   const loadedTarget = useRef<DesktopHostTarget | null>(null);
@@ -124,7 +128,6 @@ export function VncDesktopPage({
     setPassword("");
     setCredentialTarget("");
     setServer(null);
-    setError("");
   }, [release]);
 
   useEffect(() => {
@@ -158,9 +161,18 @@ export function VncDesktopPage({
 
   useEffect(() => release, [release]);
 
-  const profileReady = !savedTarget || profileLoadedFor === savedTarget;
+  const [initialTarget] = useState(savedTarget);
+  const manual = submission && !submission.reuseSaved && savedTarget === initialTarget;
+  const applied = useRef(false);
+  useLayoutEffect(() => {
+    if (!submission || !manual || applied.current || locked) return;
+    applied.current = true;
+    setPassword(submission.takePassword());
+    setManualReady(true);
+  }, [locked, manual, submission]);
+  const profileReady = manual ? manualReady : !savedTarget || profileLoadedFor === savedTarget;
   useEffect(() => {
-    if (!savedTarget) return;
+    if (!savedTarget || manual) return;
     loadedTarget.current = null;
     let alive = true;
     const securityGeneration = useSecurity.getState().status?.generation;
@@ -177,7 +189,7 @@ export function VncDesktopPage({
         setFit(profile.options.fit ?? true);
       })
       .catch((reason) => {
-        if (alive) setError(presentError(reason));
+        if (alive) report(reason, "loadProfile");
       })
       .finally(() => {
         if (alive) setProfileLoadedFor(savedTarget);
@@ -185,11 +197,10 @@ export function VncDesktopPage({
     return () => {
       alive = false;
     };
-  }, [savedTarget]);
+  }, [savedTarget, manual]);
   useEffect(() => {
     if (
-      !savedTarget ||
-      loadedTarget.current !== savedTarget ||
+      (!manual && (!savedTarget || loadedTarget.current !== savedTarget)) ||
       !profileReady ||
       autoConnected.current ||
       locked ||
@@ -199,7 +210,7 @@ export function VncDesktopPage({
       return;
     autoConnected.current = true;
     currentConnect.current();
-  }, [savedTarget, profileReady, locked, active, visible]);
+  }, [savedTarget, manual, profileReady, locked, active, visible]);
 
   const connect = (event?: FormEvent) => {
     event?.preventDefault();
@@ -215,12 +226,13 @@ export function VncDesktopPage({
     }
     if (busy || client.current || !surface.current) return;
     if (!validHost(host) || !validPort(port)) {
-      setError(
-        t(!validHost(host) ? "connectionMethods.invalidHost" : "connectionMethods.invalidPort"),
+      report(
+        new Error(
+          !validHost(host) ? "connectionMethods.invalidHost" : "connectionMethods.invalidPort",
+        ),
       );
       return;
     }
-    setError("");
     setStatus("connecting");
     submittedTarget.current = savedTarget;
     submittedPassword.current = password;
@@ -238,7 +250,7 @@ export function VncDesktopPage({
       submittedPassword.current = "";
       setPassword("");
       setStatus("error");
-      setError(t("vnc.connectionFailed"));
+      report(new Error("vnc.connectionFailed"));
       return;
     }
     client.current = rfb;
@@ -267,7 +279,7 @@ export function VncDesktopPage({
           ...(submitted ? { password: submitted } : {}),
           options: { domain: "", display: "window", fit: preferences.current.fit },
         }).catch((reason) => {
-          if (client.current === rfb) setError(presentError(reason));
+          if (client.current === rfb) report(reason, "saveProfile");
         });
       if (markedClient.current !== rfb) {
         markedClient.current = rfb;
@@ -283,7 +295,7 @@ export function VncDesktopPage({
       if (socket.current === transport) socket.current = null;
       const clean = (event as CustomEvent<{ clean: boolean }>).detail.clean;
       setStatus(clean ? "disconnected" : "error");
-      if (!clean) setError(t("vnc.connectionFailed"));
+      if (!clean) report(new Error("vnc.connectionFailed"));
       setNeeds([]);
       setPassword("");
       setCredentialTarget("");
@@ -314,113 +326,87 @@ export function VncDesktopPage({
     currentConnect.current = connect;
   });
 
+  const showLogin = status !== "connected" && (!busy || needs.length > 0);
+  const formId = renderHost && !busy ? "login-" + sessionId : undefined;
+  const draft = { host, port, username, domain: "" };
+  const fields = showLogin ? (
+    <DesktopLoginForm
+      protocol="vnc"
+      sessionId={id}
+      hostFormId={formId}
+      draft={draft}
+      setDraft={(update) => {
+        const next = typeof update === "function" ? update(draft) : update;
+        setPassword("");
+        setHost(next.host);
+        setPort(next.port);
+        setUsername(next.username);
+      }}
+      password={password}
+      savedPassword={false}
+      setPassword={setPassword}
+      savedTarget={savedTarget}
+      remember={remember}
+      setRemember={setRemember}
+      pending={false}
+      ready={!locked}
+      profileReady={profileReady}
+      endpointLocked={busy}
+      onConnect={connect}
+    >
+      {needs.includes("target") ? (
+        <Field label={t("vnc.target")} htmlFor={id + "-target"}>
+          <Input
+            id={id + "-target"}
+            value={credentialTarget}
+            onChange={(event) => setCredentialTarget(event.target.value)}
+          />
+        </Field>
+      ) : null}
+    </DesktopLoginForm>
+  ) : null;
+  const hostLogin =
+    renderHost && formId
+      ? renderHost({ id: formId, fields, disabled: locked || !profileReady })
+      : null;
   return (
     <section className="vnc-page" aria-label={t("vnc.title")}>
-      <header className="vnc-toolbar">
-        <strong>{t("vnc.title")}</strong>
-        <span role="status">{t(`vnc.${status}`)}</span>
-        <Button
-          size="sm"
-          disabled={status !== "connected"}
-          onClick={() => {
-            client.current?.sendCtrlAltDel();
-            client.current?.focus();
-          }}
-        >
-          Ctrl+Alt+Del
-        </Button>
-        <Button
-          size="sm"
-          aria-pressed={fit}
-          onClick={() => {
-            setFit(!fit);
-            if (client.current) client.current.scaleViewport = !fit;
-            if (savedTarget && remember)
-              void desktopHostProfile({
-                action: "save",
-                target: savedTarget,
-                options: { domain: "", display: "window", fit: !fit },
-              }).catch((reason) => setError(presentError(reason)));
-          }}
-        >
-          {t("vnc.fit")}
-        </Button>
-        <Button size="sm" disabled={!busy} onClick={disconnect}>
-          {t("vnc.disconnect")}
-        </Button>
-      </header>
-      {status !== "connected" && (!busy || needs.length > 0) ? (
-        <div className="vnc-connection">
-          <form className="vnc-login" onSubmit={connect}>
-            <div className="vnc-login__row">
-              <Field label={t("host.address")} htmlFor={id + "-host"}>
-                <Input
-                  id={id + "-host"}
-                  value={host}
-                  onChange={(event) => {
-                    setPassword("");
-                    setHost(event.target.value);
-                  }}
-                  disabled={busy}
-                  required
-                />
-              </Field>
-              <Field label={t("host.port")} htmlFor={id + "-port"}>
-                <Input
-                  id={id + "-port"}
-                  value={port}
-                  onChange={(event) => {
-                    setPassword("");
-                    setPort(event.target.value);
-                  }}
-                  disabled={busy}
-                  inputMode="numeric"
-                  required
-                />
-              </Field>
-            </div>
-            <div className="vnc-login__row">
-              <Field label={t("vnc.username")} htmlFor={id + "-username"}>
-                <Input
-                  id={id + "-username"}
-                  value={username}
-                  onChange={(event) => {
-                    setPassword("");
-                    setUsername(event.target.value);
-                  }}
-                  autoComplete="username"
-                />
-              </Field>
-              <Field label={t("vnc.password")} htmlFor={id + "-password"}>
-                <PasswordInput
-                  id={id + "-password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="off"
-                />
-              </Field>
-            </div>
-            {needs.includes("target") ? (
-              <Field label={t("vnc.target")} htmlFor={id + "-target"}>
-                <Input
-                  id={id + "-target"}
-                  value={credentialTarget}
-                  onChange={(event) => setCredentialTarget(event.target.value)}
-                />
-              </Field>
-            ) : null}
-            {savedTarget ? (
-              <SwitchRow label={t("connect.remember")} checked={remember} onChange={setRemember} />
-            ) : null}
-            <p className="vnc-hint">{t("vnc.transportHint")}</p>
-            <div className="vnc-login__actions">
-              <Button type="submit" variant="primary" disabled={locked || !profileReady}>
-                {t("vnc.connect")}
-              </Button>
-            </div>
-          </form>
-        </div>
-      ) : null}
+      {!hostLogin && (
+        <header className="vnc-toolbar">
+          <strong>{t("vnc.title")}</strong>
+          <span role="status">{t(`vnc.${status}`)}</span>
+          <Button
+            size="sm"
+            disabled={status !== "connected"}
+            onClick={() => {
+              client.current?.sendCtrlAltDel();
+              client.current?.focus();
+            }}
+          >
+            Ctrl+Alt+Del
+          </Button>
+          <Button
+            size="sm"
+            aria-pressed={fit}
+            onClick={() => {
+              setFit(!fit);
+              if (client.current) client.current.scaleViewport = !fit;
+              if (savedTarget && remember)
+                void desktopHostProfile({
+                  action: "save",
+                  target: savedTarget,
+                  options: { domain: "", display: "window", fit: !fit },
+                }).catch((reason) => report(reason, "saveProfile"));
+            }}
+          >
+            {t("vnc.fit")}
+          </Button>
+          <Button size="sm" disabled={!busy} onClick={disconnect}>
+            {t("vnc.disconnect")}
+          </Button>
+        </header>
+      )}
+      {hostLogin ?? (fields && <div className="vnc-connection">{fields}</div>)}
       {server ? (
         <div className="vnc-verification">
           <p>{t("vnc.verifyServer")}</p>
@@ -436,14 +422,9 @@ export function VncDesktopPage({
           <Button onClick={disconnect}>{t("common.cancel")}</Button>
         </div>
       ) : null}
-      {error ? (
-        <p className="panel__error vnc-error" role="alert">
-          <CircleAlert size={16} aria-hidden="true" />
-          <span>{error}</span>
-        </p>
-      ) : null}
       <div
         className="vnc-surface"
+        data-host-login={!!hostLogin}
         ref={surface}
         data-connected={status === "connected"}
         data-remote-desktop

@@ -2,6 +2,7 @@ import "virtual:production-styles";
 import i18n from "@/i18n/i18n";
 import { createRoot } from "react-dom/client";
 import { mockIPC } from "@tauri-apps/api/mocks";
+import { ToastHost } from "@/components/ui/overlay/Toast";
 import { VncDesktopPage } from "@/features/vnc/VncDesktopPage";
 import { RfbFixture } from "./fixture";
 
@@ -42,12 +43,15 @@ document.getElementById("root")!.style.cssText = "height:100vh;display:flex";
 const root = createRoot(document.getElementById("root")!);
 function setDesktopActive(active: boolean, visible = active) {
   root.render(
-    <VncDesktopPage
-      sessionId="72ae5149-24fc-4d6e-9dd8-7e53c91d76d7"
-      target={{ host: "127.0.0.1", port: 5900, ...(saved ? { hostId: "saved-vnc" } : {}) }}
-      active={active}
-      visible={visible}
-    />,
+    <>
+      <ToastHost />
+      <VncDesktopPage
+        sessionId="72ae5149-24fc-4d6e-9dd8-7e53c91d76d7"
+        target={{ host: "127.0.0.1", port: 5900, ...(saved ? { hostId: "saved-vnc" } : {}) }}
+        active={active}
+        visible={visible}
+      />
+    </>,
   );
 }
 Object.assign(fixture, { setDesktopActive, profileLoads, connections });
