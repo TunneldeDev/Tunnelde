@@ -5,23 +5,76 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { libraryTestExecutable, platformFilters } from "./run-platform-tests.mjs";
+import { platformFilters, runTests, testExecutable } from "./run-platform-tests.mjs";
 
-test("platform suites cover shared tests and the matching native file operations", () => {
+test("platform filters select real host behavior and leave portable contracts to Linux", () => {
   const mac = platformFilters("darwin");
   const windows = platformFilters("win32");
+  const selected = (filters, name) => filters.some((filter) => name.includes(filter));
   for (const filters of [mac, windows]) {
     assert.equal(new Set(filters).size, filters.length);
-    for (const group of ["vault::", "ssh::session", "services::credentials::", "interrupted_move"])
-      assert(filters.includes(group));
+    for (const name of [
+      "platform::file_ops::tests::concurrent_commits_have_only_one_winner",
+      "ssh::monitor::native::tests::samples_the_real_native_host_without_elevation",
+      "storage::ownership::tests::live_owner_excludes_another_process_without_touching_the_pending_plan",
+    ])
+      assert(selected(filters, name), name);
+    for (const name of [
+      "debugger::tests::rejects_invalid_scene_parameters",
+      "ssh::monitor::native::tests::missing_collectors_do_not_succeed_with_a_zero_filled_dashboard",
+      "ssh::files::native_save::client::tests::canonical_hashes_and_remote_path_rules_do_not_depend_on_the_client_os",
+      "update::atom::tests::selects_by_semver_and_channel_instead_of_publication_order",
+      "vault::secure::tests::policy_rejects_out_of_range_custom_values",
+    ])
+      assert(!selected(filters, name), name);
   }
-  assert(mac.includes("update::") && mac.includes("backup_cleanup_preserves"));
-  assert(windows.includes("guarded_backup") && windows.includes("platform::guarded_file"));
-  assert(!mac.includes("platform::guarded_file") && !windows.includes("transfer_artifact_"));
+  const bundle = "update::macos::tests::signed_bundle_for_another_architecture_is_rejected";
+  const guarded =
+    "platform::guarded_file::tests::guarded_file_rejects_existing_writer_and_releases_without_deleting";
+  assert(selected(mac, bundle) && !selected(windows, bundle));
+  assert(selected(windows, guarded) && !selected(mac, guarded));
   assert.throws(() => platformFilters("linux"), /Unsupported/);
 });
 
-test("selects the library test executable from Cargo messages and rejects missing or ambiguous output", () => {
+test("platform and CLI filters run together, while exact keyring cases stay isolated", () => {
+  const calls = [];
+  const spawn = (exe, args) => {
+    calls.push(args);
+    return { status: 0, stdout: "first: test\r\nsecond: test\r\n" };
+  };
+  const filters = ["first", "second"];
+  assert.equal(runTests("library", "platform", filters, spawn), 0);
+  assert.equal(runTests("cli", "cli", filters, spawn), 0);
+  assert.equal(runTests("library", "ignored", filters, spawn), 0);
+  const list = ["--list", "--format", "terse"];
+  assert.deepEqual(calls, [
+    [...list, ...filters],
+    filters,
+    [...list, "--exact", ...filters],
+    [...filters, "--exact"],
+    [...list, "--ignored", "--exact", ...filters],
+    ["first", "--ignored", "--exact"],
+    ["second", "--ignored", "--exact"],
+  ]);
+});
+
+test("missing, unlistable and failing native tests block the suite", () => {
+  const list = () => ({ status: 0, stdout: "files::rename: test\r\nother::write: benchmark\r\n" });
+  assert.throws(() => runTests("lib", "platform", ["files::", "write"], list), /write/);
+  assert.throws(() => runTests("lib", "platform", [], list), /filters/);
+  assert.throws(
+    () => runTests("cli", "cli", ["io"], () => ({ status: 1, stderr: "broken" })),
+    /broken/,
+  );
+  assert.equal(
+    runTests("lib", "platform", ["files::"], (_, args) =>
+      args.includes("--list") ? list() : { status: 7 },
+    ),
+    7,
+  );
+});
+
+test("selects library and CLI test executables from Cargo and rejects missing or ambiguous output", () => {
   const artifact = {
     reason: "compiler-artifact",
     profile: { test: true },
@@ -29,19 +82,23 @@ test("selects the library test executable from Cargo messages and rejects missin
     executable: "/tmp/test binary",
   };
   const line = JSON.stringify(artifact);
-  assert.equal(
-    libraryTestExecutable(`${JSON.stringify({ reason: "build-finished" })}\n${line}\n`),
-    artifact.executable,
-  );
-  assert.throws(() => libraryTestExecutable(""), /Expected one/);
-  assert.throws(() => libraryTestExecutable(`${line}\n${line}`), /Expected one/);
+  const cli = JSON.stringify({
+    ...artifact,
+    target: { kind: ["test"], name: "automation_cli" },
+    executable: "/tmp/cli",
+  });
+  const output = `${JSON.stringify({ reason: "build-finished" })}\n${line}\n${cli}\n`;
+  assert.equal(testExecutable(output, "tunnelde_lib"), artifact.executable);
+  assert.equal(testExecutable(output, "automation_cli"), "/tmp/cli");
+  assert.throws(() => testExecutable(line, "automation_cli"), /Expected one/);
+  assert.throws(() => testExecutable(`${line}\n${line}`, "tunnelde_lib"), /Expected one/);
   assert.throws(
-    () => libraryTestExecutable(JSON.stringify({ ...artifact, profile: { test: false } })),
+    () => testExecutable(JSON.stringify({ ...artifact, profile: { test: false } }), "tunnelde_lib"),
     /Expected one/,
   );
 });
 
-test("platform runner preserves filters, ignored flags and stops after a failed group", (t) => {
+test("the runner stops after a failed group and forwards its exit code", (t) => {
   const root = mkdtempSync(join(tmpdir(), "platform-tests-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const log = join(root, "calls");
@@ -57,7 +114,6 @@ test("platform runner preserves filters, ignored flags and stops after a failed 
   }
   const first = filter("first");
   const fail = filter("fail", 7);
-  const exact = filter("exact-test");
   const messages = join(root, "cargo.json");
   writeFileSync(
     messages,
@@ -80,10 +136,5 @@ test("platform runner preserves filters, ignored flags and stops after a failed 
       { env: { ...process.env, TEST_CALLS: log } },
     );
   assert.equal(run("run", first, fail, filter("unreachable")).status, 7);
-  assert.equal(run("ignored", exact).status, 0);
-  assert.deepEqual(readFileSync(log, "utf8").trim().split("\n").map(JSON.parse), [
-    [first],
-    [fail],
-    [exact, "--ignored", "--exact"],
-  ]);
+  assert.deepEqual(readFileSync(log, "utf8").trim().split("\n").map(JSON.parse), [[first], [fail]]);
 });

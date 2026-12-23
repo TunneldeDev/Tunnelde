@@ -50,6 +50,7 @@ jobs:
     outputs:
       web: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.web }}
       native: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.native }}
+      platform: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.platform }}
     steps:
       # Only PRs need path selection. The API works without checking out the repository.
       - uses: dorny/paths-filter@v3
@@ -72,11 +73,27 @@ jobs:
               - '.github/**'
             native:
               - 'src-tauri/**'
+              - '.cargo/**'
+              - 'assets/brand/**'
+              - 'tests/fixtures/**'
               - 'src/**'
               - 'scripts/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/**'
+            # Desktop builds consume embedded resources and fixtures, but no frontend bundle.
+            platform:
+              - 'src-tauri/**'
+              - '.cargo/**'
+              - 'assets/brand/**'
+              - 'src/i18n/locales.json'
+              - 'src/i18n/native/**'
+              - 'tests/fixtures/**'
+              - 'scripts/ci/build/**'
+              - 'scripts/release/publishing/macos-signing.mjs'
+              - 'scripts/release/tests/macos-signing-fixture.py'
+              - '.github/actions/**'
+              - '.github/workflows/ci.yml'
 
   web:
     name: Static checks, browser QA and build
@@ -520,11 +537,10 @@ jobs:
       - *save-incremental
 
   macos-app-check:
-    name: macOS (default, CLI and debugger)
+    name: macOS native tests
     needs: changes
     runs-on: macos-latest
-    if: needs.changes.outputs.native == 'true'
-    # Use one hosted Mac and share the default job's Cargo cache across suites.
+    if: needs.changes.outputs.platform == 'true'
     defaults: &platform-defaults
       run:
         shell: bash
@@ -537,12 +553,12 @@ jobs:
       - *incremental-key
       - *incremental
       - *reset-incremental
+      # Compile the debugger's native window and filesystem branches in the same
+      # test binary. The CLI step builds the desktop binaries with default features.
       - name: Compile platform library tests once
-        if: env.CI_RUST_SUITE == 'default'
         timeout-minutes: 30
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/platform-tests.json"
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/platform-tests.json"
       - name: Test platform behavior
-        if: env.CI_RUST_SUITE == 'default'
         timeout-minutes: 15
         run: node scripts/ci/build/run-platform-tests.mjs platform "$RUNNER_TEMP/platform-tests.json"
       - name: Test persistent macOS signing and Keychain access across builds
@@ -551,42 +567,33 @@ jobs:
         # Web runs the signing configuration tests. Only this fixture needs a Mac.
         run: python3 scripts/release/tests/macos-signing-fixture.py
       - name: Test isolated Windows application credentials
-        if: env.CI_RUST_SUITE == 'default' && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         timeout-minutes: 3
         run: TUNNELDE_TEST_APP_KEYRING=1 node scripts/ci/build/run-platform-tests.mjs ignored "$RUNNER_TEMP/platform-tests.json" vault::tests::system::application_credentials_are_isolated_and_survive_process_reconstruction
       - name: Test immutable credential bindings in isolated native keyring
-        if: env.CI_RUST_SUITE == 'default'
         timeout-minutes: 3
         run: TUNNELDE_TEST_APP_KEYRING=1 node scripts/ci/build/run-platform-tests.mjs ignored "$RUNNER_TEMP/platform-tests.json" services::credentials::native::tests::system::immutable_bindings_survive_restart_and_cleanup_preserves_other_services
       - name: Preserve isolated binding child diagnostics on failure
-        if: failure() && env.CI_RUST_SUITE == 'default'
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: native-binding-keyring-${{ runner.os }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/tunnelde-native-bindings-*/child.log
           if-no-files-found: ignore
-      - name: Test CLI
-        if: runner.os == 'macOS' || env.CI_RUST_SUITE == 'cli'
-        timeout-minutes: 30
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli
-      - name: Test opt-in debugger adapter
-        if: runner.os == 'macOS' || env.CI_RUST_SUITE == 'debugger'
+      - name: Test CLI process I/O and socket behavior
         timeout-minutes: 30
         run: |
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
+          cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/cli-tests.json"
+          node scripts/ci/build/run-platform-tests.mjs cli "$RUNNER_TEMP/cli-tests.json" \
+            installed_and_console_forward_commands_preserve_parameters_pages_and_host_errors \
+            fixture_waits_for_a_delayed_request_on_an_initially_nonblocking_socket
       - *save-incremental
 
   windows-app-check:
-    name: Windows (${{ matrix.suite }})
+    name: Windows native tests
     needs: changes
     runs-on: windows-latest
-    if: needs.changes.outputs.native == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [default, cli, debugger]
-    env:
-      CI_RUST_SUITE: ${{ matrix.suite }}
+    if: needs.changes.outputs.platform == 'true'
     defaults: *platform-defaults
     steps: *platform-steps
 
@@ -648,7 +655,7 @@ jobs:
         env:
           RUN_CHECKS: ${{ needs.draft-check.outputs.run_checks }}
           CHANGES: ${{ needs.changes.result }}
-          SELECTED: ${{ needs.changes.outputs.native }}
+          SELECTED: ${{ needs.changes.outputs.platform }}
           RESULT: ${{ needs.macos-app-check.result }}
         run: &require-platform |
           if [ "$RUN_CHECKS" = false ]; then exit 0; fi
@@ -668,6 +675,6 @@ jobs:
         env:
           RUN_CHECKS: ${{ needs.draft-check.outputs.run_checks }}
           CHANGES: ${{ needs.changes.result }}
-          SELECTED: ${{ needs.changes.outputs.native }}
+          SELECTED: ${{ needs.changes.outputs.platform }}
           RESULT: ${{ needs.windows-app-check.result }}
         run: *require-platform

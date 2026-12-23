@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { matchesGlob } from "node:path";
 import test from "node:test";
 import yaml from "js-yaml";
 import { releasePlatforms } from "../publishing/platforms.mjs";
@@ -24,26 +25,70 @@ test("frontend shards and Linux debugger checks can run independently", () => {
   );
 });
 
-test("one macOS runner executes all three required suites while Windows retains its matrix", () => {
-  const { jobs, env } = workflow("ci");
-  const mac = jobs["macos-app-check"];
-  const windows = jobs["windows-app-check"];
-  assert.equal(mac.strategy?.matrix, undefined);
-  assert.equal(mac.env?.CI_RUST_SUITE ?? env.CI_RUST_SUITE, "default");
-  assert.deepEqual(windows.strategy.matrix.suite, ["default", "cli", "debugger"]);
-  assert.equal(windows.strategy["fail-fast"], false);
-  assert.equal(windows.env.CI_RUST_SUITE, "${{ matrix.suite }}");
-  for (const job of [mac, windows]) {
-    for (const [command, condition] of [
-      ["--lib --no-run", "env.CI_RUST_SUITE == 'default'"],
-      ["run-platform-tests.mjs platform", "env.CI_RUST_SUITE == 'default'"],
-      ["--test automation_cli", "runner.os == 'macOS' || env.CI_RUST_SUITE == 'cli'"],
-      ["--features debugger --lib debugger::", "runner.os == 'macOS' || env.CI_RUST_SUITE == 'debugger'"],
-    ]) {
+test("desktop PR selection covers native inputs without rebuilding for frontend-only edits", () => {
+  const { changes } = workflow("ci").jobs;
+  const filter = changes.steps.find((step) => step.id === "filter");
+  const rules = yaml.load(filter.with.filters);
+  assert.equal(
+    changes.outputs.platform,
+    "${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.platform }}",
+  );
+  const selects = (group, path) => rules[group].some((pattern) => matchesGlob(path, pattern));
+  for (const path of [
+    "src-tauri/src/lib.rs",
+    "src-tauri/Cargo.lock",
+    "assets/brand/trayTemplate@2x.png",
+    "src/i18n/locales.json",
+    "src/i18n/native/zh-CN.json",
+    "tests/fixtures/local-api/candidate-v1.json",
+    "scripts/ci/build/run-platform-tests.mjs",
+    "scripts/release/publishing/macos-signing.mjs",
+    "scripts/release/tests/macos-signing-fixture.py",
+    ".github/actions/setup-rust/action.yml",
+    ".github/workflows/ci.yml",
+  ]) {
+    assert(selects("native", path), path);
+    assert(selects("platform", path), path);
+  }
+  for (const path of [
+    "src/app/App.tsx",
+    "src/styles/theme.css",
+    "pnpm-lock.yaml",
+    "scripts/ci/docs/check-docs.mjs",
+  ]) {
+    assert(selects("web", path) && selects("native", path), path);
+    assert(!selects("platform", path), path);
+  }
+});
+
+test("each desktop host shares one library build and only repeats native CLI scenarios", () => {
+  const { jobs } = workflow("ci");
+  for (const job of [jobs["macos-app-check"], jobs["windows-app-check"]]) {
+    assert.equal(job.strategy?.matrix, undefined);
+    const required = (command, condition) => {
       const step = job.steps.find((candidate) => candidate.run?.includes(command));
-      assert.equal(step?.if, condition, command);
+      assert(step, command);
+      assert.equal(step.if, condition, command);
       assert(!step["continue-on-error"], command);
-    }
+      return step.run;
+    };
+    required("--features debugger --lib --no-run");
+    required("run-platform-tests.mjs platform");
+    required("immutable_bindings_survive_restart_and_cleanup_preserves_other_services");
+    required(
+      "application_credentials_are_isolated_and_survive_process_reconstruction",
+      "runner.os == 'Windows'",
+    );
+    required("macos-signing-fixture.py", "runner.os == 'macOS'");
+    assert(!job.steps.some((step) => step.run?.includes("--lib debugger::")));
+    required("--test automation_cli --no-run");
+    const cli = required("run-platform-tests.mjs cli");
+    assert(
+      cli.includes(
+        "installed_and_console_forward_commands_preserve_parameters_pages_and_host_errors",
+      ),
+    );
+    assert(cli.includes("fixture_waits_for_a_delayed_request_on_an_initially_nonblocking_socket"));
   }
 });
 
@@ -76,10 +121,8 @@ test("required summaries only skip drafts and explicitly unselected checks", () 
     const [step] = summary.steps;
     assert.equal(step.env.RUN_CHECKS, "${{ needs.draft-check.outputs.run_checks }}");
     assert.equal(step.env.CHANGES, "${{ needs.changes.result }}");
-    assert.equal(
-      step.env.SELECTED,
-      group === "web" ? "${{ needs.changes.outputs.web }}" : "${{ needs.changes.outputs.native }}",
-    );
+    const output = { web: "web", rust: "native", macos: "platform", windows: "platform" }[group];
+    assert.equal(step.env.SELECTED, "${{ needs.changes.outputs." + output + " }}");
     assert.equal(step.env.RESULT, "${{ needs." + primary + ".result }}");
     if (secondary) assert.equal(step.env.SECONDARY, "${{ needs." + secondary + ".result }}");
     const check = (expected, overrides = {}) => {

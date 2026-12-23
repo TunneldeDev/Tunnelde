@@ -48,7 +48,11 @@ test("pull-request CI selects platform jobs for non-draft reviewable heads", () 
     "windows-app-check",
   ]) {
     assert.equal(ci.jobs[name].needs, "changes");
-    const output = name.startsWith("web") ? "web" : "native";
+    const output = name.endsWith("-app-check")
+      ? "platform"
+      : name.startsWith("web")
+        ? "web"
+        : "native";
     assert.equal(ci.jobs[name].if, `needs.changes.outputs.${output} == 'true'`);
   }
   for (const name of ["required-web", "required-rust", "required-macos", "required-windows"])
