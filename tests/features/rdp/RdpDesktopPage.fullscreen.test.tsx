@@ -1,3 +1,4 @@
+import { useToasts } from "@/store/ui/toasts";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RdpDesktopPage } from "@/features/rdp/RdpDesktopPage";
@@ -20,6 +21,7 @@ const target = { host: "desktop.example.invalid", port: 3389, username: "alex" }
 const snapshot = (status: RdpSessionSnapshot["status"]): RdpSessionSnapshot => ({
   sessionId,
   generation: 1,
+  inputEpoch: 0,
   revision: status === "connected" ? 1 : 2,
   status,
   error: status === "error" ? "rdp.connectionFailed" : null,
@@ -301,7 +303,11 @@ describe("RDP fullscreen ownership and input", () => {
     request.mockRejectedValueOnce(new Error("Fullscreen denied"));
     const { page } = await open();
     fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Fullscreen denied");
+    await waitFor(() =>
+      expect(useToasts.getState().items.some((item) => item.message === "Fullscreen denied")).toBe(
+        true,
+      ),
+    );
     request.mockImplementation(async () => {
       fullscreenElement = page;
     });
@@ -319,7 +325,9 @@ describe("RDP fullscreen ownership and input", () => {
     act(() => changed(page));
     act(() => receive(snapshot("error")));
     await waitFor(() => expect(exit).toHaveBeenCalledOnce());
-    expect(await screen.findByText("Exit denied")).toHaveProperty("role", "alert");
+    await waitFor(() =>
+      expect(useToasts.getState().items.some((item) => item.message === "Exit denied")).toBe(true),
+    );
     await screen.findByRole("button", { name: "Exit full screen" });
     expect(fireEvent.keyDown(page, combo)).toBe(false);
     expect(fireEvent.keyUp(page, combo)).toBe(false);
@@ -334,7 +342,7 @@ describe("RDP fullscreen ownership and input", () => {
     act(() => changed(page));
     act(() => receive(snapshot("disconnected")));
     await screen.findByRole("button", { name: "Exit full screen" });
-    await screen.findByRole("alert");
+    await waitFor(() => expect(useToasts.getState().items.length).toBeGreaterThan(0));
     expect(exit).toHaveBeenCalledOnce();
     act(() => changed(null));
     act(() => receive({ ...snapshot("connected"), revision: 3 }));
@@ -344,4 +352,35 @@ describe("RDP fullscreen ownership and input", () => {
     await waitFor(() => expect(exit).toHaveBeenCalledTimes(2));
     expect(fullscreenElement).toBeNull();
   });
+  it.each(["cancel", "exit", "success"])(
+    "preserves fullscreen during recovery with reachable %s",
+    async (action) => {
+      const { page } = await open();
+      act(() => changed(page));
+      act(() => receive({ ...snapshot("reconnecting"), inputEpoch: 1, reconnectAttempt: 2 }));
+      expect(fullscreenElement).toBe(page);
+      expect(exit).not.toHaveBeenCalled();
+      expect(screen.queryByLabelText("Remote desktop")).toBeNull();
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", false);
+      expect(screen.getByRole("button", { name: "Exit full screen" })).toHaveProperty(
+        "disabled",
+        false,
+      );
+      if (action === "cancel") {
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(rdpApi.disconnect).toHaveBeenCalledWith(sessionId));
+        await waitFor(() => expect(exit).toHaveBeenCalledOnce());
+      } else if (action === "exit") {
+        fireEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
+        await waitFor(() => expect(exit).toHaveBeenCalledOnce());
+        expect(screen.getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", false);
+        expect(rdpApi.disconnect).not.toHaveBeenCalled();
+      } else {
+        act(() => receive({ ...snapshot("connected"), revision: 3, inputEpoch: 1 }));
+        await screen.findByLabelText("Remote desktop");
+        expect(fullscreenElement).toBe(page);
+        expect(exit).not.toHaveBeenCalled();
+      }
+    },
+  );
 });

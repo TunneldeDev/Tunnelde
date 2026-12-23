@@ -24,15 +24,45 @@ beforeEach(() => {
   HTMLCanvasElement.prototype.releasePointerCapture = vi.fn();
   HTMLCanvasElement.prototype.hasPointerCapture = vi.fn(() => true);
 });
-const open = () => render(<RdpSurface sessionId="desktop" generation={2} active visible />);
+const open = () =>
+  render(<RdpSurface sessionId="desktop" generation={2} inputEpoch={0} active visible />);
 
 describe("RDP keyboard and mouse", () => {
+  it("returns to local controls even when application key combinations are disabled", () => {
+    const onFocusToolbar = vi.fn();
+    render(
+      <RdpSurface
+        sessionId="desktop"
+        generation={2}
+        inputEpoch={0}
+        active
+        visible
+        applicationShortcuts={false}
+        onFocusToolbar={onFocusToolbar}
+      />,
+    );
+    const keyboard = screen.getByLabelText("Remote desktop keyboard input");
+    expect(
+      fireEvent.keyDown(keyboard, { key: "Home", code: "Home", ctrlKey: true, altKey: true }),
+    ).toBe(false);
+    expect(onFocusToolbar).toHaveBeenCalledOnce();
+    expect(rdpApi.input).not.toHaveBeenCalled();
+  });
   it.each([
     ["remote", true],
     ["local", false],
     ["both", true],
   ] as const)("renders the %s cursor mode", async (mode, remoteVisible) => {
-    render(<RdpSurface sessionId="desktop" generation={2} active visible cursorMode={mode} />);
+    render(
+      <RdpSurface
+        sessionId="desktop"
+        generation={2}
+        inputEpoch={0}
+        active
+        visible
+        cursorMode={mode}
+      />,
+    );
     const canvas = screen.getByLabelText("Remote desktop");
     expect(canvas.parentElement?.getAttribute("data-cursor-mode")).toBe(mode);
     fireEvent.pointerMove(canvas, { clientX: 150, clientY: 75 });
@@ -58,40 +88,76 @@ describe("RDP keyboard and mouse", () => {
       },
     );
     const view = render(
-      <RdpSurface sessionId="desktop" generation={2} active visible display="1920x1080" />,
+      <RdpSurface
+        sessionId="desktop"
+        generation={2}
+        inputEpoch={0}
+        active
+        visible
+        display="1920x1080"
+      />,
     );
     await waitFor(() =>
-      expect(rdpApi.input).toHaveBeenCalledWith("desktop", 2, {
-        kind: "resize",
-        width: 1920,
-        height: 1080,
-      }),
+      expect(rdpApi.input).toHaveBeenCalledWith(
+        "desktop",
+        2,
+        {
+          kind: "resize",
+          width: 1920,
+          height: 1080,
+        },
+        0,
+      ),
     );
     expect(observe).not.toHaveBeenCalled();
     view.rerender(
-      <RdpSurface sessionId="desktop" generation={2} active visible display="window" />,
+      <RdpSurface
+        sessionId="desktop"
+        generation={2}
+        inputEpoch={0}
+        active
+        visible
+        display="window"
+      />,
     );
     expect(observe).toHaveBeenCalledOnce();
     act(() =>
       resize([{ contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver),
     );
     await waitFor(() =>
-      expect(rdpApi.input).toHaveBeenLastCalledWith("desktop", 2, {
-        kind: "resize",
-        width,
-        height,
-      }),
+      expect(rdpApi.input).toHaveBeenLastCalledWith(
+        "desktop",
+        2,
+        {
+          kind: "resize",
+          width,
+          height,
+        },
+        0,
+      ),
     );
     view.rerender(
-      <RdpSurface sessionId="desktop" generation={2} active visible display="1280x800" />,
+      <RdpSurface
+        sessionId="desktop"
+        generation={2}
+        inputEpoch={0}
+        active
+        visible
+        display="1280x800"
+      />,
     );
     expect(disconnect).toHaveBeenCalledOnce();
     await waitFor(() =>
-      expect(rdpApi.input).toHaveBeenLastCalledWith("desktop", 2, {
-        kind: "resize",
-        width: 1280,
-        height: 800,
-      }),
+      expect(rdpApi.input).toHaveBeenLastCalledWith(
+        "desktop",
+        2,
+        {
+          kind: "resize",
+          width: 1280,
+          height: 800,
+        },
+        0,
+      ),
     );
   });
 
@@ -100,6 +166,7 @@ describe("RDP keyboard and mouse", () => {
       <RdpSurface
         sessionId="desktop"
         generation={2}
+        inputEpoch={0}
         active
         visible
         display="custom"
@@ -108,11 +175,16 @@ describe("RDP keyboard and mouse", () => {
       />,
     );
     await waitFor(() =>
-      expect(rdpApi.input).toHaveBeenCalledWith("desktop", 2, {
-        kind: "resize",
-        width: 1728,
-        height: 1117,
-      }),
+      expect(rdpApi.input).toHaveBeenCalledWith(
+        "desktop",
+        2,
+        {
+          kind: "resize",
+          width: 1728,
+          height: 1117,
+        },
+        0,
+      ),
     );
   });
   it("sends text and IME once, preserves shortcut key releases and releases on focus loss", async () => {
@@ -153,26 +225,44 @@ describe("RDP keyboard and mouse", () => {
     fireEvent.pointerUp(canvas, { button: 0, clientX: 900, clientY: -20 });
     fireEvent.wheel(canvas, { clientX: 150, clientY: 75, deltaY: 100 });
     await waitFor(() => expect(rdpApi.input).toHaveBeenCalledTimes(3));
-    expect(rdpApi.input).toHaveBeenNthCalledWith(1, "desktop", 2, {
-      kind: "pointerButton",
-      button: 0,
-      pressed: true,
-      x: 150,
-      y: 75,
-    });
-    expect(rdpApi.input).toHaveBeenNthCalledWith(2, "desktop", 2, {
-      kind: "pointerButton",
-      button: 0,
-      pressed: false,
-      x: 299,
-      y: 0,
-    });
-    expect(rdpApi.input).toHaveBeenNthCalledWith(3, "desktop", 2, {
-      kind: "wheel",
-      delta: -120,
-      x: 150,
-      y: 75,
-    });
+    expect(rdpApi.input).toHaveBeenNthCalledWith(
+      1,
+      "desktop",
+      2,
+      {
+        kind: "pointerButton",
+        button: 0,
+        pressed: true,
+        x: 150,
+        y: 75,
+      },
+      0,
+    );
+    expect(rdpApi.input).toHaveBeenNthCalledWith(
+      2,
+      "desktop",
+      2,
+      {
+        kind: "pointerButton",
+        button: 0,
+        pressed: false,
+        x: 299,
+        y: 0,
+      },
+      0,
+    );
+    expect(rdpApi.input).toHaveBeenNthCalledWith(
+      3,
+      "desktop",
+      2,
+      {
+        kind: "wheel",
+        delta: -120,
+        x: 150,
+        y: 75,
+      },
+      0,
+    );
   });
 
   it("preserves text after an IME commit without a trailing input event", async () => {
@@ -220,17 +310,51 @@ describe("RDP keyboard and mouse", () => {
       altKey: true,
     });
     await waitFor(() => expect(rdpApi.frame).toHaveBeenCalledOnce());
-    view.rerender(<RdpSurface sessionId="desktop" generation={2} active={false} visible={false} />);
+    view.rerender(
+      <RdpSurface
+        sessionId="desktop"
+        generation={2}
+        inputEpoch={0}
+        active={false}
+        visible={false}
+      />,
+    );
     await waitFor(() => expect(rdpApi.input).toHaveBeenCalledTimes(2));
     expect(rdpApi.input).toHaveBeenLastCalledWith(
       "desktop",
       2,
       expect.objectContaining({ code: "AltLeft", pressed: false }),
+      0,
     );
     const reads = vi.mocked(rdpApi.frame).mock.calls.length;
     await act(async () => {
       await new Promise((done) => window.setTimeout(done, 70));
     });
     expect(rdpApi.frame).toHaveBeenCalledTimes(reads);
+  });
+  it("releases held keys and buttons on ordinary unmount with the live input epoch", async () => {
+    const view = open();
+    fireEvent.keyDown(screen.getByLabelText("Remote desktop keyboard input"), {
+      key: "Control",
+      code: "ControlLeft",
+      ctrlKey: true,
+    });
+    fireEvent.pointerDown(screen.getByLabelText("Remote desktop"), {
+      button: 0,
+      clientX: 150,
+      clientY: 75,
+    });
+    await waitFor(() => expect(rdpApi.input).toHaveBeenCalledTimes(2));
+    view.unmount();
+    await waitFor(() => expect(rdpApi.input).toHaveBeenCalledTimes(4));
+    expect(vi.mocked(rdpApi.input).mock.calls.slice(2)).toEqual([
+      ["desktop", 2, expect.objectContaining({ code: "ControlLeft", pressed: false }), 0],
+      [
+        "desktop",
+        2,
+        expect.objectContaining({ kind: "pointerButton", button: 0, pressed: false }),
+        0,
+      ],
+    ]);
   });
 });

@@ -46,7 +46,6 @@ function Harness({
 function openCustomSettings(initialOptions = options) {
   const onChange = vi.fn();
   render(<Harness onChange={onChange} initialOptions={initialOptions} />);
-  fireEvent.click(screen.getByText("Advanced RDP settings"));
   return onChange;
 }
 
@@ -61,7 +60,6 @@ describe("RDP advanced settings", () => {
         onDisplayChange={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText("Advanced RDP settings"));
     expect(
       (screen.getByRole("radio", { name: "Show remote cursor" }) as HTMLInputElement).checked,
     ).toBe(true);
@@ -71,7 +69,6 @@ describe("RDP advanced settings", () => {
 
   it("makes window-following, presets, and custom dimensions separate choices", () => {
     render(<Harness initialDisplay="window" />);
-    fireEvent.click(screen.getByText("Advanced RDP settings"));
     expect(screen.getByRole("radio", { name: "Follow window" }).getAttribute("aria-checked")).toBe(
       "true",
     );

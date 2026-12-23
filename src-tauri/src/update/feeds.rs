@@ -322,6 +322,7 @@ pub(super) struct GitHubRelease {
     pub(super) body: Option<String>,
 }
 
+#[derive(Clone)]
 pub(super) struct Feed {
     pub(super) url: reqwest::Url,
     pub(super) channel: String,
@@ -329,6 +330,7 @@ pub(super) struct Feed {
     pub(super) page: String,
     pub(super) notes: Option<String>,
     pub(super) manifest: Option<serde_json::Value>,
+    pub(super) authoritative: bool,
 }
 
 pub(super) fn github_channel_feed(releases: &[GitHubRelease], channel: &str) -> AppResult<Feed> {
@@ -353,6 +355,7 @@ pub(super) fn github_channel_feed(releases: &[GitHubRelease], channel: &str) -> 
         page: format!("https://github.com/TunneldeDev/Tunnelde/releases/tag/{tag}"),
         notes: release.body.clone(),
         manifest: None,
+        authoritative: true,
     })
 }
 
@@ -380,6 +383,7 @@ pub(super) async fn feeds(
                     version: None,
                     notes: None,
                     manifest: None,
+                    authoritative: false,
                     page: if *channel == "stable" {
                         RELEASES_PAGE.into()
                     } else {
@@ -398,6 +402,7 @@ pub(super) async fn feeds(
             version: None,
             notes: None,
             manifest: None,
+            authoritative: true,
             page: RELEASES_PAGE.into(),
         }]);
     }

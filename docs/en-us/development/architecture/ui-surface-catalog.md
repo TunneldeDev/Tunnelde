@@ -12,6 +12,13 @@ Keep the workbench → panel → section → content row hierarchy. Use existing
 ordinary cards use 14px padding and compact sections generally use 12px. Terminal/editor content
 and table rows retain their own density.
 
+Host protocol and SSH key source (`features/dialogs/HostProtocolFields.tsx`,
+`HostDialog.tsx`) and RDP resolution mode (`features/rdp/RdpDisplaySettings.tsx`)
+use `components/ui/form/Segmented.tsx`. Each group has one Tab stop at its selected
+radio, with wrapping arrow selection and focus. Keep the existing layout and
+focus styling at wide and narrow widths in both themes. Mode changes update the
+owning fields while preserving host ports and custom RDP dimensions.
+
 The default workbench and terminal use the silver folder mark’s slate background and mist-blue
 accent. Light mode pairs cool white surfaces with a darker steel blue. Primary buttons and active
 switches use the accent foreground for contrast. Saved custom colors take precedence.
@@ -70,6 +77,8 @@ the file save flow before confirmation.
 | Search/menus/dialogs/notices: `components/ui/`, `components/layout/HostSearch.tsx`                                                                                                                | Shared controls, focus, disabled state, continuous corners and portal overlays                                                                                                                                                                                                                                                                                                                                                 | Keyboard/touch/Escape ordering; dialogs stay centered inside narrow and short viewports, wrap long titles and footer actions, and keep the body independently scrollable; help avoids scroll clipping; notifications expand/copy the same diagnostic                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Select: `components/ui/form/Select.tsx`                                                                                                                                                           | Trigger, listbox and optional footer action                                                                                                                                                                                                                                                                                                                                                                                    | Constrain long labels to the viewport and keep the highlighted option in view above or below the trigger. Fullscreen popups belong to the fullscreen element containing their trigger and retain pointer and keyboard selection. Fullscreen transitions dismiss an open popup, restore accessible trigger focus from the popup or a browser reset, and preserve intentional focus moves                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
+Command category details and completion labels follow the current application language without a category prefix. Category presets insert the published English `@category:` values, including quoted `"Port Forwarding"`. Private search metadata preserves English raw and quoted searches and also matches the current localized category.
+
 The marketplace lists installed plugins first, including disabled ones. It matches both plugin ID and source before pagination and keeps catalogue order within each group. Installing or removing a plugin updates integrated and floating lists.
 
 Marketplace search declares its fields and finite values once. The same declaration drives parsing, the field menu, value completion and value-only highlighting. Dynamic high-cardinality tags remain manually enterable through `@tag:` or selectable from a result card.
@@ -103,19 +112,50 @@ the current main-owner lease.
 
 TELNET and serial clients own their external windows and disconnect actions. VNC and RDP
 default to embedded desktops in workspace tabs. RDP uses `features/rdp/RdpDesktopPage.tsx`.
+Detached RDP tabs use the localized RDP label while metadata loads, then the same
+`host:port` endpoint title and monitor icon as main tabs, including bracketed IPv6.
+Titles follow the current native view and are cleared when it moves away or closes.
+The toolbar and connection progress share the tab title's endpoint formatter, including
+IPv6 brackets. Toolbar fallback values and partially edited endpoint strings are preserved.
 Its endpoint/login form,
-connecting/cancel, connected canvas, disconnect, error and certificate-review states
+connecting/cancel, reconnecting/cancel, connected canvas, disconnect, error and certificate-review states
 remain available in narrow split panels. Certificate review shows native endpoint
 and fingerprints before authentication, using a credential-free TLS preflight. Approval continues the pending login without another password entry. The hidden
 keyboard textarea supports composition and paste, while the canvas maps scaled mouse
 coordinates. Focus loss releases input. Hidden tabs suspend paint/resize while keeping
 the native session. An explicit switch can launch the configured external RDP client instead.
-The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. Target, status and actions share one row when space permits. The resolution selector reserves a readable width, long addresses truncate, and narrow panels wrap actions while keeping status and buttons visible. The default-collapsed advanced section keeps color depth, printer redirection, clipboard synchronization, connection speed optimization, persistent bitmap cache, desktop composition and application key combinations out of the basic form. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Domain, display and advanced preferences are saved for the exact saved host. Normal close and Close others release the desktop.
+Connected toolbars show a localized `Ctrl+Alt+Home` return hint associated with remote
+keyboard input for assistive technology. From that input, the shortcut focuses the
+local toolbar with a visible outline and releases held input through blur. The next
+Tab reaches its first control. Fullscreen is preserved. Tab, Shift+Tab and Escape
+remain remote input, and IME composition and AltGraph bypass the return shortcut.
+The compact endpoint/status group and hint share a row when they fit. The hint
+wraps below for narrow or long-content toolbars and occupies no canvas space.
+The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. Target, status and actions share one row when space permits. The resolution selector reserves a readable width, long addresses truncate, and narrow panels wrap actions while keeping status and buttons visible. The toolbar opens Advanced RDP settings before and during a session, including in fullscreen. Restore defaults edits the draft. Save applies display, cursor and shortcut changes live and offers immediate or deferred reconnect for negotiated options. Shared notifications carry errors while certificate review stays in the tab. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Domain, display and advanced preferences are saved for the exact saved host. Normal close and Close others release the desktop.
 
 The first saved-profile read waits for an active, visible native owner. Password,
 domain and Remember controls wait for initial hydration. Returning to the same
 mounted page preserves these drafts without reloading the profile. A saved identity
-or vault security change invalidates the loaded profile.
+or vault security change invalidates the loaded profile. Moving a hydrated login
+to another native window preserves its password, including an intentional empty
+value, domain, Remember choice, display and advanced options. An unhydrated source
+still loads its saved profile after destination ownership commits. A failed private
+draft restore during staging blocks readiness and login so the source can retain its draft.
+An already-owned view restoring an outdated checkpoint keeps nonsecret edits, clears
+its password and allows manual reentry without initial saved-profile autofill.
+
+Submitting Connect with Remember password off forgets the prior vault password
+for the exact saved RDP host identity while saving domain, display and advanced
+options. The entered password authenticates that login and remains available for
+in-memory transport recovery. Option-only updates preserve the saved password.
+Turning Remember password on saves a password only when Connect is submitted.
+
+Unexpected transport loss after a desktop frame shows localized reconnect status
+and the current attempt out of three. Cancel stays keyboard accessible in main,
+moved and fullscreen views. Recovery preserves fullscreen with its explicit exit
+action. The old canvas is removed and fresh frames rebuild the desktop after
+reauthentication. Failure or cancellation returns to the same login draft for
+manual retry. A certificate change asks for a fresh login and certificate review.
 
 Fullscreen belongs to this page and is released when its connection ends, fails,
 becomes inactive or hidden, or the page unmounts. `Ctrl+Alt+Enter` consumes its Enter
@@ -142,8 +182,12 @@ surfaces stop forwarding input while retaining the connection. Closing or lockin
 closes the transport. Security generation changes also clear credential drafts
 and pending server approval, including a lock/unlock between status refreshes.
 Local floating panes retain the same main-document DOM portal and noVNC owner.
-Workspace snapshots retain only host and port. Browser
-acceptance exercises a fragmented RFB fixture in wide/narrow, light/dark scenes
+The tab title and retained endpoint update from the submitted transport destination only
+when the current noVNC client connects successfully. Pending, failed and retired attempts
+leave them intact. Saved-host association survives only for the same submitted identity
+while it still matches the saved host. This update does not start another connection.
+Workspace snapshots retain only host and port and restore a disconnected login form.
+Browser acceptance exercises a fragmented RFB fixture in wide/narrow, light/dark scenes
 and checks rendered pixels, returned input and German credential-failure forms.
 Saved-login scenes use a visible inactive pane with an empty profile to check field
 grouping and native tab order without automatically connecting or loading credentials.
@@ -338,6 +382,14 @@ Transfers show rolling speed, average speed since the observation baseline and s
 retains the average baseline; a restart starts a new observation. Update settings offer independent
 official history by channel with retry, even without an available update. Arbitrary historical-version
 installation is not offered.
+
+After an explicit check in Settings, an older latest official release can appear as a rollback
+with the installed and target versions, target release notes and a visible backup/data compatibility
+warning. Installation requires a separate confirmation with Cancel focused by default. Each
+confirmation is bound to one check and version and is discarded on a recheck or selection change.
+The same flow works in detached Settings. Background and preference-triggered checks, the bounded
+Atom fallback and custom sources only offer upgrades. Rollbacks have no status-bar notification or
+Skip action. Platforms without in-app installation open the target's official release page.
 
 This round uses synthetic browser scenes with production components and automated tests. Physical
 native-window dragging, real remote sampling, Windows/Linux and final installers require separate

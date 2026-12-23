@@ -149,57 +149,81 @@ describe("host protocol changes", () => {
     expect(apiMock.connectionRoute).toHaveBeenCalledTimes(1);
   });
 
-  it("lets a new host switch back to SSH with its own port and no saved route", async () => {
-    useDialogs.setState({ dialog: { kind: "host", host: null } });
-    render(<DialogHost />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "New" } });
-    fireEvent.change(screen.getByLabelText("Host"), { target: { value: "example.com" } });
-    fireEvent.change(screen.getByLabelText("Port"), { target: { value: "2222" } });
-    selectProtocol("RDP");
-    expect(screen.queryByRole("alert")).toBeNull();
-    selectProtocol("SSH");
-    fireEvent.click(save());
-    await waitFor(() =>
-      expect(apiMock.saveHostEditor).toHaveBeenCalledWith(
-        expect.objectContaining({
-          id: null,
-          input: expect.objectContaining({ protocol: "ssh", port: 2222 }),
-          route: { proxy: "", jumpHosts: [] },
-        }),
-      ),
-    );
-    expect(apiMock.connectionRoute).not.toHaveBeenCalled();
-  });
+  it.each(["click", "keyboard"])(
+    "lets a new host switch back to SSH with its own port via %s and no saved route",
+    async (input) => {
+      useDialogs.setState({ dialog: { kind: "host", host: null } });
+      render(<DialogHost />);
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "New" } });
+      fireEvent.change(screen.getByLabelText("Host"), { target: { value: "example.com" } });
+      fireEvent.change(screen.getByLabelText("Port"), { target: { value: "2222" } });
+      const ssh = screen.getByRole("radio", { name: "SSH" });
+      ssh.focus();
+      if (input === "keyboard") fireEvent.keyDown(ssh, { key: "ArrowRight" });
+      else selectProtocol("RDP");
+      const rdp = screen.getByRole("radio", { name: "RDP" });
+      expect(rdp.getAttribute("aria-checked")).toBe("true");
+      expect(screen.queryByRole("alert")).toBeNull();
+      if (input === "keyboard") {
+        expect(document.activeElement).toBe(rdp);
+        fireEvent.keyDown(rdp, { key: "ArrowLeft" });
+        expect(document.activeElement).toBe(ssh);
+      } else selectProtocol("SSH");
+      fireEvent.click(save());
+      await waitFor(() =>
+        expect(apiMock.saveHostEditor).toHaveBeenCalledWith(
+          expect.objectContaining({
+            id: null,
+            input: expect.objectContaining({ protocol: "ssh", port: 2222 }),
+            route: { proxy: "", jumpHosts: [] },
+          }),
+        ),
+      );
+      expect(apiMock.connectionRoute).not.toHaveBeenCalled();
+    },
+  );
 
-  it("preserves edited SSH routes and custom ports across protocol changes", async () => {
-    apiMock.connectionRoute.mockResolvedValueOnce({ proxy: "system", jumpHosts: ["bastion"] });
-    render(<DialogHost />);
-    await waitFor(() => expect(save().disabled).toBe(false));
-    fireEvent.click(screen.getByText(/Proxy & jump hosts/, { selector: "summary" }));
-    fireEvent.click(screen.getByRole("button", { name: "Proxy" }));
-    fireEvent.click(screen.getByRole("option", { name: "Direct connection" }));
-    fireEvent.change(screen.getByLabelText("Port"), { target: { value: "2222" } });
-    selectProtocol("SSH");
-    expect(screen.getByLabelText<HTMLInputElement>("Port").value).toBe("2222");
-    selectProtocol("RDP");
-    fireEvent.change(screen.getByLabelText("Port"), { target: { value: "3390" } });
-    selectProtocol("VNC");
-    selectProtocol("RDP");
-    expect(screen.getByLabelText<HTMLInputElement>("Port").value).toBe("3390");
-    selectProtocol("SSH");
-    expect(screen.getByLabelText<HTMLInputElement>("Port").value).toBe("2222");
-    fireEvent.click(save());
-    await waitFor(() =>
-      expect(apiMock.saveHostEditor).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({
-          id: host.id,
-          input: expect.objectContaining({ protocol: "ssh", port: 2222 }),
-          route: { proxy: "direct", jumpHosts: ["bastion"] },
-        }),
-      ),
-    );
-    expect(apiMock.connectionRoute).toHaveBeenCalledTimes(1);
-  });
+  it.each(["click", "keyboard"])(
+    "preserves edited SSH routes and custom ports across protocol changes via %s",
+    async (input) => {
+      const changeProtocol = (name: string, key: string) => {
+        if (input === "keyboard") {
+          const current = screen.getByRole("radio", { checked: true });
+          current.focus();
+          fireEvent.keyDown(current, { key });
+          expect(document.activeElement).toBe(screen.getByRole("radio", { name }));
+        } else selectProtocol(name);
+        expect(screen.getByRole("radio", { name }).getAttribute("aria-checked")).toBe("true");
+      };
+      apiMock.connectionRoute.mockResolvedValueOnce({ proxy: "system", jumpHosts: ["bastion"] });
+      render(<DialogHost />);
+      await waitFor(() => expect(save().disabled).toBe(false));
+      fireEvent.click(screen.getByText(/Proxy & jump hosts/, { selector: "summary" }));
+      fireEvent.click(screen.getByRole("button", { name: "Proxy" }));
+      fireEvent.click(screen.getByRole("option", { name: "Direct connection" }));
+      fireEvent.change(screen.getByLabelText("Port"), { target: { value: "2222" } });
+      selectProtocol("SSH");
+      expect(screen.getByLabelText<HTMLInputElement>("Port").value).toBe("2222");
+      changeProtocol("RDP", "ArrowRight");
+      fireEvent.change(screen.getByLabelText("Port"), { target: { value: "3390" } });
+      changeProtocol("VNC", "ArrowDown");
+      changeProtocol("RDP", "ArrowLeft");
+      expect(screen.getByLabelText<HTMLInputElement>("Port").value).toBe("3390");
+      changeProtocol("SSH", "ArrowUp");
+      expect(screen.getByLabelText<HTMLInputElement>("Port").value).toBe("2222");
+      fireEvent.click(save());
+      await waitFor(() =>
+        expect(apiMock.saveHostEditor).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            id: host.id,
+            input: expect.objectContaining({ protocol: "ssh", port: 2222 }),
+            route: { proxy: "direct", jumpHosts: ["bastion"] },
+          }),
+        ),
+      );
+      expect(apiMock.connectionRoute).toHaveBeenCalledTimes(1);
+    },
+  );
 });
 
 describe("host password editing", () => {

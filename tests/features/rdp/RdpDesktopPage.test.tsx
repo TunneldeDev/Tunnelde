@@ -1,3 +1,4 @@
+import { useToasts } from "@/store/ui/toasts";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RdpDesktopPage } from "@/features/rdp/RdpDesktopPage";
@@ -33,6 +34,7 @@ const target = { host: "rdp.test", port: 3389, username: "alex" };
 const state = (extra: Partial<RdpSessionSnapshot> = {}): RdpSessionSnapshot => ({
   sessionId,
   generation: 1,
+  inputEpoch: 0,
   revision: 0,
   status: "connecting",
   error: null,
@@ -80,6 +82,86 @@ const savedRdpHost = (overrides: Partial<Host> = {}): Host =>
   }) as Host;
 
 describe("embedded RDP desktop", () => {
+  it.each([
+    [
+      "Host",
+      "",
+      "Enter a DNS name or an IPv4 or IPv6 address without a username, brackets or port.",
+    ],
+    ["Port", "0", "Enter a port from 1 to 65535."],
+  ])("reports invalid %s through shared notifications", async (label, value, message) => {
+    const view = open();
+    const before = useToasts.getState().items.map((item) => item.id);
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fireEvent.submit(view.container.querySelector("form")!);
+    await waitFor(() =>
+      expect(useToasts.getState().items.filter((item) => !before.includes(item.id))).toHaveLength(
+        1,
+      ),
+    );
+    expect(useToasts.getState().items.find((item) => !before.includes(item.id))?.message).toBe(
+      message,
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["desktop.EXAMPLE", "desktop.EXAMPLE:43389"],
+    ["127.0.0.1", "127.0.0.1:43389"],
+    ["::1", "[::1]:43389"],
+    ["2001:db8:1234:5678:9abc:def0:1234:5678", "[2001:db8:1234:5678:9abc:def0:1234:5678]:43389"],
+  ])(
+    "shows %s in the toolbar and connection progress without rewriting the request",
+    async (host, label) => {
+      const endpoint = { ...target, host, port: 43389 };
+      const view = render(
+        <RdpDesktopPage sessionId={sessionId} target={endpoint} active visible />,
+      );
+      expect.soft(view.container.querySelector(".rdp-target strong")?.textContent).toBe(label);
+      fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+      await waitFor(() => expect(rdpApi.connect).toHaveBeenCalledOnce());
+      expect(rdpApi.connect).toHaveBeenCalledWith(
+        expect.objectContaining({ ...endpoint, sessionId, password: "test-password" }),
+      );
+      expect(view.container.querySelector(".rdp-placeholder span:last-child")?.textContent).toBe(
+        label,
+      );
+      expect(view.container.querySelector(".rdp-target strong")?.textContent).toBe(label);
+      act(() => receive(state({ status: "connected", revision: 1 })));
+      expect(view.container.querySelector(".rdp-target strong")?.textContent).toBe(label);
+    },
+  );
+
+  it("preserves blank endpoint fallbacks and partial drafts in the toolbar", () => {
+    const view = render(
+      <RdpDesktopPage
+        sessionId={sessionId}
+        target={{ ...target, host: "::1", port: 43389 }}
+        active
+        visible
+      />,
+    );
+    const address = screen.getByLabelText("Host");
+    const port = screen.getByLabelText("Port");
+    for (const [host, draftPort, label] of [
+      ["", "", "[::1]:43389"],
+      ["desk-", "43", "desk-:43"],
+      ["[::1]", "04", "[::1]:04"],
+      ["2001:db8:", "0", "[2001:db8:]:0"],
+      ["::1", "", "[::1]:43389"],
+    ]) {
+      fireEvent.change(address, { target: { value: host } });
+      fireEvent.change(port, { target: { value: draftPort } });
+      expect(view.container.querySelector(".rdp-target strong")?.textContent).toBe(label);
+      expect(address).toHaveProperty("value", host);
+      expect(port).toHaveProperty("value", draftPort);
+    }
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+    expect(rdpApi.profile).not.toHaveBeenCalled();
+  });
+
   it("marks one successful saved connection across repeated session refreshes", async () => {
     useHosts.setState({ hosts: [savedRdpHost()] });
     const connected = state({
@@ -197,7 +279,12 @@ describe("embedded RDP desktop", () => {
     expect(retry).toHaveProperty("disabled", false);
     vi.mocked(rdpApi.session).mockRejectedValue(new Error("Session check failed"));
     fireEvent.click(retry);
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Session check failed");
+    await waitFor(() =>
+      expect(
+        useToasts.getState().items.some((item) => item.message === "Session check failed"),
+      ).toBe(true),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(rdpApi.connect).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Connect" })).toHaveProperty("disabled", false);
   });
@@ -314,7 +401,14 @@ describe("embedded RDP desktop", () => {
     await waitFor(() => expect(screen.queryByText("Server certificate changed")).toBeNull());
     expect(rdpApi.connect).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
-    expect(await screen.findByText("Enter a username and password.")).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        useToasts
+          .getState()
+          .items.some((item) => item.message === "Enter a username and password."),
+      ).toBe(true),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("cancels an in-flight native connection", async () => {
@@ -331,7 +425,12 @@ describe("embedded RDP desktop", () => {
     vi.mocked(rdpApi.disconnect).mockRejectedValue(new Error("IPC unavailable"));
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "IPC unavailable");
+    await waitFor(() =>
+      expect(useToasts.getState().items.some((item) => item.message === "IPC unavailable")).toBe(
+        true,
+      ),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
   });
 
@@ -340,9 +439,14 @@ describe("embedded RDP desktop", () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Send Ctrl+Alt+Del" }));
     await waitFor(() =>
-      expect(rdpApi.input).toHaveBeenCalledWith(sessionId, 1, {
-        kind: "secureAttention",
-      }),
+      expect(rdpApi.input).toHaveBeenCalledWith(
+        sessionId,
+        1,
+        {
+          kind: "secureAttention",
+        },
+        0,
+      ),
     );
   });
 });

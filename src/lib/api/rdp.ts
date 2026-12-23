@@ -2,15 +2,24 @@ import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import { desktopHostProfile } from "./desktopHosts";
 import type { RdpCursorMode } from "./desktopHosts";
 
-export type RdpStatus = "probing" | "connecting" | "connected" | "disconnected" | "error";
+export type RdpStatus =
+  "probing" | "connecting" | "reconnecting" | "connected" | "disconnected" | "error";
 
 export interface RdpSessionSnapshot {
   sessionId: string;
   generation: number;
+  inputEpoch: number;
+  reconnectAttempt?: number;
   revision: number;
 
   status: RdpStatus;
-  error: "rdp.connectionFailed" | "rdp.frameUnavailable" | "rdp.certificateRequired" | null;
+  error:
+    | "rdp.connectionFailed"
+    | "rdp.frameUnavailable"
+    | "rdp.certificateRequired"
+    | "rdp.reconnectionFailed"
+    | "rdp.reconnectCertificateRequired"
+    | null;
   certificate: RdpCertificateChallenge | null;
   target?: RdpConnectionTarget | null;
 }
@@ -81,6 +90,6 @@ export const rdpApi = {
   session: (sessionId: string) => invoke<RdpSessionSnapshot | null>("rdp_session", { sessionId }),
   frame: async (sessionId: string, generation: number, after: number) =>
     new Uint8Array(await invoke<ArrayBuffer>("rdp_frame", { sessionId, generation, after })),
-  input: (sessionId: string, generation: number, request: RdpInputRequest) =>
-    invoke<void>("rdp_input", { sessionId, generation, request }),
+  input: (sessionId: string, generation: number, request: RdpInputRequest, inputEpoch: number) =>
+    invoke<void>("rdp_input", { sessionId, generation, inputEpoch, request }),
 };

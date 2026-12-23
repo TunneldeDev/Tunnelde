@@ -75,7 +75,7 @@ export function UpdateNotesView({
   const useViewState = services.useViewState ?? useLocalControlState;
   const [open, setOpen] = useViewState(`settings:updateNotes:${updateHistoryKey(state)}`, false);
   const key = updateHistoryKey(state);
-  const history = currentHistory?.key === key ? currentHistory : null;
+  const history = !state.rollback && currentHistory?.key === key ? currentHistory : null;
   const { load } = services;
   const data = history?.data;
   const entries = data?.entries ?? [
@@ -89,7 +89,7 @@ export function UpdateNotesView({
       onToggle={(event) => {
         const expanded = event.currentTarget.open;
         setOpen(expanded);
-        if (expanded) void load();
+        if (expanded && !state.rollback) void load();
       }}
     >
       <summary>
@@ -97,32 +97,36 @@ export function UpdateNotesView({
       </summary>
       {open ? (
         <div className="settings-update__history">
-          <div className="settings-update__history-info">
-            <p className="settings-row__hint" role="status" aria-live="polite">
-              {history?.loading
-                ? t("updates.historyLoading")
-                : history?.error
-                  ? t("updates.historyUnavailable")
-                  : partial
-                    ? t(data.reason ?? "updates.historyUnavailable")
-                    : data
-                      ? t("updates.historyComplete", { count: entries.length })
-                      : t("updates.historyLoading")}
+          {!state.rollback ? (
+            <div className="settings-update__history-info">
+              <p className="settings-row__hint" role="status" aria-live="polite">
+                {history?.loading
+                  ? t("updates.historyLoading")
+                  : history?.error
+                    ? t("updates.historyUnavailable")
+                    : partial
+                      ? t(data.reason ?? "updates.historyUnavailable")
+                      : data
+                        ? t("updates.historyComplete", { count: entries.length })
+                        : t("updates.historyLoading")}
+              </p>
+              {(history?.error || partial) && data?.reason !== "updates.historyCustom" ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={history?.loading}
+                  onClick={() => void load(true)}
+                >
+                  {t("common.retry")}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          {!state.rollback ? (
+            <p className="settings-row__hint">
+              {t(state.channel === "stable" ? "updates.historyStable" : "updates.historyBeta")}
             </p>
-            {(history?.error || partial) && data?.reason !== "updates.historyCustom" ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={history?.loading}
-                onClick={() => void load(true)}
-              >
-                {t("common.retry")}
-              </Button>
-            ) : null}
-          </div>
-          <p className="settings-row__hint">
-            {t(state.channel === "stable" ? "updates.historyStable" : "updates.historyBeta")}
-          </p>
+          ) : null}
           <div className="settings-update__releases" aria-label={t("updates.notes")}>
             {entries.map((entry) => (
               <ReleaseEntry

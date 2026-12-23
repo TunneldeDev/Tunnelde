@@ -1,16 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { presentError } from "@/lib/api/errors";
+import { notifyError } from "@/lib/api/errors";
 
 interface Controller {
   setEnabled(enabled: boolean): void;
   toggle(): void;
 }
 
-export function useRdpFullscreen(
-  page: RefObject<HTMLElement | null>,
-  enabled: boolean,
-  onError: (message: string) => void,
-) {
+export function useRdpFullscreen(page: RefObject<HTMLElement | null>, enabled: boolean) {
   const [fullscreen, setFullscreen] = useState(false);
   const controller = useRef<Controller | null>(null);
 
@@ -34,7 +30,7 @@ export function useRdpFullscreen(
       if (retired && !entering && !exiting) doc.removeEventListener("fullscreenchange", sync);
     };
     const report = (reason: unknown) => {
-      if (!retired) onError(presentError(reason));
+      if (!retired) void notifyError(reason, { domain: "rdp", operation: "fullscreen" });
     };
     const exitOwned = async () => {
       if (!ownsFullscreen() || exiting) return;
@@ -151,7 +147,7 @@ export function useRdpFullscreen(
       // A pending entry still owns its completion and releases only this page.
       releaseListener();
     };
-  }, [onError, page]);
+  }, [page]);
 
   useLayoutEffect(() => controller.current?.setEnabled(enabled), [enabled]);
   const toggleFullscreen = useCallback(() => controller.current?.toggle(), []);
