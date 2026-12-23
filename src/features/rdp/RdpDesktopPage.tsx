@@ -5,7 +5,11 @@ import { createStore } from "zustand/vanilla";
 import { RdpToolbar } from "./RdpToolbar";
 import { RdpConnectionStatus } from "./RdpConnectionStatus";
 import { RdpCertificateReview } from "./RdpCertificateReview";
-import type { DesktopHostProfile, DesktopHostTarget } from "@/lib/api/desktopHosts";
+import type {
+  DesktopHostOptions,
+  DesktopHostProfile,
+  DesktopHostTarget,
+} from "@/lib/api/desktopHosts";
 import { isRdpDisplay, type RdpDisplay } from "./display";
 import { rdpApi, type RdpConnectionTarget, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import { api as ipcApi } from "@/lib/api/ipc";
@@ -120,6 +124,18 @@ export function RdpDesktopPage({
     DEFAULT_RDP_OPTIONS,
     isRdpConnectionOptions,
   );
+  const [defaults, setDefaults] = usePanelViewState<DesktopHostOptions | null>(
+    "rdp.defaults",
+    null,
+    (value): value is DesktopHostOptions | null =>
+      value === null ||
+      (typeof value === "object" &&
+        "domain" in value &&
+        typeof value.domain === "string" &&
+        "display" in value &&
+        isRdpDisplay(value.display) &&
+        isRdpConnectionOptions(value)),
+  );
   const [remember, setRemember] = usePanelViewState<boolean>("rdp.remember", true, isBoolean);
   const viewActive = useRef(active && visible);
   const viewSpan = useRef(0);
@@ -196,6 +212,7 @@ export function RdpDesktopPage({
       setPassword(profile.password ?? "");
       setRemember(profile.password !== null);
       setDraft((current) => ({ ...current, domain: profile.options.domain }));
+      setDefaults({ ...DEFAULT_RDP_OPTIONS, ...profile.options });
       setDisplay(profile.options.display);
       setOptions(normalizeRdpOptions(profile.options));
     },
@@ -204,6 +221,7 @@ export function RdpDesktopPage({
       setRemember,
       setDraft,
       setDisplay,
+      setDefaults,
       setOptions,
       confirmSavedPassword,
       acceptAutoProfile,
@@ -304,8 +322,10 @@ export function RdpDesktopPage({
   const {
     changePassword,
     connect: connectWithSettings,
-    saveProfile,
+    saveDefaults,
   } = useRdpLoginActions({
+    defaults,
+    onDefaults: setDefaults,
     api,
     sessionId,
     draft,
@@ -405,21 +425,17 @@ export function RdpDesktopPage({
     nextDisplay: RdpDisplay,
     reconnect: boolean,
     reconnectPassword?: string,
+    persist = false,
   ) => {
     if (reconnect) {
       cancelAutoConnect();
-      if (!(await connectWithSettings(nextDisplay, next, true, true, reconnectPassword)))
+      if (!(await connectWithSettings(nextDisplay, next, true, true, reconnectPassword, persist)))
         return false;
-    } else if (!(await saveProfile(nextDisplay, next))) return false;
+    } else if (persist && !(await saveDefaults(nextDisplay, next))) return false;
     setOptions(next);
     setDisplay(nextDisplay);
     return true;
   };
-  const saveDisplay = (next: RdpDisplay) => {
-    setDisplay(next);
-    void saveProfile(next, options);
-  };
-
   const secureAttention = async () => {
     try {
       await api.input(
@@ -473,7 +489,7 @@ export function RdpDesktopPage({
           if (!value) invalidateSavedPassword();
           changePassword(value);
         }}
-        savedTarget={savedTarget}
+        savedTarget={defaults && defaults.domain !== draft.domain ? null : savedTarget}
         remember={remember}
         setRemember={(value) => {
           cancelAutoConnect();
@@ -509,7 +525,7 @@ export function RdpDesktopPage({
         customWidth={options.customWidth}
         customHeight={options.customHeight}
         onDisplayChange={(value) => {
-          if (isRdpDisplay(value)) saveDisplay(value);
+          if (isRdpDisplay(value)) setDisplay(value);
         }}
         onSettings={!onReturnToHost || showDesktop ? () => setSettingsOpen(true) : undefined}
         settingsDisabled={settingsDisabled}
@@ -523,10 +539,19 @@ export function RdpDesktopPage({
         key={securityVersion}
         open={settingsOpen && active && visible}
         connected={snapshot.status === "connected"}
-        needsPassword={!remember || !savedTarget || !profileLoaded || savedPasswordMissing}
+        needsPassword={
+          !remember ||
+          !savedTarget ||
+          !profileLoaded ||
+          savedPasswordMissing ||
+          (!!defaults && draft.domain !== defaults.domain)
+        }
         value={options}
         display={display}
         onClose={() => setSettingsOpen(false)}
+        canPersist={
+          !!savedTarget && profileLoaded && !!defaults && defaults.domain === draft.domain
+        }
         onSave={saveSettings}
       />
 

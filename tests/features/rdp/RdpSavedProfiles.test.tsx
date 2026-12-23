@@ -93,9 +93,9 @@ describe("saved RDP connection workflow", () => {
     expect(vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "load")).toHaveLength(
       2,
     );
-    expect(vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "save")).toHaveLength(
-      0,
-    );
+    expect(
+      vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "saveDefaults"),
+    ).toHaveLength(0);
   });
 
   it.each(["clear", "domain", "remember", "host"])(
@@ -166,6 +166,9 @@ describe("saved RDP connection workflow", () => {
       expect.objectContaining({ password: "one-time", clipboardSync: true }),
     );
     expect(vi.mocked(rdpApi.profile).mock.calls.at(-1)?.[0]).not.toHaveProperty("password");
+    expect(rdpApi.profile).not.toHaveBeenCalledWith(
+      expect.objectContaining({ action: "saveDefaults" }),
+    );
   });
 
   it("keeps the loaded profile password but clears it when the user edits the domain", async () => {
@@ -233,9 +236,9 @@ describe("saved RDP connection workflow", () => {
       expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA"),
     );
     const password = screen.getByLabelText("Password");
+    fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
     fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "DRAFT" } });
     fireEvent.change(password, { target: { value: "unsent-password" } });
-    fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
 
     view.rerender(content(hidden.active, hidden.visible));
     view.rerender(content(true, true));
@@ -245,14 +248,12 @@ describe("saved RDP connection workflow", () => {
     expect({
       password: (password as HTMLInputElement).value,
       domain: (screen.getByLabelText("Domain (optional)") as HTMLInputElement).value,
-      remember: screen
-        .getByRole("switch", { name: "Remember password" })
-        .getAttribute("aria-checked"),
+      remember: controller.capture().fields["rdp.remember"],
       profileReads: vi.mocked(rdpApi.profile).mock.calls.length,
     }).toEqual({
       password: "unsent-password",
       domain: "DRAFT",
-      remember: "false",
+      remember: false,
       profileReads: 1,
     });
     expect(rdpApi.connect).not.toHaveBeenCalled();
@@ -337,13 +338,20 @@ describe("saved RDP connection workflow", () => {
       cursorMode: "remote",
     });
     expect(
-      vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "save"),
+      vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "saveDefaults"),
     ).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Resolution" }));
     fireEvent.click(screen.getByRole("option", { name: "Follow window" }));
+    expect(rdpApi.profile).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("Advanced RDP settings"));
+    const persist = screen.getByRole("switch", { name: "Save as host defaults" });
+    expect(persist.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(persist);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(rdpApi.profile).toHaveBeenLastCalledWith({
-        action: "save",
+        action: "saveDefaults",
+        previous: expect.objectContaining({ domain: "QA", display: "custom" }),
         target: { ...target, protocol: "rdp" },
         options: expect.objectContaining({ domain: "QA", display: "window", customWidth: 1600 }),
       }),
@@ -455,7 +463,7 @@ describe("saved RDP connection workflow", () => {
     ).toBe("false");
   });
 
-  it("saves custom dimensions explicitly and connects with them without remembering passwords", async () => {
+  it("keeps custom dimensions local when connecting without remembering passwords", async () => {
     const controller = createPanelViewState({
       version: 1,
       fields: {
@@ -481,7 +489,7 @@ describe("saved RDP connection workflow", () => {
     const width = screen.getByLabelText("Custom width");
     fireEvent.change(width, { target: { value: "1" } });
     expect(
-      vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "save"),
+      vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "saveDefaults"),
     ).toHaveLength(0);
     fireEvent.change(width, { target: { value: "1920" } });
     fireEvent.blur(width);
@@ -494,14 +502,9 @@ describe("saved RDP connection workflow", () => {
 
     await waitFor(() =>
       expect(rdpApi.profile).toHaveBeenLastCalledWith({
-        action: "forget",
+        action: "forgetCredential",
         target: { ...target, protocol: "rdp" },
-        options: expect.objectContaining({
-          domain: "QA",
-          display: "custom",
-          customWidth: 1920,
-          customHeight: 1080,
-        }),
+        domain: "QA",
       }),
     );
     expect(vi.mocked(rdpApi.profile).mock.calls.at(-1)?.[0]).not.toHaveProperty("password");
@@ -545,6 +548,7 @@ describe("saved RDP connection workflow", () => {
     fireEvent.change(width, { target: { value: "1920" } });
     fireEvent.blur(width);
 
+    fireEvent.click(screen.getByRole("switch", { name: "Save as host defaults" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(
@@ -572,7 +576,9 @@ describe("saved RDP connection workflow", () => {
         expect.objectContaining({ width, height, customWidth: width, customHeight: height }),
       );
       expect(
-        vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "save"),
+        vi
+          .mocked(rdpApi.profile)
+          .mock.calls.filter(([request]) => request.action === "saveDefaults"),
       ).toHaveLength(0);
     },
   );

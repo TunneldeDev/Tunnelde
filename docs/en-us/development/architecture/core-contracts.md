@@ -394,8 +394,8 @@ still block readiness. Identity or security changes retain normal invalidation.
 Explicit Connect and settings reconnect can load a remembered password again
 for the exact saved target and domain. Validate view ownership, active span,
 draft and security generation before using a late result. A manually cleared
-password stays empty. Check credentials and persist changes before disconnecting
-an existing desktop to apply settings.
+password stays empty. Check credentials before disconnecting an existing desktop. If the user also
+requested new host defaults, complete that write before disconnecting.
 
 Login capture accepts bounded partial text, including empty fields, rather than
 requiring a connectable endpoint. Host, port, username and domain limits are 253, 5,
@@ -410,7 +410,7 @@ revive an old write or its error. A write already admitted to native may still f
 
 Normal TLS certificate/name validation precedes endpoint-scoped certificate
 exceptions. A credential-free negotiation/TLS preflight can observe a failed handshake before login; the actual authenticated connection independently verifies its certificate. Only an observed failed handshake can create a review. Trust commits
-compare the previous exception revision under a database transaction. Approval consumes at most one native private retry. Cancellation, successful authentication and noncertificate failures drop that retry. Saved RDP/VNC passwords use immutable vault bindings with destination and security-generation checks; nonsecret domain/display/fit options live in a separate host-owned table. Host previews read display metadata only. The host editor uses `inspect` to read preferences and immutable binding presence without retrieving a password. The private editor command checks the inspected destination and options before committing fields, route and options in one transaction. An RDP domain change detaches the previous password in that transaction. Vault writes follow the commit and can be retried on the saved host. Moved RDP views can access only the saved credential target admitted by main and must still hold the current active lease. Passwords remain
+compare the previous exception revision under a database transaction. Approval consumes at most one native private retry. Cancellation, successful authentication and noncertificate failures drop that retry. Saved RDP/VNC passwords use immutable vault bindings with destination and security-generation checks; nonsecret domain/display/fit options live in a separate host-owned table. Session display changes stay local to the tab by default. An explicit save compares the destination, domain and previously loaded options in the same transaction as the options update. Separate credential commands check the domain and never write options. Host previews read display metadata only. The host editor uses `inspect` to read preferences and immutable binding presence without retrieving a password. The private editor command checks the inspected destination and options before committing fields, route and options in one transaction. An RDP domain change detaches the previous password in that transaction. Vault writes follow the commit and can be retried on the saved host. Moved RDP views can access only the saved credential target admitted by main and must still hold the current active lease. Passwords remain
 inside the login attempt and native client, and never enter snapshots, workspace
 persistence or protocol diagnostics. Tab movement retains session ownership. Explicit
 close, cancellation, vault lock, page reload and app exit cancel the worker, including

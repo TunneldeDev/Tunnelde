@@ -30,13 +30,14 @@ describe("RDP settings application", () => {
     ).toBe(false);
   });
 
-  function open(connected = false, result = true, needsPassword = false) {
+  function open(connected = false, result = true, needsPassword = false, canPersist = false) {
     const onSave = vi.fn().mockResolvedValue(result);
     const onClose = vi.fn();
     render(
       <RdpAdvancedSettingsDialog
         open
         connected={connected}
+        canPersist={canPersist}
         needsPassword={needsPassword}
         value={DEFAULT_RDP_OPTIONS}
         display="window"
@@ -46,6 +47,29 @@ describe("RDP settings application", () => {
     );
     return { onSave, onClose };
   }
+
+  it("only defers a saved host reconnect after explicitly saving its defaults", async () => {
+    const { onSave } = open(true, true, false, true);
+    fireEvent.click(screen.getByRole("switch", { name: "Clipboard synchronization" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const later = screen.getByRole("button", { name: "Save, reconnect later" });
+    expect(later).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Save and reconnect now" })).toHaveProperty(
+      "disabled",
+      false,
+    );
+    fireEvent.click(screen.getByRole("switch", { name: "Save as host defaults" }));
+    fireEvent.click(later);
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledExactlyOnceWith(
+        { ...DEFAULT_RDP_OPTIONS, clipboardSync: false },
+        "window",
+        false,
+        undefined,
+        true,
+      ),
+    );
+  });
 
   it("asks for a one-time password before interrupting an unsaved desktop", async () => {
     const { onSave } = open(true, false, true);

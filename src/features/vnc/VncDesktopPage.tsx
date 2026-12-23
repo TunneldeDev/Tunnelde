@@ -16,6 +16,7 @@ import { Field, Input } from "@/components/ui/form/Field";
 import {
   desktopHostProfile,
   matchesSavedDesktopTarget,
+  type DesktopHostOptions,
   type DesktopHostTarget,
 } from "@/lib/api/desktopHosts";
 import { notifyError } from "@/lib/api/errors";
@@ -59,19 +60,25 @@ export function VncDesktopPage({
   const report = (reason: unknown, operation = "connect") =>
     void notifyError(reason, { domain: "vnc", operation });
   const [server, setServer] = useState<{ client: RFB; fingerprint: string } | null>(null);
+  const [loaded, setLoaded] = useState<{
+    target: DesktopHostTarget;
+    options: DesktopHostOptions;
+  } | null>(null);
+  const [connectedTarget, setConnectedTarget] = useState<DesktopHostTarget | null>(null);
+  const passwordEdited = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [fit, setFit] = useState(true);
   const [remember, setRemember] = useState(true);
   const [profileLoadedFor, setProfileLoadedFor] = useState<DesktopHostTarget | null>(null);
   const autoConnected = useRef(false);
-  const loadedTarget = useRef<DesktopHostTarget | null>(null);
   const currentConnect = useRef<() => void>(() => {});
   const submittedPassword = useRef("");
   const submittedTarget = useRef<DesktopHostTarget | null>(null);
   const markedClient = useRef<RFB | null>(null);
-  const preferences = useRef({ remember, fit });
+  const rememberLogin = useRef(remember);
   useLayoutEffect(() => {
-    preferences.current = { remember, fit };
-  }, [remember, fit]);
+    rememberLogin.current = remember;
+  }, [remember]);
   const savedTarget = useMemo<DesktopHostTarget | null>(
     () =>
       target.hostId &&
@@ -156,10 +163,10 @@ export function VncDesktopPage({
 
   useEffect(() => release, [release]);
 
+  const defaults = loaded?.target === savedTarget ? loaded.options : null;
   const profileReady = !savedTarget || profileLoadedFor === savedTarget;
   useEffect(() => {
     if (!savedTarget) return;
-    loadedTarget.current = null;
     let alive = true;
     const securityGeneration = useSecurity.getState().status?.generation;
     void desktopHostProfile({ action: "load", target: savedTarget })
@@ -170,8 +177,9 @@ export function VncDesktopPage({
           useSecurity.getState().status?.generation !== securityGeneration
         )
           return;
-        loadedTarget.current = savedTarget;
+        passwordEdited.current = false;
         setPassword(profile.password ?? "");
+        setLoaded({ target: savedTarget, options: profile.options });
         setFit(profile.options.fit ?? true);
       })
       .catch((reason) => {
@@ -187,7 +195,7 @@ export function VncDesktopPage({
   useEffect(() => {
     if (
       !savedTarget ||
-      loadedTarget.current !== savedTarget ||
+      !defaults ||
       !profileReady ||
       autoConnected.current ||
       locked ||
@@ -197,7 +205,7 @@ export function VncDesktopPage({
       return;
     autoConnected.current = true;
     currentConnect.current();
-  }, [savedTarget, profileReady, locked, active, visible]);
+  }, [savedTarget, defaults, profileReady, locked, active, visible]);
 
   const connect = (event?: FormEvent) => {
     event?.preventDefault();
@@ -205,7 +213,8 @@ export function VncDesktopPage({
     if (needs.length && client.current) {
       // Bind to credentials actually sent, before any synchronous client event.
       submittedTarget.current = savedTarget;
-      submittedPassword.current = password;
+      submittedPassword.current = passwordEdited.current ? password : "";
+      passwordEdited.current = false;
       setPassword("");
       setNeeds([]);
       client.current.sendCredentials({ username, password, target: credentialTarget });
@@ -222,7 +231,8 @@ export function VncDesktopPage({
     }
     setStatus("connecting");
     submittedTarget.current = savedTarget;
-    submittedPassword.current = password;
+    submittedPassword.current = passwordEdited.current ? password : "";
+    passwordEdited.current = false;
     const destination = { host: host.trim(), port: Number(port) };
     const transport = new VncSocket(sessionId);
     let rfb: RFB;
@@ -258,13 +268,17 @@ export function VncDesktopPage({
       const host = expected
         ? useHosts.getState().hosts.find((item) => item.id === expected.hostId)
         : undefined;
-      if (!expected || !host || !matchesSavedDesktopTarget(expected, host)) return;
-      if (preferences.current.remember)
+      if (!expected || !host || !matchesSavedDesktopTarget(expected, host)) {
+        setConnectedTarget(null);
+        return;
+      }
+      setConnectedTarget(expected);
+      if (rememberLogin.current && submitted)
         void desktopHostProfile({
-          action: "save",
+          action: "saveCredential",
           target: expected,
-          ...(submitted ? { password: submitted } : {}),
-          options: { domain: "", display: "window", fit: preferences.current.fit },
+          password: submitted,
+          domain: "",
         }).catch((reason) => {
           if (client.current === rfb) report(reason, "saveProfile");
         });
@@ -329,7 +343,10 @@ export function VncDesktopPage({
       }}
       password={password}
       savedPassword={false}
-      setPassword={setPassword}
+      setPassword={(value) => {
+        passwordEdited.current = true;
+        setPassword(value);
+      }}
       savedTarget={savedTarget}
       remember={remember}
       setRemember={setRemember}
@@ -371,16 +388,40 @@ export function VncDesktopPage({
           onClick={() => {
             setFit(!fit);
             if (client.current) client.current.scaleViewport = !fit;
-            if (savedTarget && remember)
-              void desktopHostProfile({
-                action: "save",
-                target: savedTarget,
-                options: { domain: "", display: "window", fit: !fit },
-              }).catch((reason) => report(reason, "saveProfile"));
           }}
         >
           {t("vnc.fit")}
         </Button>
+        {status === "connected" &&
+          savedTarget &&
+          connectedTarget === savedTarget &&
+          defaults &&
+          (defaults.fit ?? true) !== fit && (
+            <Button
+              size="sm"
+              disabled={saving}
+              onClick={async () => {
+                const owner = client.current;
+                setSaving(true);
+                try {
+                  const profile = await desktopHostProfile({
+                    action: "saveDefaults",
+                    target: savedTarget,
+                    previous: defaults,
+                    options: { ...defaults, fit },
+                  });
+                  if (client.current === owner)
+                    setLoaded({ target: savedTarget, options: profile.options });
+                } catch (reason) {
+                  if (client.current === owner) report(reason, "saveProfile");
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              {t("rdp.persist")}
+            </Button>
+          )}
         <Button size="sm" disabled={!busy} onClick={disconnect}>
           {t("vnc.disconnect")}
         </Button>

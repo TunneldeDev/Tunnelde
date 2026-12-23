@@ -3602,6 +3602,9 @@
     "externalVnc": "この接続に外部 VNC クライアントを使用する"
   },
   "rdp": {
+    "persist": "ホストの既定値として保存",
+    "persistForLater": "変更には再接続が必要です。オンにすると次回の接続時に適用できます。",
+    "sessionOnly": "オフの場合、変更はこのセッションのみに適用されます。",
     "devices": "デバイスと入力",
     "sendCtrlAltDelete": "Ctrl+Alt+Del を送信",
     "title": "RDP デスクトップ",

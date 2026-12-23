@@ -3603,6 +3603,9 @@
     "externalVnc": "本次连接使用外部 VNC 客户端"
   },
   "rdp": {
+    "persist": "保存为主机默认设置",
+    "persistForLater": "这些设置需要重连。开启后也可以等到下次连接时生效。",
+    "sessionOnly": "未开启时，修改仅对本次会话生效。",
     "devices": "设备与交互",
     "sendCtrlAltDelete": "发送 Ctrl+Alt+Del",
     "title": "RDP 桌面",
