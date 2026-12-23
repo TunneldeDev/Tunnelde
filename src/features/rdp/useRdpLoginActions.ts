@@ -81,16 +81,15 @@ export function useRdpLoginActions(props: Props) {
   const saveProfile = async (
     display: RdpDisplay,
     options: RdpConnectionOptions,
-    password?: string,
+    credential: { action: "save"; password?: string } | { action: "forget" } = { action: "save" },
   ) => {
     const p = current.current;
     if (!p.savedTarget) return true;
     if (!p.profileReady || !p.viewActive.current) return false;
     const valid = authority();
     const request = {
-      action: "save" as const,
+      ...credential,
       target: p.savedTarget,
-      ...(password === undefined ? {} : { password }),
       options: { domain: p.draft.domain, display, ...options },
     };
     const task = saveQueue.current
@@ -109,7 +108,7 @@ export function useRdpLoginActions(props: Props) {
     display: RdpDisplay,
     options: RdpConnectionOptions,
     reconnect = false,
-    allowSavedPassword = false,
+    explicit = false,
     reconnectPassword?: string,
   ) => {
     const p = current.current;
@@ -124,7 +123,7 @@ export function useRdpLoginActions(props: Props) {
       let loadedPassword = false;
       if (
         !password &&
-        allowSavedPassword &&
+        explicit &&
         p.remember &&
         p.profileLoaded &&
         p.savedTarget &&
@@ -160,10 +159,15 @@ export function useRdpLoginActions(props: Props) {
       }
       if (!reconnect && !loadedPassword) await p.writePassword(password);
       if (!admitted()) return false;
-      if (reconnect || (!loadedPassword && passwordRevision.current > 0)) {
-        if (!(await saveProfile(display, options, !reconnect && p.remember ? password : undefined)))
-          return false;
-        if (!reconnect && p.remember) p.onSavedPassword(true);
+      if (reconnect) {
+        if (!(await saveProfile(display, options))) return false;
+      } else if (explicit && !p.remember) {
+        // An unchanged prefilled password can still be used for this login.
+        if (!(await saveProfile(display, options, { action: "forget" }))) return false;
+        p.onSavedPassword(false);
+      } else if (p.remember && !loadedPassword && passwordRevision.current > 0) {
+        if (!(await saveProfile(display, options, { action: "save", password }))) return false;
+        p.onSavedPassword(true);
       }
       if (!admitted()) return false;
       // Resolve usable credentials and save successfully before stopping the desktop.
