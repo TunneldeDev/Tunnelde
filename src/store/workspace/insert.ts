@@ -8,7 +8,7 @@ import type { WorkspaceStore, WorkspaceTab } from "./model";
 export function insert(
   state: WorkspaceStore,
   tab: WorkspaceTab,
-  replacePreviewId?: string,
+  options?: { replaceHostPreview?: boolean },
 ): Partial<WorkspaceStore> {
   const existing = state.tabs.find((item) => item.id === tab.id);
   const placed = state.panes.find((item) => item.tabIds.includes(tab.id));
@@ -21,6 +21,8 @@ export function insert(
   // Reopening the active preview is the user's second click: keep it open.
   const keepExisting = existing && (!tab.preview || placed?.activeId === tab.id);
   const owner = state.panes.find((item) => item.id === ownerId);
+  const replacePreviewId =
+    options?.replaceHostPreview && tab.hostId ? `host:${tab.hostId}` : undefined;
   const replaced =
     !existing && (tab.preview || replacePreviewId !== undefined)
       ? state.tabs.find(

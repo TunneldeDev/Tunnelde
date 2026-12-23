@@ -1,7 +1,10 @@
 import "@/i18n/i18n";
+// Load the lazy workspace page before timing the Connect interaction.
+import "@/features/hosts/detail/NativeHostPage";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { HostTree } from "@/components/layout/hosts/HostTree";
+import { TabContent, WorkspaceContents } from "@/components/layout/panes/TabContent";
 import { HostPanelScope } from "@/features/hosts/panel/context";
 import { createHostTargetIndex, projectHost } from "@/features/hosts/panel/projection";
 import { hostPanelSource } from "@/features/hosts/panel/source";
@@ -79,6 +82,56 @@ afterEach(() => {
   useSettings.setState(initialSettings);
   useDialogs.setState(initialDialogs);
   useWorkspace.setState(initialWorkspace);
+});
+it.each([
+  ["tree", false],
+  ["tree", true],
+  ["table", false],
+  ["table", true],
+] as const)(
+  "leaves one RDP tab after double click in %s view (already selected: %s)",
+  (view, selected) => {
+    const desktop = { ...host("a"), protocol: "rdp" as const, port: 3389 };
+    useHosts.setState({ hosts: [desktop] });
+    useSettings.setState({
+      settings: { ...DEFAULT_SETTINGS, hostList: { ...DEFAULT_SETTINGS.hostList, view } },
+    });
+    const tree = render(<HostTree />);
+    const name = screen.getByText(desktop.name);
+    if (selected) fireEvent.click(name, { detail: 1 });
+    fireEvent.click(name, { detail: 1 });
+    expect(useWorkspace.getState().tabs).toMatchObject([{ kind: "host", preview: true }]);
+    fireEvent.click(name, { detail: 2 });
+    fireEvent.doubleClick(name, { detail: 2 });
+    tree.unmount();
+    const { tabs, panes, activeId } = useWorkspace.getState();
+    expect(tabs).toMatchObject([{ kind: "rdp", hostId: desktop.id }]);
+    expect(panes[0]?.tabIds).toEqual([activeId]);
+    expect(activeId).toBe(tabs[0]?.id);
+  },
+);
+it("omits the host total and keeps the RDP preview replaceable during asynchronous Connect", async () => {
+  const desktop = { ...host("a"), protocol: "rdp" as const, port: 3389 };
+  useHosts.setState({ hosts: [desktop, host("b")] });
+  useWorkspace.getState().openHost(desktop);
+  const action = vi.fn(async () => true);
+  const client = { action } as unknown as PanelWindowClient;
+  const lease = { panelId: "host-view:a", windowId: "main", generation: 1 };
+  const page = render(
+    <PanelInteractionScope value={{ client, lease, staged: false }}>
+      <TabContent />
+      <WorkspaceContents />
+    </PanelInteractionScope>,
+  );
+  const connect = await screen.findByRole("button", { name: "Connect" });
+  expect(screen.queryByText("2 hosts")).toBeNull();
+  fireEvent.click(connect);
+  expect(action).toHaveBeenCalledWith(lease, {
+    kind: "hostDetail",
+    command: { operation: "connect", host: hostPanelSource.snapshot().hostTargets.a },
+  });
+  expect(useWorkspace.getState().tabs[0]?.preview).toBe(true);
+  page.unmount();
 });
 it("projects only display metadata and rotates target incarnations across edits/deletion/recreation", () => {
   const injected = {

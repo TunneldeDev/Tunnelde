@@ -36,7 +36,7 @@ afterEach(cleanup);
 it("renders the complete production metadata and injected sections, routing all effects explicitly", () => {
   const effects = services();
   render(
-    <HostPageView host={host} groupName="Servers" hostCount={2} services={effects}>
+    <HostPageView host={host} groupName="Servers" services={effects}>
       <section>Forwarding and plugin sections</section>
     </HostPageView>,
   );
@@ -70,7 +70,7 @@ it("lets the host identity and actions reflow without hiding buttons", () => {
   style.textContent = readStylesheet("src/styles/app.css");
   document.head.append(style);
   try {
-    const { container } = render(<HostPageView host={host} hostCount={1} services={services()} />);
+    const { container } = render(<HostPageView host={host} services={services()} />);
     const header = container.querySelector("header")!;
     expect(getComputedStyle(header).display).toBe("flex");
     expect(getComputedStyle(header).flexWrap).toBe("wrap");
@@ -115,7 +115,6 @@ it("preserves discovery-host restrictions and offers an explicit saved copy", ()
         ...host,
         source: { pluginId: "p", pluginName: "Discovery", id: "s", entryId: "a", label: "Fleet" },
       }}
-      hostCount={1}
       services={effects}
     />,
   );
@@ -125,6 +124,6 @@ it("preserves discovery-host restrictions and offers an explicit saved copy", ()
   expect(effects.duplicate).toHaveBeenCalledOnce();
 });
 it("renders a deleted host as an empty page, never stale clickable metadata", () => {
-  render(<HostPageView host={null} hostCount={0} services={services()} />);
+  render(<HostPageView host={null} services={services()} />);
   expect(screen.queryAllByRole("button")).toHaveLength(0);
 });
