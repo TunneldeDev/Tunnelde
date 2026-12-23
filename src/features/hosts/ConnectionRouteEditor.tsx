@@ -30,7 +30,7 @@ export function ConnectionRouteEditor({
     onChange({ ...value, jumpHosts });
   };
   return (
-    <details className="connection-route">
+    <details className="host-form__advanced">
       <summary>
         {t("network.route")}
         {value.jumpHosts.length ? ` · ${value.jumpHosts.length}` : ""}

@@ -66,9 +66,7 @@
   margin: 0;
 }
 
-.vnc-surface[data-host-login="true"] {
-  position: absolute;
-  visibility: hidden;
-  pointer-events: none;
-  inset: 0;
+.desktop-login .vnc-hint {
+  margin: 0;
+  color: var(--td-muted);
 }

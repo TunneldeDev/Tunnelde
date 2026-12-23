@@ -110,12 +110,10 @@ confirmation and show distinct results. Cancellation shows no success message.
 Independent Settings windows dispatch only the closed method and action through
 the current main-owner lease.
 
-The main workspace uses the same Host page for SSH, RDP, VNC, Telnet and serial.
-RDP and VNC share the endpoint, username, password and Remember fields in the details card.
-The RDP domain and Advanced settings are available before connecting. One Connect button in
-the Host header submits the form. Selecting a host reads preferences and binding status only.
-The workspace keeps this layout for saved desktops awaiting credentials or disconnected.
-A temporary endpoint has no saved credentials. Errors use shared notifications.
+SSH, RDP, VNC, Telnet and serial share a read-only Host details page. Previewing a host
+does not inspect its desktop profile, retrieve credentials or probe the endpoint. Edit opens
+the shared host dialog. Connect starts the session. Any required login or certificate
+review stays in the session tab. Errors use shared notifications.
 
 TELNET and serial clients own their external windows and disconnect actions. VNC and RDP
 default to embedded desktops in workspace tabs. RDP uses `features/rdp/RdpDesktopPage.tsx`.
@@ -140,7 +138,7 @@ Tab reaches its first control. Fullscreen is preserved. Tab, Shift+Tab and Escap
 remain remote input, and IME composition and AltGraph bypass the return shortcut.
 The compact endpoint/status group and hint share a row when they fit. The hint
 wraps below for narrow or long-content toolbars and occupies no canvas space.
-The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. Target, status and actions share one row when space permits. The resolution selector reserves a readable width, long addresses truncate, and narrow panels wrap actions while keeping status and buttons visible. The Host header opens Advanced RDP settings before connecting. The session toolbar keeps the action available during a session, in fullscreen and for one-time endpoints. Restore defaults edits the draft. Save applies display, cursor and shortcut changes live and offers immediate or deferred reconnect for negotiated options. Shared notifications carry errors while certificate review stays in the tab. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Domain, display and advanced preferences are saved for the exact saved host. Normal close and Close others release the desktop.
+The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. Target, status and actions share one row when space permits. The resolution selector reserves a readable width, long addresses truncate, and narrow panels wrap actions while keeping status and buttons visible. The host editor includes Advanced RDP settings before connecting. The session toolbar keeps the action available during a session, in fullscreen and for one-time endpoints. Restore defaults edits the draft. Save applies display, cursor and shortcut changes live and offers immediate or deferred reconnect for negotiated options. Shared notifications carry errors while certificate review stays in the tab. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Domain, display and advanced preferences are saved for the exact saved host. Normal close and Close others release the desktop.
 
 The first saved-profile read waits for an active, visible native owner. Password,
 domain and Remember controls wait for initial hydration. Returning to the same
@@ -564,7 +562,7 @@ action shows the main unlock screen, and failures appear beside the action.
 
 ### Saved host protocols
 
-HostDialog selects SSH, RDP, VNC, Telnet or serial. SSH exposes keys, saved credentials and routes. RDP and VNC also save usernames and allow password entry directly in the editor. Passwords go to the native vault, independently of the nonsecret host fields. Double click loads those credentials for the exact saved destination; changing protocol, address, port or username invalidates the old binding. Serial discovery can be refreshed and the native client validates the selected device again before handoff. Host search accepts `@protocol:rdp` and other protocol IDs. Older entries default to SSH.
+HostDialog selects SSH, RDP, VNC, Telnet or serial. SSH exposes keys, saved credentials and routes. RDP and VNC also save usernames and allow password entry directly in the editor. The same dialog includes RDP domain and expandable Advanced settings or VNC Fit to view. Restore defaults changes only the advanced draft. Save commits all fields together for the next connection. Cancel discards the draft. Unread desktop settings block saving that protocol until a successful retry. Passwords go to the native vault, independently of the nonsecret host fields. Double click loads those credentials for the exact saved destination; changing protocol, address, port, username or RDP domain invalidates the old binding. Serial discovery can be refreshed and the native client validates the selected device again before handoff. Host search accepts `@protocol:rdp` and other protocol IDs. Older entries default to SSH.
 
 In `features/dialogs/HostDialog.tsx`, protocol choices and the saved password action wrap on narrow screens. When editing a saved SSH host, the route must load before it can be edited or saved as SSH. A failed read shows the reason and Retry below the protocol choices. Switching away and back preserves this state and any loaded route edits. Other protocols can be saved independently. A warning explains that saving the switch clears the SSH route and unlinks the password and key file.
 

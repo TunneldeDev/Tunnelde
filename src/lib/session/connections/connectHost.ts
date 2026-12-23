@@ -1,4 +1,3 @@
-import { desktopDestination } from "./desktopLogin";
 import i18n from "@/i18n/i18n";
 import { presentError } from "@/lib/api/errors";
 import { launchConnection } from "@/lib/api/connections/clients";
@@ -26,18 +25,14 @@ export function externalConnectionRequest(host: Host) {
 export async function connectHostDirectly(
   host: Host,
   after: "terminal" | "sftp" | "monitor" | "processes" = "terminal",
-  revision?: string,
 ): Promise<void> {
   if (host.protocol === "rdp" || host.protocol === "vnc") {
-    try {
-      const target = desktopDestination(host, revision);
-      const workspace = useWorkspace.getState();
-      const open = host.protocol === "rdp" ? workspace.openRemoteDesktop : workspace.openVncDesktop;
-      if (host.id !== target.hostId) open(target, host.id);
-      else open(target);
-    } catch (error) {
-      toast(presentError(error), "error");
-    }
+    const workspace = useWorkspace.getState();
+    const open = host.protocol === "rdp" ? workspace.openRemoteDesktop : workspace.openVncDesktop;
+    const target = { host: host.host, port: host.port, username: host.username };
+    // Source previews can be replaced without granting access to a saved identity.
+    if (host.source) open(target, host.id);
+    else open({ ...target, hostId: host.id });
     return;
   }
   const external = externalConnectionRequest(host);

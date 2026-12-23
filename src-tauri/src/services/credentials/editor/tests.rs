@@ -146,6 +146,7 @@ fn create(db: &Database) -> (crate::models::Host, authority::HostAuthority) {
             None,
             &draft("original"),
             &ConnectionRoute::default(),
+            None,
             || Ok(()),
         )
     })
@@ -165,13 +166,16 @@ fn invalid_route_and_cancelled_admission_leave_no_host_or_binding() {
             proxy: "missing".into(),
             ..Default::default()
         };
-        assert!(persist_host(conn, None, &draft("original"), &route, || Ok(())).is_err());
-        assert!(
-            persist_host(conn, None, &draft("original"), &Default::default(), || Err(
-                crate::error::AppError::validation("credentials.cancelled")
-            ))
-            .is_err()
-        );
+        assert!(persist_host(conn, None, &draft("original"), &route, None, || Ok(())).is_err());
+        assert!(persist_host(
+            conn,
+            None,
+            &draft("original"),
+            &Default::default(),
+            None,
+            || Err(crate::error::AppError::validation("credentials.cancelled"))
+        )
+        .is_err());
         for table in ["hosts", "credential_bindings", "credential_cleanup"] {
             assert_eq!(
                 conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r
@@ -206,6 +210,7 @@ fn failed_os_save_keeps_committed_host_id_and_retry_updates_that_host() {
                 Some(&host.id),
                 &draft("original"),
                 &Default::default(),
+                None,
                 || Ok(()),
             )
         })
