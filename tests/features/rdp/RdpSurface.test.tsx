@@ -28,6 +28,26 @@ const open = () =>
   render(<RdpSurface sessionId="desktop" generation={2} inputEpoch={0} active visible />);
 
 describe("RDP keyboard and mouse", () => {
+  it("returns to local controls even when application key combinations are disabled", () => {
+    const onFocusToolbar = vi.fn();
+    render(
+      <RdpSurface
+        sessionId="desktop"
+        generation={2}
+        inputEpoch={0}
+        active
+        visible
+        applicationShortcuts={false}
+        onFocusToolbar={onFocusToolbar}
+      />,
+    );
+    const keyboard = screen.getByLabelText("Remote desktop keyboard input");
+    expect(
+      fireEvent.keyDown(keyboard, { key: "Home", code: "Home", ctrlKey: true, altKey: true }),
+    ).toBe(false);
+    expect(onFocusToolbar).toHaveBeenCalledOnce();
+    expect(rdpApi.input).not.toHaveBeenCalled();
+  });
   it.each([
     ["remote", true],
     ["local", false],

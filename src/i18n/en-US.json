@@ -3609,6 +3609,8 @@
     "connecting": "Connecting…",
     "desktop": "Remote desktop",
     "keyboardInput": "Remote desktop keyboard input",
+    "toolbar": "Remote desktop toolbar",
+    "keyboardToolbarHint": "Ctrl+Alt+Home to return to toolbar",
     "credentialsRequired": "Enter a username and password.",
     "invalidCredentials": "Check the username, domain and password.",
     "invalidInput": "The desktop input or size is invalid.",

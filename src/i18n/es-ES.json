@@ -3623,6 +3623,8 @@
     "connecting": "Conectando…",
     "desktop": "Escritorio remoto",
     "keyboardInput": "Entrada de teclado del escritorio remoto",
+    "toolbar": "Barra de herramientas del escritorio remoto",
+    "keyboardToolbarHint": "Ctrl+Alt+Inicio para volver a la barra",
     "credentialsRequired": "Introduce un nombre de usuario y una contraseña.",
     "invalidCredentials": "Comprueba el usuario, el dominio y la contraseña.",
     "invalidInput": "La entrada o resolución del escritorio no es válida.",

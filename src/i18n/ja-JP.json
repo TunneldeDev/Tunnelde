@@ -3608,6 +3608,8 @@
     "connecting": "接続中…",
     "desktop": "リモートデスクトップ",
     "keyboardInput": "リモートデスクトップのキーボード入力",
+    "toolbar": "リモートデスクトップのツールバー",
+    "keyboardToolbarHint": "Ctrl+Alt+Home でツールバーに戻る",
     "credentialsRequired": "ユーザー名とパスワードを入力してください。",
     "invalidCredentials": "ユーザー名、ドメイン、パスワードを確認してください。",
     "invalidInput": "デスクトップの入力または解像度が無効です。",

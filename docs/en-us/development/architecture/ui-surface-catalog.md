@@ -124,6 +124,13 @@ and fingerprints before authentication, using a credential-free TLS preflight. A
 keyboard textarea supports composition and paste, while the canvas maps scaled mouse
 coordinates. Focus loss releases input. Hidden tabs suspend paint/resize while keeping
 the native session. An explicit switch can launch the configured external RDP client instead.
+Connected toolbars show a localized `Ctrl+Alt+Home` return hint associated with remote
+keyboard input for assistive technology. From that input, the shortcut focuses the
+local toolbar with a visible outline and releases held input through blur. The next
+Tab reaches its first control. Fullscreen is preserved. Tab, Shift+Tab and Escape
+remain remote input, and IME composition and AltGraph bypass the return shortcut.
+The compact endpoint/status group and hint share a row when they fit. The hint
+wraps below for narrow or long-content toolbars and occupies no canvas space.
 The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. Target, status and actions share one row when space permits. The resolution selector reserves a readable width, long addresses truncate, and narrow panels wrap actions while keeping status and buttons visible. The toolbar opens Advanced RDP settings before and during a session, including in fullscreen. Restore defaults edits the draft. Save applies display, cursor and shortcut changes live and offers immediate or deferred reconnect for negotiated options. Shared notifications carry errors while certificate review stays in the tab. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Domain, display and advanced preferences are saved for the exact saved host. Normal close and Close others release the desktop.
 
 The first saved-profile read waits for an active, visible native owner. Password,

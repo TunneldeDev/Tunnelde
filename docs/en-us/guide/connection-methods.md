@@ -44,6 +44,9 @@ after approving the certificate. Concurrent changes require a fresh review.
 Click the desktop to direct keyboard and mouse input to it. Text input supports
 IME composition and pasted text. Local workbench shortcuts yield while desktop
 input has focus. Use **Send Ctrl+Alt+Del** for Windows sign-in and security screens.
+Press **Ctrl+Alt+Home** from desktop input to focus the local toolbar, then **Tab**
+to reach its first control. This also works in fullscreen and keeps fullscreen open.
+Ordinary **Tab**, **Shift+Tab** and **Escape** continue to go to the remote desktop.
 Resizing the visible panel requests a matching remote resolution.
 Switching tabs, splitting or moving the tab retains the connection. **Disconnect**
 or **Cancel** stops the current connection. Closing the tab, closing other tabs,

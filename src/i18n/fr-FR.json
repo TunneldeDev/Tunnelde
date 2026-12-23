@@ -3623,6 +3623,8 @@
     "connecting": "Connexion…",
     "desktop": "Bureau distant",
     "keyboardInput": "Saisie clavier du bureau distant",
+    "toolbar": "Barre d’outils du bureau distant",
+    "keyboardToolbarHint": "Ctrl+Alt+Début pour revenir aux outils",
     "credentialsRequired": "Saisissez un nom d’utilisateur et un mot de passe.",
     "invalidCredentials": "Vérifiez le nom d’utilisateur, le domaine et le mot de passe.",
     "invalidInput": "La saisie ou la résolution du bureau est invalide.",

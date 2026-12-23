@@ -3624,6 +3624,8 @@
     "connecting": "Conectando…",
     "desktop": "Área de trabalho remota",
     "keyboardInput": "Entrada de teclado da área de trabalho remota",
+    "toolbar": "Barra de ferramentas da área de trabalho remota",
+    "keyboardToolbarHint": "Ctrl+Alt+Home para voltar à barra",
     "credentialsRequired": "Informe o nome de usuário e a senha.",
     "invalidCredentials": "Confira o usuário, o domínio e a senha.",
     "invalidInput": "A entrada ou resolução da área de trabalho é inválida.",

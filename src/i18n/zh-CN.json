@@ -3609,6 +3609,8 @@
     "connecting": "正在连接…",
     "desktop": "远程桌面",
     "keyboardInput": "远程桌面键盘输入",
+    "toolbar": "远程桌面工具栏",
+    "keyboardToolbarHint": "Ctrl+Alt+Home 返回工具栏",
     "credentialsRequired": "请输入用户名和密码。",
     "invalidCredentials": "请检查用户名、域和密码。",
     "invalidInput": "桌面输入或分辨率无效。",

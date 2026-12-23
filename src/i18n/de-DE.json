@@ -3608,6 +3608,8 @@
     "connecting": "Verbindung wird hergestellt…",
     "desktop": "Remotedesktop",
     "keyboardInput": "Tastatureingabe für den Remotedesktop",
+    "toolbar": "Remotedesktop-Symbolleiste",
+    "keyboardToolbarHint": "Strg+Alt+Pos1 zur Symbolleiste",
     "credentialsRequired": "Benutzername und Passwort eingeben.",
     "invalidCredentials": "Benutzername, Domäne und Passwort prüfen.",
     "invalidInput": "Ungültige Desktop-Eingabe oder Auflösung.",

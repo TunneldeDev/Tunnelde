@@ -7,7 +7,6 @@ import { RdpConnectionStatus } from "./RdpConnectionStatus";
 import { RdpCertificateReview } from "./RdpCertificateReview";
 import type { DesktopHostProfile, DesktopHostTarget } from "@/lib/api/desktopHosts";
 import { isRdpDisplay, type RdpDisplay } from "./display";
-import { validHost, validPort } from "@/features/connect/methods/validation";
 import { rdpApi, type RdpConnectionTarget, type RdpSessionSnapshot } from "@/lib/api/rdp";
 import { api as ipcApi } from "@/lib/api/ipc";
 import { nativeEvents } from "@/lib/events/native";
@@ -29,7 +28,7 @@ import type { RdpDesktopServices } from "./windowServices";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import { useHosts } from "@/store/hosts/hosts";
 import { matchesSavedRdpConnection } from "./savedHostUsage";
-import { isLoginDraft, type LoginDraft } from "./loginDraft";
+import { endpointError, isLoginDraft, type LoginDraft } from "./loginDraft";
 import { RdpLoginForm } from "./RdpLoginForm";
 import {
   DEFAULT_RDP_OPTIONS,
@@ -116,6 +115,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   const viewActive = useRef(active && visible);
   const viewSpan = useRef(0);
   const page = useRef<HTMLElement>(null);
+  const toolbar = useRef<HTMLElement>(null);
+  const keyboardHintId = `rdp-keyboard-hint-${sessionId}`;
   const { fullscreen, toggleFullscreen } = useRdpFullscreen(
     page,
     active && visible && (snapshot.status === "connected" || snapshot.status === "reconnecting"),
@@ -287,7 +288,7 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   }, [api, applySnapshot, sessionId]);
 
   useEffect(() => {
-    if (!active || !visible || !validHost(draft.host) || !validPort(draft.port)) return;
+    if (!active || !visible || endpointError(draft.host, draft.port)) return;
     let alive = true;
     const timer = window.setTimeout(() => {
       if (loginAttempt.getState()) return;
@@ -403,15 +404,9 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
     event?.preventDefault();
     if (event) cancelAutoConnect();
     if (snapshot.status === "probing" || snapshot.certificate) return;
-    if (!validHost(draft.host) || !validPort(draft.port)) {
-      void notifyError(
-        new Error(
-          !validHost(draft.host)
-            ? "connectionMethods.invalidHost"
-            : "connectionMethods.invalidPort",
-        ),
-        { domain: "rdp", operation: "connect" },
-      );
+    const error = endpointError(draft.host, draft.port);
+    if (error) {
+      void notifyError(new Error(error), { domain: "rdp", operation: "connect" });
       return;
     }
     connectionFault.current.recovered();
@@ -503,6 +498,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
   return (
     <section ref={page} className="rdp-page" aria-label={t("rdp.title")}>
       <RdpToolbar
+        ref={toolbar}
+        keyboardHintId={keyboardHintId}
         endpoint={remoteDesktopTitle({
           host: draft.host || target.host,
           port: draft.port || target.port,
@@ -548,6 +545,8 @@ export function RdpDesktopPage({ sessionId, target, active, visible, services }:
           customHeight={options.customHeight}
           applicationShortcuts={options.applicationShortcuts}
           cursorMode={options.cursorMode}
+          keyboardHintId={keyboardHintId}
+          onFocusToolbar={() => toolbar.current?.focus({ preventScroll: true })}
         />
       ) : (
         <div className="rdp-connection">

@@ -5,15 +5,32 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { setLanguage } from "@/i18n/i18n";
 import { RdpToolbar } from "@/features/rdp/RdpToolbar";
+import { RdpSurface } from "@/features/rdp/RdpSurface";
+import { rdpApi, type RdpInputRequest } from "@/lib/api/rdp";
 import type { RdpDisplay } from "@/features/rdp/display";
 import { remoteDesktopTitle } from "@/lib/session/workspace/remoteDesktopTitle";
 
 const params = new URLSearchParams(window.location.search);
+declare global {
+  interface Window {
+    rdpInput: RdpInputRequest[];
+  }
+}
+window.rdpInput = [];
+const mockApi = {
+  ...rdpApi,
+  frame: async () => new Uint8Array(),
+  input: async (_session: string, _generation: number, request: RdpInputRequest) => {
+    window.rdpInput.push(request);
+  },
+};
 await setLanguage(params.get("language") === "de-DE" ? "de-DE" : "zh-CN");
 document.documentElement.dataset.theme = params.get("theme") ?? "dark";
 
 function Scene() {
   const page = useRef<HTMLElement>(null);
+  const toolbar = useRef<HTMLElement>(null);
+  const keyboardHintId = "rdp-qa-keyboard-hint";
   const [status, setStatus] = useState<"connecting" | "connected" | "reconnecting">(
     params.get("status") === "reconnecting"
       ? "reconnecting"
@@ -34,6 +51,8 @@ function Scene() {
   return (
     <section ref={page} className="rdp-page" style={{ height: "100%" }}>
       <RdpToolbar
+        ref={toolbar}
+        keyboardHintId={keyboardHintId}
         endpoint={remoteDesktopTitle({
           host:
             params.get("host") ??
@@ -56,11 +75,24 @@ function Scene() {
           else void page.current?.requestFullscreen();
         }}
       />
-      <div className="rdp-surface">
-        <output aria-label="Mock action">{action}</output>
-        <output aria-label="Mock display">{display}</output>
-        <button onClick={() => setStatus("reconnecting")}>Mock recovery</button>
-      </div>
+      {params.has("keyboard") ? (
+        <RdpSurface
+          sessionId="qa-desktop"
+          generation={1}
+          inputEpoch={0}
+          active
+          visible
+          api={mockApi}
+          keyboardHintId={keyboardHintId}
+          onFocusToolbar={() => toolbar.current?.focus({ preventScroll: true })}
+        />
+      ) : (
+        <div className="rdp-surface">
+          <output aria-label="Mock action">{action}</output>
+          <output aria-label="Mock display">{display}</output>
+          <button onClick={() => setStatus("reconnecting")}>Mock recovery</button>
+        </div>
+      )}
     </section>
   );
 }
