@@ -1,5 +1,8 @@
 use std::process::Command;
 
+#[path = "build/version.rs"]
+mod version;
+
 fn git(repo: &std::path::Path, args: &[&str]) -> Option<String> {
     let output = Command::new("git")
         .arg("-C")
@@ -15,6 +18,17 @@ fn git(repo: &std::path::Path, args: &[&str]) -> Option<String> {
 }
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=TUNNELDE_LOCAL_BUILD_VERSION");
+    println!("cargo:rerun-if-env-changed=TAURI_CONFIG");
+    let version = version::app_version(
+        std::env::var("TUNNELDE_LOCAL_BUILD_VERSION")
+            .ok()
+            .as_deref(),
+        std::env::var("TAURI_CONFIG").ok().as_deref(),
+        env!("CARGO_PKG_VERSION"),
+    )
+    .expect("invalid local build identity");
+    println!("cargo:rustc-env=TUNNELDE_APP_VERSION={version}");
     let manifest = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let repo = manifest.parent().unwrap_or(&manifest);
     let sha = git(repo, &["rev-parse", "HEAD"]).unwrap_or_else(|| "unknown".into());

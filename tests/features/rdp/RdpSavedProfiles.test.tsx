@@ -1,3 +1,4 @@
+import { useToasts } from "@/store/ui/toasts";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RdpDesktopPage } from "@/features/rdp/RdpDesktopPage";
@@ -70,6 +71,128 @@ beforeEach(() => {
 });
 
 describe("saved RDP connection workflow", () => {
+  it("shows the shared saved-password field after disconnect and loads only on deliberate reconnect", async () => {
+    vi.mocked(rdpApi.disconnect).mockResolvedValue(state({ generation: 2, revision: 2 }));
+    open();
+    await screen.findByText("Desktop pixels");
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    const password = await screen.findByLabelText("Password");
+    expect(password).toHaveProperty("value", "");
+    expect(password).toHaveProperty("placeholder", "••••••••");
+    const remember = screen.getByRole("switch", { name: "Remember password" });
+    expect(password.closest(".td-field")?.nextElementSibling?.contains(remember)).toBe(true);
+    expect(screen.getByText("Advanced RDP settings").closest(".rdp-toolbar")).toBeTruthy();
+    expect(vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "load")).toHaveLength(
+      1,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(rdpApi.connect).toHaveBeenCalledTimes(2));
+    expect(rdpApi.connect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ password: "vault-secret", domain: "QA" }),
+    );
+    expect(vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "load")).toHaveLength(
+      2,
+    );
+    expect(vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "save")).toHaveLength(
+      0,
+    );
+  });
+
+  it.each(["clear", "domain", "remember", "host"])(
+    "invalidates the saved-password hint after %s is edited",
+    async (change) => {
+      vi.mocked(rdpApi.disconnect).mockResolvedValue(state({ generation: 2, revision: 2 }));
+      open();
+      await screen.findByText("Desktop pixels");
+      fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+      const password = await screen.findByLabelText("Password");
+      expect(password).toHaveProperty("placeholder", "••••••••");
+      if (change === "clear") {
+        fireEvent.change(password, { target: { value: "typed" } });
+        fireEvent.change(password, { target: { value: "" } });
+      }
+      if (change === "domain") {
+        fireEvent.change(screen.getByLabelText("Domain (optional)"), {
+          target: { value: "OTHER" },
+        });
+        fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "QA" } });
+      }
+      if (change === "remember")
+        fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
+      if (change === "host")
+        fireEvent.change(screen.getByLabelText("Host"), { target: { value: "other.test" } });
+      expect(password).toHaveProperty("placeholder", "");
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+      await act(async () => {});
+      expect(rdpApi.connect).toHaveBeenCalledOnce();
+      expect(
+        vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "load"),
+      ).toHaveLength(1);
+    },
+  );
+
+  it("removes the hint after a deliberate read misses and does not refill an empty password", async () => {
+    vi.mocked(rdpApi.disconnect).mockResolvedValue(state({ generation: 2, revision: 2 }));
+    open();
+    await screen.findByText("Desktop pixels");
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    const password = await screen.findByLabelText("Password");
+    vi.mocked(rdpApi.profile).mockResolvedValue({ ...profile, password: null });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(password).toHaveProperty("placeholder", ""));
+    expect(password).toHaveProperty("value", "");
+    expect(rdpApi.connect).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the desktop on a vault miss and accepts a one-time password in the same dialog", async () => {
+    open();
+    await screen.findByText("Desktop pixels");
+    vi.mocked(rdpApi.profile).mockResolvedValue({ ...profile, password: null });
+    fireEvent.click(screen.getByText("Advanced RDP settings"));
+    fireEvent.click(screen.getByRole("switch", { name: "Clipboard synchronization" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const reconnect = screen.getByRole("button", { name: "Save and reconnect now" });
+    expect(screen.queryByLabelText("Password")).toBeNull();
+    fireEvent.click(reconnect);
+    const password = await screen.findByLabelText("Password");
+    expect(rdpApi.disconnect).not.toHaveBeenCalled();
+    expect(screen.getByText("Desktop pixels")).toBeTruthy();
+    expect(reconnect).toHaveProperty("disabled", true);
+    fireEvent.change(password, { target: { value: "one-time" } });
+    fireEvent.click(reconnect);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(rdpApi.disconnect).toHaveBeenCalledOnce();
+    expect(rdpApi.connect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ password: "one-time", clipboardSync: true }),
+    );
+    expect(vi.mocked(rdpApi.profile).mock.calls.at(-1)?.[0]).not.toHaveProperty("password");
+  });
+
+  it("keeps the loaded profile password but clears it when the user edits the domain", async () => {
+    vi.mocked(rdpApi.session).mockResolvedValue(
+      state({ status: "error", error: "rdp.connectionFailed" }),
+    );
+    open();
+    await waitFor(() =>
+      expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA"),
+    );
+    expect(screen.getByLabelText("Password")).toHaveProperty("value", "vault-secret");
+    fireEvent.change(screen.getByLabelText("Domain (optional)"), {
+      target: { value: "OTHER" },
+    });
+    expect(screen.getByLabelText("Password")).toHaveProperty("value", "");
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() =>
+      expect(
+        useToasts
+          .getState()
+          .items.some((item) => item.message === "Enter a username and password."),
+      ).toBe(true),
+    );
+    expect(rdpApi.connect).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("preserves a fresh saved tab's disconnected login draft across tab activation", async () => {
     vi.mocked(rdpApi.disconnect).mockResolvedValue(state({ generation: 2, revision: 2 }));
     const view = open();
@@ -110,8 +233,8 @@ describe("saved RDP connection workflow", () => {
       expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA"),
     );
     const password = screen.getByLabelText("Password");
-    fireEvent.change(password, { target: { value: "unsent-password" } });
     fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "DRAFT" } });
+    fireEvent.change(password, { target: { value: "unsent-password" } });
     fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
 
     view.rerender(content(hidden.active, hidden.visible));
@@ -169,12 +292,17 @@ describe("saved RDP connection workflow", () => {
       true,
     );
     expect(screen.getByLabelText("Host")).toHaveProperty("disabled", false);
-    fireEvent.click(screen.getByText("Advanced RDP settings"));
-    expect(document.querySelector("fieldset.rdp-advanced")).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Advanced RDP settings" })).toHaveProperty(
+      "disabled",
+      true,
+    );
 
     await act(async () => finish({ ...profile, password: null }));
     await waitFor(() =>
-      expect(document.querySelector("fieldset.rdp-advanced")).toHaveProperty("disabled", false),
+      expect(screen.getByRole("button", { name: "Advanced RDP settings" })).toHaveProperty(
+        "disabled",
+        false,
+      ),
     );
     for (const label of ["Password", "Domain (optional)"]) {
       expect(screen.getByLabelText(label)).toHaveProperty("disabled", false);
@@ -208,12 +336,9 @@ describe("saved RDP connection workflow", () => {
       applicationShortcuts: true,
       cursorMode: "remote",
     });
-    expect(rdpApi.profile).toHaveBeenCalledWith({
-      action: "save",
-      target: { ...target, protocol: "rdp" },
-      password: "vault-secret",
-      options: expect.objectContaining({ domain: "QA", display: "custom", customWidth: 1600 }),
-    });
+    expect(
+      vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "save"),
+    ).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Resolution" }));
     fireEvent.click(screen.getByRole("option", { name: "Follow window" }));
     await waitFor(() =>
@@ -330,7 +455,7 @@ describe("saved RDP connection workflow", () => {
     ).toBe("false");
   });
 
-  it("saves custom dimensions on blur and immediately connects with them without remembering passwords", async () => {
+  it("saves custom dimensions explicitly and connects with them without remembering passwords", async () => {
     const controller = createPanelViewState({
       version: 1,
       fields: {
@@ -363,11 +488,13 @@ describe("saved RDP connection workflow", () => {
     const height = screen.getByLabelText("Custom height");
     fireEvent.change(height, { target: { value: "1080" } });
     fireEvent.blur(height);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
     await waitFor(() =>
       expect(rdpApi.profile).toHaveBeenLastCalledWith({
-        action: "save",
+        action: "forget",
         target: { ...target, protocol: "rdp" },
         options: expect.objectContaining({
           domain: "QA",
@@ -418,9 +545,14 @@ describe("saved RDP connection workflow", () => {
     fireEvent.change(width, { target: { value: "1920" } });
     fireEvent.blur(width);
 
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "Could not save RDP host settings. profile storage unavailable",
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(
+        useToasts.getState().items.some((item) => item.message === "profile storage unavailable"),
+      ).toBe(true),
     );
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByLabelText("Custom width")).toHaveProperty("value", "1920");
   });
 
   it.each([
@@ -439,12 +571,9 @@ describe("saved RDP connection workflow", () => {
       expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ width, height, customWidth: width, customHeight: height }),
       );
-      expect(rdpApi.profile).toHaveBeenLastCalledWith({
-        action: "save",
-        target: { ...target, protocol: "rdp" },
-        password: profile.password,
-        options: { ...profile.options, customWidth: width, customHeight: height },
-      });
+      expect(
+        vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "save"),
+      ).toHaveLength(0);
     },
   );
 });

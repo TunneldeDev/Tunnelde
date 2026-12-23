@@ -1,5 +1,6 @@
 import { BUILD_VERSION } from "./channels.mjs";
 import { retryGithubRead } from "../github/reads.mjs";
+import { parseCommit } from "./commits.mjs";
 
 const CATEGORIES = [
   ["breaking", "不兼容变更 | Breaking changes"],
@@ -58,11 +59,8 @@ export function summarizeChanges(commits) {
   const entries = new Map();
   for (const commit of commits) {
     const message = commit.commit.message;
-    const subject = message.split(/\r?\n/, 1)[0].replace(/\s*\(#\d+\)$/, "");
-    const match = /^(\w+)(?:\(([^)]+)\))?(!)?:\s+(.+)$/.exec(subject);
+    const { subject, type, scope, title, breaking } = parseCommit(message);
     if (/^chore(?:\(main\))?: release \d+\.\d+\.\d+/.test(subject)) continue;
-    const breaking = Boolean(match?.[3] || /^BREAKING[ -]CHANGE:/m.test(message));
-    const type = match?.[1];
     const category = breaking
       ? "breaking"
       : {
@@ -77,8 +75,6 @@ export function summarizeChanges(commits) {
           test: "build",
           style: "perf",
         }[type] || "other";
-    const title = (match?.[4] || subject).trim();
-    const scope = match?.[2] || "";
     const key = `${category}:${scope}:${title}`
       .normalize("NFKC")
       .toLowerCase()

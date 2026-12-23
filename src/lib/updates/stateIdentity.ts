@@ -8,6 +8,7 @@ export function updateHistoryKey(state: UpdateState): string {
     state.source,
     state.sourceUrl,
     state.lastChecked,
+    state.checkId,
   ]);
 }
 

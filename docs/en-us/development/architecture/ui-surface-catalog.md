@@ -12,6 +12,13 @@ Keep the workbench → panel → section → content row hierarchy. Use existing
 ordinary cards use 14px padding and compact sections generally use 12px. Terminal/editor content
 and table rows retain their own density.
 
+Host protocol and SSH key source (`features/dialogs/HostProtocolFields.tsx`,
+`HostDialog.tsx`) and RDP resolution mode (`features/rdp/RdpDisplaySettings.tsx`)
+use `components/ui/form/Segmented.tsx`. Each group has one Tab stop at its selected
+radio, with wrapping arrow selection and focus. Keep the existing layout and
+focus styling at wide and narrow widths in both themes. Mode changes update the
+owning fields while preserving host ports and custom RDP dimensions.
+
 The default workbench and terminal use the silver folder mark’s slate background and mist-blue
 accent. Light mode pairs cool white surfaces with a darker steel blue. Primary buttons and active
 switches use the accent foreground for contrast. Saved custom colors take precedence.
@@ -117,7 +124,14 @@ and fingerprints before authentication, using a credential-free TLS preflight. A
 keyboard textarea supports composition and paste, while the canvas maps scaled mouse
 coordinates. Focus loss releases input. Hidden tabs suspend paint/resize while keeping
 the native session. An explicit switch can launch the configured external RDP client instead.
-The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. Target, status and actions share one row when space permits. The resolution selector reserves a readable width, long addresses truncate, and narrow panels wrap actions while keeping status and buttons visible. The default-collapsed advanced section keeps color depth, printer redirection, clipboard synchronization, connection speed optimization, persistent bitmap cache, desktop composition and application key combinations out of the basic form. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Domain, display and advanced preferences are saved for the exact saved host. Normal close and Close others release the desktop.
+Connected toolbars show a localized `Ctrl+Alt+Home` return hint associated with remote
+keyboard input for assistive technology. From that input, the shortcut focuses the
+local toolbar with a visible outline and releases held input through blur. The next
+Tab reaches its first control. Fullscreen is preserved. Tab, Shift+Tab and Escape
+remain remote input, and IME composition and AltGraph bypass the return shortcut.
+The compact endpoint/status group and hint share a row when they fit. The hint
+wraps below for narrow or long-content toolbars and occupies no canvas space.
+The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. Target, status and actions share one row when space permits. The resolution selector reserves a readable width, long addresses truncate, and narrow panels wrap actions while keeping status and buttons visible. The toolbar opens Advanced RDP settings before and during a session, including in fullscreen. Restore defaults edits the draft. Save applies display, cursor and shortcut changes live and offers immediate or deferred reconnect for negotiated options. Shared notifications carry errors while certificate review stays in the tab. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Domain, display and advanced preferences are saved for the exact saved host. Normal close and Close others release the desktop.
 
 The first saved-profile read waits for an active, visible native owner. Password,
 domain and Remember controls wait for initial hydration. Returning to the same
@@ -129,6 +143,12 @@ still loads its saved profile after destination ownership commits. A failed priv
 draft restore during staging blocks readiness and login so the source can retain its draft.
 An already-owned view restoring an outdated checkpoint keeps nonsecret edits, clears
 its password and allows manual reentry without initial saved-profile autofill.
+
+Submitting Connect with Remember password off forgets the prior vault password
+for the exact saved RDP host identity while saving domain, display and advanced
+options. The entered password authenticates that login and remains available for
+in-memory transport recovery. Option-only updates preserve the saved password.
+Turning Remember password on saves a password only when Connect is submitted.
 
 Unexpected transport loss after a desktop frame shows localized reconnect status
 and the current attempt out of three. Cancel stays keyboard accessible in main,
@@ -358,6 +378,14 @@ Transfers show rolling speed, average speed since the observation baseline and s
 retains the average baseline; a restart starts a new observation. Update settings offer independent
 official history by channel with retry, even without an available update. Arbitrary historical-version
 installation is not offered.
+
+After an explicit check in Settings, an older latest official release can appear as a rollback
+with the installed and target versions, target release notes and a visible backup/data compatibility
+warning. Installation requires a separate confirmation with Cancel focused by default. Each
+confirmation is bound to one check and version and is discarded on a recheck or selection change.
+The same flow works in detached Settings. Background and preference-triggered checks, the bounded
+Atom fallback and custom sources only offer upgrades. Rollbacks have no status-bar notification or
+Skip action. Platforms without in-app installation open the target's official release page.
 
 This round uses synthetic browser scenes with production components and automated tests. Physical
 native-window dragging, real remote sampling, Windows/Linux and final installers require separate

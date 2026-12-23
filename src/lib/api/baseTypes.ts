@@ -297,7 +297,9 @@ export interface UpdateState {
   error: string | null;
   sourceErrors?: UpdateSourceFailure[] | null;
   lastChecked: number | null;
+  checkId?: string | null;
   available: boolean;
+  rollback?: boolean;
   autoInstall: boolean;
   unsupportedReason: string | null;
   downloadUrl: string | null;
@@ -308,6 +310,11 @@ export interface ReleaseNotes {
   version: string;
   notes: string | null;
   publishedAt: number | null;
+}
+
+export interface RollbackApproval {
+  version: string;
+  checkId: string;
 }
 
 export interface ReleaseHistory {

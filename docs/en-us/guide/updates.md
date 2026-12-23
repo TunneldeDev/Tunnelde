@@ -8,6 +8,21 @@ to the **Stable** channel. **Public beta (Beta)** also accepts newer beta releas
 Development snapshots are not an in-app update channel; saved legacy development
 channel preferences migrate to Stable. Switching channels never forces a downgrade.
 
+### Roll back to the latest official release
+
+If a release is withdrawn and the latest official release in your channel is
+older than the installed version, select **Check for updates** to see the
+rollback. Confirm the version before installing and back up your data first.
+Older builds may be unable to open data written by newer builds. Tunnelde keeps
+the same package signature checks and restarts during installation. Platforms
+without in-app installation link to the specific official release.
+Rollback notes show only the selected target release. If downloading fails, check
+again and confirm the rollback before retrying.
+
+Background checks and custom sources do not offer rollbacks. If the Beta
+channel is using the limited public feed because the GitHub API is unavailable,
+retry later to verify the latest candidate before rolling back.
+
 ## Changes between versions
 
 After an update is found, expand **Release notes · current → target**. Tunnelde loads

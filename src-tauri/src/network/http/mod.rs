@@ -218,7 +218,7 @@ fn build_client(
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(300))
         .redirect(reqwest::redirect::Policy::limited(5))
-        .user_agent(concat!("Tunnelde/", env!("CARGO_PKG_VERSION")));
+        .user_agent(crate::build_info::USER_AGENT);
     // Some Windows proxy routes close the Rustls handshake even when the same
     // verified HTTPS request succeeds through Schannel. Use the native backend
     // consistently for diagnostics and real traffic; never disable verification

@@ -5,6 +5,7 @@ import {
   assertPublishableTag,
   compareReleaseTags,
   releaseChannel,
+  WITHDRAWN_BETA_TAGS,
 } from "../metadata/channels.mjs";
 import { versionContents } from "../metadata/version-files.mjs";
 import { replacePendingRelease } from "../metadata/notes.mjs";
@@ -31,7 +32,7 @@ export async function prepareBeta({ github, context, plan }) {
   if (!plan.version) return "";
   const repo = context.repo;
   await assertSources(github, repo, { dev: plan.dev });
-  // Only explicit Beta preparations allocate a milestone; historical tags reserve numbers.
+  // Explicit Beta preparations allocate milestones, preserving historical and withdrawn numbers.
   const { data: refs } = await github.rest.git.listMatchingRefs({
     ...repo,
     ref: `tags/v${plan.version}-beta`,
@@ -40,7 +41,7 @@ export async function prepareBeta({ github, context, plan }) {
     .map((ref) => ({ ...ref, tag: ref.ref.replace(/^refs\/tags\//, "") }))
     .filter(({ tag }) => betaMilestone(tag) && tag.startsWith(`v${plan.version}-beta`))
     .sort((a, b) => compareReleaseTags(b.tag, a.tag));
-  const latest = tags[0];
+  const latest = tags.find(({ tag }) => !WITHDRAWN_BETA_TAGS.includes(tag));
   const body = `Development build from ${plan.dev}.\n\n${plan.release.notes}`;
   if (latest) {
     const existingSha = await resolveTag(github, repo, latest.tag);
@@ -61,7 +62,10 @@ export async function prepareBeta({ github, context, plan }) {
     }
   }
   const sequence =
-    tags.reduce((highest, { tag }) => {
+    [
+      ...tags.map(({ tag }) => tag),
+      ...WITHDRAWN_BETA_TAGS.filter((tag) => tag.startsWith(`v${plan.version}-beta`)),
+    ].reduce((highest, tag) => {
       const number = betaSequence(tag);
       return number > highest ? number : highest;
     }, 0n) + 1n;
