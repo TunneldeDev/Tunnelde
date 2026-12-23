@@ -59,7 +59,7 @@ describe("direct host connection", () => {
     expect(apiMock.sshConnect).toHaveBeenCalledOnce();
     useDialogs.getState().close();
     await vi.waitFor(() => expect(useDialogs.getState().dialog).toMatchObject({ host: second }));
-    useDialogs.getState().openHost();
+    useDialogs.getState().openGroup();
     await pending;
     expect(apiMock.sshConnect).toHaveBeenCalledTimes(2);
   });

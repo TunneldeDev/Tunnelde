@@ -209,6 +209,14 @@
     "clearSearch": "清除主機搜索"
   },
   "host": {
+    "basic": "基本資訊",
+    "identity": "身分驗證",
+    "organization": "群組、標籤與備註",
+    "stored": "已儲存",
+    "replace": "更換",
+    "saveOptions": "儲存選項",
+    "saveConnect": "儲存並連線",
+    "unsaved": "下列主機的未儲存變更將遺失：{{names}}。",
     "protocol": "通訊協定",
     "invalidProtocol": "此操作不支援此主機通訊協定。",
     "removeSshSettings": "儲存後會清除此主機的 SSH 代理伺服器和跳板主機設定，並解除與已儲存的 SSH 密碼和金鑰檔案的關聯。",
@@ -3595,6 +3603,7 @@
     "externalVnc": "本次連線使用外部 VNC 用戶端"
   },
   "rdp": {
+    "devices": "裝置與互動",
     "sendCtrlAltDelete": "傳送 Ctrl+Alt+Del",
     "title": "RDP 桌面",
     "open": "開啟桌面",

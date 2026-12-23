@@ -1,3 +1,4 @@
+import { unsavedHosts } from "@/store/workspace/hostEditor";
 import i18n from "@/i18n/i18n";
 import { api, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
@@ -21,6 +22,7 @@ export function requestApplicationAction(
   finishNativeRequest?: () => Promise<void>,
 ): void {
   const editors = useEditors.getState();
+  const hosts = unsavedHosts();
   const dirty = Object.values(editors.entries).filter((entry) => editors.isDirty(entry.tabId));
   const recovery = useSettings.getState().settings.editorDraftRecovery;
   const warning = i18n.t(`restart.${action}${recovery ? "RecoveryWarning" : "Warning"}`);
@@ -29,9 +31,9 @@ export function requestApplicationAction(
     : warning;
   useDialogs.getState().confirm({
     title: i18n.t(actionLabels[action].title),
-    body,
+    body: [body, hosts].filter(Boolean).join("\n"),
     confirmLabel: i18n.t(actionLabels[action].label),
-    danger: dirty.length > 0,
+    danger: !!hosts || dirty.length > 0,
     onConfirm: async () => {
       try {
         if (!(await checkpointEditorDrafts())) return;

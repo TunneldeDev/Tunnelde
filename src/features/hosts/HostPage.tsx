@@ -1,3 +1,4 @@
+import { Menu } from "@/components/ui/overlay/Menu";
 import { ForwardingSection } from "@/features/forwarding/ForwardingSection";
 import { HostFieldsSection } from "./HostFieldsSection";
 import { HostDetailsSections } from "./HostDetailsSections";
@@ -42,6 +43,7 @@ export interface HostPageServices {
   processes(): void;
   favorite(): void;
   edit(): void;
+  editRoute(): void;
   editRdpSettings(): void;
   remove(): void;
   duplicate(): void;
@@ -70,6 +72,7 @@ export function HostPageView({
         />
       </div>
     );
+  const protocol = host.protocol ?? "ssh";
   return (
     <div className="page host-page">
       <header className="host-head">
@@ -79,8 +82,21 @@ export function HostPageView({
             style={host.color ? { background: host.color } : undefined}
           />
           <div className="host-head__text">
-            <h1 className="host-head__title">{host.name}</h1>
+            <div className="host-name-row">
+              <h1 className="host-head__title">{host.name}</h1>
+              {!host.source && (
+                <IconButton
+                  label={host.favorite ? t("menu.unfavorite") : t("menu.favorite")}
+                  active={host.favorite}
+                  size="sm"
+                  onClick={services.favorite}
+                >
+                  <Star size={15} fill={host.favorite ? "currentColor" : "none"} />
+                </IconButton>
+              )}
+            </div>
             <p className="host-head__meta">
+              {protocol.toUpperCase()} ·{" "}
               {host.protocol === "serial"
                 ? host.host
                 : hostSubtitle(host.username, host.host, host.port)}
@@ -88,13 +104,6 @@ export function HostPageView({
           </div>
         </div>
         <div className="host-head__actions">
-          <IconButton
-            label={t(host.source ? "hostSources.saveCopy" : "common.duplicate")}
-            size="sm"
-            onClick={services.duplicate}
-          >
-            <Copy size={15} />
-          </IconButton>
           <Button
             variant="primary"
             size="sm"
@@ -104,95 +113,85 @@ export function HostPageView({
           >
             {t("terminal.connect")}
           </Button>
-          {host.protocol === "rdp" && !host.source && (
+          {protocol === "ssh" && (
             <Button
-              size="sm"
               variant="secondary"
-              leading={<Settings2 size={13} />}
-              data-replace-preview
-              onClick={services.editRdpSettings}
+              size="sm"
+              leading={<FolderTree size={13} />}
+              onClick={services.sftp}
             >
-              {t("rdp.advancedSettings")}
+              {t("sftp.title")}
             </Button>
           )}
-          {(host.protocol ?? "ssh") === "ssh" && (
-            <>
-              <Button
-                variant="secondary"
-                size="sm"
-                leading={<FolderTree size={13} />}
-                onClick={services.sftp}
-              >
-                {t("sftp.title")}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                leading={<Activity size={13} />}
-                onClick={services.monitor}
-              >
-                {t("monitor.open")}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                leading={<List size={13} />}
-                onClick={services.processes}
-              >
-                {t("processes.title")}
-              </Button>
-            </>
+          {host.source ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              leading={<Copy size={13} />}
+              onClick={services.duplicate}
+            >
+              {t("hostSources.saveCopy")}
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              leading={<Pencil size={13} />}
+              data-replace-preview
+              onClick={services.edit}
+            >
+              {t("common.edit")}
+            </Button>
           )}
-          {!host.source && (
-            <>
-              <IconButton
-                label={host.favorite ? t("menu.unfavorite") : t("menu.favorite")}
-                active={host.favorite}
-                size="sm"
-                onClick={services.favorite}
-              >
-                <Star size={15} fill={host.favorite ? "currentColor" : "none"} />
-              </IconButton>
-              <IconButton
-                label={t("common.edit")}
-                size="sm"
-                data-replace-preview
-                onClick={services.edit}
-              >
-                <Pencil size={15} />
-              </IconButton>
-              <IconButton label={t("common.delete")} size="sm" danger onClick={services.remove}>
-                <Trash2 size={15} />
-              </IconButton>
-            </>
+          {(protocol === "ssh" || !host.source) && (
+            <Menu
+              label={t("common.more")}
+              items={[
+                ...(protocol === "ssh"
+                  ? [
+                      {
+                        label: t("monitor.open"),
+                        icon: <Activity size={14} />,
+                        onSelect: services.monitor,
+                      },
+                      {
+                        label: t("processes.title"),
+                        icon: <List size={14} />,
+                        onSelect: services.processes,
+                      },
+                    ]
+                  : []),
+                ...(!host.source
+                  ? [
+                      {
+                        label: t("common.duplicate"),
+                        icon: <Copy size={14} />,
+                        separatorBefore: protocol === "ssh",
+                        onSelect: services.duplicate,
+                      },
+                      {
+                        label: t("common.delete"),
+                        icon: <Trash2 size={14} />,
+                        danger: true,
+                        onSelect: services.remove,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           )}
         </div>
       </header>
-
-      <section className="card">
-        <h2 className="card__title">{t("host.details")}</h2>
+      <section className="card host-summary" aria-label={t("host.details")}>
         <dl className="detail-grid">
-          {(host.protocol ?? "ssh") !== "serial" && (
-            <Detail label={t("host.address")} value={host.host} />
-          )}
-          <Detail label={t("host.protocol")} value={(host.protocol ?? "ssh").toUpperCase()} />
-          {(host.protocol ?? "ssh") !== "serial" && (
-            <Detail label={t("host.port")} value={String(host.port)} />
-          )}
-          {(host.protocol ?? "ssh") === "serial" ? (
-            <Detail label={t("connectionMethods.serial")} value={host.serialDevice ?? host.host} />
-          ) : null}
           {(host.protocol ?? "ssh") === "serial" && host.baudRate ? (
             <Detail label={t("host.serialBaud")} value={String(host.baudRate)} />
           ) : null}
-          {["ssh", "rdp", "vnc"].includes(host.protocol ?? "ssh") && (
-            <Detail label={t("host.username")} value={host.username || "—"} />
-          )}
           {(host.protocol ?? "ssh") === "ssh" && (
             <Detail label={t("host.authMethod")} value={t(AUTH_LABELS[host.authMethod])} />
           )}
           <Detail label={t("host.group")} value={groupName ?? t("common.none")} />
-          {host.authMethod === "key" ? (
+          {protocol === "ssh" && host.authMethod === "key" ? (
             <Detail label={t("host.keyPath")} value={host.keyPath ?? "—"} />
           ) : null}
           <Detail
@@ -221,6 +220,19 @@ export function HostPageView({
         ) : null}
 
         {host.note ? <p className="host-note">{host.note}</p> : null}
+        {!host.source && (protocol === "rdp" || protocol === "ssh") && (
+          <div className="host-settings-link">
+            <Button
+              variant="ghost"
+              size="sm"
+              leading={<Settings2 size={14} />}
+              data-replace-preview
+              onClick={protocol === "rdp" ? services.editRdpSettings : services.editRoute}
+            >
+              {t(protocol === "rdp" ? "rdp.advancedSettings" : "network.route")}
+            </Button>
+          </div>
+        )}
       </section>
 
       {children}
@@ -251,6 +263,7 @@ export function HostPage({ hostId }: { hostId: string | null }) {
         processes: () => run("processes"),
         favorite: () => run("favorite"),
         edit: () => run("edit"),
+        editRoute: () => run("editRoute"),
         editRdpSettings: () => run("editRdpSettings"),
         remove: () => run("delete"),
         duplicate: () => run("duplicate"),

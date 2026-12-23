@@ -1,3 +1,4 @@
+import { closeOthers } from "./closeOthers";
 import { createSettingsEditorEntry, SETTINGS_EDITOR_ID } from "@/store/editors/settingsDocument";
 import {
   panelSessionIds,
@@ -10,9 +11,7 @@ import { fileName, restoreEditorDraft, useEditors } from "@/store/editors";
 
 export type { SplitDirection } from "@/lib/layout/types";
 
-import i18n from "@/i18n/i18n";
 import { sidebarTabId } from "@/lib/session/workspace/sidebarDock";
-import { useDialogs } from "@/store/ui/dialogs";
 import { useNavigation } from "@/store/workspace/navigation";
 import { hydrateWorkspace } from "./hydrate";
 import { insert, materializeSidebar } from "./insert";
@@ -408,6 +407,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
 
     close: (id) => {
       const closing = useWorkspace.getState().tabs.find((tab) => tab.id === id && !tab.hidden);
+      if (closing?.hostEdit?.saving) return;
       const candidates = closing ? panelSessionIds(closing) : [];
       set((state) => {
         const closing = state.tabs.find((tab) => tab.id === id);
@@ -431,56 +431,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
       releaseClosedPanelSessions(candidates);
     },
 
-    closeOthers: (id) => {
-      const state = useWorkspace.getState();
-      const origin = state.panes.find((item) => item.tabIds.includes(id));
-      if (!origin) return;
-      const removed = state.tabs.filter(
-        (tab) => origin.tabIds.includes(tab.id) && tab.id !== id && !tab.pinned && !tab.hidden,
-      );
-      const candidates = removed.flatMap(panelSessionIds);
-      const commit = () => {
-        const removedIds = new Set(
-          removed.filter((tab) => tab.kind !== "sidebar").map((tab) => tab.id),
-        );
-        const collapsedIds = new Set(
-          removed.filter((tab) => tab.kind === "sidebar").map((tab) => tab.id),
-        );
-        for (const tab of removed) if (tab.kind === "editor") useEditors.getState().discard(tab.id);
-        set((current) => {
-          const tabs = current.tabs
-            .filter((tab) => !removedIds.has(tab.id))
-            .map((tab) => (collapsedIds.has(tab.id) ? { ...tab, hidden: true } : tab));
-          const panes = current.panes.map((item) =>
-            item.id === origin.id
-              ? {
-                  ...item,
-                  tabIds: item.tabIds.filter((tabId) => !removedIds.has(tabId)),
-                  activeId: id,
-                }
-              : item,
-          );
-          return { tabs, ...settle(panes, origin.id, current.split, current.layout, tabs) };
-        });
-        removed.forEach(closeRemoteDesktop);
-        releaseClosedPanelSessions(candidates);
-      };
-      const dirty = removed.filter(
-        (tab) => tab.kind === "editor" && useEditors.getState().isDirty(tab.id),
-      );
-      if (!dirty.length) {
-        commit();
-        return;
-      }
-      useDialogs.getState().confirm({
-        title: i18n.t("editor.discardTitle"),
-        body: i18n.t("editor.discardBody", { name: dirty.map((tab) => tab.title).join(", ") }),
-        confirmLabel: i18n.t("editor.discard"),
-        danger: true,
-        onConfirm: commit,
-      });
-    },
-
+    closeOthers,
     activate: (id) => {
       set((state) => {
         const target = state.panes.find((item) => item.tabIds.includes(id));

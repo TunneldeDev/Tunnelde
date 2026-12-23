@@ -18,10 +18,9 @@ vi.mock("@/lib/api/desktopHosts", () => ({
 vi.mock("@/lib/api/ipc", () => ({ api: apiMock }));
 
 import i18n from "@/i18n/i18n";
-import { DialogHost } from "@/features/dialogs/DialogHost";
+import { Fixture, begin, editing } from "./fixture";
 import type { Host } from "@/lib/api/types";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
-import { useDialogs } from "@/store/ui/dialogs";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
@@ -58,7 +57,7 @@ beforeEach(async () => {
   useHosts.setState({ groups: [], hosts: [host], createHost, updateHost });
   useWorkspace.setState({ renameHost: vi.fn(), openHost: vi.fn() });
   useSettings.setState({ settings: DEFAULT_SETTINGS });
-  useDialogs.setState({ dialog: { kind: "host", host } });
+  begin(host);
 });
 
 describe("host protocol changes", () => {
@@ -72,7 +71,7 @@ describe("host protocol changes", () => {
       apiMock.connectionRoute
         .mockRejectedValueOnce(new Error("Cannot read route"))
         .mockResolvedValueOnce(route);
-      render(<DialogHost />);
+      render(<Fixture />);
       await screen.findByText("Cannot read route");
       const name = screen.getByLabelText<HTMLInputElement>("Name");
       fireEvent.change(name, { target: { value: "Renamed" } });
@@ -103,7 +102,7 @@ describe("host protocol changes", () => {
   it("keeps late SSH load errors out of the active RDP form and save request", async () => {
     apiMock.connectionRoute.mockRejectedValueOnce(new Error("Cannot read route"));
     apiMock.credentialStatus.mockRejectedValueOnce(new Error("Cannot read password status"));
-    render(<DialogHost />);
+    render(<Fixture />);
     await act(async () => {
       selectProtocol("RDP");
     });
@@ -137,7 +136,7 @@ describe("host protocol changes", () => {
         resolveRoute = resolve;
       }),
     );
-    render(<DialogHost />);
+    render(<Fixture />);
     expect(save().disabled).toBe(true);
     expect(screen.getByRole("status").textContent).toContain("Proxy & jump hosts");
     expect(screen.queryByText("Proxy & jump hosts", { selector: "summary" })).toBeNull();
@@ -159,8 +158,8 @@ describe("host protocol changes", () => {
   it.each(["click", "keyboard"])(
     "lets a new host switch back to SSH with its own port via %s and no saved route",
     async (input) => {
-      useDialogs.setState({ dialog: { kind: "host", host: null } });
-      render(<DialogHost />);
+      begin(null);
+      render(<Fixture />);
       fireEvent.change(screen.getByLabelText("Name"), { target: { value: "New" } });
       fireEvent.change(screen.getByLabelText("Host"), { target: { value: "example.com" } });
       fireEvent.change(screen.getByLabelText("Port"), { target: { value: "2222" } });
@@ -205,7 +204,7 @@ describe("host protocol changes", () => {
         expect(screen.getByRole("radio", { name }).getAttribute("aria-checked")).toBe("true");
       };
       apiMock.connectionRoute.mockResolvedValueOnce({ proxy: "system", jumpHosts: ["bastion"] });
-      render(<DialogHost />);
+      render(<Fixture />);
       await waitFor(() => expect(save().disabled).toBe(false));
       fireEvent.click(screen.getByText(/Proxy & jump hosts/, { selector: "summary" }));
       fireEvent.click(screen.getByRole("button", { name: "Proxy" }));
@@ -239,10 +238,8 @@ describe("host password editing", () => {
   it.each(["rdp", "vnc"] as const)(
     "saves a %s username and password through the private host editor",
     async (protocol) => {
-      useDialogs.setState({
-        dialog: { kind: "host", host: { ...host, protocol, port: 3389 } },
-      });
-      render(<DialogHost />);
+      begin({ ...host, protocol, port: 3389 });
+      render(<Fixture />);
       await waitFor(() =>
         expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(
           false,
@@ -264,9 +261,9 @@ describe("host password editing", () => {
   );
 
   it("keeps saved passwords hidden and preserves them when editing metadata", async () => {
-    render(<DialogHost />);
+    render(<Fixture />);
     await screen.findByRole("button", { name: "Remove saved password" });
-    expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByLabelText("Password")).toBeNull();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Renamed" } });
     await waitFor(() =>
       expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
@@ -274,7 +271,7 @@ describe("host password editing", () => {
       ),
     );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(useDialogs.getState().dialog.kind).toBe("none"));
+    await waitFor(() => expect(editing()).toBe(false));
     expect(apiMock.saveHostEditor).toHaveBeenCalledWith(
       expect.objectContaining({
         id: "h1",
@@ -285,7 +282,8 @@ describe("host password editing", () => {
   });
 
   it("saves the exact password to the vault without putting it into host data", async () => {
-    render(<DialogHost />);
+    render(<Fixture />);
+    fireEvent.click(await screen.findByRole("button", { name: "Replace" }));
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: " secret with spaces " },
     });
@@ -307,7 +305,7 @@ describe("host password editing", () => {
   });
 
   it("stages password removal until Save and allows undo or cancel", async () => {
-    render(<DialogHost />);
+    render(<Fixture />);
     fireEvent.click(await screen.findByRole("button", { name: "Remove saved password" }));
     expect(apiMock.saveHostEditor).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
@@ -317,7 +315,7 @@ describe("host password editing", () => {
   });
 
   it("removes a saved password only when the draft is saved", async () => {
-    render(<DialogHost />);
+    render(<Fixture />);
     fireEvent.click(await screen.findByRole("button", { name: "Remove saved password" }));
     await waitFor(() =>
       expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
@@ -333,12 +331,12 @@ describe("host password editing", () => {
   });
 
   it("retries vault failures without creating duplicate hosts or losing the password", async () => {
-    useDialogs.setState({ dialog: { kind: "host", host: null } });
+    begin(null);
     apiMock.saveHostEditor.mockResolvedValueOnce({
       host,
       credentialError: new Error("Vault unavailable"),
     });
-    render(<DialogHost />);
+    render(<Fixture />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Web" } });
     fireEvent.change(screen.getByLabelText("Host"), { target: { value: "example.com" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
@@ -349,7 +347,7 @@ describe("host password editing", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(/Host details were saved.*Vault unavailable/);
-    expect(useDialogs.getState().dialog.kind).toBe("host");
+    expect(editing()).toBe(true);
     expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("secret");
     await waitFor(() =>
       expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
@@ -357,7 +355,7 @@ describe("host password editing", () => {
       ),
     );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(useDialogs.getState().dialog.kind).toBe("none"));
+    await waitFor(() => expect(editing()).toBe(false));
     expect(apiMock.saveHostEditor).toHaveBeenCalledTimes(2);
     expect(apiMock.saveHostEditor.mock.calls[0]![0].id).toBeNull();
     expect(apiMock.saveHostEditor.mock.calls[1]![0].id).toBe("h1");
@@ -365,10 +363,8 @@ describe("host password editing", () => {
   });
 
   it("does not offer a password field for key authentication", async () => {
-    useDialogs.setState({
-      dialog: { kind: "host", host: { ...host, authMethod: "key", keyPath: "/key" } },
-    });
-    render(<DialogHost />);
+    begin({ ...host, authMethod: "key", keyPath: "/key" });
+    render(<Fixture />);
     expect(screen.queryByLabelText("Password")).toBeNull();
     await waitFor(() =>
       expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
@@ -376,26 +372,24 @@ describe("host password editing", () => {
       ),
     );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(useDialogs.getState().dialog.kind).toBe("none"));
+    await waitFor(() => expect(editing()).toBe(false));
     expect(apiMock.saveHostEditor).toHaveBeenCalledWith(
       expect.objectContaining({ credential: { action: "keep" } }),
     );
   });
 
   it("renders pasted private key content with the shared code editor style", async () => {
-    useDialogs.setState({
-      dialog: { kind: "host", host: { ...host, authMethod: "key", keyPath: null } },
-    });
-    render(<DialogHost />);
+    begin({ ...host, authMethod: "key", keyPath: null });
+    render(<Fixture />);
     fireEvent.click(screen.getByRole("radio", { name: "Paste key" }));
     const key = await screen.findByLabelText("Paste the key");
     expect(key.classList.contains("td-code-editor")).toBe(true);
   });
 
   it("keeps an unsaved draft and reports the original error when field persistence fails", async () => {
-    useDialogs.setState({ dialog: { kind: "host", host: null } });
+    begin(null);
     apiMock.saveHostEditor.mockRejectedValueOnce(new Error("Route no longer exists"));
-    render(<DialogHost />);
+    render(<Fixture />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Draft" } });
     fireEvent.change(screen.getByLabelText("Host"), { target: { value: "example.com" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
@@ -404,7 +398,7 @@ describe("host password editing", () => {
     expect(screen.queryByText(/Host details were saved/)).toBeNull();
     expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("secret");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(useDialogs.getState().dialog.kind).toBe("none"));
+    await waitFor(() => expect(editing()).toBe(false));
     expect(apiMock.saveHostEditor.mock.calls[1]![0].id).toBeNull();
   });
 });

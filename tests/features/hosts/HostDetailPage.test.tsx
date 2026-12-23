@@ -29,6 +29,7 @@ const services = (): HostPageServices => ({
   processes: vi.fn(),
   favorite: vi.fn(),
   edit: vi.fn(),
+  editRoute: vi.fn(),
   editRdpSettings: vi.fn(),
   remove: vi.fn(),
   duplicate: vi.fn(),
@@ -61,7 +62,10 @@ it("renders the complete production metadata and injected sections, routing all 
     [/^Duplicate$/, "duplicate"],
   ] as const;
   for (const [name, key] of labels) {
-    fireEvent.click(screen.getByRole("button", { name }));
+    if (["monitor", "processes", "remove", "duplicate"].includes(key)) {
+      fireEvent.click(screen.getByRole("button", { name: "More" }));
+      fireEvent.click(screen.getByRole("menuitem", { name }));
+    } else fireEvent.click(screen.getByRole("button", { name }));
     expect(effects[key]).toHaveBeenCalledOnce();
   }
 });
@@ -80,7 +84,7 @@ it("lets the host identity and actions reflow without hiding buttons", () => {
     const identity = header.children[0]!;
     const actions = header.children[1]!;
     expect(identity.contains(screen.getByRole("heading", { name: host.name }))).toBe(true);
-    const address = screen.getByText("dev@server.invalid:2222");
+    const address = screen.getByText("SSH · dev@server.invalid:2222");
     expect(identity.contains(address)).toBe(true);
     expect(identity.querySelector(".host-head__dot")).not.toBeNull();
     expect(getComputedStyle(identity).minWidth).toBe("0");
@@ -90,13 +94,10 @@ it("lets the host identity and actions reflow without hiding buttons", () => {
     expect(getComputedStyle(actions).display).toBe("flex");
     expect(getComputedStyle(actions).flexWrap).toBe("wrap");
     expect(getComputedStyle(actions).maxWidth).toBe("100%");
-    const buttons = screen.getAllByRole("button");
-    expect(buttons).toHaveLength(8);
-    for (const button of buttons) {
-      expect(button.parentElement).toBe(actions);
-      expect(getComputedStyle(button).flexShrink).toBe("0");
-    }
-    const monitor = screen.getByRole("button", { name: "Open monitor" });
+    const buttons = actions.querySelectorAll("button");
+    expect(buttons).toHaveLength(4);
+    for (const button of buttons) expect(getComputedStyle(button).flexShrink).toBe("0");
+    const monitor = screen.getByRole("button", { name: "Edit" });
     // A single action also needs to fit when the scrollbar takes up part of the narrow pane.
     const monitorStyle = getComputedStyle(monitor);
     expect(monitorStyle.maxWidth).toBe("100%");

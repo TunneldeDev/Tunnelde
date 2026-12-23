@@ -1,3 +1,4 @@
+import { openHostEditor } from "@/store/workspace/hostEditor";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -130,7 +131,10 @@ export function ConnectionMethodsDialog({ onClose }: { onClose: () => void }) {
     if (pending || !canStart) return;
     if (internal) {
       if (sshHost) useDialogs.getState().openConnect(sshHost);
-      else useDialogs.getState().openHost();
+      else {
+        onClose();
+        openHostEditor();
+      }
       return;
     }
     let request: ExternalConnection;

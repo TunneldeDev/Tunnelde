@@ -219,7 +219,8 @@ export async function runPluginWorkspaceRequest(
       const tabId = text(params, "tabId");
       const tab = workspace.tabs.find((item) => item.id === tabId);
       if (!tab) throw new Error("tab.notFound");
-      const dirty = tab.kind === "editor" && useEditors.getState().isDirty(tabId);
+      const dirty =
+        !!tab.hostEdit?.dirty || (tab.kind === "editor" && useEditors.getState().isDirty(tabId));
       if (dirty && useDialogs.getState().dialog.kind !== "none") throw new Error("dialog.busy");
       await authorizeRequest();
       closeTab(tab);

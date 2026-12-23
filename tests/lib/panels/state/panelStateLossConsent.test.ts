@@ -27,9 +27,9 @@ it("denies cancellation and does not reuse old consent", async () => {
   expect(await next).toBe(false);
 });
 it("does not replace another dialog or close its replacement", async () => {
-  useDialogs.getState().openHost();
+  useDialogs.getState().openGroup();
   await expect(confirmPanelStateLoss(views, () => true)).rejects.toThrow("dialog.busy");
-  expect(useDialogs.getState().dialog.kind).toBe("host");
+  expect(useDialogs.getState().dialog.kind).toBe("group");
   useDialogs.getState().close();
   const pending = confirmPanelStateLoss(views, () => true);
   useDialogs.getState().openGroup();

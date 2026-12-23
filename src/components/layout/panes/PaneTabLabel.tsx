@@ -93,7 +93,7 @@ export function TabLabel({ tab }: { tab: WorkspaceTab }) {
     return (
       <>
         {tab.title}
-        {dirty ? " •" : ""}
+        {dirty || tab.hostEdit?.dirty ? " •" : ""}
       </>
     );
   }

@@ -6,6 +6,7 @@ export type HostDetailOperation =
   | "sftp"
   | "favorite"
   | "edit"
+  | "editRoute"
   | "editRdpSettings"
   | "delete"
   | "duplicate";

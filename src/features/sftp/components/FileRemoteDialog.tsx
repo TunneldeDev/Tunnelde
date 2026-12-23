@@ -1,3 +1,4 @@
+import { openHostEditor } from "@/store/workspace/hostEditor";
 import { HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { Plus, Server } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -10,7 +11,6 @@ import { Dialog } from "@/components/ui/overlay/Dialog";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
 import type { Host, SshSession } from "@/lib/api/types";
 import { hostSubtitle } from "@/lib/text/format";
-import { useDialogs } from "@/store/ui/dialogs";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSsh } from "@/store/session/ssh";
 
@@ -64,7 +64,7 @@ export function FileRemoteDialog({
           leading={<Plus size={13} />}
           onClick={() => {
             onClose();
-            useDialogs.getState().openHost();
+            openHostEditor();
           }}
         >
           {t("sidebar.newHost")}

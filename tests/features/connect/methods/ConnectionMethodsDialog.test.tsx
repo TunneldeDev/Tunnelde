@@ -84,7 +84,7 @@ describe("connection methods", () => {
     fireEvent.click(button("Connection methods"));
     expect(useDialogs.getState().dialog.kind).toBe("connectionMethods");
     fireEvent.click(button("New host"));
-    expect(useDialogs.getState().dialog.kind).toBe("host");
+    expect(useWorkspace.getState().tabs.some((tab) => tab.hostEdit && !tab.hostId)).toBe(true);
     expect(shortcutCommands().find((cmd) => cmd.id === "connection.methods")?.label).toBe(
       "connectionMethods.title",
     );
@@ -100,12 +100,12 @@ describe("connection methods", () => {
     expect(invoke()).not.toHaveBeenCalled();
   });
 
-  it("keeps SSH creation and reviewed terminal connection in their existing dialogs", () => {
+  it("opens SSH creation in a host panel and keeps the reviewed connection dialog", () => {
     open();
     expect(screen.getByRole("radiogroup", { name: "Connection methods" })).toBeTruthy();
     expect(document.activeElement).toBe(radio("SSH"));
     fireEvent.click(button("New host"));
-    expect(useDialogs.getState().dialog).toMatchObject({ kind: "host", host: null });
+    expect(useWorkspace.getState().tabs.some((tab) => tab.hostEdit && !tab.hostId)).toBe(true);
     select("SSH host", /Lab/);
     fireEvent.click(button("Connect"));
     expect(useDialogs.getState().dialog).toMatchObject({

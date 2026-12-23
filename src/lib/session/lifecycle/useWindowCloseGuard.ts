@@ -1,3 +1,4 @@
+import { unsavedHosts } from "@/store/workspace/hostEditor";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
@@ -44,20 +45,28 @@ export function useWindowCloseGuard(): void {
     function onCloseRequested() {
       if (!alive || closing || keepsWindow()) return;
       const editors = useEditors.getState();
+      const hosts = unsavedHosts();
       const dirty = Object.values(editors.entries).filter((entry) => editors.isDirty(entry.tabId));
-      if (!dirty.length) {
+      if (!dirty.length && !hosts) {
         void closeWindow();
         return;
       }
       const dialog = useDialogs.getState().dialog;
-      if (useSettings.getState().settings.editorDraftRecovery) {
+      if (!hosts && useSettings.getState().settings.editorDraftRecovery) {
         void closeWindow();
         return;
       }
       if (dialog.kind === "confirm" && dialog.onConfirm === closeWindow) return;
       useDialogs.getState().confirm({
         title: i18n.t("window.unsavedTitle"),
-        body: i18n.t("window.unsavedBody", { names: dirty.map((entry) => entry.name).join(", ") }),
+        body: [
+          dirty.length
+            ? i18n.t("window.unsavedBody", { names: dirty.map((entry) => entry.name).join(", ") })
+            : "",
+          hosts,
+        ]
+          .filter(Boolean)
+          .join("\n"),
         confirmLabel: i18n.t("window.discardAndClose"),
         danger: true,
         onConfirm: closeWindow,

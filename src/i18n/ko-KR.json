@@ -209,6 +209,14 @@
     "clearSearch": "호스트 검색 지우기"
   },
   "host": {
+    "basic": "기본 정보",
+    "identity": "인증",
+    "organization": "그룹, 태그 및 메모",
+    "stored": "저장됨",
+    "replace": "변경",
+    "saveOptions": "저장 옵션",
+    "saveConnect": "저장 후 연결",
+    "unsaved": "다음 호스트의 저장하지 않은 변경 사항이 사라집니다: {{names}}.",
     "protocol": "프로토콜",
     "invalidProtocol": "이 작업에서 지원하지 않는 프로토콜입니다.",
     "removeSshSettings": "저장하면 이 호스트의 SSH 프록시 및 점프 호스트 설정이 지워지고 저장된 SSH 비밀번호 및 키 파일과의 연결이 해제됩니다.",
@@ -3594,6 +3602,7 @@
     "externalVnc": "이 연결에 외부 VNC 클라이언트 사용"
   },
   "rdp": {
+    "devices": "장치 및 입력",
     "sendCtrlAltDelete": "Ctrl+Alt+Del 보내기",
     "title": "RDP 데스크톱",
     "open": "데스크톱 열기",

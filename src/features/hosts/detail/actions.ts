@@ -21,6 +21,7 @@ export async function executeHostDetailAction(
       "sftp",
       "favorite",
       "edit",
+      "editRoute",
       "editRdpSettings",
       "delete",
       "duplicate",

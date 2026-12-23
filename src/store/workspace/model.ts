@@ -18,6 +18,15 @@ export interface WorkspaceTab {
   preview?: boolean;
   /** Collapsed docked sidebars remain in their original group and layout. */
   hidden?: boolean;
+  /** Main-only editor seed and lifecycle flags. Form inputs stay in the mounted page. */
+  hostEdit?: {
+    initial: Host | null;
+    groupId?: string | null;
+    section?: "rdp" | "route";
+    restorePreview: boolean;
+    dirty: boolean;
+    saving: boolean;
+  };
   filePane?: FilePaneOptions;
   /** Live remote target of a file view; recomputed when its sources change. */
   fileSessionId?: string | null;

@@ -35,7 +35,9 @@ import { ContextMenuHost } from "@/components/ui/overlay/ContextMenu";
 
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
 
-vi.mock("@/lib/session/connections/connectHost", () => ({ connectHostDirectly: vi.fn(async () => undefined) }));
+vi.mock("@/lib/session/connections/connectHost", () => ({
+  connectHostDirectly: vi.fn(async () => undefined),
+}));
 
 const host = (id: string, name: string, sortOrder: number): Host => ({
   id,
@@ -78,7 +80,6 @@ beforeEach(() => {
   useContextMenu.setState({ menu: null });
   useHosts.setState({ hosts: [host("a", "alpha", 0), host("b", "beta", 1)], groups: [] });
   useDialogs.setState({
-    openHost: vi.fn(),
     openGroup: vi.fn(),
     openConnect: vi.fn(),
     confirm: vi.fn(),
@@ -109,8 +110,12 @@ describe("HostTree keyboard navigation", () => {
       fireEvent.keyDown(tree, { key: "ArrowDown" });
       expect(tree.getAttribute("aria-activedescendant")).toBe("host-1");
       expect(icon).toHaveBeenCalledTimes(2);
-      expect(screen.getByText("Row 0").closest(".host-row")?.getAttribute("aria-selected")).toBe("false");
-      expect(screen.getByText("Row 1").closest(".host-row")?.getAttribute("aria-selected")).toBe("true");
+      expect(screen.getByText("Row 0").closest(".host-row")?.getAttribute("aria-selected")).toBe(
+        "false",
+      );
+      expect(screen.getByText("Row 1").closest(".host-row")?.getAttribute("aria-selected")).toBe(
+        "true",
+      );
     } finally {
       icon.mockRestore();
     }
@@ -295,7 +300,13 @@ describe("HostTree keyboard navigation", () => {
     useHosts.getState().setSourceHosts([
       {
         ...host("source:one", "Dynamic node", 0),
-        source: { pluginId: "inventory", pluginName: "Inventory", id: "cloud", label: "Cloud", entryId: "one" },
+        source: {
+          pluginId: "inventory",
+          pluginName: "Inventory",
+          id: "cloud",
+          label: "Cloud",
+          entryId: "one",
+        },
       },
     ]);
     render(<HostTree />);

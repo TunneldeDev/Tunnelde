@@ -15,7 +15,6 @@ export interface ConfirmOptions {
 export type DialogState =
   | { kind: "none" }
   | { kind: "connectionMethods" }
-  | { kind: "host"; host: Host | null; groupId?: string | null; section?: "rdp" }
   | { kind: "group"; group: Group | null }
   | {
       kind: "connect";
@@ -30,7 +29,6 @@ export type DialogState =
 interface DialogStore {
   dialog: DialogState;
   openConnectionMethods: () => void;
-  openHost: (host?: Host | null, groupId?: string | null, section?: "rdp") => void;
   openGroup: (group?: Group | null) => void;
   openConnect: (
     host: Host,
@@ -52,8 +50,6 @@ export const useDialogs = create<DialogStore>((set, get) => {
   return {
     dialog: { kind: "none" },
     openConnectionMethods: () => replace({ kind: "connectionMethods" }),
-    openHost: (host = null, groupId = null, section) =>
-      replace({ kind: "host", host, groupId, section }),
     openGroup: (group = null) => replace({ kind: "group", group }),
     openConnect: (host, after = "terminal", intent = "connect", error, onClosed) =>
       replace({ kind: "connect", host, after, intent, error, ...(onClosed ? { onClosed } : {}) }),

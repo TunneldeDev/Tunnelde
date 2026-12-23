@@ -301,6 +301,14 @@
     "clearSearch": "清空主机搜索"
   },
   "host": {
+    "basic": "基本信息",
+    "identity": "身份验证",
+    "organization": "分组、标签与备注",
+    "stored": "已保存",
+    "replace": "更换",
+    "saveOptions": "保存选项",
+    "saveConnect": "保存并连接",
+    "unsaved": "以下主机的未保存修改将丢失：{{names}}。",
     "protocol": "协议",
     "invalidProtocol": "该操作不支持此主机协议。",
     "removeSshSettings": "保存后会清除此主机的 SSH 代理和跳板机设置，并解除与已保存的 SSH 密码和密钥文件的关联。",
@@ -3595,6 +3603,7 @@
     "externalVnc": "本次连接使用外部 VNC 客户端"
   },
   "rdp": {
+    "devices": "设备与交互",
     "sendCtrlAltDelete": "发送 Ctrl+Alt+Del",
     "title": "RDP 桌面",
     "open": "打开桌面",

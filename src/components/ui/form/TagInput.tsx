@@ -6,6 +6,7 @@ export interface TagInputHandle {
 }
 export interface TagInputProps {
   value: string[];
+  onDraftChange?: (dirty: boolean) => void;
   onChange: (next: string[]) => void;
   label: string;
   placeholder?: string;
@@ -18,13 +19,18 @@ export interface TagInputProps {
 export function TagInput({
   value,
   onChange,
+  onDraftChange,
   label,
   placeholder,
   max = 12,
   ref,
   suggestions = [],
 }: TagInputProps) {
-  const [draft, setDraft] = useState("");
+  const [draft, updateDraft] = useState("");
+  const setDraft = (text: string) => {
+    updateDraft(text);
+    onDraftChange?.(!!text.trim());
+  };
   const [focused, setFocused] = useState(false);
   const [highlight, setHighlight] = useState(-1);
   const [suggestionsHidden, setSuggestionsHidden] = useState(false);

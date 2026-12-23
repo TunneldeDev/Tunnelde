@@ -1,3 +1,4 @@
+import { openHostEditor } from "@/store/workspace/hostEditor";
 import { requestApplicationAction } from "@/lib/session/lifecycle/restart";
 import { useDialogs } from "@/store/ui/dialogs";
 import { useNavigation } from "@/store/workspace/navigation";
@@ -40,7 +41,7 @@ export function runWorkbenchCommand(id: string, openPalette?: () => void): boole
     workspace.openPage("settings");
   } else if (id === "page.settings" || id === "page.welcome" || id === "page.about")
     workspace.openPage(id.slice(5) as "settings" | "welcome" | "about");
-  else if (id === "host.new") useDialogs.getState().openHost();
+  else if (id === "host.new") openHostEditor();
   else if (id === "connection.methods") useDialogs.getState().openConnectionMethods();
   else if (id === "sidebar.toggle") useNavigation.getState().toggleSidebar();
   else if (id === "sidebar.knownHosts") useNavigation.getState().showSidebar("knownHosts");
