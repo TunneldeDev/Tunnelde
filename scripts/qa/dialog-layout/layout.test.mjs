@@ -39,7 +39,7 @@ before(async () => {
     root,
     logLevel: "error",
     build: { outDir: output },
-    preview: { port: 0 },
+    preview: { host: "127.0.0.1", strictPort: false },
   });
 });
 
