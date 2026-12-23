@@ -83,9 +83,8 @@ it.each(["connect", "lock", "failed publication"])(
     expect(screen.getByLabelText("Password")).toHaveProperty("value", "");
     expect(screen.getByLabelText("Password")).toHaveProperty("disabled", false);
     expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "DRAFT");
-    expect(
-      screen.getByRole("switch", { name: "Remember password" }).getAttribute("aria-checked"),
-    ).toBe("false");
+    expect(screen.queryByRole("switch", { name: "Remember password" })).toBeNull();
+    expect(owner.controller.capture().fields["rdp.remember"]).toBe(false);
     expect(screen.getByRole("button", { name: "Connect" })).toHaveProperty("disabled", false);
     expect(loads()).toHaveLength(1);
     expect(rdpApi.connect).toHaveBeenCalledOnce();

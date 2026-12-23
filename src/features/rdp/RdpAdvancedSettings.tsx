@@ -127,6 +127,7 @@ interface SettingsDialogProps {
   open: boolean;
   connected: boolean;
   needsPassword?: boolean;
+  canPersist?: boolean;
   value: RdpConnectionOptions;
   display: RdpDisplay;
   onClose: () => void;
@@ -135,6 +136,7 @@ interface SettingsDialogProps {
     display: RdpDisplay,
     reconnect: boolean,
     password?: string,
+    persist?: boolean,
   ) => Promise<boolean>;
 }
 
@@ -142,6 +144,7 @@ function SettingsDialogContent({
   open,
   connected,
   needsPassword = false,
+  canPersist = false,
   value,
   display,
   onClose,
@@ -151,6 +154,7 @@ function SettingsDialogContent({
   const [draft, setDraft] = useState(value);
   const [draftDisplay, setDraftDisplay] = useState(display);
   const [confirming, setConfirming] = useState(false);
+  const [persist, setPersist] = useState(false);
   const [saving, setSaving] = useState(false);
   const [password, setPassword] = useState("");
   const passwordId = useId();
@@ -161,9 +165,17 @@ function SettingsDialogContent({
     setSaving(true);
     try {
       const saved =
-        reconnect && needsPassword
-          ? await onSave(draft, draftDisplay, true, password)
-          : await onSave(draft, draftDisplay, reconnect);
+        canPersist && persist
+          ? await onSave(
+              draft,
+              draftDisplay,
+              reconnect,
+              reconnect && needsPassword ? password : undefined,
+              true,
+            )
+          : reconnect && needsPassword
+            ? await onSave(draft, draftDisplay, true, password)
+            : await onSave(draft, draftDisplay, reconnect);
       if (saved) onClose();
     } finally {
       setPassword("");
@@ -183,8 +195,8 @@ function SettingsDialogContent({
           <>
             <Button
               key="save-later"
-              autoFocus={!needsPassword}
-              disabled={saving}
+              autoFocus={!needsPassword && (!canPersist || persist)}
+              disabled={saving || (canPersist && !persist)}
               onClick={() => void save(false)}
             >
               {t("rdp.saveForLater")}
@@ -213,7 +225,7 @@ function SettingsDialogContent({
             </Button>
             <Button
               variant="primary"
-              disabled={!changed || saving}
+              disabled={(!changed && !(canPersist && persist)) || saving}
               onClick={() =>
                 connected && rdpSettingsRequireReconnect(value, draft)
                   ? setConfirming(true)
@@ -226,7 +238,18 @@ function SettingsDialogContent({
         )
       }
     >
-      {confirming ? <p>{t("rdp.reconnectSettingsHint")}</p> : null}
+      {canPersist && (
+        <SwitchRow
+          rowClassName="rdp-save-defaults"
+          label={t("rdp.persist")}
+          checked={persist}
+          disabled={saving}
+          onChange={setPersist}
+          hintPresentation="inline"
+          hint={t(confirming ? "rdp.persistForLater" : "rdp.sessionOnly")}
+        />
+      )}
+      {confirming && !canPersist ? <p>{t("rdp.reconnectSettingsHint")}</p> : null}
       {confirming && needsPassword ? (
         <Field label={t("connect.password")} htmlFor={passwordId}>
           <PasswordInput

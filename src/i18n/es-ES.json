@@ -3617,6 +3617,9 @@
     "externalVnc": "Usar un cliente VNC externo para esta conexión"
   },
   "rdp": {
+    "persist": "Guardar como valores del host",
+    "persistForLater": "Es necesario volver a conectar. Active esta opción para aplicar los cambios en la próxima conexión.",
+    "sessionOnly": "Si se desactiva, los cambios solo se aplican a esta sesión.",
     "devices": "Dispositivos y entrada",
     "sendCtrlAltDelete": "Enviar Ctrl+Alt+Supr",
     "title": "Escritorio RDP",

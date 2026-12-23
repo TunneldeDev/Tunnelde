@@ -77,15 +77,8 @@ beforeEach(() => {
   );
   vi.mocked(rdpApi.disconnect).mockImplementation(async () => state({ generation, revision: 1 }));
   vi.mocked(rdpApi.profile).mockImplementation(async (request) => {
-    if (request.action === "save") {
-      const options =
-        !request.password && stored.password
-          ? { ...request.options, domain: stored.options.domain }
-          : request.options;
-      stored = { password: request.password ?? stored.password, options };
-    } else if (request.action === "forget") {
-      stored = { password: null, options: request.options };
-    }
+    if (request.action === "saveCredential") stored = { ...stored, password: request.password };
+    if (request.action === "forgetCredential") stored = { ...stored, password: null };
     return { ...stored };
   });
 });
@@ -105,7 +98,6 @@ describe("RDP Remember password submission", () => {
       vi.mocked(rdpApi.profile).mockClear();
       vi.mocked(rdpApi.connect).mockClear();
       fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
-      fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "WORK" } });
       fireEvent.change(screen.getByLabelText("Password"), {
         target: { value: "one-login-secret" },
       });
@@ -114,27 +106,21 @@ describe("RDP Remember password submission", () => {
       fireEvent.blur(screen.getByLabelText("Custom width"));
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      await waitFor(() =>
-        expect(rdpApi.profile).toHaveBeenCalledWith({
-          action: "save",
-          target: savedTarget,
-          options: expect.objectContaining({ domain: "WORK", customWidth: 1920 }),
-        }),
-      );
+      expect(rdpApi.profile).not.toHaveBeenCalled();
       expect(stored.password).toBe("old-vault-secret");
       expect(stored.options.domain).toBe("QA");
       fireEvent.click(screen.getByRole("button", { name: "Connect" }));
       await screen.findByText("Desktop pixels");
       expect(rdpApi.profile).toHaveBeenLastCalledWith({
-        action: "forget",
+        action: "forgetCredential",
         target: savedTarget,
-        options: expect.objectContaining({ domain: "WORK", customWidth: 1920 }),
+        domain: "QA",
       });
       expect(rdpApi.connect).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           ...target,
           password: "one-login-secret",
-          domain: "WORK",
+          domain: "QA",
           customWidth: 1920,
         }),
       );
@@ -142,15 +128,36 @@ describe("RDP Remember password submission", () => {
       vi.mocked(rdpApi.connect).mockClear();
       open();
       await waitFor(() =>
-        expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "WORK"),
+        expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA"),
       );
       expect(screen.getByLabelText("Password")).toHaveProperty("value", "");
       expect(
         screen.getByRole("switch", { name: "Remember password" }).getAttribute("aria-checked"),
       ).toBe("false");
       fireEvent.click(screen.getByText("Advanced RDP settings"));
-      expect(screen.getByLabelText("Custom width")).toHaveProperty("value", "1920");
+      expect(screen.getByLabelText("Custom width")).toHaveProperty("value", "1600");
       expect(rdpApi.connect).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([false, true])(
+    "keeps another domain temporary even when opting out first (%s)",
+    async (optOut) => {
+      open(true);
+      await waitFor(() =>
+        expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "QA"),
+      );
+      if (optOut) fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
+      fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "TEMP" } });
+      expect(screen.queryByRole("switch", { name: "Remember password" })).toBeNull();
+      fireEvent.change(screen.getByLabelText("Password"), { target: { value: "temporary" } });
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+      await screen.findByText("Desktop pixels");
+      expect(rdpApi.profile).toHaveBeenCalledExactlyOnceWith({
+        action: "load",
+        target: savedTarget,
+      });
+      expect(stored.password).toBe("old-vault-secret");
     },
   );
 

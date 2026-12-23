@@ -99,14 +99,13 @@ describe("RDP login draft across native window handoff", () => {
     );
     expect(screen.getByLabelText("Password")).toHaveProperty("value", value);
     expect(screen.getByLabelText("Domain (optional)")).toHaveProperty("value", "DRAFT");
-    expect(
-      screen.getByRole("switch", { name: "Remember password" }).getAttribute("aria-checked"),
-    ).toBe("false");
+    expect(screen.queryByRole("switch", { name: "Remember password" })).toBeNull();
+    expect(destination.controller.capture().fields["rdp.remember"]).toBe(false);
     expect(loads()).toHaveLength(1);
     expect(rdpApi.connect).toHaveBeenCalledOnce();
     expect(saves()).toHaveLength(saveCount);
     const restored = destination.controller.capture();
-    for (const key of ["rdp.login", "rdp.remember", "rdp.display", "rdp.options"])
+    for (const key of ["rdp.login", "rdp.remember", "rdp.display", "rdp.options", "rdp.defaults"])
       expect(restored.fields[key]).toEqual(capsule.fields[key]);
 
     // A second move must retain the same draft without another vault load.

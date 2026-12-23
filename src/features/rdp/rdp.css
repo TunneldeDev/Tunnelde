@@ -300,6 +300,13 @@
   font-size: 16px;
   font-weight: 600;
 }
+
+.rdp-save-defaults:not(:last-child) {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--td-border);
+}
+
 .desktop-login .form-row,
 .rdp-advanced .form-row {
   display: grid;

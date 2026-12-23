@@ -100,7 +100,7 @@ describe("VNC desktop lifecycle", () => {
       act(() => useHosts.setState({ hosts: [savedVncHost({ ...target, ...edit })] }));
       act(() => client.dispatchEvent(new Event("connect")));
       expect(desktopHostProfile).not.toHaveBeenCalledWith(
-        expect.objectContaining({ action: "save" }),
+        expect.objectContaining({ action: "saveCredential" }),
       );
       expect(hostApi.markHostUsed).not.toHaveBeenCalled();
     },
@@ -141,15 +141,15 @@ describe("VNC desktop lifecycle", () => {
       });
       if (finalUsername === "alex") {
         expect(desktopHostProfile).toHaveBeenLastCalledWith({
-          action: "save",
+          action: "saveCredential",
           target: { ...target, protocol: "vnc" },
           password: "latest-fixture-password",
-          options: { domain: "", display: "window", fit: false },
+          domain: "",
         });
         expect(hostApi.markHostUsed).toHaveBeenCalledWith(target.hostId);
       } else {
         expect(desktopHostProfile).not.toHaveBeenCalledWith(
-          expect.objectContaining({ action: "save" }),
+          expect.objectContaining({ action: "saveCredential" }),
         );
         expect(hostApi.markHostUsed).not.toHaveBeenCalled();
       }
@@ -194,13 +194,13 @@ describe("VNC desktop lifecycle", () => {
       });
       act(() => client.dispatchEvent(new Event("connect")));
       expect(desktopHostProfile).not.toHaveBeenCalledWith(
-        expect.objectContaining({ action: "save" }),
+        expect.objectContaining({ action: "saveCredential" }),
       );
       expect(hostApi.markHostUsed).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: "Fit to view" }));
       expect(client.scaleViewport).toBe(true);
       expect(desktopHostProfile).not.toHaveBeenCalledWith(
-        expect.objectContaining({ action: "save" }),
+        expect.objectContaining({ action: "saveCredential" }),
       );
     },
   );
@@ -236,21 +236,21 @@ describe("VNC desktop lifecycle", () => {
       act(() => client.dispatchEvent(new Event("connect")));
       if (remember)
         expect(desktopHostProfile).toHaveBeenLastCalledWith({
-          action: "save",
+          action: "saveCredential",
           target: { ...target, protocol: "vnc" },
           password: "same-user-fixture-password",
-          options: { domain: "", display: "window", fit: false },
+          domain: "",
         });
       else
         expect(desktopHostProfile).not.toHaveBeenCalledWith(
-          expect.objectContaining({ action: "save" }),
+          expect.objectContaining({ action: "saveCredential" }),
         );
       expect(hostApi.markHostUsed).toHaveBeenCalledOnce();
       expect(hostApi.markHostUsed).toHaveBeenCalledWith(target.hostId);
     },
   );
 
-  it("loads saved credentials for double click, remembers successful authentication and keeps fit current", async () => {
+  it("uses the saved password without rewriting it and persists fit only on explicit request", async () => {
     const target = { ...props.target, hostId: "saved", username: "alex" };
     useHosts.setState({ hosts: [savedVncHost(target)] });
     render(<VncDesktopPage {...props} target={target} />);
@@ -262,14 +262,34 @@ describe("VNC desktop lifecycle", () => {
     expect(client.scaleViewport).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Fit to view" }));
     act(() => client.dispatchEvent(new Event("connect")));
-    await waitFor(() =>
-      expect(desktopHostProfile).toHaveBeenLastCalledWith({
-        action: "save",
-        target: { ...target, protocol: "vnc" },
-        password: "vault-secret",
-        options: { domain: "", display: "window", fit: true },
-      }),
+    expect(desktopHostProfile).toHaveBeenCalledTimes(1);
+    vi.mocked(desktopHostProfile).mockResolvedValueOnce({
+      password: null,
+      options: { domain: "", display: "window", fit: true },
+    });
+    expect(client.scaleViewport).toBe(true);
+    expect(desktopHostProfile).not.toHaveBeenCalledWith(
+      expect.objectContaining({ action: "saveDefaults" }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Save as host defaults" }));
+    expect(desktopHostProfile).toHaveBeenLastCalledWith({
+      action: "saveDefaults",
+      target: { ...target, protocol: "vnc" },
+      previous: expect.objectContaining({ fit: false }),
+      options: expect.objectContaining({ fit: true }),
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Save as host defaults" })).toBeNull(),
+    );
+  });
+
+  it("does not offer to persist a temporary desktop's viewport", () => {
+    render(<VncDesktopPage {...props} />);
+    connect();
+    act(() => client.dispatchEvent(new Event("connect")));
+    fireEvent.click(screen.getByRole("button", { name: "Fit to view" }));
+    expect(screen.queryByRole("button", { name: "Save as host defaults" })).toBeNull();
+    expect(desktopHostProfile).not.toHaveBeenCalled();
   });
 
   it("ignores saved credentials returned after the destination was edited", async () => {

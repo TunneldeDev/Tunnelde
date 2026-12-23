@@ -1,7 +1,11 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { StoreApi } from "zustand/vanilla";
 import { notifyError } from "@/lib/api/errors";
-import type { DesktopHostTarget } from "@/lib/api/desktopHosts";
+import type {
+  DesktopHostTarget,
+  DesktopHostOptions,
+  DesktopHostRequest,
+} from "@/lib/api/desktopHosts";
 import type { RdpSessionSnapshot } from "@/lib/api/rdp";
 import type { RdpDesktopApi } from "./windowServices";
 import type { LoginDraft } from "./loginDraft";
@@ -17,6 +21,8 @@ interface Props {
   savedPasswordAvailable: boolean;
   onSavedPassword: (available: boolean) => void;
   savedTarget: DesktopHostTarget | null;
+  defaults?: DesktopHostOptions | null;
+  onDefaults?: (options: DesktopHostOptions) => void;
   profileReady: boolean;
   profileLoaded: boolean;
   ready: boolean;
@@ -78,31 +84,33 @@ export function useRdpLoginActions(props: Props) {
       );
     };
   };
-  const saveProfile = async (
-    display: RdpDisplay,
-    options: RdpConnectionOptions,
-    credential: { action: "save"; password?: string } | { action: "forget" } = { action: "save" },
-  ) => {
+  const writeProfile = async (request: DesktopHostRequest) => {
     const p = current.current;
-    if (!p.savedTarget) return true;
     if (!p.profileReady || !p.viewActive.current) return false;
     const valid = authority();
-    const request = {
-      ...credential,
-      target: p.savedTarget,
-      options: { domain: p.draft.domain, display, ...options },
-    };
     const task = saveQueue.current
       .catch(() => undefined)
       .then(() => (valid() ? p.api.profile(request) : undefined));
     saveQueue.current = task;
     try {
-      await task;
-      return valid();
+      const result = await task;
+      if (!valid() || !result) return false;
+      if (request.action === "saveDefaults") p.onDefaults?.(result.options);
+      return true;
     } catch (reason) {
       if (valid()) void notifyError(reason, { domain: "rdp", operation: "saveProfile" });
       return false;
     }
+  };
+  const saveDefaults = async (display: RdpDisplay, options: RdpConnectionOptions) => {
+    const { savedTarget: target, defaults: previous, profileLoaded, draft } = current.current;
+    if (!profileLoaded || !previous || !target || previous.domain !== draft.domain) return false;
+    return writeProfile({
+      action: "saveDefaults",
+      target,
+      previous,
+      options: { ...previous, display, ...options },
+    });
   };
   const connect = async (
     display: RdpDisplay,
@@ -110,6 +118,7 @@ export function useRdpLoginActions(props: Props) {
     reconnect = false,
     explicit = false,
     reconnectPassword?: string,
+    persist = false,
   ) => {
     const p = current.current;
     if (!p.ready || !p.profileReady || !p.viewActive.current || p.loginAttempt.getState())
@@ -121,9 +130,11 @@ export function useRdpLoginActions(props: Props) {
     try {
       let password = reconnect ? (reconnectPassword ?? "") : p.password;
       let loadedPassword = false;
+      const sameDomain = !p.defaults || p.defaults.domain === p.draft.domain;
       if (
         !password &&
         explicit &&
+        sameDomain &&
         p.remember &&
         p.profileLoaded &&
         p.savedTarget &&
@@ -160,13 +171,33 @@ export function useRdpLoginActions(props: Props) {
       if (!reconnect && !loadedPassword) await p.writePassword(password);
       if (!admitted()) return false;
       if (reconnect) {
-        if (!(await saveProfile(display, options))) return false;
-      } else if (explicit && !p.remember) {
-        // An unchanged prefilled password can still be used for this login.
-        if (!(await saveProfile(display, options, { action: "forget" }))) return false;
+        if (persist && !(await saveDefaults(display, options))) return false;
+      } else if (p.savedTarget && sameDomain && explicit && !p.remember) {
+        if (
+          !(await writeProfile({
+            action: "forgetCredential",
+            target: p.savedTarget,
+            domain: p.draft.domain,
+          }))
+        )
+          return false;
         p.onSavedPassword(false);
-      } else if (p.remember && !loadedPassword && passwordRevision.current > 0) {
-        if (!(await saveProfile(display, options, { action: "save", password }))) return false;
+      } else if (
+        p.savedTarget &&
+        p.remember &&
+        !loadedPassword &&
+        passwordRevision.current > 0 &&
+        sameDomain
+      ) {
+        if (
+          !(await writeProfile({
+            action: "saveCredential",
+            target: p.savedTarget,
+            password,
+            domain: p.draft.domain,
+          }))
+        )
+          return false;
         p.onSavedPassword(true);
       }
       if (!admitted()) return false;
@@ -206,5 +237,5 @@ export function useRdpLoginActions(props: Props) {
       if (p.loginAttempt.getState() === attempt) p.loginAttempt.setState(null, true);
     }
   };
-  return { changePassword, connect, saveProfile };
+  return { changePassword, connect, saveDefaults };
 }

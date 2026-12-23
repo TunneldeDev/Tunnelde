@@ -3617,6 +3617,9 @@
     "externalVnc": "Utiliser un client VNC externe pour cette connexion"
   },
   "rdp": {
+    "persist": "Enregistrer par défaut pour cet hôte",
+    "persistForLater": "Une reconnexion est nécessaire. Activez cette option pour appliquer les changements à la prochaine connexion.",
+    "sessionOnly": "Sinon, les changements s’appliquent uniquement à cette session.",
     "devices": "Périphériques et saisie",
     "sendCtrlAltDelete": "Envoyer Ctrl+Alt+Suppr",
     "title": "Bureau RDP",

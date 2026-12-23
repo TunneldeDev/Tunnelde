@@ -3603,6 +3603,9 @@
     "externalVnc": "Use an external VNC client for this connection"
   },
   "rdp": {
+    "persist": "Save as host defaults",
+    "persistForLater": "These changes require a reconnect. Turn this on to apply them the next time you connect.",
+    "sessionOnly": "Changes apply only to this session unless saved as defaults.",
     "devices": "Devices and input",
     "sendCtrlAltDelete": "Send Ctrl+Alt+Del",
     "title": "RDP desktop",

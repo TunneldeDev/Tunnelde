@@ -47,7 +47,7 @@ export const profile: DesktopHostProfile = {
 export const loads = () =>
   vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "load");
 export const saves = () =>
-  vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "save");
+  vi.mocked(rdpApi.profile).mock.calls.filter(([r]) => r.action === "saveDefaults");
 export const securityListeners = new Set<() => void>();
 let current: RdpSessionSnapshot;
 
@@ -148,9 +148,9 @@ export function fixture() {
     await screen.findByText("Desktop pixels");
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await screen.findByLabelText("Password");
+    fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
     fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "DRAFT" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value } });
-    fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
     return source;
   }
   async function capture(source: ReturnType<typeof mount>) {

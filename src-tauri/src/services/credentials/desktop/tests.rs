@@ -92,16 +92,15 @@ fn settings_only_save_cannot_move_a_remembered_password_to_a_different_domain() 
             domain: "ORIGINAL".into(),
             ..Default::default()
         };
-        save_options(conn, &target, options.clone(), true)?;
+        write_options(conn, &target.host_id, &options)?;
+        let previous = options.clone();
         options.domain = "EDITED".into();
         options.display = "1280x800".into();
-        let saved = save_options(conn, &target, options.clone(), false)?;
-        assert_eq!(saved.domain, "ORIGINAL");
-        let loaded = load_options(conn, &target.host_id)?;
-        assert_eq!(loaded.domain, "ORIGINAL");
-        assert_eq!(loaded.display, "1280x800");
-        save_options(conn, &target, options, true)?;
-        assert_eq!(load_options(conn, &target.host_id)?.domain, "EDITED");
+        assert!(save_defaults(conn, &target, &previous, &options).is_err());
+        assert!(load_options(conn, &target.host_id)? == previous);
+        options.domain = previous.domain.clone();
+        save_defaults(conn, &target, &previous, &options)?;
+        assert!(load_options(conn, &target.host_id)? == options);
         Ok(())
     })
     .unwrap();
@@ -178,7 +177,8 @@ fn desktop_options_persist_cursor_mode_and_accept_legacy_defaults() {
     .unwrap();
     options.validate().unwrap();
     let request: Request = serde_json::from_value(serde_json::json!({
-        "action": "save",
+        "action": "saveDefaults",
+        "previous": {},
         "target": {
             "hostId": target.host_id,
             "protocol": "rdp",
@@ -189,7 +189,7 @@ fn desktop_options_persist_cursor_mode_and_accept_legacy_defaults() {
         "options": options
     }))
     .unwrap();
-    let Request::Save {
+    let Request::SaveDefaults {
         options: request_options,
         ..
     } = request

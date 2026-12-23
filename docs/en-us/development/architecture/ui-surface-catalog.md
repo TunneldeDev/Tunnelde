@@ -141,7 +141,7 @@ Tab reaches its first control. Fullscreen is preserved. Tab, Shift+Tab and Escap
 remain remote input, and IME composition and AltGraph bypass the return shortcut.
 The compact endpoint/status group and hint share a row when they fit. The hint
 wraps below for narrow or long-content toolbars and occupies no canvas space.
-The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. Target, status and actions share one row when space permits. The resolution selector reserves a readable width, long addresses truncate, and narrow panels wrap actions while keeping status and buttons visible. The host editor includes Advanced RDP settings before connecting. The session toolbar keeps the action available during a session, in fullscreen and for one-time endpoints. Restore defaults edits the draft. Save applies display, cursor and shortcut changes live and offers immediate or deferred reconnect for negotiated options. Shared notifications carry errors while certificate review stays in the tab. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Domain, display and advanced preferences are saved for the exact saved host. Normal close and Close others release the desktop.
+The toolbar offers fixed desktop resolutions, a validated custom width and height, or window following, Ctrl+Alt+Del, full screen with `Ctrl+Alt+Enter` and an explicit exit button, and disconnect. Target, status and actions share one row when space permits. The resolution selector reserves a readable width, long addresses truncate, and narrow panels wrap actions while keeping status and buttons visible. The host editor includes Advanced RDP settings before connecting. The session toolbar keeps the action available during a session, in fullscreen and for one-time endpoints. Restore defaults edits the draft. Save applies display, cursor and shortcut changes live and offers immediate or deferred reconnect for negotiated options. Shared notifications carry errors while certificate review stays in the tab. These settings are serialized through `rdp_connect`; passwords remain in the vault/private transport. Toolbar resolution changes and advanced settings apply to the current tab by default. Only an exact saved destination and domain can offer Save as host defaults. One-time connections cannot persist settings. Normal close and Close others release the desktop.
 
 The first saved-profile read waits for an active, visible native owner. Password,
 domain and Remember controls wait for initial hydration. Returning to the same
@@ -155,8 +155,9 @@ An already-owned view restoring an outdated checkpoint keeps nonsecret edits, cl
 its password and allows manual reentry without initial saved-profile autofill.
 
 Submitting Connect with Remember password off forgets the prior vault password
-for the exact saved RDP host identity while saving domain, display and advanced
-options. The entered password authenticates that login and remains available for
+for the exact saved RDP identity and leaves host settings unchanged. A temporary
+change of login domain never reads, replaces or forgets the original password.
+The entered password authenticates that login and remains available for
 in-memory transport recovery. Option-only updates preserve the saved password.
 Turning Remember password on saves a password only when Connect is submitted.
 
@@ -182,7 +183,9 @@ them in narrow panels. Optional target and Remember password follow the credenti
 with the transport warning visible. One-time endpoints and protocol challenges keep Connect in the form. Idle and disconnected
 viewports use the panel background while remaining mounted and measurable for noVNC.
 Connected desktops retain their canvas rendering and black viewport background.
-The wrapping toolbar provides status, fit, Ctrl+Alt+Del and disconnect. Loading,
+The wrapping toolbar provides status, fit, Ctrl+Alt+Del and disconnect. Fit applies
+to the session immediately. On a connected saved host, a changed fit preference
+can be saved explicitly as the host default. Loading,
 authentication challenge, server fingerprint confirmation, connection failure and
 disconnected states are distinct. noVNC owns protocol negotiation, framebuffer
 decoding and input. The main-window TCP adapter bounds reads, queued writes and

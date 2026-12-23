@@ -33,6 +33,7 @@ function fixture(extra: Partial<Props> = {}) {
     draft: { host: target.host, port: "3389", username: "alex", domain: "" },
     password: "",
     remember: true,
+    defaults: profile.options,
     savedTarget: target,
     profileReady: true,
     profileLoaded: true,
@@ -79,12 +80,12 @@ describe("RDP deliberate credential recovery", () => {
       expect.objectContaining({ password: "test-secret" }),
     );
     expect(f.props.writePassword).not.toHaveBeenCalled();
-    expect(f.api.profile).toHaveBeenCalledTimes(2);
+    expect(f.api.profile).toHaveBeenCalledExactlyOnceWith({ action: "load", target });
     expect(f.api.profile).toHaveBeenLastCalledWith(
       expect.not.objectContaining({ password: expect.anything() }),
     );
     expect(vi.mocked(f.api.disconnect).mock.invocationCallOrder[0]).toBeGreaterThan(
-      vi.mocked(f.api.profile).mock.invocationCallOrder[1]!,
+      vi.mocked(f.api.profile).mock.invocationCallOrder[0]!,
     );
     expect(f.props.setPassword).toHaveBeenCalledWith("");
   });
@@ -145,7 +146,11 @@ describe("RDP deliberate credential recovery", () => {
     vi.mocked(f.api.profile)
       .mockResolvedValueOnce(profile)
       .mockRejectedValueOnce(new Error("Save failed"));
-    await act(async () => expect(await f.connect()).toBe(false));
+    await act(async () =>
+      expect(
+        await f.result.current.connect("window", DEFAULT_RDP_OPTIONS, true, true, undefined, true),
+      ).toBe(false),
+    );
     expect(f.api.disconnect).not.toHaveBeenCalled();
     expect(notifyError).toHaveBeenCalledWith(expect.any(Error), {
       domain: "rdp",

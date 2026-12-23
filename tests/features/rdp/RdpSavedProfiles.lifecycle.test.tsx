@@ -37,7 +37,7 @@ const profile: DesktopHostProfile = {
 const profileLoads = () =>
   vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "load");
 const profileSaves = () =>
-  vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "save");
+  vi.mocked(rdpApi.profile).mock.calls.filter(([request]) => request.action === "saveDefaults");
 let securityChanged: () => void;
 
 function open(services?: Parameters<typeof RdpDesktopPage>[0]["services"]) {
@@ -293,9 +293,9 @@ describe("saved RDP profile lifetime", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("Password")).toHaveProperty("value", "vault-secret"),
     );
+    fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
     fireEvent.change(screen.getByLabelText("Domain (optional)"), { target: { value: "DRAFT" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "unsent-secret" } });
-    fireEvent.click(screen.getByRole("switch", { name: "Remember password" }));
     view.hide();
     expect(viewIsBusy()).toBe(true);
     expect(profileSaves()).toHaveLength(0);
@@ -337,6 +337,7 @@ describe("saved RDP profile lifetime", () => {
       fireEvent.click(screen.getByRole("button", { name: "Advanced RDP settings" }));
       fireEvent.click(screen.getByRole("switch", { name: "Printer redirection" }));
       expect(profileSaves()).toHaveLength(0);
+      fireEvent.click(screen.getByRole("switch", { name: "Save as host defaults" }));
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(profileSaves()).toHaveLength(1));
       view.hide();
@@ -367,6 +368,7 @@ describe("saved RDP profile lifetime", () => {
       );
       fireEvent.click(screen.getByText("Advanced RDP settings"));
       fireEvent.click(screen.getByRole("switch", { name: "Printer redirection" }));
+      fireEvent.click(screen.getByRole("switch", { name: "Save as host defaults" }));
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(profileSaves()).toHaveLength(1));
       if (change === "identity") {
@@ -395,6 +397,7 @@ describe("saved RDP profile lifetime", () => {
     );
     fireEvent.click(screen.getByText("Advanced RDP settings"));
     fireEvent.click(screen.getByRole("switch", { name: "Printer redirection" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Save as host defaults" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(profileSaves()).toHaveLength(1));
     view.hide();

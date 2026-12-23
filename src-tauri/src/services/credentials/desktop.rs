@@ -153,14 +153,19 @@ pub(crate) enum Request {
     Load {
         target: Target,
     },
-    Save {
+    SaveDefaults {
         target: Target,
-        password: Option<Zeroizing<String>>,
+        previous: Options,
         options: Options,
     },
-    Forget {
+    SaveCredential {
         target: Target,
-        options: Options,
+        domain: String,
+        password: Zeroizing<String>,
+    },
+    ForgetCredential {
+        target: Target,
+        domain: String,
     },
 }
 impl Request {
@@ -168,8 +173,9 @@ impl Request {
         match self {
             Self::Inspect { target }
             | Self::Load { target }
-            | Self::Save { target, .. }
-            | Self::Forget { target, .. } => target,
+            | Self::SaveDefaults { target, .. }
+            | Self::SaveCredential { target, .. }
+            | Self::ForgetCredential { target, .. } => target,
         }
     }
 }
@@ -232,12 +238,12 @@ fn execute_checked<P: native::Platform>(
         authority.check(conn)
     })?;
     service.require_binding(&captured, &authority.binding)?;
-    let (options, password, forget) = match request {
+    match request {
         Request::Inspect { .. } => {
             // Opening the host editor must never read a vault secret.
             job.commit()?;
             access()?;
-            return db.with(|conn| {
+            db.with(|conn| {
                 authority.check(conn)?;
                 Ok(Profile {
                     remembered: Some(matches!(
@@ -247,7 +253,7 @@ fn execute_checked<P: native::Platform>(
                     password: None,
                     options: load_options(conn, &target.host_id)?,
                 })
-            });
+            })
         }
         Request::Load { .. } => {
             job.commit()?;
@@ -258,58 +264,84 @@ fn execute_checked<P: native::Platform>(
             // Read last: publication repeats access, lock-generation,
             // destination and immutable binding checks after OS access.
             let password = service.read_after_admission(&captured)?.map(Zeroizing::new);
-            return Ok(Profile {
+            Ok(Profile {
                 remembered: None,
                 password,
                 options,
-            });
+            })
         }
-        Request::Save {
-            password, options, ..
-        } => (options, password, false),
-        Request::Forget { options, .. } => (options, None, true),
-    };
-    options.validate()?;
-    job.commit()?;
-    let replacing_password = password.is_some();
-    if forget {
-        service.forget_after_admission(&captured)?;
-    } else if let Some(password) = password {
-        if password.is_empty() || password.len() > 4096 || password.contains('\0') {
-            return Err(crate::error::AppError::validation("rdp.invalidCredentials"));
+        Request::SaveDefaults {
+            previous, options, ..
+        } => {
+            options.validate()?;
+            job.commit()?;
+            access()?;
+            db.with(|conn| {
+                let tx = conn.unchecked_transaction()?;
+                target.check(&tx)?;
+                authority.check(&tx)?;
+                save_defaults(&tx, &target, &previous, &options)?;
+                tx.commit()?;
+                Ok(Profile {
+                    remembered: None,
+                    password: None,
+                    options,
+                })
+            })
         }
-        service.save_after_admission(&captured, &password)?;
+        Request::SaveCredential {
+            domain, password, ..
+        } => {
+            let options = credential_options(db, &target, &domain)?;
+            if password.is_empty() || password.len() > 4096 || password.contains('\0') {
+                return Err(crate::error::AppError::validation("rdp.invalidCredentials"));
+            }
+            job.commit()?;
+            service.save_after_admission(&captured, &password)?;
+            access()?;
+            Ok(Profile {
+                remembered: None,
+                password: None,
+                options,
+            })
+        }
+        Request::ForgetCredential { domain, .. } => {
+            let options = credential_options(db, &target, &domain)?;
+            job.commit()?;
+            service.forget_after_admission(&captured)?;
+            access()?;
+            Ok(Profile {
+                remembered: None,
+                password: None,
+                options,
+            })
+        }
     }
-    access()?;
-    let options = db.with(|conn| {
-        // Credential publication changes the binding revision itself.
+}
+
+// Login changes the credential binding only. A stale login must never write back
+// a session's temporary display settings or bind a password to another domain.
+fn credential_options(db: &db::Database, target: &Target, domain: &str) -> AppResult<Options> {
+    db.with(|conn| {
         target.check(conn)?;
-        authority.check(conn)?;
-        save_options(conn, &target, options, replacing_password)
-    })?;
-    Ok(Profile {
-        remembered: None,
-        password: None,
-        options,
+        let options = load_options(conn, &target.host_id)?;
+        if options.domain != domain {
+            return Err(crate::error::AppError::validation("credentials.changed"));
+        }
+        Ok(options)
     })
 }
 
-fn save_options(
+fn save_defaults(
     conn: &rusqlite::Connection,
     target: &Target,
-    mut options: Options,
-    replacing_password: bool,
-) -> AppResult<Options> {
-    // Saving display preferences must not reassign a remembered password to
-    // the edited domain. Check the current binding, including legacy entries.
-    if target.protocol == "rdp" && !replacing_password {
-        let binding = bindings::capture(conn, &bindings::Owner::host(&target.host_id)?)?;
-        if binding.physical().is_some() {
-            options.domain = load_options(conn, &target.host_id)?.domain;
-        }
+    previous: &Options,
+    options: &Options,
+) -> AppResult<()> {
+    if options.domain != previous.domain || &load_options(conn, &target.host_id)? != previous {
+        return Err(crate::error::AppError::validation("credentials.changed"));
     }
-    write_options(conn, &target.host_id, &options)?;
-    Ok(options)
+    write_options(conn, &target.host_id, options)
 }
 
 #[derive(Deserialize)]
