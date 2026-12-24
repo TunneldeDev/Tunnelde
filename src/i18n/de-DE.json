@@ -2408,7 +2408,12 @@
     "unknown": "Das Plugin hat keinen Grund gemeldet. Für Details öffnen Sie das Protokoll."
   },
   "forward": {
-    "noHostsHint": "Fügen Sie einen Host hinzu, um die Portweiterleitung zu konfigurieren und zu verwalten.",
+    "noHostsHint": "Importieren Sie hier einen SSH-Host, um Weiterleitungen zu konfigurieren, ohne Ihre Hostliste zu ändern.",
+    "noImportedHosts": "Keine Weiterleitungshosts",
+    "noAvailableHosts": "Erstellen Sie zuerst einen SSH-Host unter Hosts und importieren Sie ihn anschließend hier.",
+    "importSshHost": "SSH-Host importieren",
+    "importHint": "Wählen Sie einen gespeicherten SSH-Host. Weiterleitungsregeln und Gruppen bleiben in dieser Seitenleiste und erstellen keinen Host.",
+    "backToHosts": "Alle Weiterleitungshosts",
     "disconnectTitle": "Weiterleitung trennen?",
     "disconnectBody_one": "{{count}}-Weiterleitungsverbindung auf {{host}} trennen und deren Weiterleitung stoppen? Terminal- und Dateisitzungen bleiben verbunden.",
     "disconnectBody_other": "{{count}}-Weiterleitungsverbindungen auf {{host}} trennen und deren Weiterleitungen stoppen? Terminal- und Dateisitzungen bleiben verbunden.",

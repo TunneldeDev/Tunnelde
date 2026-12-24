@@ -1,18 +1,22 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 vi.mock("@/lib/api/ipc", () => ({ isTauri: () => true, api: {} }));
 import "@/i18n/i18n";
 import { ForwardingPanel } from "@/features/forwarding/ForwardingPanel";
+import { forwardingStore } from "@/features/forwarding/data/store";
+import { forwardingGroupsStore } from "@/features/forwarding/data/groups";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSsh } from "@/store/session/ssh";
 import { useNavigation } from "@/store/workspace/navigation";
 import { useDialogs } from "@/store/ui/dialogs";
 import { useWorkspace } from "@/store/workspace";
 import type { Host } from "@/lib/api/types";
+import { habitStorage } from "@/lib/habits/storage";
 
 beforeEach(() => {
+  habitStorage.removeItem("tunnelde.forwarding.sources");
   useDialogs.getState().close();
   useNavigation.setState({ forwardingTarget: null });
   useHosts.setState({
@@ -21,7 +25,10 @@ beforeEach(() => {
       { id: "two", name: "Server two" },
     ] as Host[],
   });
+  invokeMock.mockResolvedValue([]);
   useSsh.setState({ sessions: [] });
+  forwardingStore.reset();
+  forwardingGroupsStore.reset();
   const base = {
     name: "Forward",
     mode: "local",
@@ -37,14 +44,39 @@ beforeEach(() => {
     { ...base, id: "c", hostId: "two", active: true },
   ]);
 });
-it("offers host creation from the empty forwarding panel", async () => {
-  useHosts.setState({ hosts: [], loaded: true, loading: false });
+it("imports an SSH host without creating a host-list entry", async () => {
+  useHosts.setState({
+    hosts: [
+      {
+        id: "one",
+        name: "Server one",
+        protocol: "ssh",
+        host: "server-one",
+        port: 22,
+        username: "user",
+      },
+    ] as Host[],
+    loaded: true,
+    loading: false,
+  });
+  invokeMock.mockResolvedValue([]);
   render(<ForwardingPanel />);
   await act(async () => {});
-  expect(screen.getByText("No hosts").closest(".td-empty")).toBeTruthy();
-  expect(screen.getByText("Add a host to configure and manage port forwarding.")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "New host" }));
-  expect(useWorkspace.getState().tabs.some((tab) => tab.hostEdit && !tab.hostId)).toBe(true);
+  expect(screen.getByText("No forwarding hosts")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
+  fireEvent.click(screen.getByRole("button", { name: /Server one/ }));
+  expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
+  expect(useWorkspace.getState().tabs.some((tab) => tab.hostEdit)).toBe(false);
+  expect(useHosts.getState().hosts).toHaveLength(1);
+  expect(habitStorage.getItem("tunnelde.forwarding.sources")).toBe(JSON.stringify(["one"]));
+});
+it("explains how to add an SSH host when the import list is empty", () => {
+  useHosts.setState({ hosts: [], loaded: true, loading: false });
+  render(<ForwardingPanel />);
+  fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
+  expect(screen.getByRole("dialog", { name: "Import SSH host" }).textContent).toContain(
+    "Create an SSH host in Hosts first",
+  );
 });
 it("opens the existing panel for the originating host and SSH session", async () => {
   useSsh.setState({
@@ -62,9 +94,8 @@ it("opens the existing panel for the originating host and SSH session", async ()
   await act(async () => {
     useNavigation.getState().showForwarding("two", "current");
   });
-  expect(screen.getByRole("button", { name: /Server two/ }).getAttribute("aria-expanded")).toBe(
-    "true",
-  );
+  expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
+  expect(screen.getAllByText("Server two").length).toBeGreaterThan(0);
   expect(screen.queryByRole("button", { name: "SSH session" })).toBeNull();
   expect(useNavigation.getState().activeSidebar).toBe("forwarding");
   act(() =>
@@ -92,10 +123,9 @@ it("shows forwarding status across hosts and opens one host manager without crea
   expect(invokeMock.mock.calls.filter(([command]) => command === "forwarding_list")).toHaveLength(
     1,
   );
-  expect(first.getAttribute("aria-expanded")).toBe("false");
   fireEvent.click(first);
-  expect(first.getAttribute("aria-expanded")).toBe("true");
-  expect(
-    await within(first.parentElement!).findByRole("button", { name: "Add forward" }),
-  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Add forward" })).toBeTruthy();
+  expect(document.querySelector(".forwarding.card")).not.toBeNull();
+  expect(document.querySelector(".proxy-section.card")).not.toBeNull();
 });

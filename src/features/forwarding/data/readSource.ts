@@ -4,8 +4,11 @@ import { presentError } from "@/lib/api/errors";
 import { useHosts } from "@/store/hosts/hosts";
 import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { useSsh } from "@/store/session/ssh";
+import { useNavigation } from "@/store/workspace/navigation";
+import { subscribeHabits } from "@/lib/habits/storage";
 import { forwardingSavePayload } from "../model/payload";
 import type { ForwardInfo } from "../model/contract";
+import { forwardingSourceIds } from "./sources";
 import { forwardingGroupsStore } from "./groups";
 import { forwardingStore } from "./store";
 import type { ForwardingReadData, ForwardingReadSnapshot } from "./readModel";
@@ -50,8 +53,11 @@ const rule = (entry: ForwardInfo): ForwardInfo => ({
 });
 export function forwardingReadData(): ForwardingReadData {
   const hosts = useHosts.getState();
+  const target = useNavigation.getState().forwardingTarget;
   return {
     hosts: hosts.hosts.map(connectionPromptHost),
+    importedHostIds: forwardingSourceIds(),
+    target: target ? { hostId: target.hostId, revision: target.revision } : null,
     hostsLoading: hosts.loading && !hosts.loaded,
     sessions: useSsh
       .getState()
@@ -95,6 +101,8 @@ export function createForwardingReadSource() {
           forwardingGroupsStore.subscribe(update),
           useHosts.subscribe(update),
           useSsh.subscribe(update),
+          useNavigation.subscribe(update),
+          subscribeHabits(update),
         ];
         update();
       }

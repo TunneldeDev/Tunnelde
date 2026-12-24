@@ -21,6 +21,7 @@ import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import { createNativePluginViewClient } from "@/lib/panels/native/windowPluginClient";
 
 import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { habitStorage } from "@/lib/habits/storage";
 
 import type { FrontendViewProps } from "@/lib/extensions/uiSdkContract";
 
@@ -42,7 +43,7 @@ vi.mock("@/lib/panels/native/windowViews", () => ({
 }));
 
 vi.mock("@/components/layout/panels/WorkbenchPanel", () => ({
-  PanelHeader: () => <header>Forwarding</header>,
+  PanelHeader: ({ children }: { children?: ReactNode }) => <header>Forwarding{children}</header>,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -75,6 +76,7 @@ const disposals: (() => void)[] = [];
 
 afterEach(() => {
   cleanup();
+  habitStorage.removeItem("tunnelde.forwarding.sources");
   for (const dispose of disposals.splice(0)) dispose();
   usePanelWindows.setState(original, true);
   mock.views = null;
@@ -253,6 +255,26 @@ it("promotes a real staged provider without remounting its child/input or acquir
   expect(f.createView).toHaveBeenCalledOnce();
   view.unmount();
   await waitFor(() => expect(f.disposeInstance).toHaveBeenCalledOnce());
+});
+
+it("opens the host requested by the main forwarding navigation snapshot", async () => {
+  const f = fixture();
+  f.data.target = { hostId: "host", revision: 1 };
+  render(f.tree());
+  await screen.findByText("Real native provider");
+  expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Server" })).toBeNull();
+});
+
+it("imports a local host and opens its forwarding panel in the satellite", async () => {
+  const f = fixture();
+  f.data.importedHostIds = [];
+  render(f.tree());
+  fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
+  fireEvent.click(screen.getByRole("button", { name: /Server/ }));
+  await screen.findByText("Real native provider");
+  expect(habitStorage.getItem("tunnelde.forwarding.sources")).toBe(JSON.stringify(["host"]));
+  expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
 });
 
 it("does not recreate factories on live model refresh or reuse a retired action generation", async () => {

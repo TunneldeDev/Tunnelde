@@ -2501,7 +2501,12 @@
     "unknown": "插件未报告失败原因，请打开日志查看详情。"
   },
   "forward": {
-    "noHostsHint": "添加主机后即可配置和管理端口转发。",
+    "noHostsHint": "从这里导入 SSH 主机即可配置转发，不会改变主机列表。",
+    "noImportedHosts": "没有已导入的转发主机",
+    "noAvailableHosts": "请先在主机侧栏创建 SSH 主机，再导入到这里。",
+    "importSshHost": "导入 SSH 主机",
+    "importHint": "请选择一个已保存的 SSH 主机。转发规则和分组只保存在转发侧栏，不会创建主机。",
+    "backToHosts": "全部转发主机",
     "disconnectTitle": "断开转发连接？",
     "disconnectBody_one": "断开「{{host}}」的 {{count}} 条转发连接并停止其转发规则？终端和文件会话会保持连接。",
     "disconnectBody_other": "断开「{{host}}」的 {{count}} 条转发连接并停止其转发规则？终端和文件会话会保持连接。",

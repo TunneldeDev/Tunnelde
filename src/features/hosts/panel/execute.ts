@@ -11,6 +11,8 @@ import { useWorkspace } from "@/store/workspace";
 import { useDialogs } from "@/store/ui/dialogs";
 import { useHostTransfer } from "@/lib/hosts/transfer";
 import { usePlugins } from "@/store/plugins";
+import { useNavigation } from "@/store/workspace/navigation";
+import { importForwardingHost } from "@/features/forwarding/data/sources";
 import { hostMenuCommands, runHostMenuCommand } from "@/lib/plugins/hosts/hostMenu";
 import { defaultHostListPreferences, moveHostColumn } from "@/lib/hosts/columns";
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
@@ -142,6 +144,14 @@ export async function executeHostPanelCommand(
       await showMain?.();
       revealPanel("serverOverview", "workspace");
       return true;
+    case "importForwarding": {
+      const host = resolveHostTarget(command.host);
+      if (host.source || (host.protocol ?? "ssh") !== "ssh")
+        throw new Error("pluginView.hostChanged");
+      importForwardingHost(host.id);
+      useNavigation.getState().showForwarding(host.id, "");
+      return true;
+    }
     case "editGroup":
       if (showMain) await reveal();
       else dialogAvailable();

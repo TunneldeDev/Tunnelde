@@ -6,7 +6,7 @@ import type { OwnedHostDecoration } from "@/lib/plugins/hosts/hostList";
 import type { PluginContextCommand } from "@/lib/plugins/services/contextCommand";
 import { cn } from "@/lib/text/format";
 import { useContextMenu } from "@/store/ui/contextMenu";
-import { FileOutput, LoaderCircle, Pencil, Star, Trash2 } from "lucide-react";
+import { FileOutput, LoaderCircle, Network, Pencil, Star, Trash2 } from "lucide-react";
 import { memo, useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -80,8 +80,10 @@ export const HostRow = memo(function HostRow({
       | "favorite"
       | "delete"
       | "saveCopy"
-      | "activate",
+      | "activate"
+      | "importForwarding",
   ) => void run({ operation, host: hostTarget(host.id) });
+  const importToForwarding = () => command("importForwarding");
   const openMenu = useContextMenu((state) => state.open);
   const [over, setOver] = useState<"before" | "after" | null>(null);
   const row = useRef<HTMLDivElement>(null);
@@ -97,7 +99,7 @@ export const HostRow = memo(function HostRow({
   const builtinItems = [
     { label: t("host.open"), onSelect: () => command("open") },
     { label: t("terminal.connect"), onSelect: () => command("connect") },
-    ...(ssh
+    ...(ssh && !host.source
       ? [
           { label: t("sftp.title"), onSelect: () => command("sftp") },
           { label: t("monitor.open"), onSelect: () => command("monitor") },
@@ -116,6 +118,15 @@ export const HostRow = memo(function HostRow({
     },
     ...(ssh ? [{ label: t("menu.copySsh"), onSelect: () => command("copySsh") }] : []),
     { label: t("menu.copyAddress"), onSelect: () => command("copyAddress") },
+    ...(ssh
+      ? [
+          {
+            label: t("forward.importSshHost"),
+            icon: <Network size={13} />,
+            onSelect: importToForwarding,
+          },
+        ]
+      : []),
     ...(ssh
       ? [
           {

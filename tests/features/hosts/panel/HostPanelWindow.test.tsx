@@ -479,6 +479,14 @@ it("uses projected hosts and bounded lease actions without hydrating writable sa
       command: { operation: "favorite", host: data.hostTargets.a! },
     }),
   );
+  fireEvent.contextMenu(document.querySelector('[data-host-id="a"]')!);
+  fireEvent.click(screen.getByRole("menuitem", { name: i18n.t("forward.importSshHost") }));
+  await waitFor(() =>
+    expect(action).toHaveBeenCalledWith(lease, {
+      kind: "hosts",
+      command: { operation: "importForwarding", host: data.hostTargets.a! },
+    }),
+  );
   expect(useHosts.getState().hosts).toEqual([]);
   fireEvent.click(screen.getByRole("button", { name: "Columns" }));
   fireEvent.click(screen.getByRole("menuitemradio", { name: "Table view" }));

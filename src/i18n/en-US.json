@@ -2501,7 +2501,12 @@
     "unknown": "The plugin did not report a reason. Open the log for details."
   },
   "forward": {
-    "noHostsHint": "Add a host to configure and manage port forwarding.",
+    "noHostsHint": "Import an SSH host here to configure forwarding without changing your host list.",
+    "noImportedHosts": "No forwarding hosts",
+    "noAvailableHosts": "Create an SSH host in Hosts first, then import it here.",
+    "importSshHost": "Import SSH host",
+    "importHint": "Choose a saved SSH host. Forwarding rules and groups stay in this sidebar and do not create a host.",
+    "backToHosts": "All forwarding hosts",
     "disconnectTitle": "Disconnect forwarding?",
     "disconnectBody_one": "Disconnect {{count}} forwarding connection on {{host}} and stop its forwards? Terminal and file sessions will stay connected.",
     "disconnectBody_other": "Disconnect {{count}} forwarding connections on {{host}} and stop their forwards? Terminal and file sessions will stay connected.",
