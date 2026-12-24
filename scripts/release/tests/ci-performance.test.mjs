@@ -24,26 +24,34 @@ test("frontend shards and Linux debugger checks can run independently", () => {
   );
 });
 
-test("one macOS runner executes all three required suites while Windows retains its matrix", () => {
-  const { jobs, env } = workflow("ci");
-  const mac = jobs["macos-app-check"];
-  const windows = jobs["windows-app-check"];
-  assert.equal(mac.strategy?.matrix, undefined);
-  assert.equal(mac.env?.CI_RUST_SUITE ?? env.CI_RUST_SUITE, "default");
-  assert.deepEqual(windows.strategy.matrix.suite, ["default", "cli", "debugger"]);
-  assert.equal(windows.strategy["fail-fast"], false);
-  assert.equal(windows.env.CI_RUST_SUITE, "${{ matrix.suite }}");
-  for (const job of [mac, windows]) {
-    for (const [command, condition] of [
-      ["--lib --no-run", "env.CI_RUST_SUITE == 'default'"],
-      ["run-platform-tests.mjs platform", "env.CI_RUST_SUITE == 'default'"],
-      ["--test automation_cli", "runner.os == 'macOS' || env.CI_RUST_SUITE == 'cli'"],
-      ["--features debugger --lib debugger::", "runner.os == 'macOS' || env.CI_RUST_SUITE == 'debugger'"],
-    ]) {
+test("each desktop host shares one library build and only repeats native CLI scenarios", () => {
+  const { jobs } = workflow("ci");
+  for (const job of [jobs["macos-app-check"], jobs["windows-app-check"]]) {
+    assert.equal(job.strategy?.matrix, undefined);
+    const required = (command, condition) => {
       const step = job.steps.find((candidate) => candidate.run?.includes(command));
-      assert.equal(step?.if, condition, command);
+      assert(step, command);
+      assert.equal(step.if, condition, command);
       assert(!step["continue-on-error"], command);
-    }
+      return step.run;
+    };
+    required("--features debugger --lib --no-run");
+    required("run-platform-tests.mjs platform");
+    required("immutable_bindings_survive_restart_and_cleanup_preserves_other_services");
+    required(
+      "application_credentials_are_isolated_and_survive_process_reconstruction",
+      "runner.os == 'Windows'",
+    );
+    required("macos-signing-fixture.py", "runner.os == 'macOS'");
+    assert(!job.steps.some((step) => step.run?.includes("--lib debugger::")));
+    required("--test automation_cli --no-run");
+    const cli = required("run-platform-tests.mjs cli");
+    assert(
+      cli.includes(
+        "installed_and_console_forward_commands_preserve_parameters_pages_and_host_errors",
+      ),
+    );
+    assert(cli.includes("fixture_waits_for_a_delayed_request_on_an_initially_nonblocking_socket"));
   }
 });
 
@@ -70,23 +78,28 @@ test("required summaries only skip drafts and explicitly unselected checks", () 
     ["windows", "windows-app-check"],
   ]) {
     const summary = jobs["required-" + group];
-    assert.equal(summary.if, "always()");
-    for (const id of ["draft-check", "changes", primary, secondary].filter(Boolean))
+    assert.equal(
+      summary.if,
+      "always() && github.event_name != 'push' && !github.event.pull_request.draft",
+    );
+    for (const id of ["changes", primary, secondary].filter(Boolean))
       assert(summary.needs.includes(id));
     const [step] = summary.steps;
-    assert.equal(step.env.RUN_CHECKS, "${{ needs.draft-check.outputs.run_checks }}");
-    assert.equal(step.env.CHANGES, "${{ needs.changes.result }}");
     assert.equal(
-      step.env.SELECTED,
-      group === "web" ? "${{ needs.changes.outputs.web }}" : "${{ needs.changes.outputs.native }}",
+      step.env.LIMITED,
+      "${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}",
     );
+    assert.equal(step.env.CHANGES, "${{ needs.changes.result }}");
+    const output = { web: "web", rust: "native", macos: "platform", windows: "platform" }[group];
+    assert.equal(step.env.SELECTED, "${{ needs.changes.outputs." + output + " }}");
     assert.equal(step.env.RESULT, "${{ needs." + primary + ".result }}");
     if (secondary) assert.equal(step.env.SECONDARY, "${{ needs." + secondary + ".result }}");
     const check = (expected, overrides = {}) => {
       const run = spawnSync(bash, ["-ec", step.run], {
         env: {
           ...process.env,
-          RUN_CHECKS: "true",
+          LIMITED: "true",
+          GITHUB_STEP_SUMMARY: "/dev/null",
           CHANGES: "success",
           SELECTED: "true",
           RESULT: "success",
@@ -97,9 +110,10 @@ test("required summaries only skip drafts and explicitly unselected checks", () 
       assert.equal(run.status, expected, group + " " + JSON.stringify(overrides));
     };
     check(0);
-    check(0, { RUN_CHECKS: "false", CHANGES: "skipped", SELECTED: "", RESULT: "skipped" });
+    check(0, { LIMITED: "false" });
+    check(1, { LIMITED: "false", SELECTED: "false", RESULT: "skipped", SECONDARY: "skipped" });
     check(0, { SELECTED: "false", RESULT: "skipped", SECONDARY: "skipped" });
-    check(1, { RUN_CHECKS: "" });
+    check(1, { SELECTED: "false", RESULT: "failure" });
     check(1, { CHANGES: "failure", SELECTED: "false" });
     check(1, { SELECTED: "" });
     for (const result of ["failure", "cancelled", "skipped"]) {
@@ -120,7 +134,26 @@ test("public package acceptance remains manual and executes its platform checks"
       ),
     );
   }
-  const guards = workflow("macos-ota-probe").jobs.guards;
-  assert.equal(guards["runs-on"], "macos-15");
-  assert(guards.steps.some((step) => step.run?.includes("xcrun clang")));
+  const { jobs } = workflow("ci");
+  const native = "bash scripts/qa/macos-upgrade/check-native.sh";
+  assert(
+    jobs["macos-app-check"].steps.some(
+      (step) => step.run === native && step.if === "runner.os == 'macOS'",
+    ),
+  );
+  for (const script of ["archive_test.py", "credential_test.py"])
+    assert(jobs.web.steps.some((step) => step.run?.includes(script)));
+  for (const [name, job] of [
+    ["macos-ota-probe", "probe"],
+    ["macos-public-ota", "original"],
+  ]) {
+    const config = workflow(name);
+    assert.deepEqual(Object.keys(config.on), ["workflow_dispatch"]);
+    const { steps } = config.jobs[job];
+    const guard = steps.findIndex((step) => step.run === native + " " + job);
+    const acceptance = steps.findIndex((step) =>
+      step.run?.startsWith("node scripts/qa/macos-upgrade/"),
+    );
+    assert(guard >= 0 && guard < acceptance);
+  }
 });

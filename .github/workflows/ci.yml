@@ -2,14 +2,29 @@ name: CI
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      source_sha:
+        description: Immutable dev commit selected by Prepare Beta
+        type: string
+        required: true
+    outputs:
+      verified_sha:
+        description: Source verified by all required suites
+        value: >-
+          ${{ jobs.required-web.outputs.verified_sha == inputs.source_sha &&
+          jobs.required-rust.outputs.verified_sha == inputs.source_sha &&
+          jobs.required-macos.outputs.verified_sha == inputs.source_sha &&
+          jobs.required-windows.outputs.verified_sha == inputs.source_sha &&
+          inputs.source_sha || '' }}
   push:
-    branches: [main, dev]
+    branches: [dev]
   pull_request:
     branches: [main, dev]
     types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
@@ -22,61 +37,31 @@ env:
   CI_RUST_SUITE: default
 
 jobs:
-  draft-check:
-    name: Draft check
-    runs-on: ubuntu-latest
-    outputs:
-      run_checks: ${{ steps.check.outputs.run_checks }}
-    steps:
-      - name: Skip detailed checks for draft pull requests
-        id: check
-        env:
-          IS_DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
-        run: |
-          if [ "$IS_DRAFT" = true ]; then
-            echo "run_checks=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "run_checks=true" >> "$GITHUB_OUTPUT"
-          fi
-
   changes:
-    name: Change selection
-    needs: draft-check
-    if: needs.draft-check.outputs.run_checks == 'true'
+    name: Repository hygiene
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
     outputs:
-      web: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.web }}
-      native: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.native }}
+      web: ${{ steps.select.outputs.web }}
+      native: ${{ steps.select.outputs.native }}
+      platform: ${{ steps.select.outputs.platform }}
+      node_cache: ${{ steps.select.outputs.node_cache }}
+      rust_cache: ${{ steps.select.outputs.rust_cache }}
     steps:
-      # Only PRs need path selection. The API works without checking out the repository.
-      - uses: dorny/paths-filter@v3
-        if: github.event_name == 'pull_request'
-        id: filter
+      - uses: actions/checkout@v4
         with:
-          token: ${{ github.token }}
-          filters: |
-            web:
-              - '.agents/**'
-              - 'src/**'
-              - 'tests/**'
-              - 'scripts/**'
-              - 'docs/**'
-              - '*.md'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'vite.config.ts'
-              - 'tsconfig*.json'
-              - '.github/**'
-            native:
-              - 'src-tauri/**'
-              - 'src/**'
-              - 'scripts/**'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - '.github/**'
+          ref: &source ${{ inputs.source_sha || (github.base_ref == 'main' && github.event.pull_request.head.sha) || github.sha }}
+          fetch-depth: 2
+          persist-credentials: ${{ github.event_name == 'push' }}
+      - name: Check tracked files
+        run: bash scripts/ci/repository/check-tree.sh
+      - name: Select suites and cache refreshes
+        id: select
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SOURCE_SHA: *source
+        run: node scripts/ci/build/select-checks.mjs
 
   web:
     name: Static checks, browser QA and build
@@ -84,12 +69,20 @@ jobs:
     runs-on: ubuntu-24.04
     if: needs.changes.outputs.web == 'true'
     steps:
-      - uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@v4
+        with:
+          ref: *source
+          persist-credentials: false
       - uses: ./.github/actions/setup-node
       - name: Install layout test browsers
         run: pnpm exec playwright install --with-deps --only-shell chromium
       - name: Run static and QA checks
         run: pnpm check:static
+      - name: Test macOS OTA archive handling and credential identities
+        run: |
+          python3 -B scripts/qa/macos-upgrade/archive_test.py
+          python3 -B scripts/qa/macos-upgrade/credential_test.py
       - name: Check release and build frontend
         run: pnpm check:extra
 
@@ -103,7 +96,7 @@ jobs:
       matrix:
         shard: ["1/2", "2/2"]
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - uses: ./.github/actions/setup-node
       - name: Run frontend test shard
         run: pnpm exec vitest run --shard=${{ matrix.shard }}
@@ -114,7 +107,7 @@ jobs:
     runs-on: ubuntu-22.04
     if: needs.changes.outputs.native == 'true'
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - uses: ./.github/actions/setup-node
       - uses: ./.github/actions/setup-rust
         with:
@@ -499,7 +492,7 @@ jobs:
     env:
       CI_RUST_SUITE: debugger
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - &node-only
         uses: ./.github/actions/setup-node
         with:
@@ -520,16 +513,15 @@ jobs:
       - *save-incremental
 
   macos-app-check:
-    name: macOS (default, CLI and debugger)
+    name: macOS native tests
     needs: changes
     runs-on: macos-latest
-    if: needs.changes.outputs.native == 'true'
-    # Use one hosted Mac and share the default job's Cargo cache across suites.
+    if: needs.changes.outputs.platform == 'true'
     defaults: &platform-defaults
       run:
         shell: bash
     steps: &platform-steps
-      - uses: actions/checkout@v4
+      - *checkout
       - *node-only
       - uses: ./.github/actions/setup-rust
       - *dependencies
@@ -537,101 +529,120 @@ jobs:
       - *incremental-key
       - *incremental
       - *reset-incremental
+      # Compile the debugger's native window and filesystem branches in the same
+      # test binary. The CLI step builds the desktop binaries with default features.
       - name: Compile platform library tests once
-        if: env.CI_RUST_SUITE == 'default'
         timeout-minutes: 30
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/platform-tests.json"
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/platform-tests.json"
       - name: Test platform behavior
-        if: env.CI_RUST_SUITE == 'default'
         timeout-minutes: 15
         run: node scripts/ci/build/run-platform-tests.mjs platform "$RUNNER_TEMP/platform-tests.json"
+      - name: Compile and check native OTA tools without launching an app
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: bash scripts/qa/macos-upgrade/check-native.sh
       - name: Test persistent macOS signing and Keychain access across builds
         if: runner.os == 'macOS'
         timeout-minutes: 2
         # Web runs the signing configuration tests. Only this fixture needs a Mac.
         run: python3 scripts/release/tests/macos-signing-fixture.py
       - name: Test isolated Windows application credentials
-        if: env.CI_RUST_SUITE == 'default' && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         timeout-minutes: 3
         run: TUNNELDE_TEST_APP_KEYRING=1 node scripts/ci/build/run-platform-tests.mjs ignored "$RUNNER_TEMP/platform-tests.json" vault::tests::system::application_credentials_are_isolated_and_survive_process_reconstruction
       - name: Test immutable credential bindings in isolated native keyring
-        if: env.CI_RUST_SUITE == 'default'
         timeout-minutes: 3
         run: TUNNELDE_TEST_APP_KEYRING=1 node scripts/ci/build/run-platform-tests.mjs ignored "$RUNNER_TEMP/platform-tests.json" services::credentials::native::tests::system::immutable_bindings_survive_restart_and_cleanup_preserves_other_services
       - name: Preserve isolated binding child diagnostics on failure
-        if: failure() && env.CI_RUST_SUITE == 'default'
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: native-binding-keyring-${{ runner.os }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/tunnelde-native-bindings-*/child.log
           if-no-files-found: ignore
-      - name: Test CLI
-        if: runner.os == 'macOS' || env.CI_RUST_SUITE == 'cli'
-        timeout-minutes: 30
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli
-      - name: Test opt-in debugger adapter
-        if: runner.os == 'macOS' || env.CI_RUST_SUITE == 'debugger'
+      - name: Test CLI process I/O and socket behavior
         timeout-minutes: 30
         run: |
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
+          cargo test --locked --manifest-path src-tauri/Cargo.toml --test automation_cli --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/cli-tests.json"
+          node scripts/ci/build/run-platform-tests.mjs cli "$RUNNER_TEMP/cli-tests.json" \
+            installed_and_console_forward_commands_preserve_parameters_pages_and_host_errors \
+            fixture_waits_for_a_delayed_request_on_an_initially_nonblocking_socket
       - *save-incremental
 
   windows-app-check:
-    name: Windows (${{ matrix.suite }})
+    name: Windows native tests
     needs: changes
     runs-on: windows-latest
-    if: needs.changes.outputs.native == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [default, cli, debugger]
-    env:
-      CI_RUST_SUITE: ${{ matrix.suite }}
+    if: needs.changes.outputs.platform == 'true'
     defaults: *platform-defaults
     steps: *platform-steps
 
-  hygiene:
-    name: Repository hygiene
-    runs-on: ubuntu-latest
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+  refresh-node:
+    name: Refresh Linux pnpm cache
+    needs: changes
+    if: github.event_name == 'push' && needs.changes.outputs.node_cache == 'true'
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - *checkout
+      - uses: ./.github/actions/setup-node
 
-      - name: Check tracked files
-        run: bash scripts/ci/repository/check-tree.sh
+  refresh-rust:
+    name: Refresh Linux Rust cache
+    needs: changes
+    if: github.event_name == 'push' && needs.changes.outputs.rust_cache == 'true'
+    runs-on: ubuntu-22.04
+    steps:
+      - *checkout
+      - *node-only
+      - uses: ./.github/actions/setup-rust
+      - *dependencies
+      - *reset-dependencies
+      - *incremental-key
+      - *incremental
+      - *reset-incremental
+      - *linux-dependencies
+      - name: Compile without executing the suite
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib --no-run
+      - *save-incremental
 
   required-web:
     name: Web
-    needs: [draft-check, changes, web, web-tests]
-    if: always()
+    needs: [changes, web, web-tests]
+    if: &summarize always() && github.event_name != 'push' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    outputs: &verified
+      verified_sha: ${{ steps.require.outcome == 'success' && inputs.source_sha || '' }}
     steps:
-      - name: Require web checks when selected
+      - id: require
+        name: Require web checks when selected
         env:
-          RUN_CHECKS: ${{ needs.draft-check.outputs.run_checks }}
+          LIMITED: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
           CHANGES: ${{ needs.changes.result }}
           SELECTED: ${{ needs.changes.outputs.web }}
           RESULT: ${{ needs.web.result }}
           SECONDARY: ${{ needs.web-tests.result }}
         run: &require-both |
-          if [ "$RUN_CHECKS" = false ]; then exit 0; fi
-          test "$RUN_CHECKS" = true
           test "$CHANGES" = success
-          if [ "$SELECTED" = false ]; then exit 0; fi
+          if [ "$LIMITED" = true ] && [ "$SELECTED" = false ]; then
+            test "$RESULT" = skipped
+            test "$SECONDARY" = skipped
+            exit 0
+          fi
           test "$SELECTED" = true
           test "$RESULT" = success
           test "$SECONDARY" = success
 
   required-rust:
     name: Rust
-    needs: [draft-check, changes, rust, rust-debugger]
-    if: always()
+    needs: [changes, rust, rust-debugger]
+    if: *summarize
     runs-on: ubuntu-latest
+    outputs: *verified
     steps:
-      - name: Require Rust checks when selected
+      - id: require
+        name: Require Rust checks when selected
         env:
-          RUN_CHECKS: ${{ needs.draft-check.outputs.run_checks }}
+          LIMITED: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
           CHANGES: ${{ needs.changes.result }}
           SELECTED: ${{ needs.changes.outputs.native }}
           RESULT: ${{ needs.rust.result }}
@@ -640,34 +651,40 @@ jobs:
 
   required-macos:
     name: macOS application check
-    needs: [draft-check, changes, macos-app-check]
-    if: always()
+    needs: [changes, macos-app-check]
+    if: *summarize
     runs-on: ubuntu-latest
+    outputs: *verified
     steps:
-      - name: Require macOS checks when selected
+      - id: require
+        name: Require macOS checks when selected
         env:
-          RUN_CHECKS: ${{ needs.draft-check.outputs.run_checks }}
+          LIMITED: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
           CHANGES: ${{ needs.changes.result }}
-          SELECTED: ${{ needs.changes.outputs.native }}
+          SELECTED: ${{ needs.changes.outputs.platform }}
           RESULT: ${{ needs.macos-app-check.result }}
         run: &require-platform |
-          if [ "$RUN_CHECKS" = false ]; then exit 0; fi
-          test "$RUN_CHECKS" = true
           test "$CHANGES" = success
-          if [ "$SELECTED" = false ]; then exit 0; fi
+          if [ "$LIMITED" = true ] && [ "$SELECTED" = false ]; then
+            test "$RESULT" = skipped
+            echo "Desktop validation runs before Beta and stable publication." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           test "$SELECTED" = true
           test "$RESULT" = success
 
   required-windows:
     name: Windows application check
-    needs: [draft-check, changes, windows-app-check]
-    if: always()
+    needs: [changes, windows-app-check]
+    if: *summarize
     runs-on: ubuntu-latest
+    outputs: *verified
     steps:
-      - name: Require Windows checks when selected
+      - id: require
+        name: Require Windows checks when selected
         env:
-          RUN_CHECKS: ${{ needs.draft-check.outputs.run_checks }}
+          LIMITED: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
           CHANGES: ${{ needs.changes.result }}
-          SELECTED: ${{ needs.changes.outputs.native }}
+          SELECTED: ${{ needs.changes.outputs.platform }}
           RESULT: ${{ needs.windows-app-check.result }}
         run: *require-platform

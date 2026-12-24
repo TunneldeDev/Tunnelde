@@ -122,10 +122,12 @@ function isSelectedRequiredJob(workflow, jobId, protections) {
   const summary = workflow.jobs?.[`required-${id}`];
   const step = summary?.steps?.find((candidate) => candidate.env?.SELECTED);
   const checks = [
-    'if [ "$RUN_CHECKS" = false ]; then exit 0; fi',
-    'test "$RUN_CHECKS" = true',
     'test "$CHANGES" = success',
-    'if [ "$SELECTED" = false ]; then exit 0; fi',
+    'if [ "$LIMITED" = true ] && [ "$SELECTED" = false ]; then',
+    'test "$RESULT" = skipped',
+    'test "$SECONDARY" = skipped',
+    "exit 0",
+    "fi",
     'test "$SELECTED" = true',
     'test "$RESULT" = success',
     'test "$SECONDARY" = success',
@@ -134,14 +136,14 @@ function isSelectedRequiredJob(workflow, jobId, protections) {
     job?.needs === "changes" &&
     job.if === `needs.changes.outputs.${output} == 'true'` &&
     summary?.name === name &&
-    summary.if === "always()" &&
+    summary.if === "always() && github.event_name != 'push' && !github.event.pull_request.draft" &&
     !summary["continue-on-error"] &&
-    [id, secondary, "draft-check", "changes"].every((dep) => summary.needs?.includes(dep)) &&
+    [id, secondary, "changes"].every((dep) => summary.needs?.includes(dep)) &&
     protections.every((protection) => requiredContext(protection, name)) &&
     step &&
     step.if === undefined &&
     !step["continue-on-error"] &&
-    step.env.RUN_CHECKS === "${{ needs.draft-check.outputs.run_checks }}" &&
+    step.env.LIMITED === "${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}" &&
     step.env.CHANGES === "${{ needs.changes.result }}" &&
     step.env.SELECTED === `\${{ needs.changes.outputs.${output} }}` &&
     step.env.RESULT === `\${{ needs.${id}.result }}` &&

@@ -21,28 +21,20 @@ on:
         description: Newer public stable target tag (must match the actual GUI selection)
         required: true
         type: string
-  pull_request:
-    branches: [dev]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - .github/workflows/macos-public-ota.yml
-      - scripts/qa/macos-upgrade/**
-      - scripts/qa/local-cli/**
-      - scripts/qa/windows-upgrade/assets.mjs
 
 permissions:
   contents: read
 
 concurrency:
   group: macos-public-ota-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
-  guards:
-    name: Original Mac safety and archive checks
+  original:
+    name: Original public app GUI and update
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
-    timeout-minutes: 5
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,27 +46,9 @@ jobs:
         run: python3 -B scripts/qa/macos-upgrade/archive_test.py
       - name: Check read-only legacy and immutable credential identities
         run: python3 -B scripts/qa/macos-upgrade/credential_test.py
-      - name: Compile the native driver and prove local-context refusal
-        run: |
-          xcrun clang -fobjc-arc -Wall -Wextra -Werror \
-            -framework AppKit -framework ApplicationServices -framework Security \
-            -framework LocalAuthentication -framework SystemConfiguration \
-            scripts/qa/macos-upgrade/driver.m -o "$RUNNER_TEMP/tunnelde-public-driver-check"
-          node --input-type=module -e 'import assert from "node:assert/strict"; import { spawnSync } from "node:child_process"; const r = spawnSync(process.argv[1], ["capabilities"], { env: { ...process.env, GITHUB_EVENT_NAME: "pull_request" }, encoding: "utf8", timeout: 10000 }); assert.equal(r.status, 2); assert.match(r.stderr, /Refusing/);' "$RUNNER_TEMP/tunnelde-public-driver-check"
-
-  original:
-    name: Original public app GUI and update
-    needs: guards
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-15
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
+      - name: Check the native tool before manual acceptance
+        timeout-minutes: 5
+        run: bash scripts/qa/macos-upgrade/check-native.sh original
       - name: Inspect original signed public app using an external native driver
         env:
           GH_TOKEN: ${{ github.token }}

@@ -11,6 +11,8 @@ consumes a milestone and starts publication. If an existing milestone failed, us
 [recovery](../tunnelde-release-recovery/SKILL.md) with its original tag.
 
 For an authorized Beta, follow [Prepare Beta](../../../docs/en-us/development/release/releases.md).
+For a new snapshot, check all three platforms on the selected dev SHA before tag creation.
+If preflight fails, confirm no number was allocated. If a tag exists, follow recovery.
 Check that the selected dev source, synchronized manifests and changelog match the immutable
 snapshot. Respect the sequence limit and preserve failed allocations.
 

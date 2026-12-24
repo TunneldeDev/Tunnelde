@@ -322,6 +322,6 @@ with `existing_tag` set to its original version tag. This builds the original ta
 regenerates the validated updater manifest. It never moves the tag or bumps a version and refuses
 to overwrite a public release. Optional helpers are built and released independently in the Tunnelde-agent repository.
 
-CI checks repository hygiene, Rust (fmt, clippy, tests), Web (version/i18n checks, typecheck,
-lint, tests, build), and the application on Windows and macOS. The independent hub
+CI checks repository hygiene, Rust (fmt, clippy, tests), and Web (version/i18n checks, typecheck,
+lint, tests, build). Release checkpoints add the application-specific suites on Windows and macOS. The independent hub
 validates package manifests, deterministic archives/checksums, SDK metadata and plugin tests.

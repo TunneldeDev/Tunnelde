@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::sync::LazyLock;
 
 pub static REGISTRY: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../src/i18n/locales.json"))
+    serde_json::from_str(include_str!("../../../../src/i18n/locales.json"))
         .expect("checked application locale registry")
 });
 

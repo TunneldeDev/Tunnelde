@@ -22,6 +22,7 @@ import {
   history,
   main,
   marker,
+  prepareVerifiedBeta,
   source,
   versionFiles,
 } from "./automation.support.mjs";
@@ -127,7 +128,7 @@ test("one reviewed milestone drives both stable promotion and immutable Beta sna
         "chore(main): release 1.0.0",
       );
     } else {
-      assert.equal(await prepareBeta({ ...f, plan }), "v1.0.0-beta.1");
+      assert.equal(await prepareVerifiedBeta(f, plan), "v1.0.0-beta.1");
       assert.match(f.contents.get(`${generated}:CHANGELOG.md`), /\[1\.0\.0-beta\.1\]/);
     }
     assert.equal(f.references["heads/main"], main);
