@@ -237,7 +237,7 @@
 
 .statusbar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   padding: 0 8px 0 12px;
   background: var(--td-panel);
@@ -248,7 +248,7 @@
 
 .statusbar__group {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
 }
 

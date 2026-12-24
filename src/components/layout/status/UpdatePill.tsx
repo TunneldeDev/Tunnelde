@@ -15,7 +15,11 @@ export function UpdatePill() {
   }
 
   return (
-    <button type="button" className="td-update-pill" onClick={() => openPage("updates")}>
+    <button
+      type="button"
+      className="statusbar__link statusbar__panel-button td-update-pill"
+      onClick={() => openPage("updates")}
+    >
       <ArrowUpCircle size={12} />
       <span>{state.version}</span>
     </button>
