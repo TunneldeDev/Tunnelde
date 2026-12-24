@@ -1,0 +1,162 @@
+name: Experimental macOS cross-build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/macos-cross-build.yml
+      - scripts/release/experimental/**
+      - scripts/release/tests/macos-cross-build.test.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: experimental-macos-cross-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Cross-build macOS app bundles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-node
+
+      - uses: ./.github/actions/setup-rust
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Install osxcross build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            build-essential \
+            clang \
+            cpio \
+            lld \
+            llvm \
+            patch \
+            xz-utils
+
+      - name: Check out pinned osxcross
+        uses: actions/checkout@v4
+        with:
+          repository: tpoechtrager/osxcross
+          ref: 76d9dc15fec98fb87ec3dab9701251a8a37f3bd7
+          path: .osxcross
+          persist-credentials: false
+
+      - name: Download and verify the macOS 15.5 Open SDK
+        env:
+          SDK_URL: https://github.com/tpoechtrager/osxcross-open-sdk/releases/download/c5f472a/MacOSX15.5-open-sdk-c5f472a.tar.xz
+          SDK_SHA256: e99d69b2f94c5cd5be9f51bd2aa52ac32c8e2ff452d3e39f8e1d61b2a1fe7f44
+          SDK_ARCHIVE: MacOSX15.5-open-sdk-c5f472a.tar.xz
+        run: |
+          set -euo pipefail
+          mkdir -p .osxcross/tarballs
+          curl --fail --location --retry 5 --retry-delay 2 \
+            --output ".osxcross/tarballs/${SDK_ARCHIVE}" "${SDK_URL}"
+          printf '%s  %s\n' "${SDK_SHA256}" ".osxcross/tarballs/${SDK_ARCHIVE}" | sha256sum --check
+
+      - name: Build osxcross toolchain from the Open SDK
+        run: |
+          set -euo pipefail
+          (
+            cd .osxcross
+            SDK_VERSION=15.5 \
+              BUILD_FLAVOR=llvm \
+              UNATTENDED=1 \
+              ENABLE_ARCHS="arm64 x86_64" \
+              DEFAULT_DEPLOYMENT_TARGET=12.0 \
+              JOBS="$(nproc)" \
+              ./build.sh
+          )
+          printf '%s\n' "${GITHUB_WORKSPACE}/.osxcross/target/bin" >> "${GITHUB_PATH}"
+          osxcross_target="$(osxcross-conf | awk -F= '/OSXCROSS_TARGET/ { print $NF; exit }')"
+          if [[ -z "${osxcross_target}" ]]; then
+            echo "osxcross-conf did not report OSXCROSS_TARGET" >&2
+            exit 1
+          fi
+          printf 'OSXCROSS_TARGET=%s\n' "${osxcross_target}" >> "${GITHUB_ENV}"
+
+      - name: Build frontend assets
+        run: pnpm build
+
+      - name: Cross-compile and assemble macOS app bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            case "${target}" in
+              aarch64-apple-darwin)
+                architecture=arm64
+                target_key=AARCH64_APPLE_DARWIN
+                cc_key=aarch64_apple_darwin
+                ;;
+              x86_64-apple-darwin)
+                architecture=x86_64
+                target_key=X86_64_APPLE_DARWIN
+                cc_key=x86_64_apple_darwin
+                ;;
+            esac
+
+            compiler_prefix="${architecture}-apple-${OSXCROSS_TARGET}"
+            linker="${compiler_prefix}-clang"
+            cxx="${compiler_prefix}-clang++"
+            ar="${compiler_prefix}-ar"
+            binary="src-tauri/target/${target}/release/tunnelde"
+
+            env \
+              "CARGO_TARGET_${target_key}_LINKER=${linker}" \
+              "CC_${target}=${linker}" \
+              "CC_${cc_key}=${linker}" \
+              "CXX_${target}=${cxx}" \
+              "CXX_${cc_key}=${cxx}" \
+              "AR_${target}=${ar}" \
+              "AR_${cc_key}=${ar}" \
+              MACOSX_DEPLOYMENT_TARGET=12.0 \
+              cargo build \
+                --locked \
+                --manifest-path src-tauri/Cargo.toml \
+                --release \
+                --target "${target}" \
+                --features tauri/custom-protocol \
+                --bin tunnelde
+
+            description="$(file --brief "${binary}")"
+            if [[ "${description}" != *"${architecture}"* ]]; then
+              echo "Expected ${architecture} Mach-O executable, got ${description}" >&2
+              exit 1
+            fi
+
+            bundle_directory="artifacts/${architecture}"
+            node scripts/release/experimental/macos-app-bundle.mjs \
+              "${target}" \
+              "${binary}" \
+              "${bundle_directory}" \
+              "${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+            python3 - "${bundle_directory}/Tunnelde.app/Contents/Info.plist" <<'PY'
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as info_plist:
+              plistlib.load(info_plist)
+          PY
+            tar --create --gzip \
+              --file "artifacts/Tunnelde-macos-${architecture}-experimental.tar.gz" \
+              --directory "${bundle_directory}" \
+              Tunnelde.app
+          done
+
+      - name: Upload experimental macOS app bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: experimental-macos-cross-build-${{ github.run_number }}-${{ github.run_attempt }}
+          path: artifacts/Tunnelde-macos-*-experimental.tar.gz
+          if-no-files-found: error
+          retention-days: 14

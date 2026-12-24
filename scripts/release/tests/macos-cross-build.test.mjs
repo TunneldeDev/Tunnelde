@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import yaml from "js-yaml";
+import { createMacosAppBundle } from "../experimental/macos-app-bundle.mjs";
+
+const workflow = yaml.load(
+  readFileSync(
+    new URL("../../../.github/workflows/macos-cross-build.yml", import.meta.url),
+    "utf8",
+  ),
+);
+
+test("experimental macOS cross-build is path-filtered for PRs and uploads only an Actions artifact", () => {
+  assert.deepEqual(Object.keys(workflow.on).sort(), ["pull_request", "workflow_dispatch"]);
+  assert.deepEqual(workflow.on.pull_request.paths, [
+    ".github/workflows/macos-cross-build.yml",
+    "scripts/release/experimental/**",
+    "scripts/release/tests/macos-cross-build.test.mjs",
+  ]);
+  assert.equal(workflow.permissions.contents, "read");
+  assert.equal(workflow.jobs.build["runs-on"], "ubuntu-24.04");
+
+  const steps = workflow.jobs.build.steps;
+  const upload = steps.find((step) => step.name === "Upload experimental macOS app bundles");
+  assert.equal(upload.uses, "actions/upload-artifact@v4");
+  assert.equal(upload.with["if-no-files-found"], "error");
+  assert.equal(upload.with["retention-days"], 14);
+
+  const workflowText = readFileSync(
+    new URL("../../../.github/workflows/macos-cross-build.yml", import.meta.url),
+    "utf8",
+  );
+  assert.match(workflowText, /aarch64-apple-darwin/);
+  assert.match(workflowText, /x86_64-apple-darwin/);
+  assert.match(workflowText, /tauri\/custom-protocol/);
+  assert.match(workflowText, /SDK_SHA256:/);
+  assert.match(workflowText, /76d9dc15fec98fb87ec3dab9701251a8a37f3bd7/);
+  assert.match(workflowText, /plistlib\.load/);
+  assert.doesNotMatch(
+    workflowText,
+    /tauri-apps\/tauri-action|releaseId:|softprops\/action-gh-release/,
+  );
+});
+
+test("app bundle assembly preserves the executable and Tauri macOS metadata", () => {
+  const temporaryDirectory = mkdtempSync(join(tmpdir(), "tunnelde-macos-bundle-"));
+  try {
+    const binaryPath = join(temporaryDirectory, "tunnelde");
+    const outputDirectory = join(temporaryDirectory, "arm64");
+    writeFileSync(binaryPath, "mock Mach-O executable");
+
+    const { appDirectory, architecture } = createMacosAppBundle({
+      target: "aarch64-apple-darwin",
+      binaryPath,
+      outputDirectory,
+      buildNumber: "42.1",
+    });
+
+    assert.equal(architecture, "arm64");
+    assert.equal(
+      readFileSync(join(appDirectory, "Contents", "MacOS", "tunnelde"), "utf8"),
+      "mock Mach-O executable",
+    );
+    assert.equal(readFileSync(join(appDirectory, "Contents", "PkgInfo"), "utf8"), "APPL????");
+    assert.match(
+      readFileSync(join(appDirectory, "Contents", "Info.plist"), "utf8"),
+      /<string>dev\.tunnelde\.app<\/string>/,
+    );
+    assert.match(
+      readFileSync(join(appDirectory, "Contents", "Info.plist"), "utf8"),
+      /<string>12\.0<\/string>/,
+    );
+    assert.throws(
+      () =>
+        createMacosAppBundle({
+          target: "linux-x86_64",
+          binaryPath,
+          outputDirectory,
+          buildNumber: "42.1",
+        }),
+      /Unsupported macOS target/,
+    );
+  } finally {
+    rmSync(temporaryDirectory, { recursive: true, force: true });
+  }
+});
