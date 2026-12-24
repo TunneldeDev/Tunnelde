@@ -4,6 +4,7 @@ import {
   matchesSearch,
   matchesSearchDate,
   matchesSearchNumber,
+  matchesSearchNumberPrefix,
   parseSearchQuery,
   searchFilterCompletion,
   searchQueryText,
@@ -122,6 +123,14 @@ describe("shared search qualifiers", () => {
     for (const term of ["1e3", "1+1", "1XB", "-1", "9".repeat(400)])
       expect(matchesSearchNumber(1000, term)).toBe(false);
     expect(matchesSearchNumber(null, "0")).toBe(false);
+  });
+
+  it("matches plain integer qualifiers by displayed-number prefix", () => {
+    expect(matchesSearchNumberPrefix(11011, "11")).toBe(true);
+    expect(matchesSearchNumberPrefix(8080, "0")).toBe(false);
+    expect(matchesSearchNumberPrefix(11011, ">11")).toBe(true);
+    expect(matchesSearchNumberPrefix(11011, "11KB")).toBe(false);
+    expect(matchesSearchNumberPrefix(0, "0")).toBe(true);
   });
 
   it("uses local calendar dates and rejects invalid calendar or out-of-range times", () => {

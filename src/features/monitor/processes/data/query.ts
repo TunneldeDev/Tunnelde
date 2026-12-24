@@ -1,7 +1,12 @@
 import { PROCESS_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { RemoteProcess } from "@/lib/api/types";
 import type { FrontendProcessSort } from "@/lib/extensions/contracts/monitor/processes/query";
-import { matchesSearch, matchesSearchNumber, parseSearchQuery } from "@/lib/search/query";
+import {
+  matchesSearch,
+  matchesSearchNumber,
+  matchesSearchNumberPrefix,
+  parseSearchQuery,
+} from "@/lib/search/query";
 
 import { knownProcessMetric } from "@/lib/monitor/processes/model";
 
@@ -36,7 +41,9 @@ export function queryProcesses(
         ].join(" "),
         {
           port: (value) =>
-            (process.listeners ?? []).some((listener) => matchesSearchNumber(listener.port, value)),
+            (process.listeners ?? []).some((listener) =>
+              matchesSearchNumberPrefix(listener.port, value),
+            ),
           protocol: (process.listeners ?? []).map((listener) => listener.protocol),
           name: (value) => process.name.toLocaleLowerCase().includes(value),
           pid: (value) => matchesSearchNumber(process.pid, value),

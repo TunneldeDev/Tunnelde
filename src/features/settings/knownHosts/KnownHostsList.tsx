@@ -1,7 +1,7 @@
 import { KNOWN_HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { RefreshCw, Trash2 } from "lucide-react";
 import { SearchField } from "@/components/ui/form/SearchField";
-import { matchesSearch, matchesSearchNumber, parseSearchQuery } from "@/lib/search/query";
+import { matchesSearch, matchesSearchNumberPrefix, parseSearchQuery } from "@/lib/search/query";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/overlay/ConfirmDialog";
 import { usePanelInteraction } from "@/lib/panels/state/interaction";
@@ -69,7 +69,7 @@ export function KnownHostsList({
   const visible = (entries ?? []).filter((entry) =>
     matchesSearch(parsed, `${entry.host}:${entry.port} ${entry.algorithm} ${entry.fingerprint}`, {
       host: (value) => entry.host.toLocaleLowerCase().includes(value),
-      port: (value) => matchesSearchNumber(entry.port, value),
+      port: (value) => matchesSearchNumberPrefix(entry.port, value),
       algorithm: entry.algorithm,
     }),
   );

@@ -61,3 +61,11 @@ it("isolates protocols including legacy SSH entries", () => {
     expect(matchesHostQuery({ ...host, protocol }, parseHostQuery("@protocol:ssh"))).toBe(false);
   }
 });
+
+it("matches saved host ports by prefix while keeping serial ports excluded", () => {
+  expect(matchesHostQuery({ ...host, port: 11011 }, parseHostQuery("@port:11"))).toBe(true);
+  expect(matchesHostQuery({ ...host, port: 8080 }, parseHostQuery("@port:0"))).toBe(false);
+  expect(
+    matchesHostQuery({ ...host, protocol: "serial", port: 11011 }, parseHostQuery("@port:11")),
+  ).toBe(false);
+});

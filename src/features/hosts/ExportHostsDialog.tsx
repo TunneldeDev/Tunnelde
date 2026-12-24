@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/form/Button";
 
-import { Field, Input } from "@/components/ui/form/Field";
+import { Field } from "@/components/ui/form/Field";
 
 import { PasswordInput } from "@/components/ui/form/PasswordInput";
 
@@ -30,6 +30,9 @@ import "@/features/welcome/sshConfigImport.css";
 
 import "./hostTransfer.css";
 import { updateSelection } from "./HostTransferDialogs";
+import { SearchField } from "@/components/ui/form/SearchField";
+import { HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
+import { matchesHostQuery, parseHostQuery } from "@/lib/hosts/query";
 
 export function ExportHosts({ ids }: { ids?: string[] }) {
   const { t } = useTranslation();
@@ -45,10 +48,7 @@ export function ExportHosts({ ids }: { ids?: string[] }) {
   const [generated, setGenerated] = useState(false);
   const [confirmingPassword, setConfirmingPassword] = useState(false);
   const close = useHostTransfer((state) => state.close);
-  const filter = query.trim().toLowerCase();
-  const visible = hosts.filter((host) =>
-    `${host.name} ${host.host} ${host.username}`.toLowerCase().includes(filter),
-  );
+  const visible = hosts.filter((host) => matchesHostQuery(host, parseHostQuery(query)));
   const allVisible = visible.length > 0 && visible.every((host) => selected.has(host.id));
   const selectedIds = hosts.filter((host) => selected.has(host.id)).map((host) => host.id);
   useBackgroundGuard(true);
@@ -233,12 +233,13 @@ export function ExportHosts({ ids }: { ids?: string[] }) {
           </>
         )}
 
-        <Input
+        <SearchField
           aria-label={t("hostTransfer.search")}
           disabled={busy}
           placeholder={t("hostTransfer.search")}
+          fields={HOST_SEARCH_FIELDS}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={setQuery}
         />
         {!visible.length ? (
           <p className="td-field__hint" role="status">
