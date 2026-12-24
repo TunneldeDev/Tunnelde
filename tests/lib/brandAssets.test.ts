@@ -25,9 +25,9 @@ describe("canonical brand assets", () => {
   it("shares the renderer mark and colored tray icon without duplicate binaries", () => {
     expect(text("src/lib/brand.ts")).toContain("../../assets/brand/mark-256.png");
     expect(text("index.html")).toContain("/assets/brand/favicon.png");
-    const tray = text("src-tauri/src/platform/tray.rs");
-    expect(tray).toContain("../../../assets/brand/32x32.png");
-    expect(tray).toContain("../../../assets/brand/trayTemplate@2x.png");
+    const tray = text("src-tauri/src/platform/tray/mod.rs");
+    expect(tray).toContain("../../../../assets/brand/32x32.png");
+    expect(tray).toContain("../../../../assets/brand/trayTemplate@2x.png");
     const hashes = readdirSync("assets/brand")
       .filter((name) => /\.(png|bmp|ico|icns)$/.test(name))
       .map((name) =>

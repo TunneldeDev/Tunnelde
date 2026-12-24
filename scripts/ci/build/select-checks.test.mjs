@@ -24,8 +24,9 @@ test("development PRs run only the applicable Linux suites", () => {
     "src-tauri/src/lib.rs",
     "src-tauri/src/update/macos.rs",
     "src-tauri/windows.manifest",
-    "src-tauri/Cargo.lock",
-    "assets/brand/trayTemplate@2x.png",
+    "src-tauri/src/platform/panel_windows/actions/hosts/tests.rs",
+    "src-tauri/src/platform/window/appearance.rs",
+    "src-tauri/src/services/settings/preferences/tests.rs",
   ])
     assert.deepEqual(pr(path), native, path);
   for (const path of [
@@ -47,6 +48,34 @@ test("development PRs run only the applicable Linux suites", () => {
   assert.deepEqual(pr("src/App.tsx", "src-tauri/src/lib.rs"), both);
   assert.deepEqual(pr("src/App.tsx", "unknown/file"), both);
   assert.deepEqual(pr(), both);
+});
+
+test("shared native modules and their nested files select both Linux suites", () => {
+  const pr = (...paths) => selectChecks("pull_request", "dev", paths);
+  for (const directory of [
+    "src-tauri/src/platform/locale",
+    "src-tauri/src/platform/panel_windows/actions/settings",
+    "src-tauri/src/platform/tray",
+    "src-tauri/src/services/settings/preferences/mapping",
+    "src-tauri/src/settings_profiles",
+  ]) {
+    assert.deepEqual(pr(`${directory}/mod.rs`), both, directory);
+    assert.deepEqual(pr(`${directory}/new_module/nested.rs`), both, directory);
+    assert.deepEqual(pr(`${directory}_internal/mod.rs`), native, directory);
+  }
+});
+
+test("native build manifests and brand assets shared with Web select both Linux suites", () => {
+  const pr = (...paths) => selectChecks("pull_request", "dev", paths);
+  for (const path of [
+    "src-tauri/Cargo.lock",
+    "src-tauri/Cargo.toml",
+    "src-tauri/tauri.conf.json",
+    "src-tauri/tauri.linux.conf.json",
+    "assets/brand/mark-256.png",
+    "assets/brand/future/tray.png",
+  ])
+    assert.deepEqual(pr(path), both, path);
 });
 
 test("release PRs, Beta calls and manual runs always include both desktop hosts", () => {

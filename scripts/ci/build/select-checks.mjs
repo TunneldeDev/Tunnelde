@@ -2,6 +2,15 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+// Web tests and generators consume contracts owned by these native modules.
+const sharedNativeDirectories = [
+  "src-tauri/src/platform/locale/",
+  "src-tauri/src/platform/panel_windows/actions/settings/",
+  "src-tauri/src/platform/tray/",
+  "src-tauri/src/services/settings/preferences/mapping/",
+  "src-tauri/src/settings_profiles/",
+];
+
 function suites(path) {
   // Embedded resources and generated contracts have consumers on both sides.
   if (
@@ -11,10 +20,12 @@ function suites(path) {
     /^(tests\/(fixtures|app\/plugins)|scripts\/(contracts|ci\/(contracts|build|dependencies|linux)))\//.test(
       path,
     ) ||
-    /^src-tauri\/(src\/.*\.json|Cargo\.toml|tauri\.conf\.json)$/.test(path)
+    /^src-tauri\/(src\/.*\.json|[^/]+\.(json|json5|toml|lock))$/.test(path) ||
+    path.startsWith("assets/brand/") ||
+    sharedNativeDirectories.some((directory) => path.startsWith(directory))
   )
     return "both";
-  if (/^(src-tauri|\.cargo|assets\/brand)\//.test(path)) return "native";
+  if (/^(src-tauri|\.cargo)\//.test(path)) return "native";
   if (
     /^(src|tests|docs|\.agents|scripts\/(qa|release|ci\/(docs|development|repository)))\//.test(
       path,

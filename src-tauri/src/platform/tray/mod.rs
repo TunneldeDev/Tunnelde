@@ -48,9 +48,9 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let locale = app.state::<AppState>().locale();
 
     #[cfg(target_os = "macos")]
-    let icon_bytes: &[u8] = include_bytes!("../../../assets/brand/trayTemplate@2x.png");
+    let icon_bytes: &[u8] = include_bytes!("../../../../assets/brand/trayTemplate@2x.png");
     #[cfg(not(target_os = "macos"))]
-    let icon_bytes: &[u8] = include_bytes!("../../../assets/brand/32x32.png");
+    let icon_bytes: &[u8] = include_bytes!("../../../../assets/brand/32x32.png");
 
     let builder = TrayIconBuilder::with_id(TRAY_ID);
     #[cfg(target_os = "macos")]
