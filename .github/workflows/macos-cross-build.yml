@@ -99,6 +99,19 @@ jobs:
       - name: Build frontend assets
         run: pnpm build
 
+      - name: Install pinned Zapp DMG packager
+        env:
+          ZAPP_VERSION: v1.7.1
+          ZAPP_INSTALL_DIR: ${{ runner.temp }}/zapp/bin
+        run: |
+          set -euo pipefail
+          mkdir -p "${ZAPP_INSTALL_DIR}"
+          curl --fail --location --retry 5 --retry-delay 2 \
+            --output "${RUNNER_TEMP}/install-zapp.sh" \
+            "https://raw.githubusercontent.com/Ironpark/zapp/${ZAPP_VERSION}/scripts/install.sh"
+          sh "${RUNNER_TEMP}/install-zapp.sh"
+          printf '%s\n' "${ZAPP_INSTALL_DIR}" >> "${GITHUB_PATH}"
+
       - name: Cross-compile and assemble macOS app bundles
         shell: bash
         run: |
@@ -161,16 +174,26 @@ jobs:
           with open(sys.argv[1], "rb") as info_plist:
               plistlib.load(info_plist)
           PY
-            tar --create --gzip \
-              --file "artifacts/Tunnelde-macos-${architecture}-experimental.tar.gz" \
-              --directory "${bundle_directory}" \
-              Tunnelde.app
           done
 
-      - name: Upload experimental macOS app bundles
+      - name: Package experimental macOS DMG artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for architecture in arm64 x86_64; do
+            zapp dmg \
+              --no-config \
+              --no-sign \
+              --no-notarize \
+              --app "artifacts/${architecture}/Tunnelde.app" \
+              --title "Tunnelde" \
+              --out "artifacts/Tunnelde-macos-${architecture}-experimental.dmg"
+          done
+
+      - name: Upload experimental macOS DMG installers
         uses: actions/upload-artifact@v4
         with:
           name: experimental-macos-cross-build-${{ github.run_number }}-${{ github.run_attempt }}
-          path: artifacts/Tunnelde-macos-*-experimental.tar.gz
+          path: artifacts/Tunnelde-macos-*-experimental.dmg
           if-no-files-found: error
           retention-days: 14

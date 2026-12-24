@@ -13,7 +13,7 @@ const workflow = yaml.load(
   ),
 );
 
-test("experimental macOS cross-build is path-filtered for PRs and uploads only an Actions artifact", () => {
+test("experimental macOS cross-build packages DMGs and uploads them only as Actions artifacts", () => {
   assert.deepEqual(Object.keys(workflow.on).sort(), ["pull_request", "workflow_dispatch"]);
   assert.deepEqual(workflow.on.pull_request.paths, [
     ".github/workflows/macos-cross-build.yml",
@@ -37,8 +37,19 @@ test("experimental macOS cross-build is path-filtered for PRs and uploads only a
   assert.match(osxcrossBuild.run, /awk -F'"'/);
   assert.match(osxcrossBuild.run, /OSXCROSS_SDK=/);
 
-  const upload = steps.find((step) => step.name === "Upload experimental macOS app bundles");
+  const packager = steps.find((step) => step.name === "Install pinned Zapp DMG packager");
+  assert.equal(packager.env.ZAPP_VERSION, "v1.7.1");
+  assert.match(packager.run, /scripts\/install\.sh/);
+
+  const dmg = steps.find((step) => step.name === "Package experimental macOS DMG artifacts");
+  assert.match(dmg.run, /zapp dmg/);
+  assert.match(dmg.run, /--no-sign/);
+  assert.match(dmg.run, /--no-notarize/);
+  assert.match(dmg.run, /Tunnelde-macos-\$\{architecture\}-experimental\.dmg/);
+
+  const upload = steps.find((step) => step.name === "Upload experimental macOS DMG installers");
   assert.equal(upload.uses, "actions/upload-artifact@v4");
+  assert.equal(upload.with.path, "artifacts/Tunnelde-macos-*-experimental.dmg");
   assert.equal(upload.with["if-no-files-found"], "error");
   assert.equal(upload.with["retention-days"], 14);
 
