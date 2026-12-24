@@ -55,7 +55,7 @@ test("each desktop host shares one library build and only repeats native CLI sce
   }
 });
 
-test("macOS release and measurement jobs retain both explicit targets on the current runner", () => {
+test("macOS release jobs use architecture-matched runners and retain both explicit targets", () => {
   assert.equal(workflow("ci").jobs["macos-app-check"]["runs-on"], "macos-latest");
   assert.equal(workflow("build-performance").jobs.measure["runs-on"], "macos-latest");
   const mac = releasePlatforms().filter((entry) => entry.name.startsWith("macos-"));
@@ -63,10 +63,14 @@ test("macOS release and measurement jobs retain both explicit targets on the cur
     "aarch64-apple-darwin",
     "x86_64-apple-darwin",
   ]);
-  for (const entry of mac) {
-    assert.equal(entry.platform, "macos-latest");
-    assert.equal(entry.args, "--target " + entry.target);
-  }
+  assert.deepEqual(
+    Object.fromEntries(mac.map((entry) => [entry.name, entry.platform])),
+    {
+      "macos-aarch64": "macos-latest",
+      "macos-x86_64": "macos-26-intel",
+    },
+  );
+  for (const entry of mac) assert.equal(entry.args, "--target " + entry.target);
 });
 
 test("required summaries only skip drafts and explicitly unselected checks", () => {
