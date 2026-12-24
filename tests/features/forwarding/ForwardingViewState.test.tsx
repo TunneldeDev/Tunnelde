@@ -12,6 +12,7 @@ import { useSsh } from "@/store/session/ssh";
 import { useNavigation } from "@/store/workspace/navigation";
 import { useSettings } from "@/store/preferences/settings";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
+import { habitStorage } from "@/lib/habits/storage";
 import type { Host } from "@/lib/api/types";
 const host = {
   id: "one",
@@ -24,6 +25,7 @@ beforeEach(() => {
   useSettings.setState({ settings: { ...DEFAULT_SETTINGS, uiProviders: {} } });
   useNavigation.setState({ forwardingTarget: null });
   useHosts.setState({ hosts: [host], loaded: true, loading: false });
+  habitStorage.setItem("tunnelde.forwarding.sources", JSON.stringify([host.id]));
   useSsh.setState({ sessions: [] });
   invoke.mockReset().mockImplementation(async (command) => {
     if (command === "proxy_groups_list" || command === "proxy_runtime_list") return [];
@@ -32,6 +34,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await act(async () => {});
+  habitStorage.removeItem("tunnelde.forwarding.sources");
   cleanup();
 });
 
@@ -63,9 +66,7 @@ it("captures external host selection and incomplete rule fields without saving o
     </PanelViewStateScope>,
   );
   await act(async () => {});
-  expect(screen.getByRole("button", { name: /Server one/ }).getAttribute("aria-expanded")).toBe(
-    "true",
-  );
+  expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
   expect(screen.getAllByRole("spinbutton")[0]).toHaveProperty("value", "");
   expect(screen.getAllByRole("spinbutton")[1]).toHaveProperty("value", "4321");
   expect(screen.getAllByRole("textbox")[0]).toHaveProperty("value", "127.0.0.2");

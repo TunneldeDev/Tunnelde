@@ -15,6 +15,7 @@ export const isHabitKey = (key: string) =>
   key.startsWith("tunnelde:file-split:") ||
   key === "tunnelde.filePreview.presentation" ||
   key === "tunnelde.navigation" ||
+  key === "tunnelde.forwarding.sources" ||
   key === "tunnelde.workspace.floating" ||
   key === "tunnelde.backgroundTasks.bounds" ||
   key === "tunnelde.transferPanel.bounds";

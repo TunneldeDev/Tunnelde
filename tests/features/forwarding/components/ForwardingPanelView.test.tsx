@@ -60,18 +60,18 @@ function rule(id: string, active: boolean, sessionId: string | null, hostId = "o
     targetPort: 80,
   };
 }
-it("renders only the explicitly expanded host and supplies the original display identity", () => {
+it("opens one dedicated host panel and returns to the imported host list", () => {
   const { props, renderHost } = fixture();
   render(<ForwardingPanelView {...props} />);
   expect(renderHost).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Server one" }));
   expect(screen.getByRole("region", { name: "Server one manager" })).toBeTruthy();
   expect(renderHost).toHaveBeenLastCalledWith(hosts[0]);
+  expect(screen.queryByRole("button", { name: "Server two" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "All forwarding hosts" }));
   fireEvent.click(screen.getByRole("button", { name: "Server two" }));
   expect(screen.queryByRole("region", { name: "Server one manager" })).toBeNull();
   expect(renderHost).toHaveBeenLastCalledWith(hosts[1]);
-  fireEvent.click(screen.getByRole("button", { name: "Server two" }));
-  expect(screen.queryByRole("region")).toBeNull();
 });
 it("counts only active rules with a live session in the supplied display frame", () => {
   const { props } = fixture({
@@ -113,33 +113,34 @@ it("captures owner navigation and restores selection without the originating nav
   expect(screen.getByRole("region", { name: "Server two manager" })).toBeTruthy();
   expect(destination.capture()).toEqual(capsule);
 });
+it("keeps a requested host selected while the host projection is loading", async () => {
+  const { props } = fixture({
+    hosts: [],
+    hostsLoading: true,
+    target: { hostId: "one", revision: 8 },
+  });
+  const view = render(<ForwardingPanelView {...props} />);
+  await act(async () => {});
+  view.rerender(<ForwardingPanelView {...props} hosts={hosts} hostsLoading={false} />);
+  expect(screen.getByRole("region", { name: "Server one manager" })).toBeTruthy();
+});
 it("does not replay consumed navigation after collapse; a new revision can reveal the same host", async () => {
   const { props } = fixture({ target: { hostId: "one", revision: 3 } });
   const view = render(<ForwardingPanelView {...props} />);
   await act(async () => {});
-  fireEvent.click(screen.getByRole("button", { name: "Server one" }));
+  fireEvent.click(screen.getByRole("button", { name: "All forwarding hosts" }));
   view.rerender(<ForwardingPanelView {...props} target={{ hostId: "one", revision: 3 }} />);
   expect(screen.queryByRole("region")).toBeNull();
   view.rerender(<ForwardingPanelView {...props} target={{ hostId: "one", revision: 4 }} />);
   expect(screen.getByRole("region", { name: "Server one manager" })).toBeTruthy();
 });
-it("keeps loading and unavailable host-creation routes explicit, with no fabricated main dialog", () => {
-  const create = vi.fn();
+it("keeps loading and unavailable imported-host states explicit", () => {
   const { props } = fixture({ hosts: [], hostsLoading: true });
   const view = render(<ForwardingPanelView {...props} />);
   expect(screen.getByRole("status")).toHaveProperty("textContent", "Loading");
   view.rerender(<ForwardingPanelView {...props} hostsLoading={false} />);
-  expect(screen.getByText("No hosts")).toBeTruthy();
+  expect(screen.getByText("No forwarding hosts")).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
-  view.rerender(
-    <ForwardingPanelView
-      {...props}
-      hostsLoading={false}
-      emptyAction={<button onClick={create}>Create in this window</button>}
-    />,
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Create in this window" }));
-  expect(create).toHaveBeenCalledOnce();
 });
 it("shows owner-rendered errors as text and retires the host section when its display identity disappears", async () => {
   const { props } = fixture({

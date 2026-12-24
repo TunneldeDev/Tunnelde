@@ -23,6 +23,9 @@ import { useHosts } from "@/store/hosts/hosts";
 import { useWorkspace } from "@/store/workspace";
 
 import { useSettings } from "@/store/preferences/settings";
+import { useNavigation } from "@/store/workspace/navigation";
+import { forwardingSourceIds } from "@/features/forwarding/data/sources";
+import { habitStorage } from "@/lib/habits/storage";
 
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 
@@ -58,6 +61,7 @@ const host = (id: string, name: string, sortOrder: number): Host => ({
 const openHostDetails = useWorkspace.getState().openHost;
 
 beforeEach(() => {
+  habitStorage.removeItem("tunnelde.forwarding.sources");
   usePlugins.setState({ items: [] });
   useHostDecorations.setState({ revision: -1, byHost: new Map() });
   useHostColumns.setState({ revision: -1, columns: [] });
@@ -265,15 +269,30 @@ describe("HostTree keyboard navigation", () => {
     render(<HostTree />);
     fireEvent.contextMenu(screen.getAllByRole("treeitem")[0]!, { clientX: 20, clientY: 30 });
     const items = useContextMenu.getState().menu!.items;
-    expect(items).toHaveLength(12);
+    expect(items).toHaveLength(13);
     expect(items.flatMap((item, index) => (item.separatorBefore ? [index] : []))).toEqual([
-      4, 8, 11,
+      4, 9, 12,
     ]);
     fireEvent.click(screen.getAllByRole("button", { name: "More" })[0]!);
-    expect(screen.getAllByRole("menuitem")).toHaveLength(12);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(13);
     expect(screen.getAllByRole("separator")).toHaveLength(3);
     fireEvent.keyDown(screen.getAllByRole("menuitem")[0]!, { key: "Escape" });
     expect(useDialogs.getState().openConnect).not.toHaveBeenCalled();
+  });
+
+  it("imports a saved SSH host into forwarding without changing the host list", () => {
+    render(
+      <>
+        <HostTree />
+        <ContextMenuHost />
+      </>,
+    );
+    fireEvent.contextMenu(screen.getAllByRole("treeitem")[0]!, { clientX: 20, clientY: 30 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Import SSH host" }));
+    expect(forwardingSourceIds()).toEqual(["a"]);
+    expect(useHosts.getState().hosts.map((entry) => entry.id)).toEqual(["a", "b"]);
+    expect(useNavigation.getState().activeSidebar).toBe("forwarding");
+    expect(useNavigation.getState().forwardingTarget?.hostId).toBe("a");
   });
 });
 

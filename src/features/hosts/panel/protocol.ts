@@ -22,7 +22,8 @@ export type HostPanelCommand =
         | "processes"
         | "monitor"
         | "sftp"
-        | "installKey";
+        | "installKey"
+        | "importForwarding";
       host: HostPanelTarget;
     }
   | {

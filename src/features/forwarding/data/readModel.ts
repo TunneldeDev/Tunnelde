@@ -11,6 +11,8 @@ export interface ForwardingReadSnapshot<T> {
 }
 export interface ForwardingReadData {
   hosts: ConnectionPromptHost[];
+  importedHostIds?: readonly string[];
+  target?: { hostId: string; revision: number } | null;
   hostsLoading: boolean;
   sessions: Pick<SshSession, "id" | "hostId" | "purpose">[];
   rules: ForwardingReadSnapshot<ForwardInfo>;

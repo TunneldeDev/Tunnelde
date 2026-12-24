@@ -11,6 +11,8 @@ import { forwardingGroupsStore } from "@/features/forwarding/data/groups";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSsh } from "@/store/session/ssh";
 import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useNavigation } from "@/store/workspace/navigation";
+import { habitStorage } from "@/lib/habits/storage";
 import type { Host, SshSession } from "@/lib/api/types";
 import type { ForwardInfo } from "@/features/forwarding/model/contract";
 import { domainEvents } from "@/lib/events/domain";
@@ -19,22 +21,26 @@ const original = {
   hosts: useHosts.getState(),
   ssh: useSsh.getState(),
   windows: usePanelWindows.getState(),
+  navigation: useNavigation.getState(),
 };
 const cleanups: (() => void)[] = [];
 const settle = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve();
 };
 beforeEach(() => {
+  habitStorage.removeItem("tunnelde.forwarding.sources");
   invoke.mockReset().mockResolvedValue([]);
   usePanelWindows.setState({ windowId: "main" });
   useHosts.setState({ hosts: [], loaded: false, loading: true });
   useSsh.setState({ sessions: [] });
+  useNavigation.setState({ forwardingTarget: null });
 });
 afterEach(() => {
   for (const stop of cleanups.splice(0).reverse()) stop();
   useHosts.setState(original.hosts, true);
   useSsh.setState(original.ssh, true);
   usePanelWindows.setState(original.windows, true);
+  useNavigation.setState(original.navigation, true);
   forwardingStore.reset();
   forwardingGroupsStore.reset();
 });
@@ -191,10 +197,12 @@ it("retains live host/session changes without publishing unrelated writable meta
   useSsh.setState({
     sessions: [{ id: "live", hostId: "new", purpose: "forwarding" }] as SshSession[],
   });
+  useNavigation.getState().showForwarding("new", "live");
   expect(value.snapshot()).toMatchObject({
     hosts: [{ id: "new" }],
     hostsLoading: false,
     sessions: [{ id: "live" }],
+    target: { hostId: "new", revision: 1 },
   });
   expect(JSON.stringify(value.snapshot())).not.toContain("never-key");
 });

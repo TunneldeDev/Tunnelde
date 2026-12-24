@@ -2415,7 +2415,12 @@
     "unknown": "O plugin não informou um motivo. Abra o log para mais detalhes."
   },
   "forward": {
-    "noHostsHint": "Adicione um host para configurar e gerenciar o encaminhamento de portas.",
+    "noHostsHint": "Importe um host SSH aqui para configurar o encaminhamento sem alterar sua lista de hosts.",
+    "noImportedHosts": "Nenhum host de encaminhamento",
+    "noAvailableHosts": "Crie primeiro um host SSH em Hosts e depois importe-o aqui.",
+    "importSshHost": "Importar host SSH",
+    "importHint": "Escolha um host SSH salvo. As regras e os grupos de encaminhamento ficam nesta barra lateral e não criam um host.",
+    "backToHosts": "Todos os hosts de encaminhamento",
     "disconnectTitle": "Desconectar o encaminhamento?",
     "disconnectBody_one": "Desconecte {{count}} conexão de encaminhamento no {{host}} e pare seus encaminhamentos? As sessões de terminal e arquivos permanecerão conectadas.",
     "disconnectBody_other": "Desconectar {{count}} encaminhamento de conexões no {{host}} e parar o encaminhamento? As sessões de terminal e arquivos permanecerão conectadas.",

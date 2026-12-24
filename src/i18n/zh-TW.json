@@ -2409,7 +2409,12 @@
     "unknown": "該插件未報告原因。打開日誌以了解詳細資訊。"
   },
   "forward": {
-    "noHostsHint": "新增主機以設定和管理連接埠轉發。",
+    "noHostsHint": "從這裡匯入 SSH 主機即可設定轉發，不會改變主機清單。",
+    "noImportedHosts": "沒有已匯入的轉發主機",
+    "noAvailableHosts": "請先在主機側欄建立 SSH 主機，再匯入到這裡。",
+    "importSshHost": "匯入 SSH 主機",
+    "importHint": "請選擇已儲存的 SSH 主機。轉發規則和群組只會保存在轉發側欄，不會建立主機。",
+    "backToHosts": "全部轉發主機",
     "disconnectTitle": "斷開轉送？",
     "disconnectBody_one": "中斷{{host}}上的{{count}}轉送連線並停止其轉送？終端機和檔案會話將保持連線。",
     "disconnectBody_other": "斷開{{host}}上的{{count}}轉送連線並停止其轉送？終端機和檔案會話將保持連線。",
