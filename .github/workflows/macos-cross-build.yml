@@ -41,6 +41,16 @@ jobs:
             patch \
             xz-utils
 
+      - name: Add LLVM linker tools to PATH
+        run: |
+          set -euo pipefail
+          llvm_bin="$(llvm-config --bindir)"
+          if [[ ! -x "${llvm_bin}/ld64.lld" ]]; then
+            echo "ld64.lld was not found in ${llvm_bin}" >&2
+            exit 1
+          fi
+          printf '%s\n' "${llvm_bin}" >> "${GITHUB_PATH}"
+
       - name: Check out pinned osxcross
         uses: actions/checkout@v4
         with:
@@ -74,8 +84,9 @@ jobs:
               JOBS="$(nproc)" \
               ./build.sh
           )
-          printf '%s\n' "${GITHUB_WORKSPACE}/.osxcross/target/bin" >> "${GITHUB_PATH}"
-          osxcross_target="$(osxcross-conf | awk -F= '/OSXCROSS_TARGET/ { print $NF; exit }')"
+          toolchain_bin="${GITHUB_WORKSPACE}/.osxcross/target/bin"
+          printf '%s\n' "${toolchain_bin}" >> "${GITHUB_PATH}"
+          osxcross_target="$("${toolchain_bin}/osxcross-conf" | awk -F'"' '/^export OSXCROSS_TARGET=/ { print $2; exit }')"
           if [[ -z "${osxcross_target}" ]]; then
             echo "osxcross-conf did not report OSXCROSS_TARGET" >&2
             exit 1

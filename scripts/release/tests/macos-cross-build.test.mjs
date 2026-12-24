@@ -24,6 +24,15 @@ test("experimental macOS cross-build is path-filtered for PRs and uploads only a
   assert.equal(workflow.jobs.build["runs-on"], "ubuntu-24.04");
 
   const steps = workflow.jobs.build.steps;
+  const linkerPath = steps.find((step) => step.name === "Add LLVM linker tools to PATH");
+  const osxcrossBuild = steps.find(
+    (step) => step.name === "Build osxcross toolchain from the Open SDK",
+  );
+  assert.match(linkerPath.run, /llvm-config --bindir/);
+  assert.match(linkerPath.run, /ld64\.lld/);
+  assert.match(osxcrossBuild.run, /\/osxcross-conf/);
+  assert.match(osxcrossBuild.run, /awk -F'"'/);
+
   const upload = steps.find((step) => step.name === "Upload experimental macOS app bundles");
   assert.equal(upload.uses, "actions/upload-artifact@v4");
   assert.equal(upload.with["if-no-files-found"], "error");
