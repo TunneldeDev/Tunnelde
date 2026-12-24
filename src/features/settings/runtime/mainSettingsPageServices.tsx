@@ -1,4 +1,5 @@
 import { openSettingsJsonEditor } from "../data/openSettingsJson";
+import { KnownHostsSettings } from "../knownHosts/KnownHostsSettings";
 import { SecuritySettings } from "@/features/security/SecuritySettings";
 import { HabitsSettings } from "../HabitsSettings";
 import { useShortcutConflicts } from "@/store/preferences/shortcutConflicts";
@@ -10,6 +11,7 @@ import { UpdateStatus } from "../updates/UpdateSettings";
 import { useUpdates } from "@/store/updates";
 import { useDialogs } from "@/store/ui/dialogs";
 import { useNavigation } from "@/store/workspace/navigation";
+import { PluginSecuritySection } from "@/features/plugins/components/PluginSecuritySection";
 import { PluginSettingsSection } from "@/features/plugins/components/PluginSettingsSection";
 import { PluginConfigurationSection } from "@/features/plugins/configuration/components/PluginConfigurationSection";
 import { usePlugins } from "@/store/plugins";
@@ -19,7 +21,9 @@ import { SettingsProfiles } from "../profiles/SettingsProfiles";
 import { NetworkSettingsSection } from "../network/NetworkSettings";
 import { LogViewer } from "../LogViewer";
 import { StorageSettings } from "../storage/StorageSettings";
-import { useViewState } from "@/lib/session/workspace/viewState";
+import { ConnectionClientsView } from "../components/ConnectionClientsView";
+import { connectionClientSettings } from "@/lib/api/connections/clients";
+import { useBackgroundGuard, useViewState } from "@/lib/session/workspace/viewState";
 import { useMarketplace } from "@/store/plugins/marketplace";
 import { PreferenceSurface } from "../components/PreferenceSurface";
 import { mainPreferenceFieldsServices } from "../components/PreferenceFields";
@@ -63,8 +67,12 @@ export const mainSettingsPageServices: SettingsPageServices = {
   renderProfiles: (props) => <SettingsProfiles {...props} />,
   renderSpecial(section, options) {
     switch (section) {
+      case "knownHosts":
+        return <KnownHostsSettings expanded={options?.expanded} />;
       case "security":
         return <SecuritySettings />;
+      case "pluginSecurity":
+        return <PluginSecuritySection />;
       case "habits":
         return <HabitsSettings />;
       case "plugins":
@@ -79,6 +87,10 @@ export const mainSettingsPageServices: SettingsPageServices = {
         );
       case "mountHostDetails":
         return <MountHostDetailsSettings />;
+      case "connectionClients":
+        return (
+          <ConnectionClientsView run={connectionClientSettings} useBusyGuard={useBackgroundGuard} />
+        );
       case "network":
         return <NetworkSettingsSection />;
       case "shortcuts":

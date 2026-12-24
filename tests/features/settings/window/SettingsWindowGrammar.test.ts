@@ -29,7 +29,10 @@ it("keeps every main Settings handler in the closed native grammar", () => {
     ts.forEachChild(node, visit);
   };
   visit(source);
-  const native = readFileSync("src-tauri/src/platform/panel_windows/actions/settings.rs", "utf8");
+  const native = readFileSync(
+    "src-tauri/src/platform/panel_windows/actions/settings/mod.rs",
+    "utf8",
+  );
   const operations = [...native.matchAll(/#\[serde\(rename = "([a-zA-Z_]+)"\)\]/g)].map(
     (match) => match[1],
   );

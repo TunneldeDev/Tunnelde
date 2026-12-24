@@ -1,3 +1,4 @@
+import { connectionClientSettings } from "@/lib/api/connections/clients";
 import { loadHabitDetails } from "@/store/habits/habitDetails";
 import { resetHabits, useHabits } from "@/store/habits/habits";
 import { mainFontServices } from "../appearance/FontSettings";
@@ -168,6 +169,9 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
   };
   const handlers: OwnerHandlers = useMemo(
     () => ({
+      connectionClient: connectionClientSettings,
+      knownHosts_list: () => api.knownHostsList(),
+      knownHosts_forget: (entry) => api.knownHostsForget(entry.host, entry.port, entry),
       habitsReset: resetHabits,
       habitsDetails: loadHabitDetails,
       openJson: () => mainSettingsPageServices.openJson(),
@@ -232,7 +236,7 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
       cssImport: () => api.importCss(),
       cssExport: (text) => api.exportCss(text),
       updateCheck: (force) => useUpdates.getState().check(force),
-      updateInstall: () => useUpdates.getState().install(),
+      updateInstall: (rollback) => useUpdates.getState().install(rollback),
       updateSkip: () => useUpdates.getState().skip(),
       releaseHistory: () => api.releaseHistory(),
       updateHistory: (retry) => useUpdates.getState().loadHistory(retry),
@@ -252,6 +256,11 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
       profile_apply: mainSettingsProfilesServices.apply,
       profile_importFile: mainSettingsProfilesServices.importFile,
       profile_exportFile: mainSettingsProfilesServices.exportFile,
+      profile_reviewHosts: async (token) => {
+        await show();
+        lifetime.signal().throwIfAborted();
+        await mainSettingsProfilesServices.reviewHosts(token);
+      },
       network_setDefaultProxy: (value) => {
         const owner = useSettings.getState();
         return owner.update({

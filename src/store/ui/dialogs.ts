@@ -14,7 +14,7 @@ export interface ConfirmOptions {
 
 export type DialogState =
   | { kind: "none" }
-  | { kind: "host"; host: Host | null; groupId?: string | null }
+  | { kind: "connectionMethods" }
   | { kind: "group"; group: Group | null }
   | {
       kind: "connect";
@@ -22,29 +22,38 @@ export type DialogState =
       after: "terminal" | "sftp" | "monitor" | "processes" | "background";
       intent: "connect" | "installKey";
       error?: string;
+      onClosed?: () => void;
     }
   | ({ kind: "confirm" } & ConfirmOptions);
 
 interface DialogStore {
   dialog: DialogState;
-  openHost: (host?: Host | null, groupId?: string | null) => void;
+  openConnectionMethods: () => void;
   openGroup: (group?: Group | null) => void;
   openConnect: (
     host: Host,
     after?: "terminal" | "sftp" | "monitor" | "processes" | "background",
     intent?: "connect" | "installKey",
     error?: string,
+    onClosed?: () => void,
   ) => void;
   confirm: (options: ConfirmOptions) => void;
   close: () => void;
 }
 
-export const useDialogs = create<DialogStore>((set) => ({
-  dialog: { kind: "none" },
-  openHost: (host = null, groupId = null) => set({ dialog: { kind: "host", host, groupId } }),
-  openGroup: (group = null) => set({ dialog: { kind: "group", group } }),
-  openConnect: (host, after = "terminal", intent = "connect", error) =>
-    set({ dialog: { kind: "connect", host, after, intent, error } }),
-  confirm: (options) => set({ dialog: { kind: "confirm", ...options } }),
-  close: () => set({ dialog: { kind: "none" } }),
-}));
+export const useDialogs = create<DialogStore>((set, get) => {
+  const replace = (dialog: DialogState) => {
+    const previous = get().dialog;
+    set({ dialog });
+    if (previous.kind === "connect") previous.onClosed?.();
+  };
+  return {
+    dialog: { kind: "none" },
+    openConnectionMethods: () => replace({ kind: "connectionMethods" }),
+    openGroup: (group = null) => replace({ kind: "group", group }),
+    openConnect: (host, after = "terminal", intent = "connect", error, onClosed) =>
+      replace({ kind: "connect", host, after, intent, error, ...(onClosed ? { onClosed } : {}) }),
+    confirm: (options) => replace({ kind: "confirm", ...options }),
+    close: () => replace({ kind: "none" }),
+  };
+});

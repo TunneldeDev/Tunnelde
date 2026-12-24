@@ -149,9 +149,10 @@ agent 分工和单次会话的交付偏好应放在贡献者本地配置中。�
 
 ## 修复提交与验证
 
-Agent 辅助开发通过仓库的开发 Skill 完成任务定位、实现、验证和审查，
-按任务需要读取契约、验证及交付专题参考。所链接的开发文档提供产品要求与验收标准。
-[开发 Skill](../../../.agents/skills/tunnelde-development/SKILL.md)
+Agent 辅助开发通过[流程索引](../../../.agents/skills/tunnelde-development/SKILL.md)按目标选择独立的 Skill。
+每个流程都应能单独使用，并通过产出组合。例如，审查可以直接使用代码差异，提交 PR 可以使用已验证的提交。
+扩展流程时遵循 [Skill 维护流程](../../../.agents/skills/tunnelde-skill-maintenance/SKILL.md)。
+产品要求和验收标准以开发文档为准。
 
 一个独立功能或修复对应一个提交，相关回归测试随该提交；UI/UX 和设计规范同步维护
 中英文文档及界面台账。提交前整理临时 fixup，避免把无关修复混在同一提交。

@@ -1,3 +1,4 @@
+import { ServerOverview } from "@/features/hosts/overview/ServerOverview";
 import { NativePanelView } from "../panels/NativePanelView";
 import { useWindowViews } from "@/lib/panels/native/windowViews";
 
@@ -15,12 +16,21 @@ import { HostTree } from "@/components/layout/hosts/HostTree";
 import { ProviderSurface } from "../panels/ProviderSurface";
 import { PluginsSidebar } from "@/features/plugins/components/PluginsSidebar";
 import { TrustedHostsSidebar } from "@/features/settings/knownHosts/TrustedHostsSidebar";
-import { SIDEBAR_MIME, sidebarTabId, sidebarViewOf, TAB_MIME } from "@/lib/session/workspace/sidebarDock";
+import {
+  SIDEBAR_MIME,
+  sidebarTabId,
+  sidebarViewOf,
+  TAB_MIME,
+} from "@/lib/session/workspace/sidebarDock";
 import { useNavigation, type SidebarView } from "@/store/workspace/navigation";
 import { useWorkspace } from "@/store/workspace";
 import { PluginSidebarPanel } from "@/features/plugins/components/PluginSidebarPanel";
 import { usePlugins } from "@/store/plugins";
-import { pluginSidebars, parsePluginSidebar, type PluginSidebarView } from "@/lib/plugins/workspace/sidebars";
+import {
+  pluginSidebars,
+  parsePluginSidebar,
+  type PluginSidebarView,
+} from "@/lib/plugins/workspace/sidebars";
 
 const containers = new Map<SidebarView, HTMLDivElement>();
 function containerFor(view: SidebarView): HTMLDivElement {
@@ -264,6 +274,8 @@ export function SidebarContents() {
             <ProviderSurface target="hostList" visible={active} keepFallback>
               <HostTree />
             </ProviderSurface>
+          ) : view === "serverOverview" ? (
+            <ServerOverview active={active} />
           ) : view === "forwarding" ? (
             <ForwardingPanel />
           ) : view === "connections" ? (

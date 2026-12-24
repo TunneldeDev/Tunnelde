@@ -1,13 +1,13 @@
 [package]
 name = "tunnelde"
-version = "2.13.0"
+version = "2.14.0"
 description = "Desktop SSH and SFTP workstation with a plugin system"
 authors = ["quyansiyuanwang"]
 license = "GPL-3.0-only"
 repository = "https://github.com/TunneldeDev/Tunnelde"
 edition = "2021"
 default-run = "tunnelde"
-rust-version = "1.92"
+rust-version = "1.94"
 
 [features]
 default = []
@@ -20,6 +20,8 @@ crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2.8.0", features = [] }
+serde_json = "1.0.154"
+semver = "1.0.28"
 
 [dependencies]
 fontdb = { version = "=0.24.0", default-features = false, features = ["fs", "fontconfig"] }
@@ -70,6 +72,10 @@ quick-xml = "0.42.0"
 tar = "0.4.46"
 flate2 = "1.1.10"
 futures-util = "0.3.34"
+ironrdp-client = { version = "=0.2.0", features = ["rustls", "clipboard", "rdpdr"] }
+ironrdp-tls = { version = "=0.3.2", default-features = false, features = ["rustls"] }
+ironrdp-pdu = "=0.11.1"
+smallvec = "1.15"
 wasmi = { version = "0.47.2", features = ["wat"] }
 tauri-plugin-clipboard-manager = "2.5.0"
 
@@ -90,7 +96,7 @@ reqwest = { version = "0.13.5", default-features = false, features = ["native-tl
 webview2-com = "0.39"
 windows-core = "0.62"
 windows-future = "0.3"
-windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem", "Win32_Security_Authorization", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_WindowsProgramming", "Win32_System_Console"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem", "Win32_Security_Authorization", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_WindowsProgramming", "Win32_System_Console", "Win32_UI_Shell"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 rustix = { version = "1.1.6", features = ["fs", "process"] }

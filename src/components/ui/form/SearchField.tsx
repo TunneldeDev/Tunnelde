@@ -166,6 +166,7 @@ export interface SearchFieldProps extends Omit<
   inputClassName?: string;
   filterLabel?: string;
   clearLabel?: string;
+  hideFilterMenu?: boolean;
   filterKeys?: readonly string[];
   completionQuery?: string;
   filterQuery?: string;
@@ -185,6 +186,7 @@ export function SearchField({
   completions,
   filterLabel,
   clearLabel,
+  hideFilterMenu = false,
   filterKeys,
   completionQuery,
   filterQuery,
@@ -388,18 +390,20 @@ export function SearchField({
           <X size={13} />
         </IconButton>
       )}
-      <SearchFilterMenu
-        disabled={props.disabled || props.readOnly}
-        fields={definitions}
-        presets={fields ? undefined : presets}
-        label={filterLabel}
-        query={filterQuery ?? value}
-        onChange={onFilterChange ?? onChange}
-        items={filterItems}
-        extraItems={filterExtraItems}
-        filterActive={filterActive}
-        focusInput={() => input.current?.focus()}
-      />
+      {!hideFilterMenu ? (
+        <SearchFilterMenu
+          disabled={props.disabled || props.readOnly}
+          fields={definitions}
+          presets={fields ? undefined : presets}
+          label={filterLabel}
+          query={filterQuery ?? value}
+          onChange={onFilterChange ?? onChange}
+          items={filterItems}
+          extraItems={filterExtraItems}
+          filterActive={filterActive}
+          focusInput={() => input.current?.focus()}
+        />
+      ) : null}
     </div>
   );
 }

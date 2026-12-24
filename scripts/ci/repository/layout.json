@@ -13,6 +13,38 @@
       ],
       "files": {}
     },
+    "plugins": {
+      "directories": ["quick-commands"],
+      "files": {}
+    },
+    "plugins/quick-commands": {
+      "directories": ["tests", "ui"],
+      "files": {
+        "README.en-us.md": "English installation and operation guide for the installable Quick Commands plugin.",
+        "README.md": "Bilingual entry point for the installable Quick Commands plugin.",
+        "README.zh-cn.md": "Chinese installation and operation guide for the installable Quick Commands plugin.",
+        "package.json": "Standalone dependency-free plugin package and scoped test entry point.",
+        "tunnelde-plugin.json": "Installable manifest for the Quick Commands sidebar plugin."
+      }
+    },
+    "plugins/quick-commands/ui": {
+      "directories": [],
+      "files": {
+        "index.css": "Shadow-scoped styles for the Quick Commands sidebar.",
+        "index.mjs": "Trusted frontend entry and Quick Commands sidebar behavior.",
+        "model.mjs": "Command validation and live SSH target selection helpers.",
+        "QuickCommands.mjs": "Persistent command editor and reviewed terminal action logic.",
+        "render.mjs": "Host component rendering for the Quick Commands sidebar.",
+        "translations.mjs": "Bilingual Quick Commands sidebar strings."
+      }
+    },
+    "plugins/quick-commands/tests": {
+      "directories": [],
+      "files": {
+        "quick-commands-ui.test.mjs": "Exercises persistence, explicit target selection and confirmation-to-write behavior.",
+        "quick-commands.test.mjs": "Focused tests for command validation, target filtering and package manifest."
+      }
+    },
     "src/lib/plugins": {
       "directories": [
         "activation",
@@ -88,11 +120,13 @@
         "output",
         "plugins",
         "quickAccess",
+        "rdp",
         "security",
         "settings",
         "sftp",
         "tasks",
         "terminal",
+        "vnc",
         "welcome"
       ],
       "files": {}
@@ -183,6 +217,7 @@
         ".vscode",
         "assets",
         "docs",
+        "plugins",
         "scripts",
         "src",
         "src-tauri",

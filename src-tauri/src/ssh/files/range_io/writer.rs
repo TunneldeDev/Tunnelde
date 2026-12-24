@@ -57,6 +57,7 @@ impl<'a> Files<'a> {
             source_handle,
             target_handle,
             throttle: None,
+            basis: None,
             unsettled_write: AtomicBool::new(false),
             observation: MutationObservation::default(),
         })
@@ -139,11 +140,16 @@ impl<'a> Files<'a> {
             return Ok((offset, Vec::new(), length));
         }
         let data = if let Some(data) = input {
+            let Some(data) = self.upload_payload(offset, data, stop).await? else {
+                return Ok((offset, Vec::new(), length));
+            };
+            data
+        } else if let Some(data) = self.reuse_download(offset, length, stop).await? {
             data
         } else {
             let session = self.sessions.source.as_ref().expect("remote source");
             let handle = self.source_handle.as_deref().expect("source handle");
-            let mut data = Vec::with_capacity(length);
+            let mut data = Vec::new();
             while data.len() < length {
                 let size = (length - data.len()).min(session.read_size);
                 let reply = interruptible(Some(stop), async {
@@ -153,33 +159,28 @@ impl<'a> Files<'a> {
                 if reply.is_empty() || reply.len() > size {
                     return Err(AppError::validation("sftp.resumeSourceChanged"));
                 }
-                data.extend_from_slice(&reply);
+                if data.is_empty() {
+                    data = reply;
+                } else {
+                    data.extend_from_slice(&reply);
+                }
             }
             data
         };
         if let Some(session) = &self.sessions.target {
             let handle = self.target_handle.as_deref().expect("target handle");
-            let mut written = 0;
-            while written < data.len() {
-                let size = (data.len() - written).min(session.write_size);
-                let mut attempt = WriteAttempt {
-                    unsettled: &self.unsettled_write,
-                    acknowledged: false,
-                };
-                interruptible(Some(stop), async {
-                    session
-                        .write(
-                            handle,
-                            offset + written as u64,
-                            data[written..written + size].to_vec(),
-                        )
-                        .await?;
-                    Ok(())
-                })
-                .await?;
-                attempt.acknowledged = true;
-                written += size;
+            // The packet planner takes the smaller of the two endpoint limits.
+            // Move the buffer into the wire writer without another packet copy.
+            if data.len() != length || length > session.write_size {
+                return Err(AppError::internal("sftp.invalidPacketLength"));
             }
+            let mut attempt = WriteAttempt {
+                unsettled: &self.unsettled_write,
+                acknowledged: false,
+            };
+            interruptible(Some(stop), session.write(handle, offset, data)).await?;
+            attempt.acknowledged = true;
+            return Ok((offset, Vec::new(), length));
         }
         let length = data.len();
         Ok((offset, data, length))
@@ -217,6 +218,21 @@ impl<'a> Files<'a> {
             None => None,
         };
         Ok((length, input))
+    }
+
+    pub(in crate::ssh::files) fn request_budget(&self, plan: segments::Plan) -> usize {
+        // Keep at most 16 MiB of 1 MiB exec requests across all segments.
+        if self
+            .sessions
+            .source
+            .iter()
+            .chain(self.sessions.target.iter())
+            .any(|session| session.read_size == STREAM_PACKET)
+        {
+            plan.requests.min(16 / plan.workers)
+        } else {
+            plan.requests
+        }
     }
 
     pub async fn segment(

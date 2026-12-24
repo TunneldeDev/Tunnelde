@@ -93,11 +93,16 @@ export const HostRow = memo(function HostRow({
     [],
   );
 
+  const ssh = (host.protocol ?? "ssh") === "ssh";
   const builtinItems = [
     { label: t("host.open"), onSelect: () => command("open") },
     { label: t("terminal.connect"), onSelect: () => command("connect") },
-    { label: t("sftp.title"), onSelect: () => command("sftp") },
-    { label: t("monitor.open"), onSelect: () => command("monitor") },
+    ...(ssh
+      ? [
+          { label: t("sftp.title"), onSelect: () => command("sftp") },
+          { label: t("monitor.open"), onSelect: () => command("monitor") },
+        ]
+      : []),
     {
       label: t("menu.edit"),
       separatorBefore: true,
@@ -109,13 +114,17 @@ export const HostRow = memo(function HostRow({
       icon: <FileOutput size={13} />,
       onSelect: () => command("export"),
     },
-    { label: t("menu.copySsh"), onSelect: () => command("copySsh") },
+    ...(ssh ? [{ label: t("menu.copySsh"), onSelect: () => command("copySsh") }] : []),
     { label: t("menu.copyAddress"), onSelect: () => command("copyAddress") },
-    {
-      label: t("connect.installKey"),
-      separatorBefore: true,
-      onSelect: () => command("installKey"),
-    },
+    ...(ssh
+      ? [
+          {
+            label: t("connect.installKey"),
+            separatorBefore: true,
+            onSelect: () => command("installKey"),
+          },
+        ]
+      : []),
     {
       label: t("menu.moveGroup"),
       onSelect: () => {
@@ -197,7 +206,10 @@ export const HostRow = memo(function HostRow({
               fingerprint: command.fingerprint ?? null,
             }),
         })),
-      ]
+      ].filter(
+        (item) =>
+          ssh || ![t("sftp.title"), t("monitor.open"), t("menu.copySsh")].includes(item.label),
+      )
     : builtinItems;
   const sourceBadge = host.source ? (
     <span
@@ -284,8 +296,9 @@ export const HostRow = memo(function HostRow({
           }
           return;
         }
-        if (data.activation === "details") command("activate");
-        else {
+        if (data.activation === "details") {
+          if (!active) command("activate");
+        } else {
           if (clickTimer.current) clearTimeout(clickTimer.current);
           clickTimer.current = setTimeout(() => {
             clickTimer.current = null;

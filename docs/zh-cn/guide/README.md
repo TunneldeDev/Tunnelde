@@ -11,6 +11,7 @@
 
 ## 连接与文件
 
+- [SSH、VNC、TELNET、RDP 与串口](connection-methods.md)
 - [文件管理](files.md)
 - [网络路由、传输与 SSHFS](network-storage.md)
 - [连接质量](connection-quality.md)

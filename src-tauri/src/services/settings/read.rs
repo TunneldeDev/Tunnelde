@@ -30,7 +30,7 @@ pub(crate) async fn observe(
     .await
 }
 
-async fn read<T: Send + 'static>(
+pub(crate) async fn read<T: Send + 'static>(
     app: &AppHandle,
     check: impl Fn() -> AppResult<()> + Send + 'static,
     project: impl FnOnce(&Settings, String) -> AppResult<T> + Send + 'static,

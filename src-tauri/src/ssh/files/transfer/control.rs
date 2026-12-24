@@ -345,7 +345,7 @@ pub(crate) fn resume_transfer(
     row.status = "running".into();
     row.error = None;
     row.updated_at = crate::models::now_ms();
-    if let Err(error) = durable::Journal::upsert(&app, row.clone()) {
+    if let Err(error) = durable::Journal::resume(&app, &row) {
         app.state::<AppState>().transfers.release(&id);
         return Err(error);
     }

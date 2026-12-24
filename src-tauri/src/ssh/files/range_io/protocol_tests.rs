@@ -74,6 +74,32 @@ async fn server_with_close(
     (Arc::new(DataSession::new(client).await.unwrap()), observed)
 }
 
+#[tokio::test]
+async fn remote_compression_samples_share_one_bounded_round_trip_batch() {
+    let (session, observed) = server(None, Duration::from_millis(80)).await;
+    observed.lock().unwrap().data = vec![b'a'; 48 * 1024];
+    let reader = SampleReader::open(&session, "/source").await.unwrap();
+    let started = std::time::Instant::now();
+    let samples = crate::ssh::files::compressed::remote_sample_regions(
+        &reader,
+        &[0, 16 * 1024, 32 * 1024],
+        16 * 1024,
+    )
+    .await
+    .unwrap();
+    let elapsed = started.elapsed();
+    assert_eq!(samples, vec![vec![b'a'; 16 * 1024]; 3]);
+    assert!(
+        observed.lock().unwrap().peak >= 3,
+        "remote samples were not in flight together"
+    );
+    assert!(
+        elapsed < Duration::from_millis(220),
+        "three remote samples serialized their RTTs: {elapsed:?}"
+    );
+    reader.finish().await.unwrap();
+}
+
 async fn stream_with_close(
     write_limit: Option<u64>,
     delay: Duration,

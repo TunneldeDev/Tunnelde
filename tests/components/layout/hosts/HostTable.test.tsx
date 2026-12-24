@@ -33,7 +33,7 @@ describe("host table persisted preferences", () => {
       fireEvent.click(button);
       expect(useSettings.getState().settings.hostList.sort?.direction).toBe(expected);
     }
-    fireEvent.click(screen.getByRole("button", { name: "Host view and columns" }));
+    fireEvent.click(screen.getByRole("button", { name: "Columns" }));
     expect(screen.getByRole("menuitemcheckbox", { name: "Name" }).hasAttribute("disabled")).toBe(
       true,
     );

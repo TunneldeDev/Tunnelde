@@ -24,12 +24,15 @@ export type SettingsSpecialSection =
   | "updates"
   | "uiProviders"
   | "mountHostDetails"
+  | "connectionClients"
   | "network"
   | "shortcuts"
   | "storage"
   | "logs"
   | "habits"
-  | "security";
+  | "security"
+  | "pluginSecurity"
+  | "knownHosts";
 /** Document-local view services, not a serializable IPC or whole-store proxy.
  * A native owner must implement every section/effect before admitting a page. */
 export interface SettingsPageServices {

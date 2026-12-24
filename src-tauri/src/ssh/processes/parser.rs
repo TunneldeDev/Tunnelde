@@ -19,6 +19,7 @@ pub(super) fn parse(raw: &str) -> AppResult<Sample> {
         ..Sample::default()
     };
     let mut section = "";
+    let mut listeners = super::listeners::Listeners::default();
     let mut socket = None;
     let mut gpu_columns: Vec<&str> = Vec::new();
     let mut seen_gpu = HashSet::new();
@@ -37,6 +38,8 @@ pub(super) fn parse(raw: &str) -> AppResult<Sample> {
                 if fields.contains(&"pid") && fields.contains(&"sm") {
                     gpu_columns = fields;
                 }
+            } else {
+                section = "";
             }
             continue;
         }
@@ -49,6 +52,8 @@ pub(super) fn parse(raw: &str) -> AppResult<Sample> {
             }
             "process-macos" => parse_macos(&fields, &mut sample),
             "process-windows" => parse_windows(line, &mut sample)?,
+            "process-listeners" => listeners.linux(line),
+            "process-listeners-lsof" => listeners.lsof(line),
             "processes" if fields.len() >= 10 => {
                 let Some(pid) = fields[0].parse::<u32>().ok() else {
                     continue;
@@ -186,6 +191,11 @@ pub(super) fn parse(raw: &str) -> AppResult<Sample> {
     {
         return Err(AppError::Ssh("monitor.processUnsupported".into()));
     }
+    for process in &mut sample.items {
+        if let Some(values) = listeners.take(process.pid) {
+            process.listeners = Some(values);
+        }
+    }
     let mut drm_totals = HashMap::<u32, u64>::new();
     for ((pid, _, _), memory) in drm_memory {
         let total = drm_totals.entry(pid).or_default();
@@ -291,6 +301,7 @@ fn parse_windows(line: &str, sample: &mut Sample) -> AppResult<()> {
         cpu: Option<u64>,
         read: Option<u64>,
         written: Option<u64>,
+        listeners: Option<Vec<super::super::monitor::ProcessListener>>,
     }
     let snapshot: Snapshot = serde_json::from_str(line)
         .map_err(|_| AppError::Ssh("monitor.processUnsupported".into()))?;
@@ -316,6 +327,17 @@ fn parse_windows(line: &str, sample: &mut Sample) -> AppResult<()> {
             parent_pid: entry.parent_pid,
             threads: entry.threads,
             user_name: entry.user_name,
+            listeners: entry.listeners.map(|values| {
+                values
+                    .into_iter()
+                    .filter(|v| {
+                        matches!(v.protocol.as_str(), "tcp" | "udp")
+                            && v.port > 0
+                            && v.address.len() <= 1024
+                    })
+                    .take(256)
+                    .collect()
+            }),
             ..RemoteProcess::default()
         });
     }

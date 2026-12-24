@@ -5,11 +5,11 @@
 ## Branches and normal workflow
 
 `dev` is the default branch and contribution target. `main` is stable. Both require PRs,
-resolved review conversations and the seven CI/policy checks. Dev requires linear history. Squash merge
+resolved review conversations and the required CI and policy checks for their workflow stage. Dev requires linear history. Squash merge
 ordinary work into `dev`, or rebase merge to preserve meaningful individual commits; only the
 generated release promotion targets `main`, where **Create a merge commit** is the only allowed method.
 
-1. A `dev` push runs CI and **Development**. Automation resolves the actual `dev` and `main`
+1. A `dev` push checks repository hygiene, refreshes affected Linux caches and runs **Development**. Automation resolves the actual `dev` and `main`
    refs and collects changes after the last promoted dev commit recorded on main in
    `.github/release-source.json`. Dev does not need to contain main's release commits.
 2. One generated `release/dev-to-main` PR is created as a draft and refreshed without spending
@@ -22,9 +22,11 @@ generated release promotion targets `main`, where **Create a merge commit** is t
    head. Only the maintainer marks the final reviewed head **Ready for review**; that transition
    starts the exact-head PR CI matrix. Do not mark a draft ready while dev is still producing
    release-bound changes.
-3. Dev pushes do not publish installers. Use **Prepare Beta → Run workflow** to select the
-   current dev snapshot, synchronize its four desktop version files and changelog in an isolated commit,
-   and create the next immutable `vX.Y.Z-beta.N` tag. Beta is an explicit testing milestone.
+3. Use **Prepare Beta → Run workflow** on `dev` to select an unpublished snapshot. For a new
+   milestone, CI tests the selected `dev` commit on Linux, Windows and macOS in parallel. After
+   success, recheck both branch tips and the proposed tag, synchronize the four version files
+   and CHANGELOG in a separate commit, then allocate the immutable `vX.Y.Z-beta.N` tag.
+   A failed preflight consumes no number. An existing draft resumes with its original tag.
 4. **Publish version** listens to `push.tags: ["v*"]`. Stable tags publish stable releases; Beta
    tags publish prereleases. Direct tag pushes must already have matching version manifests and
    release notes and belong to the correct branch history. Lightweight and annotated tags work.
@@ -32,7 +34,7 @@ generated release promotion targets `main`, where **Create a merge commit** is t
    this same publisher with the exact tag. Repeating an already public tag skips rebuilding it.
 5. When the development batch is complete, mark the generated release PR **Ready for review**.
    Review the version and changelog, wait for its exact-head full CI, then **Create a merge commit** into main.
-   **Stable release** verifies the reviewed parents and tree and tags the exact merged commit;
+   **Stable release** checks the reviewed parents and tree, then tags the merge without repeating CI.
    **Publish version** builds Windows, Linux, Apple Silicon and Intel macOS packages.
 6. Every build first shares one staging draft. Only after all desktop artifacts, signatures and
    `latest.json` pass verification does it become public. Titles are the complete version tag,
@@ -101,9 +103,10 @@ in the Beta channel. Users on historical `0.28.0-beta.10` or `.11` can therefore
 update to `0.28.0` without a compatibility build. Do not rename a release or tag
 while keeping binaries with a different embedded version. Exceptional cleanup
 or reissue requires explicit authorization, a metadata/tag-history backup, a
-validated replacement source and fresh verified installers. Same-version or
-downgrade replacements require manual installation; update checks retain their
-normal version and signature checks.
+validated replacement source and fresh verified installers. Same-version
+replacements require manual installation. A manual check against the official
+source can offer an earlier release with explicit confirmation and the usual
+signed-version and package validation.
 Normal publication retains history and never moves existing tags.
 
 The maintained version policy is available in [English](versioning.md)
@@ -302,20 +305,36 @@ as CI, retains APT signature verification, and restores the runner's source conf
 Compiler timings remain optional Actions artifacts, never public desktop
 release downloads. The plugin marketplace repository has its own independent release process.
 
-Rust cache restoration is optional: each step has a three-minute ceiling and cache downloads
-use a two-minute segment timeout. If a restore fails or times out, disposable hosted runners
+The shared Rust action uses the runner's rustup and system Bash.
+CI, release builds and build measurements install stable Rust with the requested components and
+targets before restoring the cache. If setup fails, the runner's rustup retries the same installation
+after 10, 20, 30 and 60 seconds. A missing rustup or exhausted retries fail the job. Release recovery
+uses the setup action from the workflow commit so older application tags can use the same retries.
+
+Each optional Rust cache restore has a three-minute limit and a two-minute download timeout
+per segment. If a dependency restore fails or times out, disposable hosted runners
 discard the affected target directory and Cargo registry/Git cache before compiling from source.
 Source files, other Rust workspaces and installed toolchains are retained. Recovery of older
 release tags loads this cleanup tool from the workflow source, while building the immutable tag.
 Manual **Release** recovery also offers `use_rust_cache: false` to compile from source during
 a cache service outage without changing the source tag or cache namespace.
-Contribution CI restores shared caches but only main/dev runs save them, avoiding duplicate
-PR cache archives. macOS and Windows debugger tests run in parallel with their default-feature
-platform checks, with a separate debugger cache key. The required platform summaries wait for both
-configurations. macOS library tests compile once and reuse the Cargo-reported test executable
-for each existing filter, including the isolated credential test. Compilation and test execution
-have separate timeouts. QA Node tests run once through the main CI web checks. Public Windows installer,
-Windows OTA and packaged CLI acceptance run only on manual dispatch. The macOS environment probe
+
+PRs read Rust caches. Only `dev` and `main` save them. Each host's default test job writes the
+shared dependency cache. Each Rust job restores incremental compilation data
+for its OS, architecture, compiler, profile, suite and lockfile. Daily keys can reuse the latest
+compatible entry. An incomplete incremental restore discards only `target/debug/incremental`.
+Release builds keep their own per-target dependency caches.
+
+Web runs two Vitest shards in parallel with static checks, browser QA and the production build.
+Native-only PRs run the frontend build once on Linux. Cargo tests use Tauri's development URL.
+Linux runs debugger checks alongside the default Rust tests and contracts. Windows runs
+default, CLI and debugger suites in parallel. On macOS these suites run sequentially on
+one hosted runner and share the default job's Cargo cache. This reduces contention for
+hosted Macs. A failing suite fails the job. The default suite compiles the library
+tests once and reuses the Cargo-reported executable for platform filters and isolated credential
+tests. Required summaries check all selected suites and fail if change selection fails.
+
+Public Windows installer, Windows OTA and packaged CLI acceptance run only on manual dispatch. The macOS environment probe
 compilation check runs on macOS during PR review.
 
 Keep private LAN proxy addresses in local development settings; hosted
@@ -352,9 +371,10 @@ and displayed in a collapsed Markdown section.
   its `latest.json`; stale entries whose manifest returns 404 are skipped. Network errors and invalid
   manifests still fail the check. It never disables HTTPS, version checks or package signatures.
   Timeout, connection and API quota failures have distinct messages.
-- Switching back to Stable never automatically downgrades a newer prerelease. It waits for a stable
-  version greater than the installed build. All source/channel changes invalidate a previous update
-  selection, and cannot occur during an installation.
+- Switching back to Stable does not install an earlier release. Manual checks can offer the
+  latest official release as a rollback, with separate confirmation. Custom sources and the
+  bounded public Beta fallback can only offer upgrades. All source/channel changes invalidate
+  a previous selection and cannot occur during an installation.
 
 Fresh installations always default to Stable, including Beta builds. Public beta
 requires an explicit selection; development snapshots are not offered. Existing Stable/Beta

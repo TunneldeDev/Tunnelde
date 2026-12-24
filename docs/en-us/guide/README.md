@@ -11,6 +11,7 @@
 
 ## Connections and files
 
+- [SSH, VNC, TELNET, RDP and serial ports](connection-methods.md)
 - [File browser](files.md)
 - [Network routes, transfers and SSHFS](network-storage.md)
 - [Connection quality](connection-quality.md)

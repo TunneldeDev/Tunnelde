@@ -16,7 +16,6 @@ export function useSftpPageMutations(
 ) {
   const {
     bodies,
-    cache,
     clip,
     confirm,
     copyText,
@@ -24,6 +23,7 @@ export function useSftpPageMutations(
     fileMenuCommands,
     fs,
     instanceId,
+    invalidate,
     load,
     mutations,
     nativeDropRef,
@@ -33,7 +33,6 @@ export function useSftpPageMutations(
     panesRef,
     patch,
     preferencesFor,
-    preloader,
     requested,
     reveal,
     revealMountedFile,
@@ -79,8 +78,7 @@ export function useSftpPageMutations(
   } = useSftpTransferActions({
     fs,
     watchCutCompletion,
-    preloader,
-    cache,
+    invalidate,
     services,
     instanceId,
     visiblePaneIds,
@@ -236,7 +234,7 @@ export function useSftpPageMutations(
     }
   };
 
-  const removeSelection = (id: PaneId) => {
+  const removeSelection = (id: PaneId, permanent = false) => {
     const source = panesRef.current[id].source;
     const entries = selectedEntries(id);
     if (entries.length === 0) {
@@ -244,16 +242,19 @@ export function useSftpPageMutations(
     }
     const single = entries.length === 1 ? entries[0] : null;
     confirm({
-      title: t("sftp.deleteTitle"),
-      body: single
-        ? t("sftp.deleteBody", { name: single.name })
-        : t("sftp.deleteManyBody", { count: entries.length }),
-      confirmLabel: t("common.delete"),
+      title: t(permanent ? "sftp.permanentDelete" : "sftp.deleteTitle"),
+      body: permanent
+        ? t("sftp.permanentDeleteHint", { count: entries.length })
+        : single
+          ? t("sftp.deleteBody", { name: single.name })
+          : t("sftp.deleteManyBody", { count: entries.length }),
+      confirmLabel: t(permanent ? "sftp.permanentDelete" : "common.delete"),
       danger: true,
       onConfirm: async () => {
         try {
           for (const entry of entries) {
-            await fs.remove(source, entry.path, entry.isDir);
+            if (permanent) await fs.remove(source, entry.path, entry.isDir, true);
+            else await fs.remove(source, entry.path, entry.isDir);
           }
         } catch (error) {
           toast(presentError(error), "error");

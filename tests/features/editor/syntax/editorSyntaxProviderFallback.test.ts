@@ -89,6 +89,49 @@ describe("syntax provider eligibility fallback", () => {
     rerender(2);
     await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2));
   });
+
+  it.each(["focus", "visibilitychange"])(
+    "recovers an unchanged document in a new runtime on %s, without a restart loop",
+    async (event) => {
+      const stopped = { ...first, status: "stopped" as const, runtimeId: undefined };
+      const recovered = { ...first, runtimeId: "boot:recovered" };
+      usePlugins.setState({ items: [first] });
+      const start = vi.spyOn(api, "pluginStart").mockResolvedValue(recovered);
+      const { result } = renderHook(() =>
+        useEditorSyntax({ document, composing: false, enabled: true }),
+      );
+      await vi.waitFor(() => expect(result.current.highlighted).toBe(true));
+      act(() => usePlugins.getState().apply(stopped));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+      expect(result.current.highlighted).toBe(false);
+      expect(start).not.toHaveBeenCalled();
+      const visibility = vi.spyOn(globalThis.document, "visibilityState", "get");
+      visibility.mockReturnValue("hidden");
+      act(() => window.dispatchEvent(new Event("focus")));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
+      expect(start).not.toHaveBeenCalled();
+      visibility.mockReturnValue("visible");
+      act(() => (event === "focus" ? window : globalThis.document).dispatchEvent(new Event(event)));
+      await vi.waitFor(() => expect(result.current.highlighted).toBe(true));
+      expect(start).toHaveBeenCalledOnce();
+      expect(vi.mocked(api.pluginRun).mock.lastCall?.[3]).toBe("boot:recovered");
+    },
+  );
+
+  it("foreground recovery respects a manual stop", async () => {
+    usePlugins.setState({ items: [first] });
+    const start = vi.spyOn(api, "pluginStart").mockResolvedValue(first);
+    vi.spyOn(api, "pluginStop").mockResolvedValue({ ...first, status: "stopped" });
+    const { result } = renderHook(() =>
+      useEditorSyntax({ document, composing: false, enabled: true }),
+    );
+    await vi.waitFor(() => expect(result.current.highlighted).toBe(true));
+    await act(() => usePlugins.getState().stop(first.id));
+    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(start).not.toHaveBeenCalled();
+    expect(result.current.highlighted).toBe(false);
+  });
   it.each(["disabled", "unapproved", "restricted", "inactive", "composing", "unmatched"])(
     "does not start for %s syntax",
     async (reason) => {
@@ -110,11 +153,39 @@ describe("syntax provider eligibility fallback", () => {
           enabled: reason !== "inactive",
         }),
       );
+      act(() => window.dispatchEvent(new Event("focus")));
       await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
       expect(start).not.toHaveBeenCalled();
       expect(api.pluginRun).not.toHaveBeenCalled();
     },
   );
+
+  it("discards a pre-background reply after recovery starts a replacement runtime", async () => {
+    usePlugins.setState({ items: [first] });
+    let finish!: (value: unknown) => void;
+    vi.mocked(api.pluginRun)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValue({ tokens: [{ start: 6, end: 11, type: "variable" }] });
+    vi.spyOn(api, "pluginStart").mockResolvedValue({ ...first, runtimeId: "boot:new" });
+    const { result } = renderHook(() =>
+      useEditorSyntax({ document, composing: false, enabled: true }),
+    );
+    await vi.waitFor(() => expect(api.pluginRun).toHaveBeenCalledOnce());
+    act(() => usePlugins.getState().apply({ ...first, status: "stopped", runtimeId: undefined }));
+    act(() => window.dispatchEvent(new Event("focus")));
+    await vi.waitFor(() => expect(result.current.tokens[0]?.type).toBe("variable"));
+    await act(async () => finish({ tokens: [{ start: 0, end: 5, type: "keyword" }] }));
+    expect(result.current.tokens).toEqual([{ start: 6, end: 11, type: "variable" }]);
+    expect(vi.mocked(api.pluginRun).mock.calls.map((call) => call[3])).toEqual([
+      "boot:1",
+      "boot:new",
+    ]);
+  });
   it("skips a stopped first provider and invokes an authorized running second", async () => {
     usePlugins.setState({ items: [{ ...first, status: "stopped" }, { ...second }] });
     const result = await highlighted();

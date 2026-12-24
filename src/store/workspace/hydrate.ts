@@ -13,6 +13,7 @@ import {
   type WorkspaceTab,
 } from "./model";
 import { layoutPanes, readLayout, settle } from "./layout";
+import { restoredVncTarget } from "./vnc";
 
 type SetWorkspace = (
   partial:
@@ -23,7 +24,13 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
   const updateIds = new Set(
     records.filter((record) => record.kind === "updates").map((record) => record.id),
   );
-  const normalizeId = (id: string) => (updateIds.has(id) ? "page:settings" : id);
+  // Restore the saved host without initiating a connection or loading credentials.
+  const existingDetails = new Set(
+    records.filter((r) => r.kind === "host" && r.hostId).map((r) => r.id),
+  );
+  const savedDesktops = new Map<string, string>();
+  const normalizeId = (id: string) =>
+    updateIds.has(id) ? "page:settings" : (savedDesktops.get(id) ?? id);
   if (updateIds.size && !records.some((record) => record.kind === "settings")) {
     useNavigation.getState().selectSettings("updates");
   }
@@ -39,6 +46,8 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
   );
   let localFilePanes: Record<string, unknown> = {};
   let remoteFilePanes: Record<string, unknown> = {};
+  let remoteDesktopTargets: Record<string, unknown> = {};
+  let vncDesktops: Record<string, unknown> = {};
   try {
     const metadata = records.find((record) => record.state)?.state;
     const parsed: unknown = metadata ? JSON.parse(metadata) : null;
@@ -61,12 +70,32 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
       !Array.isArray(parsed.remoteFilePanes)
     )
       remoteFilePanes = parsed.remoteFilePanes as Record<string, unknown>;
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "remoteDesktopTargets" in parsed &&
+      parsed.remoteDesktopTargets &&
+      typeof parsed.remoteDesktopTargets === "object" &&
+      !Array.isArray(parsed.remoteDesktopTargets)
+    )
+      remoteDesktopTargets = parsed.remoteDesktopTargets as Record<string, unknown>;
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "vncDesktops" in parsed &&
+      parsed.vncDesktops &&
+      typeof parsed.vncDesktops === "object" &&
+      !Array.isArray(parsed.vncDesktops)
+    )
+      vncDesktops = parsed.vncDesktops as Record<string, unknown>;
   } catch {
     /* Older or malformed snapshots do not restore file panels. */
   }
   const tabs: WorkspaceTab[] = [];
   for (const record of records) {
     if (record.id === WORKSPACE_LAYOUT_RECORD_ID && record.kind === "welcome") continue;
+    const vnc = record.kind === "vnc" ? restoredVncTarget(record.id, vncDesktops[record.id]) : null;
+    if (record.kind === "vnc" && !vnc) continue;
     const filePath = localFilePanes[record.id];
     const remote = remoteFilePanes[record.id];
     const candidate =
@@ -93,15 +122,49 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
       !filePath.includes("\0") &&
       (/^[a-zA-Z]:[\\/]/.test(filePath) || filePath.startsWith("/") || filePath.startsWith("\\\\"));
     const settingsEditor = record.kind === "editor" && record.id === SETTINGS_EDITOR_ID;
+    const desktopTarget = remoteDesktopTargets[record.id];
+    const desktop =
+      desktopTarget && typeof desktopTarget === "object"
+        ? (desktopTarget as Record<string, unknown>)
+        : null;
+    const remoteDesktop =
+      record.kind === "rdp" &&
+      /^rdp:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(record.id) &&
+      desktop &&
+      typeof desktop.host === "string" &&
+      desktop.host.length > 0 &&
+      desktop.host.length <= 253 &&
+      !desktop.host.includes("\0") &&
+      Number.isInteger(desktop.port) &&
+      Number(desktop.port) >= 1 &&
+      Number(desktop.port) <= 65535 &&
+      (desktop.username === undefined ||
+        (typeof desktop.username === "string" && desktop.username.length <= 512));
     if (
-      !SUPPORTED_KINDS.includes(record.kind) &&
+      (!SUPPORTED_KINDS.includes(record.kind) || (record.kind === "rdp" && !remoteDesktop)) &&
       !localFilePane &&
       !remoteFilePane &&
-      !settingsEditor
+      !settingsEditor &&
+      !remoteDesktop
     ) {
       continue;
     }
     if (record.kind === "host" && !record.hostId) {
+      continue;
+    }
+    if (remoteDesktop && record.hostId) {
+      const id = `host:${record.hostId}`;
+      // Keep an existing details tab in its own pane, even when the desktop came first.
+      if (existingDetails.has(id)) continue;
+      savedDesktops.set(record.id, id);
+      if (!tabs.some((item) => item.id === id))
+        tabs.push({
+          id,
+          kind: "host",
+          hostId: record.hostId,
+          title: record.title,
+          pinned: record.pinned,
+        });
       continue;
     }
     if (record.kind === "sidebar" && !sidebarViewOf(record.id)) continue;
@@ -116,6 +179,7 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
       title: record.title,
       hostId: record.hostId,
       pinned: record.pinned,
+      ...(vnc ? { vnc } : {}),
       ...(localFilePane
         ? {
             filePane: {
@@ -136,6 +200,15 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
                 hostId: candidate.hostId as string,
                 address: candidate.address as string,
               },
+            },
+          }
+        : {}),
+      ...(remoteDesktop && desktop
+        ? {
+            rdp: {
+              host: desktop.host as string,
+              port: Number(desktop.port),
+              username: desktop.username as string,
             },
           }
         : {}),
@@ -166,6 +239,7 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
           ? snapshot.previewTabIds.filter((id): id is string => typeof id === "string")
           : [],
       );
+      for (const id of savedDesktops.values()) previews.add(id);
       const seen = new Set<string>();
       const paneIds = new Set<string>();
       const valid = new Set(tabs.map((tab) => tab.id));

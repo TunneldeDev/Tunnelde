@@ -1,6 +1,8 @@
+import type { KnownHostEntry } from "@/lib/api/types";
+import type { connectionClientSettings } from "@/lib/api/connections/clients";
 import type { HabitCategory, HabitDetail } from "@/lib/habits/types";
 import type { ProxyProfile } from "@/lib/api/network";
-import type { ReleaseHistory, SettingsPatch } from "@/lib/api/types";
+import type { ReleaseHistory, RollbackApproval, SettingsPatch } from "@/lib/api/types";
 import type { FontSelections, FontReference, FontCatalogue, FontInfo } from "@/lib/fonts/types";
 import type { SettingsSection } from "@/store/workspace/navigation";
 import type { ConfirmOptions } from "@/store/ui/dialogs";
@@ -23,6 +25,9 @@ type Methods<S, K extends keyof S, P extends string> = {
 };
 /** Closed first-party owner effects, not arbitrary application IPC or store RPC. */
 export type SettingsCalls = {
+  connectionClient: Method<typeof connectionClientSettings>;
+  knownHosts_list: { args: []; result: KnownHostEntry[] };
+  knownHosts_forget: { args: [KnownHostEntry]; result: boolean };
   habitsDetails: { args: [HabitCategory]; result: HabitDetail[] };
   habitsReset: { args: [HabitCategory[]]; result: void };
   preference: { args: [SettingsPatch]; result: boolean };
@@ -47,7 +52,7 @@ export type SettingsCalls = {
   cssImport: { args: []; result: string | null };
   cssExport: { args: [string]; result: string | null };
   updateCheck: { args: [boolean?]; result: void };
-  updateInstall: { args: []; result: void };
+  updateInstall: { args: [RollbackApproval?]; result: void };
   updateSkip: { args: []; result: void };
   updateHistory: { args: [boolean?]; result: void };
   releaseHistory: { args: []; result: ReleaseHistory };
@@ -66,7 +71,15 @@ export type SettingsCalls = {
   };
 } & Methods<
   SettingsProfilesServices,
-  "load" | "refresh" | "save" | "saveCurrent" | "remove" | "apply" | "importFile" | "exportFile",
+  | "load"
+  | "refresh"
+  | "save"
+  | "saveCurrent"
+  | "remove"
+  | "apply"
+  | "importFile"
+  | "exportFile"
+  | "reviewHosts",
   "profile_"
 > &
   Methods<

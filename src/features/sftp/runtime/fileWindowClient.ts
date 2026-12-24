@@ -8,9 +8,9 @@ export type FileWindowTarget =
 export type FileWindowOperation =
   | { operation: "list"; source: FsSource; path: string | null }
   | { operation: "home" | "history"; source: FsSource }
-  | { operation: "undo" | "forget"; source: FsSource; id: string }
+  | { operation: "undo" | "forget"; source: FsSource; id: string; redo?: boolean }
   | { operation: "mkdir" | "createFile"; source: FsSource; path: string }
-  | { operation: "remove"; source: FsSource; path: string; isDir: boolean }
+  | { operation: "remove"; source: FsSource; path: string; isDir: boolean; permanent?: boolean }
   | {
       operation: "rename" | "copy";
       source: FsSource;
@@ -67,14 +67,31 @@ export function createFileWindowClient(identity: NativePanelIdentity) {
       execute<FileHistoryEntry[]>(target, { operation: "history", source }),
     forget: (lease: PanelLease, source: FsSource, id: string) =>
       execute<void>(owned(lease), { operation: "forget", source, id }),
-    undo: (lease: PanelLease, source: FsSource, id: string) =>
-      execute<void>(owned(lease), { operation: "undo", source, id }),
+    undo: (lease: PanelLease, source: FsSource, id: string, redo = false) =>
+      execute<void>(owned(lease), {
+        operation: "undo",
+        source,
+        id,
+        ...(redo ? { redo: true } : {}),
+      }),
     mkdir: (lease: PanelLease, source: FsSource, path: string) =>
       execute<void>(owned(lease), { operation: "mkdir", source, path }),
     createFile: (lease: PanelLease, source: FsSource, path: string) =>
       execute<void>(owned(lease), { operation: "createFile", source, path }),
-    remove: (lease: PanelLease, source: FsSource, path: string, isDir: boolean) =>
-      execute<void>(owned(lease), { operation: "remove", source, path, isDir }),
+    remove: (
+      lease: PanelLease,
+      source: FsSource,
+      path: string,
+      isDir: boolean,
+      permanent = false,
+    ) =>
+      execute<void>(owned(lease), {
+        operation: "remove",
+        source,
+        path,
+        isDir,
+        ...(permanent ? { permanent: true } : {}),
+      }),
     rename: (lease: PanelLease, source: FsSource, from: string, to: string, overwrite = false) =>
       execute<void>(owned(lease), { operation: "rename", source, from, to, overwrite }),
     copy: (lease: PanelLease, source: FsSource, from: string, to: string, overwrite = false) =>

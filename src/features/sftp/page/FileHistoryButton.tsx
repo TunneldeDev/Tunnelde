@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { History, Undo2 } from "lucide-react";
+import { History, Undo2, Redo2 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { presentError } from "@/lib/api/errors";
@@ -51,8 +51,10 @@ export function FileHistoryButton({
       pending.current = false;
     }
   };
-  const undo = async (forget = false) => {
-    const head = rows[0];
+  const undoEntry = rows.find((row) => row.canUndo ?? (!row.pending && row.applied !== false));
+  const redoEntry = rows.find((row) => row.canRedo);
+  const undo = async (forget = false, redo = false) => {
+    const head = forget ? rows[0] : redo ? redoEntry : undoEntry;
     if (disabled || !head || (!forget && head.pending) || pending.current) return;
     pending.current = true;
     const current = ++generation.current;
@@ -60,6 +62,7 @@ export function FileHistoryButton({
     setError(null);
     try {
       if (forget) await fs.forget(source, head.id);
+      else if (redo) await fs.undo(source, head.id, true);
       else await fs.undo(source, head.id);
       setForgetRequested(false);
     } catch (cause) {
@@ -92,6 +95,7 @@ export function FileHistoryButton({
       </IconButton>
       <Dialog
         open={open}
+        className="file-history-dialog"
         title={t("sftp.fileHistory")}
         closeLabel={t("common.close")}
         onClose={() => {
@@ -106,7 +110,7 @@ export function FileHistoryButton({
               {t("sftp.refresh")}
             </Button>
             <Button
-              disabled={disabled || busy || !rows.length}
+              disabled={disabled || busy || !rows.length || rows[0]?.pending}
               onClick={() => {
                 if (forgetRequested) void undo(true);
                 else setForgetRequested(true);
@@ -116,11 +120,18 @@ export function FileHistoryButton({
             </Button>
             <Button
               variant="primary"
-              disabled={disabled || busy || !rows.length || rows[0]?.pending}
+              disabled={disabled || busy || !undoEntry || !!undoEntry.forgetting}
               leading={<Undo2 size={14} />}
               onClick={() => void undo()}
             >
               {t("sftp.undoFileOperation")}
+            </Button>
+            <Button
+              disabled={disabled || busy || !redoEntry}
+              leading={<Redo2 size={14} />}
+              onClick={() => void undo(false, true)}
+            >
+              {t("editor.redo")}
             </Button>
           </>
         }
@@ -142,7 +153,7 @@ export function FileHistoryButton({
                   {row.pending && row.undoing ? step.from : step.to}
                 </span>
               ))}
-              {row.pending && <p role="status">{t("sftp.historyUncertain")}</p>}
+              {(row.pending || row.forgetting) && <p role="status">{t("sftp.historyUncertain")}</p>}
             </li>
           ))}
         </ol>

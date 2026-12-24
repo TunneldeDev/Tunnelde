@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pause, Play, RefreshCw, Trash2, X, ExternalLink } from "lucide-react";
 import { IconButton } from "@/components/ui/form/Button";
@@ -11,7 +11,7 @@ import { usePanelViewState } from "@/lib/panels/state/viewState";
 
 const ICONS = { cancel: X, pause: Pause, resume: Play, retry: RefreshCw, clear: Trash2 };
 
-export function BackgroundTaskRow({ task }: TaskViewProps) {
+export const BackgroundTaskRow = memo(function BackgroundTaskRow({ task }: TaskViewProps) {
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState(false);
   const model = useTaskPanelModel();
@@ -40,32 +40,34 @@ export function BackgroundTaskRow({ task }: TaskViewProps) {
         <strong title={task.title}>{task.title}</strong>
         <span className="background-task__state">{t(`tasks.status.${task.status}`)}</span>
         <span className="background-task__actions">
-          {task.actions?.map((action) => {
-            const Icon = ICONS[action.id as keyof typeof ICONS] ?? ExternalLink;
-            return (
-              <IconButton
-                key={action.id}
-                size="sm"
-                label={
-                  action.label ||
-                  (Object.hasOwn(ICONS, action.id)
-                    ? t(`tasks.action.${action.id as keyof typeof ICONS}`)
-                    : t("common.open"))
-                }
-                disabled={busy || action.disabled}
-                onClick={() => {
-                  setBusy(true);
-                  setError(null);
-                  void Promise.resolve()
-                    .then(() => model.run(task, action.id))
-                    .catch((error) => setError(presentError(error)))
-                    .finally(() => setBusy(false));
-                }}
-              >
-                <Icon size={13} />
-              </IconButton>
-            );
-          })}
+          {task.actions
+            ?.filter((action) => !["forceRemove", "delete"].includes(action.id))
+            .map((action) => {
+              const Icon = ICONS[action.id as keyof typeof ICONS] ?? ExternalLink;
+              return (
+                <IconButton
+                  key={action.id}
+                  size="sm"
+                  label={
+                    action.label ||
+                    (Object.hasOwn(ICONS, action.id)
+                      ? t(`tasks.action.${action.id as keyof typeof ICONS}`)
+                      : t("common.open"))
+                  }
+                  disabled={busy || action.disabled}
+                  onClick={() => {
+                    setBusy(true);
+                    setError(null);
+                    void Promise.resolve()
+                      .then(() => model.run(task, action.id))
+                      .catch((error) => setError(presentError(error)))
+                      .finally(() => setBusy(false));
+                  }}
+                >
+                  <Icon size={13} />
+                </IconButton>
+              );
+            })}
         </span>
       </div>
       {progress || task.status === "running" ? (
@@ -94,4 +96,4 @@ export function BackgroundTaskRow({ task }: TaskViewProps) {
       ) : null}
     </article>
   );
-}
+}, (previous, next) => previous.task === next.task);

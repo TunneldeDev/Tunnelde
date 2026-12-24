@@ -100,6 +100,7 @@ export interface Settings {
   terminalScrollSensitivity: number;
   terminalSmoothScrolling: boolean;
   terminalScrollOnInput: boolean;
+  terminalCommandSuggestions: boolean;
   terminalCopyOnSelect: boolean;
   terminalApplicationClipboard: boolean;
   terminalRightClick: TerminalRightClick;
@@ -157,6 +158,13 @@ export interface Group {
 }
 
 export type AuthMethod = "password" | "key" | "agent" | "keyboardInteractive";
+export interface SerialOptions {
+  dataBits: number;
+  stopBits: string;
+  parity: string;
+  flowControl: string;
+}
+export type HostProtocol = "ssh" | "vnc" | "telnet" | "rdp" | "serial";
 
 export interface Host {
   source?: HostSourceReference;
@@ -165,9 +173,14 @@ export interface Host {
   name: string;
   host: string;
   port: number;
+  /** Connection client used when opening this saved host. Older native builds omit it. */
+  protocol?: HostProtocol;
   username: string;
   authMethod: AuthMethod;
   keyPath: string | null;
+  serialDevice?: string | null;
+  baudRate?: number | null;
+  serialOptions?: SerialOptions | null;
   favorite: boolean;
   color: string | null;
   tags: string[];
@@ -183,9 +196,13 @@ export interface HostInput {
   groupId?: string | null;
   host: string;
   port?: number;
+  protocol?: HostProtocol;
   username?: string;
   authMethod?: AuthMethod;
   keyPath?: string | null;
+  serialDevice?: string | null;
+  baudRate?: number | null;
+  serialOptions?: SerialOptions | null;
   favorite?: boolean;
   color?: string | null;
   tags?: string[];
@@ -198,6 +215,7 @@ export interface HostsSnapshot {
 }
 
 export type TabKind =
+  | "vnc"
   | "sidebar"
   | "knownHosts"
   | "welcome"
@@ -212,7 +230,8 @@ export type TabKind =
   | "monitor"
   | "processes"
   | "pluginView"
-  | "pluginDetail";
+  | "pluginDetail"
+  | "rdp";
 
 export interface TabRecord {
   id: string;
@@ -278,7 +297,9 @@ export interface UpdateState {
   error: string | null;
   sourceErrors?: UpdateSourceFailure[] | null;
   lastChecked: number | null;
+  checkId?: string | null;
   available: boolean;
+  rollback?: boolean;
   autoInstall: boolean;
   unsupportedReason: string | null;
   downloadUrl: string | null;
@@ -289,6 +310,11 @@ export interface ReleaseNotes {
   version: string;
   notes: string | null;
   publishedAt: number | null;
+}
+
+export interface RollbackApproval {
+  version: string;
+  checkId: string;
 }
 
 export interface ReleaseHistory {
@@ -360,7 +386,7 @@ export interface SshSession {
 
 export interface SshConnectRequest {
   background?: boolean;
-  purpose?: "forwarding";
+  purpose?: "forwarding" | "monitor";
   jumpCredentials?: Record<string, { password?: string; passphrase?: string }>;
   hostId: string;
   password?: string | null;
@@ -412,7 +438,13 @@ export interface TransferEvent {
   status: TransferStatus;
   error: string | null;
 }
+export interface ProcessListener {
+  protocol: "tcp" | "udp";
+  address: string;
+  port: number;
+}
 export interface RemoteProcess {
+  listeners?: ProcessListener[];
   pid: number;
   name: string;
   cpu: number;

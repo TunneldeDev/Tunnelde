@@ -43,10 +43,10 @@ describe("main Settings consent lifecycle", () => {
     const controller = new AbortController();
     const result = confirmSettingsInMain(options, async () => {}, controller.signal);
     await Promise.resolve();
-    useDialogs.getState().openHost();
+    useDialogs.getState().openGroup();
     controller.abort();
     expect(await result).toBe(false);
-    expect(useDialogs.getState().dialog.kind).toBe("host");
+    expect(useDialogs.getState().dialog.kind).toBe("group");
     await expect(
       confirmSettingsInMain(options, async () => {}, new AbortController().signal),
     ).rejects.toThrow("market.busy");

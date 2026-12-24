@@ -17,6 +17,7 @@ mod protocol;
 pub(crate) mod public;
 pub(crate) mod public_moves;
 pub(crate) mod public_panels;
+pub(crate) mod rdp;
 mod read_models;
 mod settings_pages;
 pub(crate) mod settings_security;

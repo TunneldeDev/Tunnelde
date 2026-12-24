@@ -382,6 +382,19 @@ describe("numeric preference drafts", () => {
   });
 });
 
+it("keeps command suggestions enabled separately from history and persists opting out", async () => {
+  useNavigation.setState({ settingsSection: "terminal" });
+  render(<SettingsPage />);
+  const toggle = row("terminalCommandSuggestions").getByRole("switch");
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  await act(async () => fireEvent.click(toggle));
+  expect(update).toHaveBeenLastCalledWith({ terminalCommandSuggestions: false });
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  expect(row("recordTerminalHistory").getByRole("switch").getAttribute("aria-checked")).toBe(
+    "false",
+  );
+});
+
 it("offers default-on session cleanup and persists opting out", async () => {
   useNavigation.setState({ settingsSection: "workspace" });
   render(<SettingsPage />);

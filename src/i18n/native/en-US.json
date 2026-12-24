@@ -59,5 +59,9 @@
   "Server key": "Server key",
   "Original package": "Original package",
   "Current package": "Current package",
-  "Use {{drive}} as the mount point?": "Use {{drive}} as the mount point?"
+  "Use {{drive}} as the mount point?": "Use {{drive}} as the mount point?",
+  "Install connection client": "Install connection client",
+  "Start this installation? The package manager may request administrator access.": "Start this installation? The package manager may request administrator access.",
+  "Open the official installation or support page?": "Open the official installation or support page?",
+  "Choose and use a trusted client executable": "Choose and use a trusted client executable"
 }

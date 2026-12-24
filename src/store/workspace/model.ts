@@ -5,6 +5,8 @@ import type { SplitDirection, PanelLayoutNode } from "@/lib/layout/types";
 import type { EditorDraft } from "@/lib/editor/recovery/contracts";
 import type { SidebarView } from "@/store/workspace/navigation";
 import type { LayoutSize } from "@/lib/session/workspace/sidebarDock";
+import type { RdpConnectionTarget } from "@/lib/api/rdp";
+import type { VncTarget } from "@/lib/api/vnc";
 
 export interface WorkspaceTab {
   id: string;
@@ -16,11 +18,23 @@ export interface WorkspaceTab {
   preview?: boolean;
   /** Collapsed docked sidebars remain in their original group and layout. */
   hidden?: boolean;
+  /** Main-only editor seed and lifecycle flags. Form inputs stay in the mounted page. */
+  hostEdit?: {
+    initial: Host | null;
+    groupId?: string | null;
+    section?: "rdp" | "route";
+    restorePreview: boolean;
+    dirty: boolean;
+    saving: boolean;
+  };
   filePane?: FilePaneOptions;
   /** Live remote target of a file view; recomputed when its sources change. */
   fileSessionId?: string | null;
   /** All live file-pane sources; private, not part of frozen workspace v1. */
   fileSessionIds?: string[];
+  /** Endpoint metadata only. Passwords are never stored in workspace records. */
+  rdp?: RdpConnectionTarget;
+  vnc?: VncTarget;
 }
 
 export interface FilePaneOptions {
@@ -66,6 +80,8 @@ export const SUPPORTED_KINDS: TabKind[] = [
   "updates",
   "knownHosts",
   "sidebar",
+  "rdp",
+  "vnc",
 ];
 
 export const FIRST_PANE = "pane-1";
@@ -89,6 +105,8 @@ export interface WorkspaceStore {
   forgetSidebar: (view: SidebarView) => void;
   openHost: (host: Host, options?: OpenTabOptions) => void;
   openTerminal: (session: SshSession, options?: { replaceHostPreview?: boolean }) => void;
+  openRemoteDesktop: (target: RdpConnectionTarget, fromHostId?: string) => void;
+  openVncDesktop: (target: VncTarget, fromHostId?: string) => void;
   openSftp: (session: SshSession) => void;
   openFilePane: (options: FilePaneOptions, title: string) => string;
   retainFilePane: (tabId: string, options: FilePaneOptions, title: string) => void;

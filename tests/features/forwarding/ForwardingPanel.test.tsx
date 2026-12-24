@@ -44,7 +44,7 @@ it("offers host creation from the empty forwarding panel", async () => {
   expect(screen.getByText("No hosts").closest(".td-empty")).toBeTruthy();
   expect(screen.getByText("Add a host to configure and manage port forwarding.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "New host" }));
-  expect(useDialogs.getState().dialog).toMatchObject({ kind: "host", host: null });
+  expect(useWorkspace.getState().tabs.some((tab) => tab.hostEdit && !tab.hostId)).toBe(true);
 });
 it("opens the existing panel for the originating host and SSH session", async () => {
   useSsh.setState({

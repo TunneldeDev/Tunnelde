@@ -1,3 +1,4 @@
+import { openHostEditor } from "@/store/workspace/hostEditor";
 import { HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
 import { Plus, Server } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -10,7 +11,6 @@ import { Dialog } from "@/components/ui/overlay/Dialog";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
 import type { Host, SshSession } from "@/lib/api/types";
 import { hostSubtitle } from "@/lib/text/format";
-import { useDialogs } from "@/store/ui/dialogs";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSsh } from "@/store/session/ssh";
 
@@ -34,16 +34,20 @@ export function FileRemoteDialog({
   const sessions = useSsh((state) => state.sessions);
   const [query, setQuery] = useState("");
   const [connecting, setConnecting] = useState<Host | null>(null);
+  const eligibleHosts = useMemo(
+    () => hosts.filter((host) => (host.protocol ?? "ssh") === "ssh"),
+    [hosts],
+  );
   const matches = useMemo(() => {
     const search = parseHostQuery(query);
     const collator = new Intl.Collator(i18n.resolvedLanguage, {
       numeric: true,
       sensitivity: "base",
     });
-    return hosts
+    return eligibleHosts
       .filter((host) => matchesHostQuery(host, search))
       .sort((a, b) => Number(b.favorite) - Number(a.favorite) || collator.compare(a.name, b.name));
-  }, [hosts, query, i18n.resolvedLanguage]);
+  }, [eligibleHosts, query, i18n.resolvedLanguage]);
   if (connecting)
     return (
       <ConnectDialog host={connecting} after="sftp" onClose={onClose} onConnected={onConnected} />
@@ -60,7 +64,7 @@ export function FileRemoteDialog({
           leading={<Plus size={13} />}
           onClick={() => {
             onClose();
-            useDialogs.getState().openHost();
+            openHostEditor();
           }}
         >
           {t("sidebar.newHost")}
@@ -99,7 +103,7 @@ export function FileRemoteDialog({
         ))}
         {!matches.length ? (
           <p className="sftp-pane__empty">
-            {t(hosts.length ? "sftp.noMatches" : "sftp.noSavedHosts")}
+            {t(eligibleHosts.length ? "sftp.noMatches" : "sftp.noSavedHosts")}
           </p>
         ) : null}
       </div>

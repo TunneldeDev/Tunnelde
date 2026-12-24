@@ -38,6 +38,11 @@ pub(super) trait Backend: Sync {
     fn directory(&self, path: &str) -> impl Future<Output = AppResult<Option<bool>>> + Send;
     fn children(&self, path: &str)
         -> impl Future<Output = AppResult<Vec<(String, String)>>> + Send;
+    fn ensure_parent(&self, path: &str) -> impl Future<Output = AppResult<()>> + Send {
+        let _ = path;
+        async { Ok(()) }
+    }
+    fn remove(&self, path: &str) -> impl Future<Output = AppResult<()>> + Send;
 }
 pub(super) struct Native {
     pub app: AppHandle,
@@ -93,6 +98,57 @@ impl Native {
         if let Some(reader) = self.reader.get() {
             let _ = tokio::time::timeout(std::time::Duration::from_secs(2), reader.close()).await;
         }
+    }
+    pub async fn retention_root(&self) -> AppResult<String> {
+        if self.session.is_some() {
+            let home = self
+                .reader()
+                .await?
+                .canonicalize(".")
+                .await
+                .map_err(files::map_sftp)?;
+            return Ok(format!(
+                "{}/.tunnelde/file-undo",
+                home.trim_end_matches('/')
+            ));
+        }
+        let root = self
+            .app
+            .path()
+            .app_data_dir()
+            .map_err(|_| AppError::internal("sftp.localWorkerFailed"))?
+            .join("file-undo");
+        local(move || {
+            std::fs::create_dir_all(&root)?;
+            let metadata = std::fs::symlink_metadata(&root)?;
+            if !metadata.is_dir() || metadata.file_type().is_symlink() {
+                return Err(failed("sftp.typeConflict"));
+            }
+            Ok(root.canonicalize()?.to_string_lossy().into_owned())
+        })
+        .await
+    }
+    pub fn protect_retention(&self, path: &str, root: &str) -> AppResult<()> {
+        let overlaps = if self.session.is_some() {
+            path == root
+                || path.starts_with(&format!("{root}/"))
+                || root.starts_with(&format!("{path}/"))
+        } else {
+            #[cfg(windows)]
+            {
+                let (path, root) = (path.to_lowercase(), root.to_lowercase());
+                Path::new(&path).starts_with(root.as_str())
+                    || Path::new(&root).starts_with(path.as_str())
+            }
+            #[cfg(not(windows))]
+            {
+                Path::new(path).starts_with(root) || Path::new(root).starts_with(path)
+            }
+        };
+        if overlaps {
+            return Err(failed("sftp.fileChanged"));
+        }
+        Ok(())
     }
     pub async fn absolute(&self, path: &str) -> AppResult<String> {
         self.check()?;
@@ -238,6 +294,94 @@ impl Backend for Native {
             }
         })
     }
+    async fn ensure_parent(&self, path: &str) -> AppResult<()> {
+        self.check()?;
+        if self.session.is_some() {
+            let parent = path
+                .rsplit_once('/')
+                .map(|(parent, _)| parent)
+                .unwrap_or("");
+            if parent.is_empty() {
+                return Err(failed("sftp.invalidName"));
+            }
+            let sftp = self.reader().await?;
+            let home = sftp.canonicalize(".").await.map_err(files::map_sftp)?;
+            let root = format!("{}/.tunnelde/file-undo", home.trim_end_matches('/'));
+            if !parent.starts_with(&format!("{root}/")) {
+                return Ok(());
+            }
+            let mut current = home.trim_end_matches('/').to_owned();
+            for component in [".tunnelde", "file-undo"]
+                .into_iter()
+                .chain(parent[root.len() + 1..].split('/'))
+            {
+                if component.is_empty() || component == "." || component == ".." {
+                    return Err(failed("sftp.invalidName"));
+                }
+                current.push('/');
+                current.push_str(component);
+                let private = current.starts_with(&format!("{root}/"));
+                let create = async {
+                    if private {
+                        files::mutations::mkdir_private(
+                            &self.app,
+                            self.session.as_deref().unwrap(),
+                            current.clone(),
+                            Policy,
+                        )
+                        .await
+                    } else {
+                        files::mutations::mkdir(
+                            &self.app,
+                            self.session.as_deref().unwrap(),
+                            current.clone(),
+                            Policy,
+                        )
+                        .await
+                    }
+                };
+                super::directories::remote(sftp, &current, private, create).await?;
+            }
+            return Ok(());
+        }
+        let root = PathBuf::from(self.retention_root().await?);
+        let path = std::path::PathBuf::from(path);
+        let parent = path.parent().ok_or_else(|| failed("sftp.invalidName"))?;
+        if !parent.starts_with(&root) {
+            return Ok(());
+        }
+        let parent = parent.to_owned();
+        local(move || {
+            let relative = parent
+                .strip_prefix(&root)
+                .map_err(|_| failed("sftp.invalidName"))?;
+            let mut current = root.clone();
+            std::fs::create_dir_all(&root)?;
+            for component in std::iter::once(None).chain(relative.components().map(Some)) {
+                if let Some(component) = component {
+                    if !matches!(component, std::path::Component::Normal(_)) {
+                        return Err(failed("sftp.invalidName"));
+                    }
+                    current.push(component);
+                    super::directories::local(&current)?;
+                }
+                let metadata = std::fs::symlink_metadata(&current)?;
+                if !metadata.is_dir() || metadata.file_type().is_symlink() {
+                    return Err(failed("sftp.typeConflict"));
+                }
+            }
+            Ok(())
+        })
+        .await
+    }
+    async fn remove(&self, path: &str) -> AppResult<()> {
+        self.check()?;
+        if let Some(session) = &self.session {
+            return files::mutations::delete(&self.app, session, path.to_owned(), Policy).await;
+        }
+        let path = std::path::PathBuf::from(path);
+        local(move || remove_local(&path)).await
+    }
     async fn directory(&self, path: &str) -> AppResult<Option<bool>> {
         self.check()?;
         if self.session.is_some() {
@@ -302,4 +446,14 @@ impl Backend for Native {
         })
         .await
     }
+}
+
+fn remove_local(path: &Path) -> AppResult<()> {
+    match std::fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_dir() => std::fs::remove_dir_all(path)?,
+        Ok(_) => std::fs::remove_file(path)?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error.into()),
+    }
+    Ok(())
 }

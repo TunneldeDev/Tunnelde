@@ -27,6 +27,7 @@ export interface FileViewPreferences {
   filesColumns?: FileColumn[];
   filesColumnWidths?: Partial<Record<FileColumn, number>>;
   filesLayout?: "details" | "columns";
+  filesTreeOpen?: boolean;
   filesShowHidden: boolean;
   filesFoldersFirst: boolean;
   filesSortBy: "name" | "size" | "modified" | "type";

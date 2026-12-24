@@ -24,6 +24,7 @@ pub const DATA_EVENT: &str = "ssh://data";
 pub const CLOSED_EVENT: &str = "ssh://closed";
 
 mod authentication;
+pub(crate) mod batch;
 mod cleanup;
 mod connection;
 mod identity;
@@ -122,6 +123,7 @@ struct SessionHandle {
 
 #[derive(Default)]
 pub struct SshManager {
+    batch: StdMutex<batch::Registry>,
     sessions: StdMutex<HashMap<String, SessionHandle>>,
     pub(super) diagnostics: StdMutex<super::diagnostics::DiagnosticState>,
 }

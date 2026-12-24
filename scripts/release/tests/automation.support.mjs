@@ -1,8 +1,17 @@
 import { readFileSync } from "node:fs";
 import { RELEASE_BRANCH, SOURCE_PATH } from "../automation.mjs";
+import { prepareBeta, selectBeta } from "../publishing/snapshots.mjs";
 import { VERSION_PATHS, versionContents } from "../version.mjs";
 
 const sha = (letter) => letter.repeat(40);
+
+export async function prepareVerifiedBeta(f, plan) {
+  const expected = await selectBeta({ ...f, plan });
+  if (!expected) return "";
+  if (expected.existingSha) return prepareBeta({ ...f, plan, expected });
+  return prepareBeta({ ...f, plan, expected, verifiedSha: plan.dev });
+}
+
 const main = sha("a"),
   dev = sha("b"),
   baseline = sha("c"),

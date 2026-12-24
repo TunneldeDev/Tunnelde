@@ -1635,6 +1635,8 @@ read-only session/preferences, and retains display metadata after shell exit unt
 tab close. The destination restores its parser before ownership-gated attachment;
 a move holds its checkpoint reservation until native commit or rollback. Main
 owns disconnect, file/history navigation, clipboard and opted-in command recording.
+When suggestions are enabled, main also supplies recent commands for the live session's
+host through a leased action. The request has no host, session or limit parameter.
 Requests cannot select another host/session or patch unrelated preferences.
 
 The ordinary tab menu exposes native window moves, and satellite tabs compose the
@@ -1920,8 +1922,17 @@ presentation adapter; they are not silently replaced by builtin controls.
 Preferences schema/snapshot/observe calls are explicitly staging-safe retained
 reads, while updates retain committed origin authority through durable commit.
 The closed Settings operation grammar has a regression parity check against the
-main handlers. Source/test completion does not substitute for isolated production
-native-window and credential/authentication roundtrip acceptance.
+main handlers. External client settings add one closed `connectionClient(method, action)` operation.
+The native gateway accepts only the five declared methods and four declared actions.
+The main Settings owner uses the existing native executable chooser, persists the
+selected path in local-only keys, and presents a native confirmation naming the
+client and fixed installer source before any package command or official guide opens.
+Install commands use fixed package IDs, explicit interactive prompts and a visible
+terminal where required. Connection launch reads the saved path and revalidates it
+before passing only the existing protocol arguments. This does not transfer the
+client path into portable settings, profiles, host exports or plugin permissions.
+Source/test completion does not substitute for isolated production native-window
+and credential/authentication roundtrip acceptance.
 
 The toolbar's Open JSON action opens one virtual `settings.json` editor document,
 identified by a settings origin and `tunnelde://settings/settings.json`. Repeated

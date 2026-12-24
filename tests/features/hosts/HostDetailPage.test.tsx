@@ -29,6 +29,8 @@ const services = (): HostPageServices => ({
   processes: vi.fn(),
   favorite: vi.fn(),
   edit: vi.fn(),
+  editRoute: vi.fn(),
+  editRdpSettings: vi.fn(),
   remove: vi.fn(),
   duplicate: vi.fn(),
 });
@@ -36,7 +38,7 @@ afterEach(cleanup);
 it("renders the complete production metadata and injected sections, routing all effects explicitly", () => {
   const effects = services();
   render(
-    <HostPageView host={host} groupName="Servers" hostCount={2} services={effects}>
+    <HostPageView host={host} groupName="Servers" services={effects}>
       <section>Forwarding and plugin sections</section>
     </HostPageView>,
   );
@@ -60,7 +62,10 @@ it("renders the complete production metadata and injected sections, routing all 
     [/^Duplicate$/, "duplicate"],
   ] as const;
   for (const [name, key] of labels) {
-    fireEvent.click(screen.getByRole("button", { name }));
+    if (["monitor", "processes", "remove", "duplicate"].includes(key)) {
+      fireEvent.click(screen.getByRole("button", { name: "More" }));
+      fireEvent.click(screen.getByRole("menuitem", { name }));
+    } else fireEvent.click(screen.getByRole("button", { name }));
     expect(effects[key]).toHaveBeenCalledOnce();
   }
 });
@@ -70,7 +75,7 @@ it("lets the host identity and actions reflow without hiding buttons", () => {
   style.textContent = readStylesheet("src/styles/app.css");
   document.head.append(style);
   try {
-    const { container } = render(<HostPageView host={host} hostCount={1} services={services()} />);
+    const { container } = render(<HostPageView host={host} services={services()} />);
     const header = container.querySelector("header")!;
     expect(getComputedStyle(header).display).toBe("flex");
     expect(getComputedStyle(header).flexWrap).toBe("wrap");
@@ -79,7 +84,7 @@ it("lets the host identity and actions reflow without hiding buttons", () => {
     const identity = header.children[0]!;
     const actions = header.children[1]!;
     expect(identity.contains(screen.getByRole("heading", { name: host.name }))).toBe(true);
-    const address = screen.getByText("dev@server.invalid:2222");
+    const address = screen.getByText("SSH · dev@server.invalid:2222");
     expect(identity.contains(address)).toBe(true);
     expect(identity.querySelector(".host-head__dot")).not.toBeNull();
     expect(getComputedStyle(identity).minWidth).toBe("0");
@@ -89,13 +94,10 @@ it("lets the host identity and actions reflow without hiding buttons", () => {
     expect(getComputedStyle(actions).display).toBe("flex");
     expect(getComputedStyle(actions).flexWrap).toBe("wrap");
     expect(getComputedStyle(actions).maxWidth).toBe("100%");
-    const buttons = screen.getAllByRole("button");
-    expect(buttons).toHaveLength(8);
-    for (const button of buttons) {
-      expect(button.parentElement).toBe(actions);
-      expect(getComputedStyle(button).flexShrink).toBe("0");
-    }
-    const monitor = screen.getByRole("button", { name: "Open monitor" });
+    const buttons = actions.querySelectorAll("button");
+    expect(buttons).toHaveLength(4);
+    for (const button of buttons) expect(getComputedStyle(button).flexShrink).toBe("0");
+    const monitor = screen.getByRole("button", { name: "Edit" });
     // A single action also needs to fit when the scrollbar takes up part of the narrow pane.
     const monitorStyle = getComputedStyle(monitor);
     expect(monitorStyle.maxWidth).toBe("100%");
@@ -113,18 +115,19 @@ it("preserves discovery-host restrictions and offers an explicit saved copy", ()
     <HostPageView
       host={{
         ...host,
+        protocol: "rdp",
         source: { pluginId: "p", pluginName: "Discovery", id: "s", entryId: "a", label: "Fleet" },
       }}
-      hostCount={1}
       services={effects}
     />,
   );
   expect(screen.queryByRole("button", { name: /^Delete$/ })).toBeNull();
   expect(screen.queryByRole("button", { name: /^Edit$/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Advanced RDP settings" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /^Save as my host$/ }));
   expect(effects.duplicate).toHaveBeenCalledOnce();
 });
 it("renders a deleted host as an empty page, never stale clickable metadata", () => {
-  render(<HostPageView host={null} hostCount={0} services={services()} />);
+  render(<HostPageView host={null} services={services()} />);
   expect(screen.queryAllByRole("button")).toHaveLength(0);
 });

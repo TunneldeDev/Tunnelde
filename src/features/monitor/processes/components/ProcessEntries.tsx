@@ -175,6 +175,9 @@ export function ProcessEntries({ manager }: { manager: ProcessManager }) {
                   </button>
                 </th>
               ))}
+              <th scope="col" title={t("processes.listenersHint")}>
+                {t("processes.listeners")}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -215,6 +218,11 @@ export function ProcessEntries({ manager }: { manager: ProcessManager }) {
                     {cell(process, column.key)}
                   </td>
                 ))}
+                <td>
+                  {process.listeners
+                    ?.map((listener) => `${listener.protocol.toUpperCase()} ${listener.port}`)
+                    .join(", ") || "—"}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -314,6 +322,41 @@ export function ProcessEntries({ manager }: { manager: ProcessManager }) {
               </div>
             ))}
           </dl>
+          <div className="process-listeners">
+            <h4>{t("processes.listeners")}</h4>
+            <p className="settings-hint">{t("processes.listenersHint")}</p>
+            {selected.listeners?.map((listener) => (
+              <div
+                className="process-listener"
+                key={`${listener.protocol}:${listener.address}:${listener.port}`}
+              >
+                <code>
+                  {listener.protocol.toUpperCase()}{" "}
+                  {listener.address.includes(":") ? `[${listener.address}]` : listener.address}:
+                  {listener.port}
+                </code>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setQuery(`@port:${listener.port} @protocol:${listener.protocol}`);
+                    setPage(0);
+                  }}
+                >
+                  {t("processes.filterPort")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost-danger"
+                  disabled={selected.pid <= 1 || selected.startedAtTicks == null || stopping}
+                  onClick={() => requestTerminate(selected)}
+                >
+                  {t("processes.kill")}
+                </Button>
+              </div>
+            ))}
+            {!selected.listeners?.length && <span>—</span>}
+          </div>
         </section>
       ) : null}
       <details className="process-help">

@@ -31,7 +31,14 @@ export function TransferLocation({
         {label}
         {inspect ? (
           <IconButton
-            label={t("sftp.inspectTransferLocation", { location: label })}
+            label={t(
+              side === "from"
+                ? "tasks.openSourceLocation"
+                : side === "to" && location === "to"
+                  ? "tasks.openTargetLocation"
+                  : "sftp.inspectTransferLocation",
+              { location: label },
+            )}
             title={!action.available ? t("sftp.reconnectRequired") : path}
             size="sm"
             disabled={!action.available}

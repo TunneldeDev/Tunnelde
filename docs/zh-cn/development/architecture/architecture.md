@@ -175,12 +175,12 @@ Beta 和稳定版由不可变版本标签触发。手动运行 **Prepare Beta** 
 
 仓库令牌显式触发生成 PR 的 CI 并写入 PR 策略状态，不需要个人令牌或 App 凭据。具有较高权限的策略工作流仅执行受信任目标分支的代码。`main` 和 `dev` 受保护，不允许机器人绕过或直接提交发布内容。保护规则、源码核对和恢复操作见[发布运维说明](../release/releases.md)。
 
-两个 macOS 桌面架构均在 `macos-15-intel` 上构建：Rust 与已安装的 Apple SDK 交叉编译 `aarch64-apple-darwin`，x64 构建目标为 `x86_64-apple-darwin`。发布前使用长期固定证书签名，并检查每个应用的 Mach-O 架构、应用标识、代码签名和证书指纹，以延续钥匙串授权；更新器签名是另一套签名。这减少了对托管 Apple Silicon runner 容量的依赖，但不能替代在 Apple Silicon 上测试。辅助程序仓库在 Intel macOS 上运行独立 CI，也会编译并检查 arm64 二进制。
+桌面 CI、发布构建和构建性能测试使用 `macos-latest`。CI 测试宿主架构。无论宿主架构如何，发布任务都显式指定 `aarch64-apple-darwin` 和 `x86_64-apple-darwin` 两个目标。发布前使用长期固定证书签名，并检查每个应用的 Mach-O 架构、应用标识、代码签名和证书指纹。更新器单独签名。运行时行为仍需在 Apple Silicon 和 Intel 硬件上分别验证。辅助程序仓库在 Intel macOS 上运行独立 CI，也会编译并检查 arm64 二进制。
 
 桌面库仅输出供应用可执行文件使用的 `rlib`，不构建未使用的 C 静态或动态库；完整 LTO 和体积优化仍保持启用。发布依赖缓存为每个目标使用稳定共享键，使 Build performance 工作流可从 `main` 恢复并刷新同一缓存，供后续标签发布使用。可复用发布工作流从 `main` 运行，避免缓存仅归属于单个标签。
 
-可运行 Build performance，在相同源码、编译器、发布配置和 Intel runner 镜像下比较原来的三种库构建与 `rlib`。摘要报告耗时及原始、gzip 可执行文件大小，Actions 构建产物保留 Cargo 编译器时间图表。比较前应检查缓存恢复日志。发布构建也将编译器计时保留为 Actions 构建产物；测量结果和报告不加入公开 Release 资源。
+可运行 Build performance，在相同源码、编译器、发布配置、目标、宿主架构和 runner 镜像下比较原来的三种库构建与 `rlib`。摘要报告耗时及原始、gzip 可执行文件大小，Actions 构建产物保留 Cargo 编译器时间图表。比较前应检查缓存恢复日志。发布构建也将编译器计时保留为 Actions 构建产物，测量结果和报告不加入公开 Release 资源。
 
 需要用更新后的构建基础设施恢复中断草稿时，可从 `main` 触发 Release 并将 `existing_tag` 设为原版本标签。工作流构建原标签源码、复用草稿、替换桌面资源并重新生成经验证的更新清单；不会移动标签或增加版本，也拒绝覆盖已公开的 Release。可选辅助程序由 Tunnelde-agent 独立仓库构建和发布。
 
-CI 检查仓库卫生、Rust 格式/Clippy/测试、Web 版本和国际化/类型/代码检查/测试/构建，并在 Windows 和 macOS 上检查桌面应用。独立插件市场验证包清单、确定性归档和校验和、SDK 元数据及插件测试。
+CI 检查仓库卫生、Rust 格式/Clippy/测试，以及 Web 版本和国际化/类型/代码检查/测试/构建。发布检查点再加入 Windows 和 macOS 的桌面专项检查。独立插件市场验证包清单、确定性归档和校验和、SDK 元数据及插件测试。

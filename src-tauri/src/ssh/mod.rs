@@ -3,6 +3,7 @@ pub(crate) mod command;
 pub mod diagnostics;
 pub mod files;
 pub mod forward;
+pub(crate) mod history;
 pub mod keys;
 pub mod monitor;
 mod processes;

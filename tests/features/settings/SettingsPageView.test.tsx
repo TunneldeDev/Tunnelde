@@ -150,7 +150,11 @@ describe("document-local production settings renderer boundary", () => {
     for (const section of ["network", "shortcuts", "updates", "about", "advanced"] as const) {
       owner.data.section = section;
       view.rerender(<SettingsPageView services={owner.services} />);
-      for (const kind of section === "advanced" ? ["storage", "logs"] : [section])
+      for (const kind of section === "advanced"
+        ? ["storage", "logs"]
+        : section === "network"
+          ? ["network", "connectionClients"]
+          : [section])
         expect(screen.getByTestId(`special-${kind}`)).toBeTruthy();
     }
     owner.data.section = "editor";
@@ -217,6 +221,16 @@ it("recovers a failed search result without unmounting the search input", async 
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getByRole("textbox", { name: "Search settings" })).toBe(search);
   expect(search.value).toBe("@section:editor");
+});
+
+it("shows plugin security when a localized restriction term matches settings search", async () => {
+  const owner = fixture();
+  render(<SettingsPageView services={owner.services} />);
+  const search = screen.getByRole<HTMLInputElement>("textbox", { name: "Search settings" });
+  await i18n.changeLanguage("zh-CN");
+  fireEvent.change(search, { target: { value: "受限" } });
+  expect(screen.getByTestId("special-pluginSecurity")).toBeTruthy();
+  expect(screen.queryByText("No matches")).toBeNull();
 });
 
 it("navigates installed plugins and groups, including disabled and unconfigured plugins", () => {

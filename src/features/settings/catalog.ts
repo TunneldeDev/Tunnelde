@@ -93,6 +93,7 @@ export interface SettingsGroup {
 
 /** Navigation and inline headings share the same groups; no extra settings pages. */
 export const SETTINGS_GROUPS: Partial<Record<SettingsSection, readonly SettingsGroup[]>> = {
+  network: [{ id: "connection-clients", label: "connectionClients.title", keys: [] }],
   advanced: [{ id: "storage", label: "storage.title", keys: [] }],
   updates: [
     {
@@ -145,6 +146,11 @@ export const SETTINGS_GROUPS: Partial<Record<SettingsSection, readonly SettingsG
         "terminalSmoothScrolling",
         "terminalScrollOnInput",
       ],
+    },
+    {
+      id: "input",
+      label: "settings.groups.input",
+      keys: ["terminalCommandSuggestions"],
     },
     {
       id: "clipboard",
@@ -401,6 +407,7 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
   numeric("terminalScrollSensitivity", "terminal", 1, 5),
   toggle("terminalSmoothScrolling", "terminal", "settings.terminalSmoothScrollingHint"),
   toggle("terminalScrollOnInput", "terminal", "settings.terminalScrollOnInputHint"),
+  toggle("terminalCommandSuggestions", "terminal", "settings.terminalCommandSuggestionsHint"),
   toggle("terminalCopyOnSelect", "terminal"),
   toggle("terminalApplicationClipboard", "terminal", "settings.terminalApplicationClipboardHint"),
   select(

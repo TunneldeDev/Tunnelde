@@ -8,6 +8,19 @@ import {
 import { VERSION_PATHS, assertVersionContents } from "../metadata/version-files.mjs";
 import { releaseSection } from "../metadata/notes.mjs";
 
+export async function matchingRelease(github, repo, tag, sha, prerelease) {
+  const releases = await github.paginate(github.rest.repos.listReleases, {
+    ...repo,
+    per_page: 100,
+  });
+  const matching = releases.filter((release) => release.tag_name === tag);
+  if (matching.length > 1) throw new Error("Duplicate release tag");
+  const [release] = matching;
+  if (release && (release.target_commitish !== sha || release.prerelease !== prerelease))
+    throw new Error("Release source/channel mismatch");
+  return release;
+}
+
 export async function ensureRelease({
   github,
   context,
@@ -28,19 +41,8 @@ export async function ensureRelease({
     if (error.status !== 404) throw error;
     await github.rest.git.createRef({ ...repo, ref: `refs/tags/${tag}`, sha });
   }
-  const releases = await github.paginate(github.rest.repos.listReleases, {
-    ...repo,
-    per_page: 100,
-  });
-  const matching = releases.filter((release) => release.tag_name === tag);
-  if (matching.length > 1) throw new Error("Duplicate release tag");
-  if (matching.length) {
-    const release = matching[0];
-    if (release.target_commitish !== sha || release.prerelease !== prerelease)
-      throw new Error("Release source/channel mismatch");
-    if (!release.draft) return "";
-  }
-  if (matching.length) return tag;
+  const existing = await matchingRelease(github, repo, tag, sha, prerelease);
+  if (existing) return existing.draft ? tag : "";
   await github.rest.repos.createRelease({
     ...repo,
     tag_name: tag,

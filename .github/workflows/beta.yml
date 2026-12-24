@@ -8,25 +8,78 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
   pull-requests: read
 
 jobs:
+  plan:
+    name: Select an unpublished Beta snapshot
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.snapshot.outputs.mode }}
+      dev: ${{ steps.snapshot.outputs.dev }}
+      selection: ${{ steps.snapshot.outputs.selection }}
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+        with:
+          ref: dev
+          persist-credentials: false
+      - uses: actions/github-script@v7
+        id: snapshot
+        env:
+          CHECKOUT_SHA: ${{ steps.checkout.outputs.commit }}
+        with:
+          script: |
+            const {planDevelopment} = await import(`${process.env.GITHUB_WORKSPACE}/scripts/release/planning/promotion.mjs`);
+            const {selectBeta} = await import(`${process.env.GITHUB_WORKSPACE}/scripts/release/publishing/snapshots.mjs`);
+            const plan = await planDevelopment({github, context});
+            if (plan.dev !== process.env.CHECKOUT_SHA) throw new Error('dev moved during selection');
+            const selection = await selectBeta({github, context, plan});
+            if (!selection) { core.notice('No new Beta snapshot to publish.'); return; }
+            core.setOutput('mode', selection.existingSha ? 'resume' : 'new');
+            core.setOutput('dev', selection.dev);
+            core.setOutput('selection', JSON.stringify(selection));
+
+  verify:
+    name: Verify selected Beta source
+    needs: plan
+    if: needs.plan.outputs.mode == 'new'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      source_sha: ${{ needs.plan.outputs.dev }}
+
   prepare:
     name: Tag selected development snapshot
+    needs: [plan, verify]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      ((needs.plan.outputs.mode == 'new' && needs.verify.result == 'success') ||
+      (needs.plan.outputs.mode == 'resume' && needs.verify.result == 'skipped'))
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dev
+          ref: ${{ needs.plan.outputs.dev }}
+          persist-credentials: false
       - uses: actions/github-script@v7
+        env:
+          SELECTION: ${{ needs.plan.outputs.selection }}
+          VERIFIED_SHA: ${{ needs.verify.outputs.verified_sha }}
         with:
           script: |
             const {planDevelopment} = await import(`${process.env.GITHUB_WORKSPACE}/scripts/release/planning/promotion.mjs`);
             const {prepareBeta} = await import(`${process.env.GITHUB_WORKSPACE}/scripts/release/publishing/snapshots.mjs`);
             const plan = await planDevelopment({github, context});
-            const tag = await prepareBeta({github, context, plan});
+            const expected = JSON.parse(process.env.SELECTION);
+            if (!expected?.dev || !expected.main || !expected.tag) throw new Error('Missing Beta selection');
+            const tag = await prepareBeta({github, context, plan, expected, verifiedSha: process.env.VERIFIED_SHA});
             if (!tag) { core.notice('No new Beta snapshot to publish.'); return; }
             // Tags created with GITHUB_TOKEN do not trigger push workflows.
             await github.rest.actions.createWorkflowDispatch({...context.repo,

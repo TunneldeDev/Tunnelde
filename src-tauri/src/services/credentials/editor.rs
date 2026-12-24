@@ -44,6 +44,7 @@ pub(crate) struct HostEdit {
     pub(crate) input: crate::models::HostInput,
     pub(crate) route: crate::network::ConnectionRoute,
     pub(crate) credential: CredentialChange,
+    desktop: Option<desktop::EditorOptions>,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,15 +61,22 @@ fn persist_host(
     id: Option<&str>,
     draft: &crate::models::HostDraft,
     route: &crate::network::ConnectionRoute,
+    desktop: Option<&desktop::EditorOptions>,
     admit: impl FnOnce() -> AppResult<()>,
 ) -> AppResult<(crate::models::Host, authority::HostAuthority)> {
     crate::db::atomic(conn, |conn| {
         admit()?;
+        if let Some(options) = desktop {
+            options.check(conn, id)?;
+        }
         let host = match id {
             Some(id) => crate::db::hosts::update_host(conn, id, draft)?,
             None => crate::db::hosts::create_host(conn, draft)?,
         };
         crate::network::save_route_at(conn, &host.id, route)?;
+        if let Some(options) = desktop {
+            options.persist(conn, &host)?;
+        }
         let authority = authority::HostAuthority::capture(conn, &host.id)?;
         Ok((host, authority))
     })
@@ -98,13 +106,25 @@ fn apply_host<P: native::Platform>(
 pub(crate) async fn host_editor_save(app: AppHandle, edit: HostEdit) -> AppResult<HostSaved> {
     edit.credential.validate()?;
     let draft = edit.input.validate()?;
+    if (draft.protocol != "ssh"
+        && (!edit.route.jump_hosts.is_empty() || !edit.route.proxy.is_empty()))
+        || (!matches!(draft.protocol.as_str(), "ssh" | "rdp" | "vnc")
+            && !matches!(&edit.credential, CredentialChange::Keep))
+    {
+        return Err(crate::error::AppError::validation("host.invalidProtocol"));
+    }
     let cleanup_app = app.clone();
     let result = checked(move |job| {
         let state = app.state::<AppState>();
         let (host, authority) = state.db.with(|conn| {
-            persist_host(conn, edit.id.as_deref(), &draft, &edit.route, || {
-                job.commit()
-            })
+            persist_host(
+                conn,
+                edit.id.as_deref(),
+                &draft,
+                &edit.route,
+                edit.desktop.as_ref(),
+                || job.commit(),
+            )
         })?;
         crate::services::hosts::service(&app, &state).published_save(&host, edit.id.is_none());
         // Return committed fields even when Keychain persistence fails. The UI

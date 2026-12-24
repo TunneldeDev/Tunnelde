@@ -10,6 +10,7 @@ import {
 } from "@/lib/plugins/editor/syntax";
 import { runSyntaxHighlighting, selectSyntaxProvider } from "@/lib/plugins/editor/syntaxRunner";
 import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/editor/syntaxProtocol";
+import { useSyntaxRecovery } from "@/lib/plugins/editor/useSyntaxRecovery";
 
 const DEBOUNCE_MS = 220;
 
@@ -138,6 +139,7 @@ export function useEditorSyntax({
   const [rendered, setRendered] = useState<RenderedTokens | null>(null);
   const sequence = useRef(0);
   const lastDemand = useRef("");
+  const recovery = useSyntaxRecovery(enabled && !composing);
 
   useEffect(() => {
     const valid =
@@ -168,7 +170,8 @@ export function useEditorSyntax({
     };
     const controller = new AbortController();
     const debounce = window.setTimeout(() => {
-      // An idle shutdown alone is not a new request for syntax.
+      // Retirement alone must not create an activation loop. A user returning
+      // to the window can retry the same document through the normal grants.
       const demand = JSON.stringify([
         documentId,
         version,
@@ -177,6 +180,7 @@ export function useEditorSyntax({
         rangeKey,
         plugin.fingerprint,
         plugin.version,
+        recovery,
       ]);
       if (plugin.status !== "running") {
         if (lastDemand.current !== demand)
@@ -222,6 +226,7 @@ export function useEditorSyntax({
     requestable,
     requestRange,
     runtime,
+    recovery,
     stopping,
     tabId,
     version,

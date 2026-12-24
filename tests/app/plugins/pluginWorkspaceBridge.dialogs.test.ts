@@ -244,7 +244,7 @@ describe("plugin dialog and listener lifecycle", () => {
   });
 
   it("does not replace another dialog or remove a later unrelated dialog", async () => {
-    useDialogs.getState().openHost();
+    useDialogs.getState().openGroup();
     await expect(
       runPluginWorkspaceRequest(request("ui.confirm", { message: "Continue?" })),
     ).rejects.toThrow("dialog.busy");

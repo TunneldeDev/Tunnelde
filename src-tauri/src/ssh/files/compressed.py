@@ -1,4 +1,5 @@
 # Ephemeral SSH stdio worker. No files are installed and no service is started.
+import hashlib
 import io
 import json
 import os
@@ -18,7 +19,12 @@ if len(sys.argv) != 2 or os.path.realpath(os.getcwd()) != sys.argv[1]:
     raise SystemExit('SFTP and exec filesystem views differ')
 
 def exact(length):
-    data = bytearray()
+    # Buffered stdin normally supplies a full frame. Pass that buffer straight
+    # to the writer without two additional copies per uncompressed block.
+    first = source.read(length)
+    if len(first) == length:
+        return first
+    data = bytearray(first)
     while len(data) < length:
         chunk = source.read(length - len(data))
         if not chunk:
@@ -49,7 +55,7 @@ def archive_entries(request):
     for entry in entries:
         name, length = entry['path'], entry['length']
         if (not isinstance(name, str) or not os.path.isabs(name) or '\0' in name
-                or name in paths or type(length) is not int or not 0 <= length <= 65536):
+                or name in paths or type(length) is not int or not 0 <= length <= 120 * 1024):
             raise ValueError('invalid archive entry')
         paths.add(name)
     return entries
@@ -107,7 +113,7 @@ def archive_write(request, payload):
             if (info is None or not info.isfile() or info.name != str(index)
                     or info.size != entry['length'] or info.pax_headers):
                 raise ValueError('invalid archive member')
-            data = archive.extractfile(info).read(65537)
+            data = archive.extractfile(info).read(120 * 1024 + 1)
             if len(data) != entry['length']:
                 raise ValueError('invalid archive member length')
             files.append(data)
@@ -134,6 +140,36 @@ def archive_write(request, payload):
     finally:
         for fd in opened:
             os.close(fd)
+
+def matched_block(request, offset, length):
+    name = request['basis']
+    digest = request['digest']
+    if (not isinstance(name, str) or not os.path.isabs(name)
+            or not isinstance(digest, str) or len(digest) != 64):
+        raise ValueError('invalid basis')
+    # Read once and write those exact verified bytes, even if the old file
+    # changes or is replaced during the transfer.
+    try:
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                return None
+            data = os.pread(fd, length, offset)
+        finally:
+            os.close(fd)
+    except OSError:
+        return None
+    if len(data) == length and hashlib.sha256(data).hexdigest() == digest:
+        return data
+    return None
+
+def write_block(fd, offset, data):
+    written = 0
+    while written < len(data):
+        count = os.pwrite(fd, data[written:], offset + written)
+        if count <= 0:
+            raise OSError('short write')
+        written += count
 
 target.write(b'TUNNELDE-COMPRESSED-1\n')
 target.flush()
@@ -180,7 +216,8 @@ try:
                 flags = os.O_WRONLY if writing else os.O_RDONLY
                 flags |= os.O_NOFOLLOW | os.O_NONBLOCK
                 fd = os.open(name, flags)
-                if not stat.S_ISREG(os.fstat(fd).st_mode):
+                meta = os.fstat(fd)
+                if not stat.S_ISREG(meta.st_mode) or (writing and meta.st_nlink != 1):
                     os.close(fd)
                     raise ValueError('not a regular file')
                 handle = str(next_handle)
@@ -201,8 +238,18 @@ try:
                     raise ValueError('invalid range')
                 if op == 'read' and not writing and size == 0:
                     data = os.pread(fd, length, offset)
-                    payload, compressed = packed(data)
+                    payload, compressed = packed(data) if request.get('compression', True) else (data, False)
                     reply(request_id, payload, length=len(data), compressed=compressed)
+                elif op == 'digest' and not writing and size == 0:
+                    data = os.pread(fd, length, offset)
+                    if len(data) != length:
+                        raise ValueError('source changed')
+                    reply(request_id, hashlib.sha256(data).digest())
+                elif op == 'reuse' and writing and size == 0:
+                    data = matched_block(request, offset, length)
+                    if data is not None:
+                        write_block(fd, offset, data)
+                    reply(request_id, reused=data is not None)
                 elif op == 'write' and writing:
                     if request.get('compressed') is True:
                         decoder = zlib.decompressobj()
@@ -213,12 +260,7 @@ try:
                         data = payload
                     if len(data) != length:
                         raise ValueError('invalid write length')
-                    written = 0
-                    while written < length:
-                        count = os.pwrite(fd, data[written:], offset + written)
-                        if count <= 0:
-                            raise OSError('short write')
-                        written += count
+                    write_block(fd, offset, data)
                     reply(request_id)
                 else:
                     raise ValueError('invalid operation')

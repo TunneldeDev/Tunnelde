@@ -4,6 +4,7 @@ import type { EditorVisibleRange } from "@/features/editor/syntax/useCodeEditorS
 import { bufferedViewport } from "@/features/editor/syntax/syntaxViewport";
 import type { SyntaxToken } from "@/lib/plugins/editor/syntax";
 import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/editor/syntaxProtocol";
+import { useSyntaxRecovery } from "@/lib/plugins/editor/useSyntaxRecovery";
 
 export interface PreviewSyntaxSource {
   key: string;
@@ -44,17 +45,23 @@ export function usePreviewSyntax(
   const range = visible?.documentId === document.documentId ? visible : null;
   const highlight = source?.highlight;
   const key = source?.key;
-  const lastDemand = useRef<EditorVisibleRange | null>(null);
+  const recovery = useSyntaxRecovery(active);
+  const lastDemand = useRef<{ range: EditorVisibleRange; recovery: number } | null>(null);
   useEffect(() => {
     if (!active || !highlight || !key || !range || range.to <= range.from) {
       lastDemand.current = null;
       return;
     }
     // A runtime retiring after idle must not wake itself on an unchanged viewport.
-    if (key.startsWith("idle:") && lastDemand.current === range) return;
+    if (
+      key.startsWith("idle:") &&
+      lastDemand.current?.range === range &&
+      lastDemand.current.recovery === recovery
+    )
+      return;
     const lifetime = new AbortController();
     const timer = setTimeout(() => {
-      if (!key.startsWith("idle:")) lastDemand.current = range;
+      lastDemand.current = { range, recovery };
       void highlight(document, range, lifetime.signal)
         .then((tokens) => {
           if (lifetime.signal.aborted || !tokens) return;
@@ -74,7 +81,7 @@ export function usePreviewSyntax(
       clearTimeout(timer);
       lifetime.abort();
     };
-  }, [active, highlight, key, range, document]);
+  }, [active, highlight, key, range, document, recovery]);
   const tokens = useMemo(
     () =>
       active && key && rendered?.key === key && rendered.documentId === document.documentId

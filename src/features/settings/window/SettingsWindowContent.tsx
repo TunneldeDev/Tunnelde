@@ -1,5 +1,7 @@
+import { KnownHostsSettingsWindow } from "../knownHosts/KnownHostsSettings";
 import { SecuritySettings } from "@/features/security/SecuritySettings";
 import { ReleaseHistoryPanel } from "../components/ReleaseHistoryPanel";
+import { ConnectionClientsView } from "../components/ConnectionClientsView";
 import { HabitsSettingsView } from "../components/HabitsSettingsView";
 import {
   createContext,
@@ -68,8 +70,7 @@ function composition(
   adapter: Adapter,
   Provider: PreferenceSurfaceServices["Provider"],
 ): SettingsPageServices {
-  // Component services survive every model publication. In particular load()
-  // identities must not change and retrigger backend probes after each result.
+  // Keep component service identities stable across model publications.
   const methods = new Map<SettingsOperation, unknown>();
   const method = <K extends SettingsOperation>(name: K) => {
     type Handler = (...args: SettingsCalls[K]["args"]) => Promise<SettingsCalls[K]["result"]>;
@@ -146,6 +147,8 @@ function composition(
           apply: method("profile_apply"),
           importFile: method("profile_importFile"),
           exportFile: method("profile_exportFile"),
+          backup: adapter.backup,
+          reviewHosts: method("profile_reviewHosts"),
           confirm,
           notify,
         }}
@@ -447,9 +450,22 @@ function composition(
     children?: React.ReactNode;
   }) {
     const data = useData();
+    const live = useContext(LiveSettings);
     switch (section) {
+      case "connectionClients":
+        return (
+          <ConnectionClientsView
+            live={live}
+            run={method("connectionClient")}
+            useBusyGuard={useSettingsBusyGuard}
+          />
+        );
+      case "knownHosts":
+        return <KnownHostsSettingsWindow call={adapter.call} expanded={expanded} />;
       case "security":
         return <SecuritySettings services={adapter.security} useBusyGuard={useSettingsBusyGuard} />;
+      case "pluginSecurity":
+        return <Security />;
       case "habits":
         return (
           <HabitsSettingsView
@@ -553,8 +569,7 @@ function composition(
     },
   };
 }
-/** Complete shared production page. Presentation provider is supplied by the
- * owning document; a native entry must not replace a selected plugin silently. */
+/** Shared production page owned by the document. */
 export function SettingsWindowContent({
   client,
   record,

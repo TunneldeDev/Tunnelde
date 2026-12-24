@@ -28,6 +28,7 @@ fn legacy_preferences_are_preserved_and_missing_fields_get_current_defaults() {
     assert_eq!(saved["titleBarStyle"], "system");
     assert_eq!(saved["preloadCount"], 8);
     assert_eq!(saved["recordTerminalHistory"], true);
+    assert_eq!(saved["terminalCommandSuggestions"], true);
     assert_eq!(saved["userCss"], ":root { --custom-color: #123456; }");
     assert!(saved.get("menuMode").is_none());
     assert!(saved.get("nativeMenu").is_none());
@@ -75,6 +76,7 @@ fn new_preferences_survive_sanitize_and_json_round_trip() {
         "terminalCursorBlink": false, "terminalInactiveCursorStyle": "none",
         "terminalScrollSensitivity": 5, "terminalSmoothScrolling": true,
         "terminalScrollOnInput": false, "terminalCopyOnSelect": true,
+        "terminalCommandSuggestions": false,
         "terminalApplicationClipboard": false,
         "terminalRightClick": "copyPaste", "terminalRenderer": "dom",
         "filesShowHidden": true, "filesFoldersFirst": false,
@@ -261,6 +263,7 @@ fn malformed_typed_values_are_rejected_instead_of_silently_becoming_defaults() {
     for input in [
         serde_json::json!({ "uiFontSize": -1 }),
         serde_json::json!({ "terminalScrollback": -1 }),
+        serde_json::json!({ "terminalCommandSuggestions": "true" }),
         serde_json::json!({ "monitorIntervalMs": "1000" }),
         serde_json::json!({ "showStatusBar": "false" }),
         serde_json::json!({ "terminalLineHeight": null }),

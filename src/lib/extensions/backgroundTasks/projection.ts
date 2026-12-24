@@ -29,6 +29,7 @@ export function projectBackgroundTasks(originals: readonly BackgroundTaskEntry[]
               })
             : null,
         actions: (entry.actions ?? [])
+          .filter((action) => !["forceRemove", "delete"].includes(action.id))
           .filter((action) => action.id.length <= 128)
           .slice(0, 16)
           .map((action) =>

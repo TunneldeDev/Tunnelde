@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
 import { SearchField } from "@/components/ui/form/SearchField";
 
@@ -21,6 +21,12 @@ function Fixture({ disabled = false }: { disabled?: boolean }) {
 }
 
 describe("shared search field", () => {
+  it("can omit the filter menu for a plain catalogue search", () => {
+    render(
+      <SearchField value="" onChange={vi.fn()} hideFilterMenu aria-label="Catalogue search" />,
+    );
+    expect(screen.getByRole("search").querySelector(".td-search__filter")).toBeNull();
+  });
   it("lists every declared field and inserts only its editable key", async () => {
     render(<Fixture />);
     const input = screen.getByRole("textbox", { name: "Search fixture" }) as HTMLInputElement;

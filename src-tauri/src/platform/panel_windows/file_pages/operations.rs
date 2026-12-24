@@ -239,22 +239,27 @@ async fn run(call: Arc<Call>, operation: Operation) -> AppResult<Value> {
             .await?;
             Value::Null
         }
-        Operation::Undo { source, id } => {
-            crate::services::files::history::undo(
-                &call.app,
-                endpoint(source, String::new()).session,
-                id,
-            )
-            .await?;
+        Operation::Undo { source, id, redo } => {
+            let session = endpoint(source, String::new()).session;
+            if redo {
+                crate::services::files::history::redo(&call.app, session, id).await?;
+            } else {
+                crate::services::files::history::undo(&call.app, session, id).await?;
+            }
             Value::Null
         }
-        Operation::Remove { source, path, .. } => {
-            crate::services::files::history::remove(
-                &call.app,
-                endpoint(source, String::new()).session,
-                path,
-            )
-            .await?;
+        Operation::Remove {
+            source,
+            path,
+            permanent,
+            ..
+        } => {
+            let session = endpoint(source, String::new()).session;
+            if permanent {
+                crate::services::files::history::purge(&call.app, session, path).await?;
+            } else {
+                crate::services::files::history::remove(&call.app, session, path).await?;
+            }
             Value::Null
         }
         Operation::Rename {
@@ -351,6 +356,7 @@ async fn local_operation(budget: &Budget, operation: Operation) -> AppResult<Val
                     source: Source::Local {},
                     path,
                     is_dir,
+                    ..
                 } => files::local_delete(path, is_dir)?,
                 // Atomic rename only. Copy-based cross-volume/merge fallback needs
                 // its own retained transfer owner, not an unguarded retry.

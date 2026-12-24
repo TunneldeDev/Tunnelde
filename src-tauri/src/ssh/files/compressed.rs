@@ -36,6 +36,7 @@ struct Reply {
     #[serde(default)]
     compressed: bool,
     error: Option<String>,
+    reused: Option<bool>,
 }
 
 struct Request {
@@ -49,6 +50,7 @@ struct Request {
 /// One bounded SSH stream, with independent writer/reader polling to pipeline
 /// requests. Dropping it closes stdio and the remote worker's finally block.
 pub(super) struct Session {
+    compression: bool,
     requests: mpsc::Sender<Request>,
     next: AtomicU64,
     slots: Arc<Semaphore>,
@@ -116,8 +118,24 @@ fn quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 
-/// Select the optional transport before opening it. Incompressible tasks retain
-/// the native SFTP pipeline instead of paying for a Python data relay.
+/// Read the bounded remote compression samples together. Each explicit-offset
+/// request is independent, so issuing the three reads as one batch removes two
+/// avoidable RTTs without allowing the sampler to read outside the file.
+pub(super) async fn remote_sample_regions(
+    remote: &super::range_io::SampleReader<'_>,
+    offsets: &[u64],
+    width: usize,
+) -> AppResult<Vec<Vec<u8>>> {
+    futures_util::future::try_join_all(
+        offsets
+            .iter()
+            .copied()
+            .map(|offset| remote.region(offset, width)),
+    )
+    .await
+}
+
+/// Sample before selecting compression. Raw SSH ranges do not need a sample.
 pub(super) async fn worthwhile(
     source: &Endpoint,
     sftp: Option<&SftpSession>,
@@ -151,16 +169,20 @@ pub(super) async fn worthwhile(
         let mut offsets = vec![0, tail / 2, tail];
         offsets.sort_unstable();
         offsets.dedup();
-        for offset in offsets {
-            let bytes = if let Some(remote) = &remote {
-                remote.region(offset, width as usize).await?
-            } else {
+        let samples = if let Some(remote) = &remote {
+            remote_sample_regions(remote, &offsets, width as usize).await?
+        } else {
+            let mut samples = Vec::with_capacity(offsets.len());
+            for offset in offsets {
                 let local = local.as_mut().expect("local sample source");
                 local.seek(std::io::SeekFrom::Start(offset)).await?;
                 let mut bytes = vec![0; width as usize];
                 local.read_exact(&mut bytes).await?;
-                bytes
-            };
+                samples.push(bytes);
+            }
+            samples
+        };
+        for bytes in samples {
             let helpful = tokio::task::spawn_blocking(move || {
                 encode(bytes).map(|(_, compressed)| compressed)
             })
@@ -356,6 +378,7 @@ impl Session {
             }
         });
         Ok(Self {
+            compression: true,
             requests,
             next: AtomicU64::new(1),
             slots: Arc::new(Semaphore::new(64)),
@@ -442,13 +465,60 @@ impl Session {
         }
         Ok(())
     }
+    pub(super) fn with_compression(mut self, enabled: bool) -> Self {
+        self.compression = enabled;
+        self
+    }
+
+    pub(super) fn with_request_limit(mut self, maximum: usize) -> Self {
+        self.slots = Arc::new(Semaphore::new(maximum.max(1)));
+        self
+    }
+
+    pub(super) async fn digest(
+        &self,
+        handle: &str,
+        offset: u64,
+        length: usize,
+    ) -> AppResult<[u8; 32]> {
+        let (reply, bytes) = self
+            .request(
+                json!({"op":"digest","handle":handle,"offset":offset,"length":length}),
+                Vec::new(),
+            )
+            .await?;
+        if reply.compressed
+            || reply.length.is_some()
+            || reply.handle.is_some()
+            || reply.reused.is_some()
+        {
+            return Err(protocol_error());
+        }
+        bytes.try_into().map_err(|_| protocol_error())
+    }
+
+    pub(super) async fn reuse(
+        &self,
+        handle: &str,
+        basis: &str,
+        offset: u64,
+        length: usize,
+        digest: &str,
+    ) -> AppResult<bool> {
+        let (reply, _) = self.request(
+            json!({"op":"reuse","handle":handle,"basis":basis,"offset":offset,"length":length,"digest":digest}),
+            Vec::new()
+        ).await?;
+        reply.reused.ok_or_else(protocol_error)
+    }
+
     pub async fn read(&self, handle: &str, offset: u64, length: usize) -> AppResult<Vec<u8>> {
         if length == 0 || length > LIMIT {
             return Err(protocol_error());
         }
         let (reply, data) = self
             .request(
-                json!({"op":"read","handle":handle,"offset":offset,"length":length}),
+                json!({"op":"read","handle":handle,"offset":offset,"length":length,"compression":self.compression}),
                 Vec::new(),
             )
             .await?;
@@ -456,7 +526,13 @@ impl Session {
         if size > length {
             return Err(protocol_error());
         }
-        tokio::task::spawn_blocking(move || decode(data, size, reply.compressed))
+        if !reply.compressed {
+            return decode(data, size, false);
+        }
+        if !self.compression {
+            return Err(protocol_error());
+        }
+        tokio::task::spawn_blocking(move || decode(data, size, true))
             .await
             .map_err(|_| protocol_error())?
     }
@@ -465,9 +541,13 @@ impl Session {
         if length == 0 || length > LIMIT {
             return Err(protocol_error());
         }
-        let (data, compressed) = tokio::task::spawn_blocking(move || encode(data))
-            .await
-            .map_err(|_| protocol_error())??;
+        let (data, compressed) = if self.compression {
+            tokio::task::spawn_blocking(move || encode(data))
+                .await
+                .map_err(|_| protocol_error())??
+        } else {
+            (data, false)
+        };
         let (reply, _) = self.request(json!({"op":"write","handle":handle,"offset":offset,"length":length,"compressed":compressed}), data).await?;
         if reply.size != 0 {
             return Err(protocol_error());

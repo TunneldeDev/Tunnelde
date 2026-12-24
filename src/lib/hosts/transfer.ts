@@ -1,7 +1,7 @@
 import type { ProxyRoute } from "@/features/forwarding/model/proxy";
 import { create } from "zustand";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
-import type { Host } from "@/lib/api/types";
+import type { Host, HostProtocol, SerialOptions } from "@/lib/api/types";
 import type { ConnectionRoute, ProxyProfile } from "@/lib/api/network";
 import type { ForwardRule, ForwardAutomation } from "@/features/forwarding/model/contract";
 
@@ -15,8 +15,12 @@ export interface HostDocument {
     name: string;
     host: string;
     port: number;
+    protocol?: HostProtocol;
     username: string;
     authMethod: string;
+    serialDevice?: string | null;
+    baudRate?: number | null;
+    serialOptions?: SerialOptions | null;
     groupId: string | null;
     favorite: boolean;
     color: string | null;
@@ -185,7 +189,8 @@ export const hostTransferApi = {
     invoke<string | null>("hosts_file_export", { ids, options }),
 };
 export const useHostTransfer = create<{
-  dialog: { kind: "import" } | { kind: "export"; ids?: string[] } | null;
+  dialog:
+    { kind: "import"; backup?: HostImportPreview } | { kind: "export"; ids?: string[] } | null;
   openImport: () => void;
   openExport: (ids?: string[]) => void;
   close: () => void;
@@ -195,3 +200,18 @@ export const useHostTransfer = create<{
   openExport: (ids) => set({ dialog: { kind: "export", ids } }),
   close: () => set({ dialog: null }),
 }));
+
+/** Only the main document resolves a staged configuration. Never replace a live import. */
+export async function reviewHostBackup(token: string) {
+  try {
+    const file = await invoke<NativeHostFile>("hosts_file_preview", { token });
+    if (!file.preview || file.hasCredentials || file.encrypted || useHostTransfer.getState().dialog)
+      throw new Error("hostTransfer.busy");
+    useHostTransfer.setState({
+      dialog: { kind: "import", backup: { ...file.preview, token, hasCredentials: false } },
+    });
+  } catch (failure) {
+    await hostTransferApi.release(token).catch(() => undefined);
+    throw failure;
+  }
+}

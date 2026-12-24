@@ -20,6 +20,7 @@ impl Ownership {
     pub(in crate::platform::panel_windows) fn transferable(&self, panel_id: &str) -> bool {
         super::super::ownership::transferable(panel_id)
             || self.terminal_registered(panel_id)
+            || self.rdp_registered(panel_id)
             || self.file_page_registered(panel_id)
             || self.editor_page_registered(panel_id)
             || self.host_page_registered(panel_id)

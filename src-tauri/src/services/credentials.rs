@@ -183,6 +183,7 @@ mod cleanup;
 mod cleanup_wake;
 pub(crate) use cleanup::{schedule as schedule_cleanup, Runtime};
 
+pub(crate) mod desktop;
 pub(crate) mod editor;
 
 pub(crate) mod transfer;

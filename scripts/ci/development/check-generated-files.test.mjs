@@ -48,5 +48,15 @@ test("batch ignore lookup reports Git failures instead of accepting them as unig
   t.after(() => rmSync(root, { recursive: true, force: true }));
   // Stop Git from discovering a parent repository when the temp directory is inside one.
   writeFileSync(join(root, ".git"), "gitdir: missing\n");
-  assert.throws(() => ignoredGeneratedFiles(root, ["example.gen.ts"]), /git check-ignore/);
+  // A child that exits before consuming stdin can report EPIPE instead of its exit status.
+  for (const paths of [["example.gen.ts"], Array(16_384).fill("example.gen.ts")]) {
+    assert.throws(
+      () => ignoredGeneratedFiles(root, paths),
+      (error) => {
+        assert.match(error.message, /^git check-ignore failed:/);
+        assert.ok(error.cause instanceof Error);
+        return true;
+      },
+    );
+  }
 });

@@ -30,7 +30,7 @@ export function ignoredGeneratedFiles(cwd, paths) {
   } catch (error) {
     // Git returns 1 when none of the input paths are ignored.
     if (error.status === 1) return new Set();
-    throw error;
+    throw new Error(`git check-ignore failed: ${error.message}`, { cause: error });
   }
 }
 

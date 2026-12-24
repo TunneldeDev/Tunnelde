@@ -42,6 +42,7 @@ async fn shared_local_worker_creates_renames_and_removes_real_isolated_files() {
             source: Source::Local {},
             path: root.to_string_lossy().into_owned(),
             is_dir: true,
+            permanent: false,
         },
     )
     .await
