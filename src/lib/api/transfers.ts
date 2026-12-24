@@ -24,6 +24,8 @@ export const transferApi = {
   pause: (id: string) => invoke<void>("durable_transfer_pause", { id }),
   resume: (id: string) => invoke<void>("durable_transfer_resume", { id }),
   clear: (id: string) => invoke<DurableTransfer | null>("durable_transfer_clear", { id }),
+  removeTask: (id: string, permanent: boolean) =>
+    invoke<void>("durable_transfer_remove_task", { id, permanent }),
   setCleanupDismissed: (id: string, dismissed: boolean) =>
     invoke<void>("durable_transfer_set_cleanup_dismissed", { id, dismissed }),
   setSpeedLimit: (id: string, kib: number) => invoke<void>("transfer_set_speed_limit", { id, kib }),

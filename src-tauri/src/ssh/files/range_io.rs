@@ -4,6 +4,7 @@ use russh_sftp::client::{rawsession::Limits, RawSftpSession};
 use std::ops::Range;
 use std::sync::atomic::AtomicU64;
 
+mod delta;
 mod local_io;
 mod observation;
 use super::native_save::runtime::{terminal_mutation_status, MutationObservation};
@@ -24,9 +25,39 @@ pub(super) struct DataSession {
     writes: observation::Writes,
 }
 
+const STREAM_PACKET: usize = 1024 * 1024;
+const STREAM_MIN: u64 = 8 * 1024 * 1024;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Transport {
+    Sftp,
+    Exec { compression: bool, large: bool },
+}
+
+pub(super) fn can_reuse(standalone: bool, size: u64, source: &Endpoint, target: &Endpoint) -> bool {
+    standalone && size >= STREAM_MIN && (source.session.is_some() != target.session.is_some())
+}
+
+fn use_large_exec_transport(eligible: bool, size: u64) -> bool {
+    eligible && size >= STREAM_MIN
+}
+
+impl Transport {
+    fn select(large: bool, compress: bool) -> Self {
+        if large || compress {
+            Self::Exec {
+                compression: compress,
+                large,
+            }
+        } else {
+            Self::Sftp
+        }
+    }
+}
+
 enum Backend {
     Sftp(Arc<RawSftpSession>),
-    Compressed(super::compressed::Session),
+    Exec(super::compressed::Session),
 }
 
 /// Sampling happens before this source channel is shared with any writers.
@@ -139,7 +170,7 @@ impl DataSession {
                     })
                     .await
             }
-            Backend::Compressed(worker) => worker.create_private_directory(path).await,
+            Backend::Exec(worker) => worker.create_private_directory(path).await,
         }
     }
 
@@ -199,30 +230,44 @@ impl DataSession {
         })
     }
 
+    fn exec(
+        worker: compressed::Session,
+        compression: bool,
+        large: bool,
+        observation: MutationObservation,
+    ) -> Self {
+        let packet = if large { STREAM_PACKET } else { 256 * 1024 };
+        Self {
+            backend: Backend::Exec(
+                worker
+                    .with_compression(compression)
+                    .with_request_limit(if large { 16 } else { 64 }),
+            ),
+            read_size: packet,
+            write_size: packet,
+            copy_data: false,
+            writes: observation::Writes::new(observation),
+        }
+    }
+
     async fn connect(
         app: &AppHandle,
         session: &str,
-        compress: bool,
+        transport: Transport,
         sftp: &SftpSession,
         observation: MutationObservation,
     ) -> AppResult<Self> {
-        if compress {
+        if let Transport::Exec { compression, large } = transport {
             if let Ok(Ok(worker)) = tokio::time::timeout(
                 std::time::Duration::from_secs(5),
                 super::compressed::Session::connect(app, session, sftp, observation.clone()),
             )
             .await
             {
-                tracing::debug!("Using adaptive compressed SSH transfer channel");
-                return Ok(Self {
-                    backend: Backend::Compressed(worker),
-                    read_size: 256 * 1024,
-                    write_size: 256 * 1024,
-                    copy_data: false,
-                    writes: observation::Writes::new(observation),
-                });
+                tracing::debug!(compression, large, "Using SSH exec transfer channel");
+                return Ok(Self::exec(worker, compression, large, observation));
             }
-            tracing::debug!("Compression worker unavailable; using SFTP data channel");
+            tracing::debug!("SSH exec worker unavailable; using SFTP data channel");
         }
         tokio::time::timeout(std::time::Duration::from_secs(10), async {
             let channel = app
@@ -244,7 +289,7 @@ impl DataSession {
 
     async fn open(&self, path: &str, write: bool) -> AppResult<Handle> {
         match &self.backend {
-            Backend::Compressed(worker) => worker.open(path, write).await.map(Handle::unowned),
+            Backend::Exec(worker) => worker.open(path, write).await.map(Handle::unowned),
             Backend::Sftp(raw) if write => self.writes.open(raw.clone(), path.to_owned()).await,
             Backend::Sftp(raw) => Ok(Handle::unowned(
                 raw.open(
@@ -260,7 +305,7 @@ impl DataSession {
     }
     async fn close(&self, handle: &Handle) -> AppResult<()> {
         match &self.backend {
-            Backend::Compressed(worker) => worker.close(handle).await,
+            Backend::Exec(worker) => worker.close(handle).await,
             Backend::Sftp(raw) => handle.close(raw.clone()).await,
         }
     }
@@ -270,7 +315,7 @@ impl DataSession {
     fn stop_reading(&self) -> AppResult<()> {
         match &self.backend {
             Backend::Sftp(raw) => raw.close_session().map_err(map_sftp),
-            Backend::Compressed(worker) => {
+            Backend::Exec(worker) => {
                 worker.abort();
                 Ok(())
             }
@@ -278,7 +323,7 @@ impl DataSession {
     }
     async fn read(&self, handle: &str, offset: u64, length: usize) -> AppResult<Vec<u8>> {
         match &self.backend {
-            Backend::Compressed(worker) => worker.read(handle, offset, length).await,
+            Backend::Exec(worker) => worker.read(handle, offset, length).await,
             Backend::Sftp(raw) => Ok(raw
                 .read(handle, offset, length as u32)
                 .await
@@ -288,7 +333,7 @@ impl DataSession {
     }
     async fn write(&self, handle: &str, offset: u64, data: Vec<u8>) -> AppResult<()> {
         match &self.backend {
-            Backend::Compressed(worker) => worker.write(handle, offset, data).await,
+            Backend::Exec(worker) => worker.write(handle, offset, data).await,
             Backend::Sftp(raw) => {
                 let raw = raw.clone();
                 let handle = handle.to_owned();
@@ -375,7 +420,7 @@ impl Sessions {
                 DataSession::connect(
                     app,
                     source.session.as_deref().expect("remote source"),
-                    false,
+                    Transport::Sftp,
                     source_sftp.ok_or_else(|| AppError::internal("sftp.channel"))?,
                     observation.clone(),
                 )
@@ -394,15 +439,20 @@ impl Sessions {
         };
         // Directory tasks share the channel and use their combined payload size.
         // Tiny standalone transfers avoid the helper startup entirely.
-        let enabled = settings.transfer_optimization
-            && settings.transfer_compression
-            && total_size >= 256 * 1024;
+        let eligible = settings.transfer_optimization
+            && [source, target]
+                .iter()
+                .all(|entry| entry.session.is_none() || entry.path.starts_with('/'));
+        // Large transfers benefit from raw 1 MiB ranges even without reuse.
+        // Smaller tasks avoid starting a worker unless compression is useful.
+        let large = use_large_exec_transport(eligible, total_size);
+        let enabled = eligible && settings.transfer_compression && total_size >= 256 * 1024;
         if enabled && source.session.is_some() && candidate.is_none() {
             candidate = Some(Arc::new(
                 DataSession::connect(
                     app,
                     source.session.as_deref().expect("remote source"),
-                    false,
+                    Transport::Sftp,
                     source_sftp.ok_or_else(|| AppError::internal("sftp.channel"))?,
                     observation.clone(),
                 )
@@ -427,13 +477,17 @@ impl Sessions {
         } else {
             false
         };
-        let source = match (&source.session, candidate.filter(|_| !compress)) {
+        let transport = Transport::select(large, compress);
+        let source = match (
+            &source.session,
+            candidate.filter(|_| transport == Transport::Sftp),
+        ) {
             (_, Some(channel)) => Some(channel),
             (Some(id), None) => Some(Arc::new(
                 DataSession::connect(
                     app,
                     id,
-                    compress,
+                    transport,
                     source_sftp.ok_or_else(|| AppError::internal("sftp.channel"))?,
                     observation.clone(),
                 )
@@ -446,7 +500,7 @@ impl Sessions {
                 DataSession::connect(
                     app,
                     id,
-                    compress,
+                    transport,
                     target_sftp.ok_or_else(|| AppError::internal("sftp.channel"))?,
                     observation,
                 )
@@ -465,6 +519,7 @@ pub(super) struct Files<'a> {
     source_handle: Option<Handle>,
     target_handle: Option<Handle>,
     throttle: Option<bandwidth::Throttle>,
+    basis: Option<delta::Basis<'a>>,
     unsettled_write: AtomicBool,
     observation: MutationObservation,
 }

@@ -6,9 +6,13 @@ fn base() -> HostInput {
         group_id: None,
         host: "  example.com  ".into(),
         port: Some(2222),
+        protocol: None,
         username: Some("  root  ".into()),
         auth_method: Some("key".into()),
         key_path: None,
+        serial_device: None,
+        baud_rate: None,
+        serial_options: None,
         favorite: false,
         color: None,
         tags: Vec::new(),
@@ -87,5 +91,38 @@ fn group_names_are_required() {
         name: "  ".into(),
         parent_id: None,
     };
+    assert!(input.validate().is_err());
+}
+
+#[test]
+fn protocol_validation_separates_ssh_auth_and_serial_options() {
+    assert_eq!(base().validate().unwrap().protocol, "ssh");
+    for (method, port) in [("vnc", 5900), ("rdp", 3389), ("telnet", 23)] {
+        let mut input = base();
+        input.protocol = Some(method.into());
+        input.port = None;
+        input.key_path = Some("private".into());
+        let draft = input.validate().unwrap();
+        assert_eq!(draft.port, port);
+        assert!(draft.key_path.is_none());
+        assert_eq!(draft.auth_method, "agent");
+        if matches!(method, "rdp" | "vnc") {
+            assert_eq!(draft.username, "root");
+        } else {
+            assert!(draft.username.is_empty());
+        }
+    }
+    let mut input = base();
+    input.protocol = Some("ftp".into());
+    assert!(input.clone().validate().is_err());
+    input.protocol = Some("serial".into());
+    for device in ["COM1", "/dev/cu.usbserial-123", "/dev/ttyUSB0"] {
+        input.host = device.into();
+        assert!(input.clone().validate().is_ok());
+    }
+    input.baud_rate = Some(0);
+    assert!(input.clone().validate().is_err());
+    input.baud_rate = None;
+    input.host = "/dev/../etc/passwd".into();
     assert!(input.validate().is_err());
 }

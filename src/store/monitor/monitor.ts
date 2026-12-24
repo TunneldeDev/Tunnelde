@@ -15,6 +15,9 @@ const EMPTY: MonitorEntry = { stats: null, error: null };
 const pending = new Map<string, { version: number; promise: Promise<void> }>();
 const versions = new Map<string, number>();
 
+/** Test-only visibility for the lifetime of per-session invalidation fences. */
+export const monitorVersionCount = () => versions.size;
+
 interface MonitorStore {
   entries: Record<string, MonitorEntry>;
   sample: (sessionId: string) => Promise<void>;
@@ -87,6 +90,9 @@ export const useMonitor = create<MonitorStore>((set, get) => ({
     })().finally(() => {
       if (pending.get(sessionId)?.promise === request) {
         pending.delete(sessionId);
+        // A forgotten session has no future monitor owner. Keep its fence only
+        // until this request settles so a late result cannot race a reused ID.
+        if (!get().entries[sessionId]) versions.delete(sessionId);
       }
     });
     pending.set(sessionId, { version, promise: request });
@@ -111,5 +117,6 @@ export const useMonitor = create<MonitorStore>((set, get) => ({
       delete next[sessionId];
       return { entries: next };
     });
+    if (!pending.has(sessionId)) versions.delete(sessionId);
   },
 }));

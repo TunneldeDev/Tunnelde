@@ -19,6 +19,28 @@ pub(super) struct HostAuthority {
 }
 
 fn host_identity(conn: &Connection, host: &Host) -> AppResult<Vec<u8>> {
+    if host.protocol != "ssh" {
+        let certificate: Option<String> = if host.protocol == "rdp" {
+            use rusqlite::OptionalExtension;
+            conn.query_row(
+                "SELECT revision FROM rdp_certificates WHERE host=?1 AND port=?2",
+                rusqlite::params![host.host.to_ascii_lowercase(), host.port],
+                |row| row.get(0),
+            )
+            .optional()?
+        } else {
+            None
+        };
+        return Ok(serde_json::to_vec(&serde_json::json!([
+            host.id,
+            host.protocol,
+            host.host,
+            host.port,
+            host.username,
+            lifecycle::host_incarnation(conn, &host.id)?,
+            certificate
+        ]))?);
+    }
     let route = crate::network::route_at(conn, &host.id)?;
     let trust = crate::db::known_hosts::find(conn, &host.host, i64::from(host.port))?
         .map(|key| key.fingerprint);
@@ -43,6 +65,7 @@ fn host_identity(conn: &Connection, host: &Host) -> AppResult<Vec<u8>> {
         .collect::<AppResult<Vec<_>>>()?;
     Ok(serde_json::to_vec(&serde_json::json!([
         host.id,
+        host.protocol,
         host.host,
         host.port,
         host.username,

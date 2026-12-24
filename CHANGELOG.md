@@ -6,6 +6,130 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.14.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.13.0...v2.14.0) - 2026-12-24
+
+### 更新概览 | Highlights
+
+- **terminal:** offer optional command previews and Tab completion
+- **hosts:** add a server overview with reviewed batch connections
+- **sidebar:** manage visible activity bar icons from the context menu
+- **files:** add a lazy directory tree to each file pane
+- **connections:** add external connection methods
+
+<details open>
+<summary>详细变更 | Details (87)</summary>
+
+### 新增 | New
+
+- **terminal:** offer optional command previews and Tab completion ([#780](https://github.com/TunneldeDev/Tunnelde/pull/780)) @quyansiyuanwang
+- **hosts:** add a server overview with reviewed batch connections ([#781](https://github.com/TunneldeDev/Tunnelde/pull/781)) @quyansiyuanwang
+- **sidebar:** manage visible activity bar icons from the context menu ([#782](https://github.com/TunneldeDev/Tunnelde/pull/782)) @quyansiyuanwang
+- **files:** add a lazy directory tree to each file pane ([#783](https://github.com/TunneldeDev/Tunnelde/pull/783)) @quyansiyuanwang
+- **connections:** add external connection methods ([#784](https://github.com/TunneldeDev/Tunnelde/pull/784)) @quyansiyuanwang
+- **settings:** back up settings and hosts to WebDAV and S3 ([#785](https://github.com/TunneldeDev/Tunnelde/pull/785)) @quyansiyuanwang
+- **hosts:** support saved connection protocols ([#788](https://github.com/TunneldeDev/Tunnelde/pull/788)) @quyansiyuanwang
+- **hosts:** show server load in overview ([#790](https://github.com/TunneldeDev/Tunnelde/pull/790)) @quyansiyuanwang
+- **plugins:** add quick commands sidebar ([#791](https://github.com/TunneldeDev/Tunnelde/pull/791)) @quyansiyuanwang
+- **settings:** manage protocol connection clients ([#792](https://github.com/TunneldeDev/Tunnelde/pull/792)) @quyansiyuanwang
+- **terminal:** suggest subcommands and recent history by default ([#793](https://github.com/TunneldeDev/Tunnelde/pull/793)) @quyansiyuanwang
+- **hosts:** execute commands across selected servers ([#794](https://github.com/TunneldeDev/Tunnelde/pull/794)) @quyansiyuanwang
+- **rdp:** embed remote desktop sessions ([#796](https://github.com/TunneldeDev/Tunnelde/pull/796)) @quyansiyuanwang
+- **vnc:** add embedded remote desktop ([#797](https://github.com/TunneldeDev/Tunnelde/pull/797)) @quyansiyuanwang
+- **terminal:** include remote shell history in suggestions ([#795](https://github.com/TunneldeDev/Tunnelde/pull/795)) @quyansiyuanwang
+- **connections:** streamline desktop login and trust ([#807](https://github.com/TunneldeDev/Tunnelde/pull/807)) @quyansiyuanwang
+- **hosts:** make server overview an editable panel ([#808](https://github.com/TunneldeDev/Tunnelde/pull/808)) @quyansiyuanwang
+- **settings:** organize network and security sections ([#809](https://github.com/TunneldeDev/Tunnelde/pull/809)) @quyansiyuanwang
+- **monitor:** show listening ports by process ([#810](https://github.com/TunneldeDev/Tunnelde/pull/810)) @quyansiyuanwang
+- **tasks:** add batch management and permanent removal ([#811](https://github.com/TunneldeDev/Tunnelde/pull/811)) @quyansiyuanwang
+- **rdp:** add advanced desktop settings and background monitoring ([#814](https://github.com/TunneldeDev/Tunnelde/pull/814)) @quyansiyuanwang
+- **rdp:** reconnect established desktops after transport loss ([#844](https://github.com/TunneldeDev/Tunnelde/pull/844)) @quyansiyuanwang
+- **hosts:** edit connection profiles in the host details tab ([#863](https://github.com/TunneldeDev/Tunnelde/pull/863)) @quyansiyuanwang
+- **desktop:** keep session changes separate from saved host defaults ([#864](https://github.com/TunneldeDev/Tunnelde/pull/864)) @quyansiyuanwang
+
+### 改进 | Improved
+
+- **ssh:** optimize large transfer channels ([#777](https://github.com/TunneldeDev/Tunnelde/pull/777)) @quyansiyuanwang
+- **ssh:** pipeline remote compression samples ([#799](https://github.com/TunneldeDev/Tunnelde/pull/799)) @quyansiyuanwang
+- reduce runtime overhead and package size ([#815](https://github.com/TunneldeDev/Tunnelde/pull/815)) @quyansiyuanwang
+
+### 修复 | Fix
+
+- **plugins:** show installed marketplace plugins first ([#778](https://github.com/TunneldeDev/Tunnelde/pull/778)) @quyansiyuanwang
+- **files:** preserve uncertain undo records ([#798](https://github.com/TunneldeDev/Tunnelde/pull/798)) @quyansiyuanwang
+- **hosts:** preserve non-SSH host settings during transfer ([#800](https://github.com/TunneldeDev/Tunnelde/pull/800)) @quyansiyuanwang
+- **hosts:** restore IPv6 overview metrics and compact layouts ([#801](https://github.com/TunneldeDev/Tunnelde/pull/801)) @quyansiyuanwang
+- **settings:** show external client status and errors per protocol ([#802](https://github.com/TunneldeDev/Tunnelde/pull/802)) @quyansiyuanwang
+- **hosts:** retain batch command drafts while changing targets ([#803](https://github.com/TunneldeDev/Tunnelde/pull/803)) @quyansiyuanwang
+- **hosts:** protect unread SSH routes when switching protocols ([#804](https://github.com/TunneldeDev/Tunnelde/pull/804)) @quyansiyuanwang
+- **plugins:** respect sidebar activation lifecycle ([#805](https://github.com/TunneldeDev/Tunnelde/pull/805)) @quyansiyuanwang
+- recover terminal suggestions and syntax highlighting ([#806](https://github.com/TunneldeDev/Tunnelde/pull/806)) @quyansiyuanwang
+- **files:** restore undo redo and centralize retained deletions ([#812](https://github.com/TunneldeDev/Tunnelde/pull/812)) @quyansiyuanwang
+- improve task menus and host overview monitor access ([#813](https://github.com/TunneldeDev/Tunnelde/pull/813)) @quyansiyuanwang
+- **rdp:** restore connection and remembered desktop settings ([#826](https://github.com/TunneldeDev/Tunnelde/pull/826)) @quyansiyuanwang
+- **deps:** bump @fontsource/jetbrains-mono from 5.3.0 to 5.3.1 ([#825](https://github.com/TunneldeDev/Tunnelde/pull/825))
+- **deps:** bump @fontsource/ibm-plex-mono from 5.3.0 to 5.3.2 ([#824](https://github.com/TunneldeDev/Tunnelde/pull/824))
+- **deps:** bump @tauri-apps/cli from 2.13.0 to 2.13.1 ([#823](https://github.com/TunneldeDev/Tunnelde/pull/823))
+- **deps:** bump the tooling group across 1 directory with 2 updates ([#822](https://github.com/TunneldeDev/Tunnelde/pull/822))
+- **deps:** bump @types/react from 19.3.3 to 19.3.4 in the react group across 1 directory ([#821](https://github.com/TunneldeDev/Tunnelde/pull/821))
+- **rdp:** persist cursor display mode ([#830](https://github.com/TunneldeDev/Tunnelde/pull/830)) @quyansiyuanwang
+- **deps:** bump smallvec from 1.16.4 to 1.16.6 in /src-tauri ([#820](https://github.com/TunneldeDev/Tunnelde/pull/820))
+- **deps:** bump zip from 9.9.0 to 9.10.0 in /src-tauri ([#819](https://github.com/TunneldeDev/Tunnelde/pull/819))
+- **rdp:** validate custom resolutions and keep toolbar actions visible ([#831](https://github.com/TunneldeDev/Tunnelde/pull/831)) @quyansiyuanwang
+- **desktop:** record saved RDP and VNC usage ([#832](https://github.com/TunneldeDev/Tunnelde/pull/832)) @quyansiyuanwang
+- **ui:** resolve responsive dialog and keyboard interaction defects ([#829](https://github.com/TunneldeDev/Tunnelde/pull/829)) @quyansiyuanwang
+- **deps:** bump aws-lc-rs from 1.19.0 to 1.20.0 in /src-tauri ([#818](https://github.com/TunneldeDev/Tunnelde/pull/818))
+- **tasks:** wrap localized management menu labels ([#827](https://github.com/TunneldeDev/Tunnelde/pull/827)) @quyansiyuanwang
+- **rdp:** guard remembered settings during panel handoff ([#828](https://github.com/TunneldeDev/Tunnelde/pull/828)) @quyansiyuanwang
+- **deps:** bump the rust-runtime group across 1 directory with 4 updates ([#817](https://github.com/TunneldeDev/Tunnelde/pull/817))
+- **deps:** bump the tauri group across 1 directory with 2 updates ([#816](https://github.com/TunneldeDev/Tunnelde/pull/816))
+- **rdp:** preserve saved login drafts across view resume ([#835](https://github.com/TunneldeDev/Tunnelde/pull/835)) @quyansiyuanwang
+- **ui:** keep Select popups in the owning fullscreen layer ([#833](https://github.com/TunneldeDev/Tunnelde/pull/833)) @quyansiyuanwang
+- **vnc:** group login fields and restore idle panel background ([#836](https://github.com/TunneldeDev/Tunnelde/pull/836)) @quyansiyuanwang
+- **vnc:** bind saved login to submitted identity ([#834](https://github.com/TunneldeDev/Tunnelde/pull/834)) @quyansiyuanwang
+- **rdp:** preserve login drafts across native window moves ([#838](https://github.com/TunneldeDev/Tunnelde/pull/838)) @quyansiyuanwang
+- **rdp:** show endpoint titles in detached desktop tabs ([#837](https://github.com/TunneldeDev/Tunnelde/pull/837)) @quyansiyuanwang
+- **palette:** localize command categories and filters ([#839](https://github.com/TunneldeDev/Tunnelde/pull/839)) @quyansiyuanwang
+- **release:** correct version selection after Beta rollback ([#849](https://github.com/TunneldeDev/Tunnelde/pull/849)) @quyansiyuanwang
+- **rdp:** prevent premature sign-in and restore minimized desktops ([#853](https://github.com/TunneldeDev/Tunnelde/pull/853)) @quyansiyuanwang
+- **build:** embed debug versions in local installers ([#851](https://github.com/TunneldeDev/Tunnelde/pull/851)) @quyansiyuanwang
+- **rdp:** reserve input capacity for key and button releases ([#850](https://github.com/TunneldeDev/Tunnelde/pull/850)) @quyansiyuanwang
+- **updates:** support confirmed official update rollback ([#852](https://github.com/TunneldeDev/Tunnelde/pull/852)) @quyansiyuanwang
+- **ui:** support keyboard navigation in segmented radio groups ([#847](https://github.com/TunneldeDev/Tunnelde/pull/847)) @quyansiyuanwang
+- **rdp:** forget saved password on remember opt-out ([#848](https://github.com/TunneldeDev/Tunnelde/pull/848)) @quyansiyuanwang
+- **rdp:** return remote keyboard focus to local toolbar ([#846](https://github.com/TunneldeDev/Tunnelde/pull/846)) @quyansiyuanwang
+- **vnc:** retain the connected endpoint in workspace tabs ([#843](https://github.com/TunneldeDev/Tunnelde/pull/843)) @quyansiyuanwang
+- **sftp:** show add-host guidance when no SSH profiles exist ([#842](https://github.com/TunneldeDev/Tunnelde/pull/842)) @quyansiyuanwang
+- **quick-access:** preserve keyboard navigation in the command palette ([#841](https://github.com/TunneldeDev/Tunnelde/pull/841)) @quyansiyuanwang
+- **rdp:** keep resolution changes from stalling the desktop ([#855](https://github.com/TunneldeDev/Tunnelde/pull/855)) @quyansiyuanwang
+- **rdp:** replace the host preview when opening a desktop ([#857](https://github.com/TunneldeDev/Tunnelde/pull/857)) @quyansiyuanwang
+- **hosts:** share SSH host details and preview replacement with RDP and VNC ([#859](https://github.com/TunneldeDev/Tunnelde/pull/859)) @quyansiyuanwang
+- **hosts:** keep details read-only and edit desktop options in the host dialog ([#860](https://github.com/TunneldeDev/Tunnelde/pull/860)) @quyansiyuanwang
+- **rdp:** open advanced settings from host details and reuse SSH login controls ([#861](https://github.com/TunneldeDev/Tunnelde/pull/861)) @quyansiyuanwang
+- **ci:** cover shared native contract directories ([#862](https://github.com/TunneldeDev/Tunnelde/pull/862)) @quyansiyuanwang
+- **search:** unify matching across search surfaces ([#865](https://github.com/TunneldeDev/Tunnelde/pull/865)) @quyansiyuanwang
+
+### 文档 | Docs
+
+- split development workflows into focused skills ([#789](https://github.com/TunneldeDev/Tunnelde/pull/789)) @quyansiyuanwang
+
+### 构建 | Build
+
+- **rust:** retry stable toolchain setup across build workflows ([#779](https://github.com/TunneldeDev/Tunnelde/pull/779)) @quyansiyuanwang
+- parallelize checks and cache Rust incremental builds ([#787](https://github.com/TunneldeDev/Tunnelde/pull/787)) @quyansiyuanwang
+- run macOS application suites on one hosted runner ([#854](https://github.com/TunneldeDev/Tunnelde/pull/854)) @quyansiyuanwang
+- **mounts:** await negotiation capacity settlement ([#845](https://github.com/TunneldeDev/Tunnelde/pull/845)) @quyansiyuanwang
+- **build:** handle numeric Git suffixes in local version expectations ([#858](https://github.com/TunneldeDev/Tunnelde/pull/858)) @quyansiyuanwang
+
+### 其他 | Other
+
+- **version:** use neutral dev placeholder ([#856](https://github.com/TunneldeDev/Tunnelde/pull/856)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.13.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.12.0...v2.13.0) - 2026-12-18
 
 ### 更新概览 | Highlights

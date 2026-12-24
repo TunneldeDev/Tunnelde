@@ -6,8 +6,12 @@ import { useSettings } from "@/store/preferences/settings";
 import { useSsh } from "@/store/session/ssh";
 import { api } from "@/lib/api/ipc";
 import { MONO_FONT_OPTIONS } from "@/lib/prefs/defaults";
-import type { MonoFont } from "@/lib/api/types";
+import type { MonoFont, SshSession } from "@/lib/api/types";
 import { recordTerminalCommand } from "@/lib/session/history";
+import { sessionSuggestionHistory } from "./terminalSuggestionHistory";
+
+const historyReaders = new WeakMap<SshSession, ReturnType<typeof sessionSuggestionHistory>>();
+
 /** Native admission already pins the exact bound resource/lease through this
  * effect. The request cannot name another session/host or arbitrary preference. */
 export async function executeTerminalWindowAction(
@@ -54,6 +58,23 @@ export async function executeTerminalWindowAction(
     case "clipboardWrite":
       await api.clipboardWriteText(command.text);
       return null;
+    case "suggestionHistory": {
+      // Display metadata outlives the PTY. Only a live session can request history.
+      const { id, hostId } = session;
+      const live = () =>
+        useSettings.getState().settings.terminalCommandSuggestions &&
+        !useSsh.getState().disconnectingSessionIds.includes(id) &&
+        useSsh.getState().sessions.find((item) => item.id === id && item.hostId === hostId);
+      const owner = live();
+      if (!hostId || !owner) return null;
+      let reader = historyReaders.get(owner);
+      if (!reader) {
+        reader = sessionSuggestionHistory(id);
+        historyReaders.set(owner, reader);
+      }
+      const commands = await reader.read(hostId);
+      return live() === owner ? { hostId, commands } : null;
+    }
     case "recordCommand":
       if (useSettings.getState().settings.recordTerminalHistory && session.hostId)
         await recordTerminalCommand(session.hostId, command.command);

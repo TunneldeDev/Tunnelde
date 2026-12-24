@@ -14,6 +14,8 @@ import { decodeTerminalCheckpoint, encodeTerminalCheckpoint } from "./terminalCh
 import type { TerminalViewPreferences, TerminalViewServices } from "./terminalViewServices";
 import type { TerminalWindowModel, TerminalWindowCommand } from "./terminalWindowModel";
 import { events } from "@/lib/api/ipc";
+import { nativeEvents } from "@/lib/events/native";
+import { domainEvents } from "@/lib/events/domain";
 import type { SshDataPayload, SshClosedPayload } from "@/lib/api/types";
 import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
@@ -176,6 +178,29 @@ export function createTerminalViewBinding(
       clipboardWriteText: async (text) => {
         await action({ operation: "clipboardWrite", text });
       },
+    },
+    suggestionHistory: {
+      read: async (hostId) => {
+        if (hostId !== model.terminal.session.hostId) throw new Error("panel.window.staleOwner");
+        const result = await action<{ hostId: string; commands: string[] } | null>({
+          operation: "suggestionHistory",
+        });
+        owned();
+        return result?.hostId === hostId ? result.commands : [];
+      },
+      // Only main installs the workspace bridge from native to domain events.
+      subscribe:
+        client.windowId === "main"
+          ? domainEvents.onHistory
+          : (receive, signal) =>
+              nativeEvents.on(
+                "plugin://domain-changed",
+                (event) => {
+                  if (event.domain === "history")
+                    return receive({ hostId: event.hostId ?? undefined });
+                },
+                signal,
+              ),
     },
     events: {
       onSshData: async (receive) => {

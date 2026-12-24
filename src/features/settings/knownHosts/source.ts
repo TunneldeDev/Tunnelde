@@ -9,7 +9,9 @@ export interface KnownHostsData {
   loading: boolean;
   error: string;
 }
-export function createKnownHostsSource() {
+export function createKnownHostsSource(
+  client: Pick<typeof api, "knownHostsList" | "knownHostsForget"> = api,
+) {
   const store = createStore<KnownHostsData>(() => ({ entries: [], loading: true, error: "" }));
   let version = 0,
     disposed = false;
@@ -21,7 +23,7 @@ export function createKnownHostsSource() {
     const serial = ++version;
     store.setState({ loading: true, error: "" });
     pending = Promise.resolve()
-      .then(() => api.knownHostsList())
+      .then(() => client.knownHostsList())
       .then((entries) => {
         if (!disposed && serial === version)
           store.setState({
@@ -60,14 +62,19 @@ export function createKnownHostsSource() {
     },
     async forget(entry: KnownHostEntry) {
       if (disposed) throw new Error("panel.window.disposed");
-      await api.knownHostsForget(entry.host, entry.port, entry);
+      await client.knownHostsForget(entry.host, entry.port, entry);
       if (disposed) return;
       // An older in-flight list must not resurrect the deleted key. The new
       // read is independent; a list failure does not undo a successful removal.
       version++;
       pending = undefined;
       store.setState(({ entries }) => ({
-        entries: entries.filter((item) => item.host !== entry.host || item.port !== entry.port),
+        entries: entries.filter(
+          (item) =>
+            item.host !== entry.host ||
+            item.port !== entry.port ||
+            item.algorithm !== entry.algorithm,
+        ),
       }));
       void refresh().catch(() => {});
     },

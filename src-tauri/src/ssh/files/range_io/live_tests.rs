@@ -31,30 +31,34 @@ async fn configured_data_channel(
     handle: &client::Handle<TrustedServer>,
     compressed: bool,
 ) -> Arc<DataSession> {
-    let channel = handle.channel_open_session().await.unwrap();
     if compressed {
-        let metadata = handle.channel_open_session().await.unwrap();
-        metadata.request_subsystem(true, "sftp").await.unwrap();
-        let metadata = SftpSession::new(metadata.into_stream()).await.unwrap();
-        let home = metadata.canonicalize(".").await.unwrap();
-        metadata.close().await.unwrap();
-        channel
-            .exec(true, super::super::compressed::Session::command(&home))
-            .await
-            .unwrap();
-        let worker = super::super::compressed::Session::new(channel.into_stream())
-            .await
-            .unwrap();
-        return Arc::new(DataSession {
-            backend: Backend::Compressed(worker),
-            read_size: 256 * 1024,
-            write_size: 256 * 1024,
-            copy_data: false,
-            writes: observation::Writes::new(MutationObservation::default()),
-        });
+        return worker_channel(handle, false).await;
     }
+    let channel = handle.channel_open_session().await.unwrap();
     channel.request_subsystem(true, "sftp").await.unwrap();
     Arc::new(DataSession::new(channel.into_stream()).await.unwrap())
+}
+
+async fn worker_channel(handle: &client::Handle<TrustedServer>, raw: bool) -> Arc<DataSession> {
+    let channel = handle.channel_open_session().await.unwrap();
+    let metadata = handle.channel_open_session().await.unwrap();
+    metadata.request_subsystem(true, "sftp").await.unwrap();
+    let metadata = SftpSession::new(metadata.into_stream()).await.unwrap();
+    let home = metadata.canonicalize(".").await.unwrap();
+    metadata.close().await.unwrap();
+    channel
+        .exec(true, super::super::compressed::Session::command(&home))
+        .await
+        .unwrap();
+    let worker = super::super::compressed::Session::new(channel.into_stream())
+        .await
+        .unwrap();
+    Arc::new(DataSession::exec(
+        worker,
+        !raw,
+        raw,
+        MutationObservation::default(),
+    ))
 }
 
 async fn sequential(source: &Endpoint, target: &Endpoint, sftp: &SftpSession) -> AppResult<()> {
@@ -186,6 +190,19 @@ async fn parallel(
     sessions: &Sessions,
     length: u64,
 ) -> AppResult<()> {
+    parallel_with_basis(source, target, sftp, sessions, length, None)
+        .await
+        .map(|_| ())
+}
+
+async fn parallel_with_basis(
+    source: &Endpoint,
+    target: &Endpoint,
+    sftp: &SftpSession,
+    sessions: &Sessions,
+    length: u64,
+    basis: Option<&Endpoint>,
+) -> AppResult<u64> {
     let settings = crate::settings::Settings::default();
     let plan = super::super::segments::Plan::for_file(&settings, length, true);
     open_writer(
@@ -208,6 +225,7 @@ async fn parallel(
     let started = Instant::now();
     let files = Files::open(sessions, source, target)
         .await?
+        .with_basis(basis, length)
         .with_throttle(bandwidth::Throttle {
             controller,
             id: "live".into(),
@@ -229,6 +247,7 @@ async fn parallel(
         Ok::<(), AppError>(())
     }
     .await;
+    let reused = files.reused_bytes();
     let closed = files.finish(result.is_err()).await;
     if result.is_ok() && limit > 0 {
         let minimum_seconds = length as f64 / (f64::from(limit) * 1024.0);
@@ -237,7 +256,7 @@ async fn parallel(
             "live transfer bypassed its bandwidth ceiling"
         );
     }
-    result.and(closed)
+    result.and(closed).map(|_| reused)
 }
 
 /// Opt-in: requires a disposable test host and an explicitly trusted SHA256
@@ -457,6 +476,9 @@ async fn live_segmented_transfers_match_bytes_and_measure_baseline() {
     std::fs::remove_dir_all(local_root).unwrap();
     result.unwrap();
 }
+
+#[path = "live_tests/adaptive.rs"]
+mod adaptive;
 
 #[path = "live_tests/upload.rs"]
 mod upload;

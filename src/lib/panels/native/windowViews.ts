@@ -10,7 +10,11 @@ import type {
   PanelLease,
   PanelTransferOffer,
 } from "./windowProtocol";
-import { createPanelViewState, parsePanelViewCapsule, type PanelViewState } from "../state/viewState";
+import {
+  createPanelViewState,
+  parsePanelViewCapsule,
+  type PanelViewState,
+} from "../state/viewState";
 import { parsePanelDomState, type PanelDomState } from "../state/domState";
 
 // Adapters are deliberately opt-in. Never acknowledge a view we cannot render.
@@ -45,6 +49,7 @@ export const transferablePanel = (id: string, snapshot = usePanelWindows.getStat
   !!snapshot.editorPages?.some((view) => view.panelId === id) ||
   !!snapshot.filePages?.some((view) => view.panelId === id) ||
   !!snapshot.terminalViews?.some((view) => view.panelId === id) ||
+  !!snapshot.rdpViews?.some((view) => view.panelId === id) ||
   !!pluginPanelDescriptor(id, snapshot) ||
   !!declarativePanelDescriptor(id, snapshot);
 /** Rendering and movement remain explicit opt-ins. The native allowlist is the

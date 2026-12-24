@@ -1,4 +1,4 @@
-//! Host-owned reversible file operations. Retained entries are never auto-deleted.
+//! Host-owned reversible file operations with a durable undo/redo stack.
 use crate::{
     error::{AppError, AppResult},
     services::operations::{Budget, Errors, WorkLifetime},
@@ -9,9 +9,14 @@ use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 use tauri::{AppHandle, Emitter, Manager};
 mod backend;
+mod directories;
 mod fingerprint;
+mod retention;
+mod stack;
 mod store;
 use backend::{Backend, Native};
+use retention::retained;
+use stack::{ensure_settled, head, target};
 use store::Store;
 
 static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -35,6 +40,8 @@ struct Step {
     to: String,
     #[serde(default)]
     identity: Option<String>,
+    #[serde(default)]
+    retained: bool,
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,6 +56,8 @@ struct Record {
     completed: usize,
     pending: bool,
     undoing: bool,
+    #[serde(default)]
+    forgetting: bool,
 }
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,6 +69,10 @@ pub struct Entry {
     created_at: i64,
     pending: bool,
     undoing: bool,
+    applied: bool,
+    can_undo: bool,
+    can_redo: bool,
+    forgetting: bool,
     steps: Vec<Step>,
 }
 impl From<&Record> for Entry {
@@ -72,6 +85,10 @@ impl From<&Record> for Entry {
             created_at: row.created_at,
             pending: row.pending,
             undoing: row.undoing,
+            applied: row.completed > 0,
+            can_undo: false,
+            can_redo: false,
+            forgetting: row.forgetting,
             steps: if row.pending {
                 let active = if row.undoing {
                     row.completed.saturating_sub(1)
@@ -91,31 +108,6 @@ fn failed(key: &str) -> AppError {
 fn matching(row: &Record, source: &Option<SessionIdentity>) -> bool {
     &row.source == source
 }
-fn head(records: &[Record], source: &Option<SessionIdentity>, id: &str) -> AppResult<usize> {
-    let index = records
-        .iter()
-        .rposition(|row| matching(row, source))
-        .ok_or_else(|| failed("sftp.historyEmpty"))?;
-    if records[index].id != id {
-        return Err(failed("sftp.historyChanged"));
-    }
-    Ok(index)
-}
-fn retained(path: &str, id: &str, index: usize, remote: bool) -> AppResult<String> {
-    let name = format!(".tunnelde-undo-{id}-{index}");
-    if remote {
-        let parent = path
-            .rsplit_once('/')
-            .map(|(parent, _)| parent)
-            .ok_or_else(|| failed("sftp.invalidName"))?;
-        Ok(format!("{parent}/{name}"))
-    } else {
-        let parent = std::path::Path::new(path)
-            .parent()
-            .ok_or_else(|| failed("sftp.invalidName"))?;
-        Ok(parent.join(name).to_string_lossy().into_owned())
-    }
-}
 async fn plan(
     backend: &impl Backend,
     from: String,
@@ -123,6 +115,7 @@ async fn plan(
     overwrite: bool,
     id: &str,
     remote: bool,
+    root: &str,
 ) -> AppResult<Vec<Step>> {
     let mut queue = vec![(from, to, false)];
     let mut steps = Vec::new();
@@ -131,11 +124,12 @@ async fn plan(
             return Err(failed("sftp.historyTooLarge"));
         }
         if retire {
-            let backup = retained(&from, id, steps.len(), remote)?;
+            let backup = retained(root, id, steps.len(), remote);
             steps.push(Step {
                 from,
                 to: backup,
                 identity: None,
+                retained: true,
             });
             continue;
         }
@@ -149,6 +143,7 @@ async fn plan(
                 from,
                 to,
                 identity: None,
+                retained: false,
             }),
             Some(_) if !overwrite => return Err(failed("sftp.alreadyExists")),
             Some(target) if source != target => return Err(failed("sftp.typeConflict")),
@@ -167,16 +162,18 @@ async fn plan(
                 }
             }
             Some(false) => {
-                let backup = retained(&to, id, steps.len(), remote)?;
+                let backup = retained(root, id, steps.len(), remote);
                 steps.push(Step {
                     from: to.clone(),
                     to: backup,
                     identity: None,
+                    retained: true,
                 });
                 steps.push(Step {
                     from,
                     to,
                     identity: None,
+                    retained: false,
                 });
             }
         }
@@ -196,6 +193,7 @@ async fn mutate(
             from: step.to.clone(),
             to: step.from.clone(),
             identity: step.identity.clone(),
+            retained: step.retained,
         }
     } else {
         records[index].steps[records[index].completed].clone()
@@ -207,12 +205,12 @@ async fn mutate(
     if backend.directory(&step.from).await?.is_none() {
         return Err(failed("sftp.fileChanged"));
     }
+    backend.ensure_parent(&step.to).await?;
     let identity = backend.identity(&step.from).await?;
-    if undo
-        && step
-            .identity
-            .as_ref()
-            .is_some_and(|expected| identity.as_ref() != Some(expected))
+    if step
+        .identity
+        .as_ref()
+        .is_some_and(|expected| identity.as_ref() != Some(expected))
     {
         return Err(failed("sftp.fileChanged"));
     }
@@ -229,9 +227,7 @@ async fn mutate(
     store.save(records).await?;
     match backend.rename(&step.from, &step.to).await {
         Ok(()) => {
-            if !undo {
-                records[index].steps[step_index].identity = backend.identity(&step.to).await?;
-            }
+            records[index].steps[step_index].identity = backend.identity(&step.to).await?;
             if undo {
                 records[index].completed -= 1;
             } else {
@@ -269,7 +265,7 @@ async fn apply(
 }
 async fn revert(
     store: &Store,
-    records: &mut Vec<Record>,
+    records: &mut [Record],
     index: usize,
     backend: &impl Backend,
 ) -> AppResult<()> {
@@ -279,7 +275,6 @@ async fn revert(
     while records[index].completed > 0 {
         mutate(store, records, index, backend, true).await?;
     }
-    records.remove(index);
     store.save(records).await
 }
 
@@ -294,13 +289,7 @@ pub(crate) async fn list(app: &AppHandle, session: Option<String>) -> AppResult<
                 .load()
                 .await?;
             native.check()?;
-            Ok(records
-                .iter()
-                .rev()
-                .filter(|row| matching(row, &native.identity))
-                .take(50)
-                .map(Entry::from)
-                .collect())
+            Ok(stack::entries(&records, &native.identity))
         })
         .await
 }
@@ -310,6 +299,12 @@ pub(crate) async fn forget(app: &AppHandle, session: Option<String>, id: String)
 }
 pub(crate) async fn undo(app: &AppHandle, session: Option<String>, id: String) -> AppResult<()> {
     run(app, session, Action::Undo(id)).await
+}
+pub(crate) async fn redo(app: &AppHandle, session: Option<String>, id: String) -> AppResult<()> {
+    run(app, session, Action::Redo(id)).await
+}
+pub(crate) async fn purge(app: &AppHandle, session: Option<String>, path: String) -> AppResult<()> {
+    run(app, session, Action::Purge(path)).await
 }
 pub(crate) async fn remove(
     app: &AppHandle,
@@ -329,6 +324,8 @@ pub(crate) async fn rename(
 }
 enum Action {
     Remove(String),
+    Purge(String),
+    Redo(String),
     Rename(String, String, bool),
     Undo(String),
     Forget(String),
@@ -347,27 +344,54 @@ async fn run(app: &AppHandle, session: Option<String>, action: Action) -> AppRes
                 match action {
                     Action::Forget(id) => {
                         let index = head(&records, &native.identity, &id)?;
-                        native.check()?;
-                        records.remove(index);
-                        store.save(&records).await
+                        ensure_settled(&records[index])?;
+                        let root = native.retention_root().await?;
+                        retention::forget(
+                            &store,
+                            &mut records,
+                            index,
+                            &native,
+                            &root,
+                            native.session.is_some(),
+                        )
+                        .await
                     }
                     Action::Undo(id) => {
-                        let index = head(&records, &native.identity, &id)?;
+                        let index = target(&records, &native.identity, &id, true)?;
                         revert(&store, &mut records, index, &native).await
                     }
+                    Action::Redo(id) => {
+                        let index = target(&records, &native.identity, &id, false)?;
+                        apply(&store, &mut records, index, &native).await
+                    }
                     action => {
-                        if records
-                            .iter()
-                            .any(|row| matching(row, &native.identity) && row.pending)
-                        {
+                        if records.iter().any(|row| {
+                            matching(row, &native.identity) && (row.pending || row.forgetting)
+                        }) {
                             return Err(failed("sftp.historyUncertain"));
                         }
-                        let id = uuid::Uuid::new_v4().to_string();
                         let remote = native.session.is_some();
+                        let root = native.retention_root().await?;
+                        if let Action::Purge(path) = action {
+                            let path = native.absolute(&path).await?;
+                            native.protect_retention(&path, &root)?;
+                            return native.remove(&path).await;
+                        }
+                        // Only fully undone records are discarded on a new branch.
+                        if records.iter().any(|r| {
+                            matching(r, &native.identity)
+                                && r.completed > 0
+                                && r.completed < r.steps.len()
+                        }) {
+                            return Err(failed("sftp.historyChanged"));
+                        }
+                        records.retain(|r| !matching(r, &native.identity) || r.completed > 0);
+                        let id = uuid::Uuid::new_v4().to_string();
                         let (kind, original, current, steps) = match action {
                             Action::Remove(path) => {
                                 let path = native.absolute(&path).await?;
-                                let target = retained(&path, &id, 0, remote)?;
+                                native.protect_retention(&path, &root)?;
+                                let target = retained(&root, &id, 0, remote);
                                 native
                                     .directory(&path)
                                     .await?
@@ -380,19 +404,32 @@ async fn run(app: &AppHandle, session: Option<String>, action: Action) -> AppRes
                                         from: path,
                                         to: target,
                                         identity: None,
+                                        retained: true,
                                     }],
                                 )
                             }
                             Action::Rename(from, to, overwrite) => {
                                 let from = native.absolute(&from).await?;
                                 let to = native.absolute(&to).await?;
+                                native.protect_retention(&from, &root)?;
+                                native.protect_retention(&to, &root)?;
                                 native.validate_move(&from, &to).await?;
-                                let steps =
-                                    plan(&native, from.clone(), to.clone(), overwrite, &id, remote)
-                                        .await?;
+                                let steps = plan(
+                                    &native,
+                                    from.clone(),
+                                    to.clone(),
+                                    overwrite,
+                                    &id,
+                                    remote,
+                                    &root,
+                                )
+                                .await?;
                                 ("move", from, to, steps)
                             }
-                            Action::Undo(_) | Action::Forget(_) => unreachable!(),
+                            Action::Undo(_)
+                            | Action::Redo(_)
+                            | Action::Purge(_)
+                            | Action::Forget(_) => unreachable!(),
                         };
                         // Never silently evict retained deletion data or incomplete receipts.
                         records.push(Record {
@@ -406,6 +443,7 @@ async fn run(app: &AppHandle, session: Option<String>, action: Action) -> AppRes
                             completed: 0,
                             pending: false,
                             undoing: false,
+                            forgetting: false,
                         });
                         store.save(&records).await?;
                         let index = records.len() - 1;

@@ -1,3 +1,4 @@
+import { openHostEditor } from "@/store/workspace/hostEditor";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { ForwardingSection } from "./ForwardingSection";
@@ -7,7 +8,6 @@ import { useHosts } from "@/store/hosts/hosts";
 import { useForwardingSessions } from "./data/readScope";
 import { presentError } from "@/lib/api/errors";
 import { useNavigation } from "@/store/workspace/navigation";
-import { useDialogs } from "@/store/ui/dialogs";
 import { Button } from "@/components/ui/form/Button";
 
 /** Main-document owner. Native renderers use ForwardingPanelView directly and
@@ -16,7 +16,6 @@ export function ForwardingPanel() {
   const { t } = useTranslation();
   const hosts = useHosts((state) => state.hosts);
   const hostsLoading = useHosts((state) => state.loading && !state.loaded);
-  const openHost = useDialogs((state) => state.openHost);
   const sessions = useForwardingSessions();
   const target = useNavigation((state) => state.forwardingTarget);
   const snapshot = useForwardingSnapshot();
@@ -34,7 +33,7 @@ export function ForwardingPanel() {
           variant="secondary"
           size="sm"
           leading={<Plus size={13} />}
-          onClick={() => openHost()}
+          onClick={() => openHostEditor()}
         >
           {t("sidebar.newHost")}
         </Button>

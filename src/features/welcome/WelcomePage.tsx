@@ -1,5 +1,6 @@
+import { openHostEditor } from "@/store/workspace/hostEditor";
 import { brandMark } from "@/lib/brand";
-import { Download, Plus, Settings as SettingsIcon } from "lucide-react";
+import { Cable, Download, Plus, Settings as SettingsIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,7 +15,7 @@ import { SshConfigImportDialog } from "./SshConfigImportDialog";
 export function WelcomePage() {
   const { t } = useTranslation();
   const [importing, setImporting] = useState(false);
-  const openHostDialog = useDialogs((state) => state.openHost);
+  const openMethods = useDialogs((state) => state.openConnectionMethods);
   const openPage = useWorkspace((state) => state.openPage);
   const openHost = useWorkspace((state) => state.openHost);
   const hosts = useHosts((state) => state.hosts);
@@ -49,8 +50,11 @@ export function WelcomePage() {
         <p className="welcome__tagline">{t("app.tagline")}</p>
 
         <div className="welcome__actions">
-          <Button variant="primary" leading={<Plus size={14} />} onClick={() => openHostDialog()}>
+          <Button variant="primary" leading={<Plus size={14} />} onClick={() => openHostEditor()}>
             {t("welcome.newHost")}
+          </Button>
+          <Button leading={<Cable size={14} />} onClick={openMethods}>
+            {t("connectionMethods.title")}
           </Button>
           <Button
             variant="secondary"

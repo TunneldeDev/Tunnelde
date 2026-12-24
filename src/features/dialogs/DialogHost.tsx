@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
+import { ConnectionMethodsDialog } from "@/features/connect/methods/ConnectionMethodsDialog";
 
 import { Dialog } from "@/components/ui/overlay/Dialog";
 
@@ -17,8 +18,6 @@ import type { Group } from "@/lib/api/types";
 import { useDialogs } from "@/store/ui/dialogs";
 
 import { useHosts } from "@/store/hosts/hosts";
-
-import { HostDialog } from "./HostDialog";
 
 function GroupDialog({ group, onClose }: { group: Group | null; onClose: () => void }) {
   const { t } = useTranslation();
@@ -86,15 +85,8 @@ export function DialogHost() {
   const close = useDialogs((state) => state.close);
 
   switch (dialog.kind) {
-    case "host":
-      return (
-        <HostDialog
-          key={dialog.host?.id ?? `new:${dialog.groupId ?? ""}`}
-          host={dialog.host}
-          groupId={dialog.groupId}
-          onClose={close}
-        />
-      );
+    case "connectionMethods":
+      return <ConnectionMethodsDialog onClose={close} />;
     case "group":
       return <GroupDialog key={dialog.group?.id ?? "new"} group={dialog.group} onClose={close} />;
     case "connect":

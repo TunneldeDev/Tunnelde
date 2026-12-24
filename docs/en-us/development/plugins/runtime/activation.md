@@ -34,7 +34,10 @@ views and other contribution discovery remain blocked while it is disabled. The
 choice is stored in plugin configuration. The desktop restores non-editor runtime plugins selected for launch after loading
 security state and installed metadata. Enabling a plugin records its enabled state, while
 activation starts on a view, command, matching authorized syntax request, or explicit start. Editor-only Node
-plugins stop after 30 seconds without requests. Theme packs remain outside runtime activation. A disabled required
+plugins without syntax contributions stop after 30 seconds without requests. Syntax
+providers stay resident after activation so reading or backgrounding a window does
+not discard highlighting. Focus/visibility recovery can request unchanged syntax
+again, with current permissions and runtime generation checks. Theme packs remain outside runtime activation. A disabled required
 dependency makes the activation plan fail with `plugin.disabled`.
 
 Unexpected stopped or failed states trigger recovery through the same permission,

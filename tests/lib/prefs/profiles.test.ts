@@ -11,7 +11,7 @@ import {
 
 describe("portable settings snapshots", () => {
   it("keeps the native profile allowlist identical to the frontend export contract", () => {
-    const source = readFileSync("src-tauri/src/settings_profiles.rs", "utf8");
+    const source = readFileSync("src-tauri/src/settings_profiles/mod.rs", "utf8");
     const declaration = source.match(/const PORTABLE_KEYS: &\[&str\] = &\[([\s\S]*?)\];/);
     expect(declaration, "native portable settings declaration").not.toBeNull();
     const keys = [...declaration![1]!.matchAll(/"([A-Za-z]+)"/g)].map((match) => match[1]);

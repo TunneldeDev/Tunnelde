@@ -21,6 +21,7 @@ import type { HostDecorationSnapshot } from "@/lib/plugins/hosts/hostList";
 import type { FileHighlightSnapshot } from "@/lib/plugins/files/fileHighlights";
 import type { HostColumnsSnapshot } from "@/lib/hosts/columns";
 import type { FrontendActivation } from "@/lib/plugins/activation/contracts";
+import type { RdpSessionSnapshot } from "@/lib/api/rdp";
 
 export interface NativeEvents {
   "mounts://changed": null;
@@ -46,6 +47,7 @@ export interface NativeEvents {
   "ui://resume": null;
   "ssh://data": SshDataPayload;
   "ssh://closed": SshClosedPayload;
+  "rdp://session": RdpSessionSnapshot;
   "plugin://state": PluginInfo;
   "sftp://transfer": TransferEvent;
   "sftp://changed": null;

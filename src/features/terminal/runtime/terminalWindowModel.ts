@@ -18,7 +18,8 @@ export type TerminalWindowCommand =
         | "openMonitor"
         | "openProcesses"
         | "openHistory"
-        | "clipboardRead";
+        | "clipboardRead"
+        | "suggestionHistory";
     }
   | { operation: "clipboardWrite"; text: string }
   | { operation: "font"; font: string }

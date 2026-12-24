@@ -4,6 +4,9 @@ import { beforeEach, vi } from "vitest";
 const { fsMock } = vi.hoisted(() => ({
   fsMock: {
     list: vi.fn(),
+    history: vi.fn(),
+    undo: vi.fn(),
+    forget: vi.fn(),
     mkdir: vi.fn(),
     createFile: vi.fn(),
     rename: vi.fn(),
@@ -96,6 +99,9 @@ const listingFor = (source: FsSource) => (source.kind === "local" ? localListing
 beforeEach(() => {
   localStorage.clear();
   fsMock.list.mockReset();
+  fsMock.history.mockReset().mockResolvedValue([]);
+  fsMock.undo.mockReset().mockResolvedValue(undefined);
+  fsMock.forget.mockReset().mockResolvedValue(undefined);
   fsMock.rename.mockReset().mockResolvedValue(undefined);
   fsMock.createFile.mockReset().mockResolvedValue(undefined);
   fsMock.mkdir.mockReset().mockResolvedValue(undefined);

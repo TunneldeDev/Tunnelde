@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       architecture:
-        description: macOS target to compare on Intel runners
+        description: macOS target to compare on macos-latest
         type: choice
         options: [aarch64, x86_64]
         default: aarch64
@@ -22,28 +22,22 @@ concurrency:
 jobs:
   measure:
     name: Measure ${{ matrix.variant }}
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     strategy:
       fail-fast: false
       matrix:
         variant: [three-library-types, rlib-only]
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: ./.github/actions/setup-node
+      - uses: ./.github/actions/setup-rust
         with:
-          version: 10.17.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Configure target and baseline
+          targets: ${{ inputs.architecture }}-apple-darwin
+      - name: Configure baseline
         env:
-          ARCHITECTURE: ${{ inputs.architecture }}
           VARIANT: ${{ matrix.variant }}
         run: |
           set -euo pipefail
-          rustup target add "${ARCHITECTURE}-apple-darwin"
           if [ "${VARIANT}" = three-library-types ]; then
             node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync } from 'node:fs';
@@ -64,11 +58,10 @@ jobs:
           shared-key: macos-${{ inputs.architecture }}-build
           cache-on-failure: true
           # Only the production configuration may update the main-branch cache.
-          save-if: ${{ matrix.variant == 'rlib-only' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.variant == 'rlib-only' }}
       - name: Discard incomplete Rust cache
         if: steps.cache.outcome == 'failure'
         run: node scripts/ci/build/reset-rust-cache.mjs src-tauri
-      - run: pnpm install --frozen-lockfile
       - name: Measure compilation and executable size
         env:
           TARGET: ${{ inputs.architecture }}-apple-darwin
@@ -107,8 +100,12 @@ jobs:
             .map(path => JSON.parse(readFileSync(join('measurements', path), 'utf8')))
             .sort((a, b) => a.variant.localeCompare(b.variant));
           if (rows.length !== 2 || rows.some(row => row.exitCode !== 0)) throw new Error('Incomplete measurements');
-          if (rows.some(row => row.sourceCommit !== rows[0].sourceCommit || row.toolchain !== rows[0].toolchain || row.target !== rows[0].target)) throw new Error('Measurements must use the same source, compiler and target');
+          for (const field of ['sourceCommit', 'toolchain', 'target', 'hostArch', 'runnerImage']) {
+            if (!rows[0][field] || rows.some(row => row[field] !== rows[0][field])) throw new Error('Measurements differ in ' + field);
+          }
           const lines = [
+            `Host ${rows[0].runnerImage} (${rows[0].hostArch}) targeting ${rows[0].target}`,
+            '',
             '| Configuration | Build seconds | Executable bytes | gzip bytes | Exact cache match |',
             '| --- | ---: | ---: | ---: | --- |',
             ...rows.map(row => `| ${row.variant} | ${row.elapsedSeconds} | ${row.binaryBytes} | ${row.gzipBytes} | ${row.cacheExactMatch} |`),

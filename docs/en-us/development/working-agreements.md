@@ -276,10 +276,11 @@ be presented as suggestions with their purpose explained.
 
 ## Fix commits and verification
 
-Agent-assisted changes use the repository's development skill for task discovery,
-implementation, verification and review. Load its contract, verification and delivery references
-as the task requires. The linked development documents provide the product requirements and
-acceptance criteria. [Development skill](../../../.agents/skills/tunnelde-development/SKILL.md)
+Use the [workflow index](../../../.agents/skills/tunnelde-development/SKILL.md) to select
+independent skills by outcome. Combine them through their results, such as a diff for review
+or a verified commit for submission. Keep each workflow usable on its own. Follow
+[skill maintenance](../../../.agents/skills/tunnelde-skill-maintenance/SKILL.md) when extending
+the set. The development documents own the product requirements and acceptance criteria.
 
 Use one commit per independent feature or fix, including related regression tests. Maintain both
 languages of the UI/UX, design conventions and surface catalog. Squash temporary fixups before

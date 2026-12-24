@@ -85,6 +85,22 @@ beforeEach(async () => {
 });
 
 describe("updates inside settings", () => {
+  it("keeps rollback offers in Settings without a status-bar update notification", () => {
+    useUpdates.setState({
+      state: state({ currentVersion: "3.0.0", rollback: true, checkId: "check" }),
+    });
+    render(
+      <>
+        <UpdateStatus />
+        <UpdatePill />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Roll back to v0.26.2" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "0.26.2" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Skip this version" })).toBeNull();
+    expect(mock.install).not.toHaveBeenCalled();
+  });
+
   it("keeps quota and fallback errors separate and opens existing proxy settings and output", () => {
     useUpdates.setState({
       state: state({

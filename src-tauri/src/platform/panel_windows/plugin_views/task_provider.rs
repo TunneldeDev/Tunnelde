@@ -189,6 +189,7 @@ pub(super) fn submit(
                     key,
                     ticket,
                     action_id,
+                    interaction: None,
                 },
                 now,
             )

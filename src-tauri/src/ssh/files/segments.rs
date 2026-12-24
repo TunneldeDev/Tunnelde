@@ -24,7 +24,7 @@ pub(super) async fn copy_window(
     let mut offset = range.start;
     while offset < range.end {
         let end = offset.saturating_add(plan.chunk).min(range.end);
-        workers.push(files.segment(offset..end, plan.requests, &stop, &transferred));
+        workers.push(files.segment(offset..end, files.request_budget(plan), &stop, &transferred));
         offset = end;
     }
     let mut tick = tokio::time::interval(std::time::Duration::from_millis(40));

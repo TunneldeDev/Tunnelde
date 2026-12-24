@@ -35,6 +35,7 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
   command("page.settings", "nav.settings", "workbench", ["Mod+Comma"], { input: true }),
   command("keyboard.shortcuts", "shortcuts.title", "workbench", ["Mod+Shift+F12"], { input: true }),
   command("host.new", "sidebar.newHost", "workbench", ["Mod+N", "Mod+Shift+N"]),
+  command("connection.methods", "connectionMethods.title", "workbench", []),
   command("sidebar.toggle", "shortcuts.toggleSidebar", "workbench", ["Mod+B"]),
   command("page.welcome", "nav.welcome", "workbench", []),
   command("page.about", "nav.about", "workbench", []),
@@ -117,6 +118,11 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
   command("files.copy", "common.copy", "files", ["Mod+C"]),
   command("files.cut", "sftp.cut", "files", ["Mod+X"]),
   command("files.paste", "common.paste", "files", ["Mod+V"]),
+  command("files.undo", "common.undo", "files", ["Mod+Z"]),
+  command("files.redo", "editor.redo", "files", ["Mod+Shift+Z", "Ctrl+Y"]),
+  command("files.forceDelete", "sftp.permanentDelete", "files", ["Shift+Delete"], {
+    macDefaults: ["Meta+Shift+Backspace"],
+  }),
   command("files.newFile", "sftp.newFile", "files", ["Mod+N"]),
   command("files.newFolder", "sftp.newFolder", "files", ["Mod+Shift+N"]),
   command("files.open", "common.open", "files", ["Enter", "Meta+ArrowDown"], {
@@ -289,6 +295,15 @@ export function bindingsFor(
   const definition = definitions.find((item) => item.id === id);
   if (!definition) return [];
   const own = overrides[id];
+  if (
+    id === "files.forceDelete" &&
+    !Array.isArray(own) &&
+    Array.isArray(overrides["files.delete"])
+  ) {
+    return bindingsFor("files.delete", overrides, mac, definitions)
+      .filter((binding) => !normalizeShortcut(binding)!.split("+").includes("Shift"))
+      .map((binding) => normalizeShortcut(`Shift+${binding}`)!);
+  }
   return Array.isArray(own)
     ? own
         .filter((value) => typeof value === "string" && normalizeShortcut(value) !== null)

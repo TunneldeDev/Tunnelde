@@ -54,8 +54,8 @@ export function createFileWindowPageFileSystem(
     async forget(source, id) {
       await client.forget(owned(), source, id);
     },
-    async undo(source, id) {
-      await client.undo(owned(), source, id);
+    async undo(source, id, redo = false) {
+      await client.undo(owned(), source, id, redo);
     },
     list: (source, path) => client.list(target(), source, path),
     home: (source) => client.home(target(), source),
@@ -68,8 +68,8 @@ export function createFileWindowPageFileSystem(
     async rename(source, from, to, overwrite = false) {
       await client.rename(owned(), source, from, to, overwrite);
     },
-    async remove(source, path, isDir) {
-      await client.remove(owned(), source, path, isDir);
+    async remove(source, path, isDir, permanent = false) {
+      await client.remove(owned(), source, path, isDir, permanent);
     },
     async copy(source, from, to, overwrite = false) {
       await client.copy(owned(), source, from, to, overwrite);

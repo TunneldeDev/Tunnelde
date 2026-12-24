@@ -1,6 +1,7 @@
 import type { FileEntry, FsSource, Listing } from "@/lib/api/types";
 
 import { joinPath, separatorFor } from "@/lib/files/dnd";
+import { pathCrumbs } from "@/lib/files/navigation";
 
 import {
   FILE_COLUMNS,
@@ -44,6 +45,8 @@ export interface CreateState {
 
 export interface PaneState {
   listing: Listing | null;
+  tree?: { expanded: string[]; cursor: string };
+  treeRevision?: number;
   ancestors: Listing[];
   pathEditing: boolean;
   error: string | null;
@@ -90,6 +93,14 @@ export const EMPTY: PaneState = {
   collapsedGroups: [],
 };
 export const NO_ENTRIES: FileEntry[] = [];
+
+export function revealDirectory(tree: PaneState["tree"], source: FsSource, path: string) {
+  const branch = pathCrumbs(path, source).map((crumb) => crumb.path);
+  return {
+    expanded: [...new Set([...(tree?.expanded ?? []), ...branch])],
+    cursor: branch.at(-1) ?? path,
+  };
+}
 
 export function joinIn(source: FsSource, directory: string, name: string): string {
   return joinPath(directory, name, separatorFor(source, directory));

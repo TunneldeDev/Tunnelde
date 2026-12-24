@@ -154,7 +154,11 @@ export function SecuritySettings({
         />
       ) : (
         <>
-          <fieldset className="security-group" disabled={busy}>
+          <fieldset
+            id="settings-security-storage"
+            className="security-group settings-anchor"
+            disabled={busy}
+          >
             <legend>{t("appSecurity.storage")}</legend>
             <div role="radiogroup" aria-label={t("appSecurity.mode")} className="security-fields">
               {(["original", "unified"] as const).map((mode) => (
@@ -251,7 +255,11 @@ export function SecuritySettings({
               {t("appSecurity.pauseMigration")}
             </Button>
           ) : null}
-          <fieldset className="security-group" disabled={busy || status.migrationTarget !== null}>
+          <fieldset
+            id="settings-security-protection"
+            className="security-group settings-anchor"
+            disabled={busy || status.migrationTarget !== null}
+          >
             <legend>{t("appSecurity.protection")}</legend>
             <p>
               {t(
@@ -331,7 +339,8 @@ export function SecuritySettings({
             </div>
           </fieldset>
           <fieldset
-            className="security-group"
+            id="settings-security-totp"
+            className="security-group settings-anchor"
             disabled={busy || !status.enabled || recovering || status.migrationTarget !== null}
           >
             <legend>{t("appSecurity.totp")}</legend>

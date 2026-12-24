@@ -352,7 +352,9 @@ export function TabStrip({
                   });
                 }
                 if (
-                  ["terminal", "sftp", "editor", "host", "settings", "updates"].includes(tab.kind)
+                  ["terminal", "rdp", "sftp", "editor", "host", "settings", "updates"].includes(
+                    tab.kind,
+                  )
                 )
                   items.push(...nativePanelMoveActions(tab.id, t));
                 openMenu(event.clientX, event.clientY, items, event.currentTarget);

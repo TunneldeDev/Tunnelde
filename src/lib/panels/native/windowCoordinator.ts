@@ -9,15 +9,17 @@ function registered(id: string, snapshot: NativePanelSnapshot): boolean {
   // new document can render; removing/recreating the panel would lose its state.
   const descriptors = id.startsWith("terminal:")
     ? snapshot.terminalViews
-    : id.startsWith("sftp:") || id.startsWith("files:")
-      ? snapshot.filePages
-      : id.startsWith("editor-view:")
-        ? snapshot.editorPages
-        : id.startsWith("host-view:")
-          ? snapshot.hostPages
-          : id.startsWith("settings-view:")
-            ? snapshot.settingsPages
-            : null;
+    : id.startsWith("rdp:")
+      ? snapshot.rdpViews
+      : id.startsWith("sftp:") || id.startsWith("files:")
+        ? snapshot.filePages
+        : id.startsWith("editor-view:")
+          ? snapshot.editorPages
+          : id.startsWith("host-view:")
+            ? snapshot.hostPages
+            : id.startsWith("settings-view:")
+              ? snapshot.settingsPages
+              : null;
   return descriptors === null || !!descriptors?.some((view) => view.panelId === id);
 }
 

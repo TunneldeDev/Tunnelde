@@ -37,6 +37,7 @@ function readSource(content: string) {
   };
 }
 beforeEach(() => {
+  usePlugins.getState().resetAutomaticRecovery();
   usePlugins.setState({ items: [syntaxPlugin], stoppingIds: [] });
   usePluginSecurity.setState({
     state: {
@@ -82,7 +83,7 @@ it.each<PreviewFile["source"]>([{ kind: "local" }, { kind: "remote", sessionId: 
   },
 );
 
-it("starts an approved preview highlighter once and lets the idle runtime retire", async () => {
+it("recovers an unchanged preview on focus after retirement without an activation loop", async () => {
   const stopped = { ...syntaxPlugin, status: "stopped" as const, runtimeId: undefined };
   usePlugins.setState({ items: [stopped] });
   const start = vi.spyOn(api, "pluginStart").mockResolvedValue(syntaxPlugin);
@@ -100,6 +101,13 @@ it("starts an approved preview highlighter once and lets the idle runtime retire
   act(() => usePlugins.getState().apply(stopped));
   await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
   expect(start).toHaveBeenCalledOnce();
+  start.mockResolvedValue({ ...syntaxPlugin, runtimeId: "syntax:recovered" });
+  act(() => window.dispatchEvent(new Event("focus")));
+  await waitFor(() =>
+    expect(ui.container.querySelector(".cm-editor-token-keyword")?.textContent).toBe("const"),
+  );
+  expect(start).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(api.pluginRun).mock.lastCall?.[3]).toBe("syntax:recovered");
 });
 
 it("clears colors when the existing permission grant is revoked", async () => {

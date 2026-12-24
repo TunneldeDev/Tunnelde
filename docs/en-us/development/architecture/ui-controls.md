@@ -10,6 +10,15 @@ inside the viewport, uses the roomier side when it cannot fit below the trigger,
 and scrolls the highlighted option into view. Long labels truncate visually and
 retain their full accessible text.
 
+`Segmented` uses one Tab stop at the selected radio. Tab and Shift+Tab enter that
+selection and leave for the adjacent control. Right/Down and Left/Up select and
+focus the next or previous option in display order, wrapping at either end.
+Focus scrolls an offscreen option into view in wrapped or scrolled forms without
+changing control geometry. Already handled keys, modifier chords and active IME
+composition leave selection unchanged. Space and click use the existing button
+activation, preserving disabled fieldsets and form submission behavior. Host
+protocol, SSH key source and RDP resolution mode share this control.
+
 `layout/Disclosure` provides a native, keyboard-operable expandable section with
 a consistent heading and status summary. Interface-provider settings use it to
 stay compact by default and expand automatically when filtering settings. The

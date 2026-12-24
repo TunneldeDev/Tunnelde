@@ -245,8 +245,8 @@ export function useConnectionPrompt({
     try {
       session = await services.connect({
         hostId: host.id,
-        background: after === "background",
-        purpose,
+        background: after === "background" || after === "monitor",
+        purpose: purpose ?? (after === "monitor" ? "monitor" : undefined),
         jumpCredentials,
         password: interactive ? password || null : null,
         passphrase: interactive ? null : passphrase || null,

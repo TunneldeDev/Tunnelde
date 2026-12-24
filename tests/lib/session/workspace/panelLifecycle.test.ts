@@ -82,6 +82,13 @@ it("does not implicitly tear down rule-owned forwarding or mount connections", (
   }
   expect(disconnect).not.toHaveBeenCalled();
 });
+it("releases a monitor-owned connection after its final monitor panel closes", () => {
+  const monitor = session("monitor", "monitor");
+  useSsh.getState().acceptSession(monitor);
+  useWorkspace.getState().openMonitor(monitor);
+  useWorkspace.getState().close(`monitor:${monitor.id}`);
+  expect(disconnect).toHaveBeenCalledExactlyOnceWith(monitor.id);
+});
 it("tracks both split file sources, retaining a session still used by an editor", () => {
   const w = useWorkspace.getState();
   const files = w.openFilePane(

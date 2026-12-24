@@ -1,5 +1,6 @@
 import { executeSettingsWindowAction } from "@/features/settings/window/actions";
 import { executeHostDetailAction } from "@/features/hosts/detail/actions";
+import { returnFromRdpWindow } from "@/features/rdp/returnToHost";
 import { executeEditorWindowAction } from "@/features/editor/runtime/editorWindowActions";
 import { executeFileWindowAction } from "@/features/sftp/runtime/fileWindowActions";
 import { executeTerminalWindowAction } from "@/features/terminal/runtime/terminalWindowActions";
@@ -30,6 +31,8 @@ export function startPanelActions(client: PanelWindowClient, failure: (error: un
           return executeSettingsWindowAction(lease, request.command);
         case "hostDetail":
           return executeHostDetailAction(lease, request.command, () => client.show());
+        case "rdpReturnToHost":
+          return returnFromRdpWindow(lease.panelId, request);
         case "editor":
           return executeEditorWindowAction(lease, request.command, () => client.show());
         case "files":

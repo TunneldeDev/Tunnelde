@@ -10,6 +10,8 @@ fn host_commands_are_closed_bounded_and_incarnation_qualified() {
         "connect",
         "open",
         "edit",
+        "editRoute",
+        "editRdpSettings",
         "delete",
         "favorite",
         "saveCopy",
@@ -38,6 +40,7 @@ fn host_commands_are_closed_bounded_and_incarnation_qualified() {
         "importSsh",
         "import",
         "exportAll",
+        "serverOverview",
         "resetColumns",
     ] {
         assert!(
@@ -51,6 +54,8 @@ fn host_commands_are_closed_bounded_and_incarnation_qualified() {
         .is_err());
     }
     for value in [
+        json!({"operation":"serverOverview","host":target()}),
+        json!({"operation":"serverOverview","sessionIds":["session"]}),
         json!({"operation":"view","view":"hacked"}),
         json!({"operation":"column","key":"name","command":"updateSettings"}),
         json!({"operation":"resizeColumn","key":"name","width":4800}),

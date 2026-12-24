@@ -1,6 +1,9 @@
+import { savedHostInput } from "@/lib/hosts/sources";
+import { openHostEditor } from "@/store/workspace/hostEditor";
 import type { HostPanelCommand, HostPanelTarget } from "./protocol";
 import { hostPanelSource } from "./source";
 import { useSsh } from "@/store/session/ssh";
+import { revealPanel } from "@/lib/panels/presentation/controller";
 import { api } from "@/lib/api/ipc";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSettings } from "@/store/preferences/settings";
@@ -10,7 +13,6 @@ import { useHostTransfer } from "@/lib/hosts/transfer";
 import { usePlugins } from "@/store/plugins";
 import { hostMenuCommands, runHostMenuCommand } from "@/lib/plugins/hosts/hostMenu";
 import { defaultHostListPreferences, moveHostColumn } from "@/lib/hosts/columns";
-import { savedHostInput } from "@/lib/hosts/sources";
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
 import { copyText } from "@/lib/session/clipboard";
 import { create } from "zustand";
@@ -18,7 +20,9 @@ import i18n from "@/i18n/i18n";
 
 // Main owns credentials, import/export and modal drafts independently of the
 // movable host list. Satellite actions deliberately reveal the main dialog.
-export const useHostPanelDialogs = create<{ sshImport: boolean }>(() => ({ sshImport: false }));
+export const useHostPanelDialogs = create(() => ({
+  sshImport: false,
+}));
 export function resolveHostTarget(target: HostPanelTarget) {
   const data = hostPanelSource.snapshot();
   if (!target || data.hostTargets[target.id]?.revision !== target.revision)
@@ -66,6 +70,7 @@ export async function executeHostPanelCommand(
       const columns = [
         "name",
         "address",
+        "protocol",
         "user",
         "port",
         "group",
@@ -111,9 +116,7 @@ export async function executeHostPanelCommand(
     case "newHost":
       if (showMain) await reveal();
       else dialogAvailable();
-      useDialogs
-        .getState()
-        .openHost(null, command.group ? resolveGroup(command.group).id : undefined);
+      openHostEditor(null, command.group ? resolveGroup(command.group).id : undefined);
       return true;
     case "newGroup":
       if (showMain) await reveal();
@@ -134,6 +137,10 @@ export async function executeHostPanelCommand(
       if (showMain) await reveal();
       else dialogAvailable();
       useHostTransfer.getState().openExport();
+      return true;
+    case "serverOverview":
+      await showMain?.();
+      revealPanel("serverOverview", "workspace");
       return true;
     case "editGroup":
       if (showMain) await reveal();
@@ -175,6 +182,14 @@ export async function executeHostPanelCommand(
     }
   }
   let host = resolveHostTarget(command.host);
+  const external = (host.protocol ?? "ssh") !== "ssh";
+  const connect = () => {
+    if (external || useSettings.getState().settings.hostDirectConnect)
+      void connectHostDirectly(host);
+    else useDialogs.getState().openConnect(host, "terminal");
+  };
+  if (external && ["sftp", "monitor", "copySsh", "installKey"].includes(command.operation))
+    return false;
   const mutable = () => {
     host = resolveHostTarget(command.host);
     if (host.source) throw new Error("pluginView.hostChanged");
@@ -225,6 +240,10 @@ export async function executeHostPanelCommand(
     case "duplicate": {
       if (showMain) await reveal();
       else dialogAvailable();
+      if (host.source) {
+        openHostEditor(resolveHostTarget(command.host));
+        return true;
+      }
       useDialogs.getState().confirm({
         title: i18n.t("host.duplicateTitle"),
         body: i18n.t("host.duplicateBody", { name: host.name }),
@@ -234,19 +253,12 @@ export async function executeHostPanelCommand(
           // Main owns persistent creation and route lookup; public display metadata
           // in another document is never accepted as a writable host input.
           const copy = await store.createHost({
-            name: host.source ? host.name : `${host.name} ${i18n.t("common.duplicate")}`,
-            host: host.host,
-            port: host.port,
-            username: host.username,
-            authMethod: host.authMethod,
-            keyPath: host.keyPath,
+            ...savedHostInput(host),
+            name: host.name + " " + i18n.t("common.duplicate"),
             groupId: host.groupId,
-            color: host.color,
-            tags: host.tags,
-            note: host.note,
           });
           if (!copy) return;
-          if (!host.source) {
+          if ((host.protocol ?? "ssh") === "ssh") {
             try {
               await api.saveConnectionRoute(copy.id, await api.connectionRoute(host.id));
             } catch (error) {
@@ -264,10 +276,9 @@ export async function executeHostPanelCommand(
 
     case "saveCopy": {
       if (!host.source) throw new Error("pluginView.hostChanged");
-      const copy = await store.createHost(savedHostInput(host));
-      if (!copy) return false;
-      await showMain?.();
-      useWorkspace.getState().openHost(copy);
+      if (showMain) await reveal();
+      else dialogAvailable();
+      openHostEditor(resolveHostTarget(command.host));
       return true;
     }
     default:
@@ -284,7 +295,15 @@ export async function executeHostPanelCommand(
       useWorkspace.getState().openHost(host);
       break;
     case "edit":
-      useDialogs.getState().openHost(mutable());
+      openHostEditor(mutable());
+      break;
+    case "editRoute":
+      if ((host.protocol ?? "ssh") !== "ssh") throw new Error("pluginView.hostChanged");
+      openHostEditor(mutable(), null, "route");
+      break;
+    case "editRdpSettings":
+      if (host.protocol !== "rdp") throw new Error("pluginView.hostChanged");
+      openHostEditor(mutable(), null, "rdp");
       break;
     case "delete":
       mutable();
@@ -302,14 +321,12 @@ export async function executeHostPanelCommand(
     case "activate": {
       const mode = useSettings.getState().settings.hostActivation;
       if (mode === "details") useWorkspace.getState().openHost(host, { preview: true });
-      else if (mode === "edit") useDialogs.getState().openHost(host);
-      else if (useSettings.getState().settings.hostDirectConnect) void connectHostDirectly(host);
-      else useDialogs.getState().openConnect(host, "terminal");
+      else if (mode === "edit") openHostEditor(host);
+      else connect();
       break;
     }
     case "connect":
-      if (useSettings.getState().settings.hostDirectConnect) void connectHostDirectly(host);
-      else useDialogs.getState().openConnect(host, "terminal");
+      connect();
       break;
     case "processes":
     case "monitor":
@@ -324,7 +341,7 @@ export async function executeHostPanelCommand(
         if (command.operation === "processes") useWorkspace.getState().openProcesses(session);
         else if (command.operation === "monitor") useWorkspace.getState().openMonitor(session);
         else useWorkspace.getState().openSftp(session);
-      } else useDialogs.getState().openConnect(host, command.operation);
+      } else await connectHostDirectly(host, command.operation);
       break;
     }
     case "installKey":

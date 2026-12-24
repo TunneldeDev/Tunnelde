@@ -21,8 +21,7 @@ import type { useSftpPageSelection } from "./useSftpPageSelection";
 export function useSftpTransferActions({
   fs,
   watchCutCompletion,
-  preloader,
-  cache,
+  invalidate,
   services,
   instanceId,
   visiblePaneIds,
@@ -40,8 +39,7 @@ export function useSftpTransferActions({
 }: {
   fs: ReturnType<typeof useSftpPageModel>["fs"];
   watchCutCompletion: ReturnType<typeof useSftpPageModel>["watchCutCompletion"];
-  preloader: ReturnType<typeof useSftpPageModel>["preloader"];
-  cache: ReturnType<typeof useSftpPageModel>["cache"];
+  invalidate: ReturnType<typeof useSftpPageModel>["invalidate"];
   services: ReturnType<typeof useSftpPageModel>["services"];
   instanceId: ReturnType<typeof useSftpPageModel>["instanceId"];
   visiblePaneIds: ReturnType<typeof useSftpPageModel>["visiblePaneIds"];
@@ -77,8 +75,7 @@ export function useSftpTransferActions({
   };
 
   const refreshSource = async (source: FsSource) => {
-    preloader.current?.invalidate();
-    cache.current.clear();
+    invalidate();
     services.events.filesChanged({ source, origin: instanceId });
     await Promise.all(
       visiblePaneIds
@@ -337,6 +334,8 @@ export function useSftpTransferActions({
       const page = pageRef.current;
       if (!page || page.getClientRects().length === 0) return;
       const element = document.elementFromPoint(x, y);
+      // The tree is navigation only. A drop there must not target the current list.
+      if (element?.closest(".sftp-tree")) return;
       const paneElement = element?.closest<HTMLElement>("[data-pane]");
       if (!paneElement || !page.contains(paneElement)) return;
       const id = paneElement.dataset.pane as PaneId;

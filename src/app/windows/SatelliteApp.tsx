@@ -1,4 +1,6 @@
 import { NativeHostView, useNativeHostTitles } from "@/features/hosts/detail/NativeHostPage";
+import { NativeRdpView } from "@/features/rdp/NativeRdpPage";
+import { useNativeRdpTitles } from "@/features/rdp/nativeTitles";
 import {
   NativeEditorView,
   useNativeEditorTitles,
@@ -217,13 +219,14 @@ function TaskView(props: NativeViewProps) {
               },
             },
             viewKey: (task) => model.tasks.find((entry) => entry.key === task.key)!.ticket,
-            run: async (task, actionId) => {
+            run: async (task, actionId, interaction) => {
               if (!record.lease || record.staged) throw new Error("panel.window.staleOwner");
               return client.action(record.lease, {
                 kind: "task",
                 key: task.key,
                 ticket: model.tasks.find((entry) => entry.key === task.key)!.ticket,
                 actionId,
+                ...(interaction ? { interaction } : {}),
               });
             },
             clear: async () => {
@@ -367,6 +370,7 @@ export function SatelliteApp() {
   const hostTitles = useNativeHostTitles((s) => s.titles);
   const fileTitles = useNativeFileTitles((state) => state.titles);
   const editorTitles = useNativeEditorTitles((state) => state.titles);
+  const rdpTitles = useNativeRdpTitles((state) => state.titles);
   const entries = useWindowViews((s) => s.entries);
   useEffect(() => {
     let disposed = false;
@@ -461,19 +465,25 @@ export function SatelliteApp() {
           entries={[...entries.values()].map((record) => ({
             id: record.panelId,
             icon: panelIcon(record.panelId),
-            title: record.panelId.startsWith("settings-view:")
-              ? t("settings.title")
-              : record.panelId.startsWith("editor-view:")
-                ? editorTitles[record.panelId]
-                : record.panelId.startsWith("host-view:")
-                  ? hostTitles[record.panelId]
-                  : record.panelId.startsWith("files:") || record.panelId.startsWith("sftp:")
-                    ? fileTitles[record.panelId]
-                    : record.panelId.startsWith("terminal:")
-                      ? (terminalTitles[record.panelId] ?? "Terminal")
-                      : undefined,
+            title: record.panelId.startsWith("rdp:")
+              ? rdpTitles[record.panelId]?.key === record.key
+                ? rdpTitles[record.panelId]!.title
+                : t("rdp.title")
+              : record.panelId.startsWith("settings-view:")
+                ? t("settings.title")
+                : record.panelId.startsWith("editor-view:")
+                  ? editorTitles[record.panelId]
+                  : record.panelId.startsWith("host-view:")
+                    ? hostTitles[record.panelId]
+                    : record.panelId.startsWith("files:") || record.panelId.startsWith("sftp:")
+                      ? fileTitles[record.panelId]
+                      : record.panelId.startsWith("terminal:")
+                        ? (terminalTitles[record.panelId] ?? "Terminal")
+                        : undefined,
             key: record.key,
-            content: record.panelId.startsWith("settings-view:") ? (
+            content: record.panelId.startsWith("rdp:") ? (
+              <NativeRdpView client={client} record={record} presented={presented} />
+            ) : record.panelId.startsWith("settings-view:") ? (
               <NativeSettingsView client={client} record={record} presented={presented} />
             ) : record.panelId.startsWith("editor-view:") ? (
               <NativeEditorView client={client} record={record} presented={presented} />

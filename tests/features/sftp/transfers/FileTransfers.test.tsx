@@ -274,7 +274,7 @@ it("opens local recovery folders inside the application", () => {
       inspect
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Open Source folder" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open source location" }));
   expect(open).toHaveBeenCalledWith(
     {
       source: { kind: "local" },

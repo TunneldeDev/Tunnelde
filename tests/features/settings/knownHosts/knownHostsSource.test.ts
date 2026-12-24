@@ -26,6 +26,15 @@ const source = () => {
   cleanups.push(s.dispose);
   return s;
 };
+it("removes only the confirmed protocol when SSH and RDP share an endpoint", async () => {
+  const s = source();
+  const rdp = { ...entry, algorithm: "rdp-tls", fingerprint: "SHA256:rdp" };
+  mock.knownHostsList.mockResolvedValueOnce([entry, rdp]);
+  await s.refresh();
+  mock.knownHostsList.mockReturnValueOnce(new Promise(() => {}));
+  await s.forget(rdp);
+  expect(s.store.getState().entries).toEqual([entry]);
+});
 it("coalesces concurrent reads and shares demand without per-view native readers", async () => {
   const s = source();
   mock.knownHostsList.mockResolvedValueOnce([

@@ -1,11 +1,13 @@
 import {
   Activity,
+  LayoutDashboard,
   Blocks,
   Download,
   FileText,
   FolderTree,
   History,
   Info,
+  Monitor,
   Server,
   Settings as SettingsIcon,
   ShieldCheck,
@@ -20,8 +22,11 @@ export function panelIconKind(panelId: string) {
   if (panelId.startsWith("host-view:")) return "host";
   if (panelId.startsWith("files:") || panelId.startsWith("sftp:")) return "files";
   if (panelId.startsWith("terminal:")) return "terminal";
+  if (panelId.startsWith("rdp:")) return "rdp";
   if (panelId.startsWith("plugin:")) return "plugin";
   switch (panelId) {
+    case "serverOverview":
+      return "serverOverview";
     case "plugins":
       return "plugins";
     case "hosts":
@@ -41,6 +46,8 @@ export function panelIconKind(panelId: string) {
 
 export function panelIcon(panelId: string) {
   switch (panelIconKind(panelId)) {
+    case "serverOverview":
+      return <LayoutDashboard size={13} data-panel-icon="serverOverview" />;
     case "settings":
       return <SettingsIcon size={13} data-panel-icon="settings" />;
     case "editor":
@@ -52,6 +59,8 @@ export function panelIcon(panelId: string) {
       return <FolderTree size={13} data-panel-icon="files" />;
     case "terminal":
       return <Terminal size={13} data-panel-icon="terminal" />;
+    case "rdp":
+      return <Monitor size={13} data-panel-icon="rdp" />;
     case "plugins":
     case "plugin":
       return <Blocks size={13} data-panel-icon="plugin" />;

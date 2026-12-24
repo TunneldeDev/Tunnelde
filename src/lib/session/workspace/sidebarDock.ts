@@ -15,8 +15,10 @@ export const SIDEBAR_VIEWS: BuiltinSidebarView[] = [
   "output",
   "filePreview",
   "connections",
+  "serverOverview",
 ];
 export const SIDEBAR_LABELS = {
+  serverOverview: "serverOverview.title",
   hosts: "sidebar.hosts",
   forwarding: "forward.panelTitle",
   knownHosts: "settings.knownHosts",

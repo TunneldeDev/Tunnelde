@@ -26,6 +26,29 @@ beforeEach(() => {
   usePlugins.setState({ items: [] });
 });
 describe("shortcut routing", () => {
+  it("yields workbench shortcuts to an embedded remote desktop", () => {
+    const surface = document.createElement("div");
+    surface.dataset.remoteDesktop = "";
+    const input = document.createElement("textarea");
+    surface.append(input);
+    document.body.append(surface);
+    const run = vi.spyOn(keyboardActions, "runWorkbenchCommand").mockReturnValue(true);
+    try {
+      const key = new KeyboardEvent("keydown", {
+        key: "w",
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      input.dispatchEvent(key);
+      expect(dispatchShortcuts(key, true)).toEqual({ handled: false, consumed: false });
+      expect(run).not.toHaveBeenCalled();
+      expect(key.defaultPrevented).toBe(false);
+    } finally {
+      surface.remove();
+    }
+  });
+
   it("allows the workbench close command from a text input", () => {
     const input = document.createElement("textarea");
     document.body.append(input);

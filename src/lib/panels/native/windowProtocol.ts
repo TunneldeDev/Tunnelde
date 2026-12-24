@@ -69,6 +69,7 @@ export interface NativePreviewProviderDescriptor extends NativeForwardingProvide
   sourceKind: "local" | "remote";
 }
 export interface NativePanelSnapshot {
+  rdpViews?: Array<{ panelId: string }>;
   settingsPages?: Array<{ panelId: string; allowMove: boolean }>;
   hostPages?: Array<{ panelId: string; allowMove: boolean }>;
   editorPages?: Array<{ panelId: string }>;
@@ -85,6 +86,7 @@ export interface NativePanelSnapshot {
 export type PanelViewAction =
   | { kind: "settings"; command: SettingsWindowCommand }
   | { kind: "hostDetail"; command: HostDetailCommand }
+  | { kind: "rdpReturnToHost"; generation: number; revision: number }
   | { kind: "editor"; command: EditorWindowCommand }
   | { kind: "files"; command: FileWindowCommand }
   | {
@@ -95,7 +97,7 @@ export type PanelViewAction =
   | HostPanelWindowAction
   | PreviewWindowAction
   | TransferWindowAction
-  | { kind: "task"; key: string; ticket: string; actionId: string }
+  | { kind: "task"; key: string; ticket: string; actionId: string; interaction?: string }
   | { kind: "clearTasks" }
   | { kind: "disconnect"; sessionId: string }
   | { kind: "output"; operation: "refresh" | "clear" | "openLatest" | "openDirectory" }

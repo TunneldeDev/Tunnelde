@@ -10,17 +10,6 @@
   flex-shrink: 0;
 }
 
-.host-page__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.host-page__count {
-  font-size: 11.5px;
-  color: var(--td-faint);
-}
-
 .host-note {
   margin-top: 12px;
   font-size: 12.5px;

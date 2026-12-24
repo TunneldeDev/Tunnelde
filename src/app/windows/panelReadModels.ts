@@ -1,4 +1,5 @@
 import { startSettingsWindowPublication } from "@/features/settings/window/publication";
+import { startRdpPublication } from "@/features/rdp/publication";
 import { startHostDetailPublication } from "@/features/hosts/detail/publication";
 import { startEditorWindowPublication } from "@/features/editor/runtime/editorWindowPublication";
 import { startFileWindowPublication } from "@/features/sftp/runtime/fileWindowPublication";
@@ -135,6 +136,7 @@ export function startPanelReadModels(client: PanelWindowClient, failure: (error:
   const settings = startSettingsWindowPublication(client, appearance, failure);
   const files = startFileWindowPublication(client, appearance, failure);
   const editors = startEditorWindowPublication(client, appearance, failure);
+  const rdp = startRdpPublication(client, appearance, failure);
   const publish = (
     panelId: "plugins" | "hosts" | "connections" | "tasks" | "output" | "knownHosts" | "forwarding",
   ) => {
@@ -221,6 +223,7 @@ export function startPanelReadModels(client: PanelWindowClient, failure: (error:
       hostDetails.refresh();
       settings.refresh();
       editors.refresh();
+      rdp.refresh();
       connections();
       tasks();
       publish("output");
@@ -263,6 +266,7 @@ export function startPanelReadModels(client: PanelWindowClient, failure: (error:
     hostDetails.dispose();
     settings.dispose();
     editors.dispose();
+    rdp.dispose();
     for (const cleanup of cleanups) cleanup();
     i18n.off("languageChanged", both);
     stopRemoteOutput?.();

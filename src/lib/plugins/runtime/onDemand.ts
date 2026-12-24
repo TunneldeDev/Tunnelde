@@ -1,6 +1,7 @@
 import type { PluginInfo } from "@/lib/api/types";
 
-/** Editor-only Node plugins have no UI or background contribution to keep resident. */
+/** Editor-only Node plugins activate on demand rather than at application launch.
+ * Syntax providers remain resident after activation; formatters may be reaped. */
 export function isEditorOnDemandPlugin(plugin: PluginInfo | undefined): boolean {
   return !!(
     plugin &&

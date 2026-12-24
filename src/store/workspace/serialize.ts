@@ -7,6 +7,17 @@ export function serializeWorkspace({
   layout,
   activePaneId,
 }: Pick<WorkspaceStore, "tabs" | "panes" | "layout" | "activePaneId">): TabRecord[] {
+  const temporary = new Set(
+    tabs.filter((tab) => tab.kind === "host" && !tab.hostId).map((tab) => tab.id),
+  );
+  if (temporary.size) {
+    tabs = tabs.filter((tab) => !temporary.has(tab.id));
+    panes = panes.map((p) => ({
+      ...p,
+      tabIds: p.tabIds.filter((id) => !temporary.has(id)),
+      activeId: p.activeId && temporary.has(p.activeId) ? null : p.activeId,
+    }));
+  }
   const ordered = panes
     .flatMap((item) => item.tabIds)
     .map((id) => tabs.find((tab) => tab.id === id))
@@ -23,6 +34,11 @@ export function serializeWorkspace({
     activePaneId,
     hiddenTabIds: tabs.filter((tab) => tab.kind === "sidebar" && tab.hidden).map((tab) => tab.id),
     previewTabIds: tabs.filter((tab) => tab.preview).map((tab) => tab.id),
+    vncDesktops: Object.fromEntries(
+      tabs.flatMap((tab) =>
+        tab.kind === "vnc" && tab.vnc ? [[tab.id, { host: tab.vnc.host, port: tab.vnc.port }]] : [],
+      ),
+    ),
     localFilePanes: Object.fromEntries(
       tabs.flatMap((tab) =>
         tab.filePane?.source.kind === "local" && tab.filePane.path
@@ -34,6 +50,13 @@ export function serializeWorkspace({
       tabs.flatMap((tab) =>
         tab.filePane?.source.kind === "remote" && tab.filePane.path && tab.filePane.remoteIdentity
           ? [[tab.id, { ...tab.filePane.remoteIdentity, path: tab.filePane.path }]]
+          : [],
+      ),
+    ),
+    remoteDesktopTargets: Object.fromEntries(
+      tabs.flatMap((tab) =>
+        tab.kind === "rdp" && tab.rdp
+          ? [[tab.id, { host: tab.rdp.host, port: tab.rdp.port, username: tab.rdp.username }]]
           : [],
       ),
     ),

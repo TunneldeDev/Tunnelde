@@ -9,6 +9,9 @@ import { sidebarViewOf } from "@/lib/session/workspace/sidebarDock";
 const WelcomePage = lazy(() =>
   import("@/features/welcome/WelcomePage").then((m) => ({ default: m.WelcomePage })),
 );
+const VncDesktopPage = lazy(() =>
+  import("@/features/vnc/VncDesktopPage").then((m) => ({ default: m.VncDesktopPage })),
+);
 const MainNativeHostPage = lazy(() =>
   import("@/features/hosts/detail/NativeHostPage").then((m) => ({ default: m.MainNativeHostPage })),
 );
@@ -26,6 +29,9 @@ const MainNativeTerminalPage = lazy(() =>
   import("@/features/terminal/components/NativeTerminalPage").then((m) => ({
     default: m.MainNativeTerminalPage,
   })),
+);
+const MainNativeRdpPage = lazy(() =>
+  import("@/features/rdp/NativeRdpPage").then((m) => ({ default: m.MainNativeRdpPage })),
 );
 const MainNativeFilePage = lazy(() =>
   import("@/features/sftp/components/NativeFilePage").then((m) => ({
@@ -81,6 +87,8 @@ function TabBody({
 }) {
   const body = (() => {
     switch (tab.kind) {
+      case "vnc":
+        return tab.vnc ? <VncDesktopPage sessionId={tab.id.slice(4)} target={tab.vnc} active={active} visible={visible} /> : null;
       case "sidebar": {
         const view = sidebarViewOf(tab.id);
         return view ? <SidebarMount view={view} docked /> : null;
@@ -101,6 +109,16 @@ function TabBody({
         return (
           <MainNativeTerminalPage sessionId={tab.id.replace("terminal:", "")} active={active} />
         );
+      case "rdp":
+        return tab.rdp ? (
+          <MainNativeRdpPage
+            active={active}
+            visible={visible}
+            fromHost={!!tab.hostId}
+            sessionId={tab.id.replace("rdp:", "")}
+            target={tab.rdp}
+          />
+        ) : null;
       case "sftp":
         if (
           tab.filePane?.source.kind === "remote" &&
@@ -194,6 +212,7 @@ export function TabContent({ paneId }: { paneId?: string }) {
       if (
         event.type === "click" &&
         (!(event.target instanceof Element) ||
+          event.target.closest("[data-replace-preview]") ||
           !event.target.closest(
             "button,input,select,textarea,[role=button],[role=switch],[role=checkbox]",
           ))

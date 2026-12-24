@@ -36,6 +36,10 @@ pub(crate) enum ViewAction {
     HostDetail {
         command: hosts::HostCommand,
     },
+    RdpReturnToHost {
+        generation: u64,
+        revision: u64,
+    },
     Hosts {
         command: hosts::HostCommand,
     },
@@ -77,6 +81,8 @@ pub(crate) enum ViewAction {
         key: String,
         ticket: String,
         action_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interaction: Option<String>,
     },
     ClearTasks {},
     Disconnect {
@@ -165,6 +171,7 @@ pub(crate) enum TerminalCommand {
     OpenMonitor {},
     OpenSftp {},
     OpenHistory {},
+    SuggestionHistory {},
     ClipboardRead {},
     ClipboardWrite { text: String },
     Font { font: String },
@@ -348,6 +355,7 @@ impl ViewAction {
             Self::Terminal { .. } => "terminal",
             Self::Plugins { .. } => "plugins",
             Self::HostDetail { .. } => "hostDetail",
+            Self::RdpReturnToHost { .. } => "rdp",
             Self::Hosts { .. } => "hosts",
             Self::Preview { .. } => "filePreview",
             Self::RefreshKnownHosts {} | Self::ForgetKnownHost { .. } => "knownHosts",
@@ -370,6 +378,7 @@ impl ViewAction {
             Self::Terminal { command } => command.valid(),
             Self::Plugins { command } => command.valid(),
             Self::HostDetail { command } => command.valid() && command.detail_host().is_some(),
+            Self::RdpReturnToHost { .. } => true,
             Self::Hosts { command } => command.valid(),
             Self::Preview {
                 id,
@@ -426,7 +435,15 @@ impl ViewAction {
                 key,
                 ticket,
                 action_id,
-            } => bounded(key, 1024) && bounded(ticket, 128) && bounded(action_id, 128),
+                interaction,
+            } => {
+                bounded(key, 1024)
+                    && bounded(ticket, 128)
+                    && bounded(action_id, 128)
+                    && interaction.as_ref().is_none_or(|value| bounded(value, 128))
+                    && (!matches!(action_id.as_str(), "forceRemove" | "delete")
+                        || interaction.is_some())
+            }
             Self::Disconnect { session_id } => bounded(session_id, 128),
             Self::RefreshKnownHosts {} | Self::RefreshForwarding {} => true,
             Self::ForgetKnownHost { entry } => {

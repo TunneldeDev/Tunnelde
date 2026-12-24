@@ -177,13 +177,17 @@ export function PluginsBrowser({
   const id = useId();
   const target = (origin: string, id: string) => data.targets[pluginListKey(origin, id)]!;
   const sources = config.sources.filter((s) => s.enabled);
+  const byId = new Map(items.map((plugin) => [plugin.id, plugin]));
   const entries = sources.flatMap((source) =>
-    (catalogues[source.id]?.entries ?? []).map((entry) => ({ entry, source })),
+    (catalogues[source.id]?.entries ?? []).map((entry) => {
+      const installed = byId.get(entry.id);
+      const own = !!installed && boundTo(installed, source);
+      return { info: entry, entry, source, installed, own };
+    }),
   );
-  const updates = entries.filter(({ entry, source }) =>
-    items.some(
-      (p) => p.id === entry.id && boundTo(p, source) && newerVersion(entry.version, p.version),
-    ),
+  const updates = entries.filter(
+    ({ entry, installed, own }) =>
+      own && installed && newerVersion(entry.version, installed.version),
   );
   const search = query.trim();
   const parsed = parseSearchQuery(query, PLUGIN_SEARCH_FIELDS);
@@ -222,20 +226,11 @@ export function PluginsBrowser({
         }))
       : (scope === "updates" ? updates : entries)
           .filter(
-            ({ entry, source }) =>
+            ({ entry, installed, own }) =>
               matches(entry) &&
-              (activeStatus === "all" ||
-                items.some(
-                  (plugin) =>
-                    plugin.id === entry.id && boundTo(plugin, source) && matchesStatus(plugin),
-                )),
+              (activeStatus === "all" || (own && installed && matchesStatus(installed))),
           )
-          .map(({ entry, source }) => ({
-            info: entry,
-            entry,
-            source,
-            installed: items.find((p) => p.id === entry.id),
-          }));
+          .sort((a, b) => Number(b.own) - Number(a.own));
   const pageCount = Math.max(1, Math.ceil(rows.length / PLUGIN_PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   const visibleRows = rows.slice(

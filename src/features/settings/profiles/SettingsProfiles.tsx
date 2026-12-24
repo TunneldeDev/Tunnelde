@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { api, isTauri } from "@/lib/api/ipc";
+import { requestBackup } from "@/lib/api/backup";
+import { reviewHostBackup } from "@/lib/hosts/transfer";
 import { portableSettings } from "@/lib/prefs/profiles";
 import { useSettings } from "@/store/preferences/settings";
 import { useSettingsProfiles } from "@/store/preferences/settingsProfiles";
@@ -48,6 +50,8 @@ export const mainSettingsProfilesServices: SettingsProfilesServices = {
   apply: (request) => useSettings.getState().applyProfile(request),
   confirm: (options) => useDialogs.getState().confirm(options),
   importFile: () => api.importSettingsFile(),
+  backup: requestBackup,
+  reviewHosts: reviewHostBackup,
   exportFile: (name, snapshot) => api.exportSettingsFile(name, snapshot),
   notify: toast,
 };

@@ -58,6 +58,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     terminalScrollSensitivity: 1,
     terminalSmoothScrolling: false,
     terminalScrollOnInput: true,
+    terminalCommandSuggestions: true,
     terminalCopyOnSelect: false,
     terminalApplicationClipboard: true,
     terminalRightClick: "menu",

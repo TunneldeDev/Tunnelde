@@ -116,6 +116,32 @@ it("preserves hook state when another plugin publishes a contribution", async ()
   expect(fixture.activate).toHaveBeenCalledTimes(2);
 });
 
+it("does not latch a stale ensure failure after the runtime is replaced", async () => {
+  fixture.activate.mockImplementation((ctx: FrontendContext) => {
+    ctx.views.register("main", () => <p>Recovered plugin view</p>);
+  });
+  await frontendRuntime.ensure(plugin);
+  const previousToken = frontendRuntime.token(plugin.id);
+  const actualEnsure = frontendRuntime.ensure.bind(frontendRuntime);
+  const ensure = vi.spyOn(frontendRuntime, "ensure");
+  ensure
+    .mockImplementationOnce(async (current) => {
+      frontendRuntime.stop(current.id);
+      await actualEnsure(current);
+      expect(frontendRuntime.token(current.id)).not.toBe(previousToken);
+      throw new Error("extension.scope.closed");
+    })
+    .mockImplementation((current) => actualEnsure(current));
+  try {
+    render(<PluginComponentView pluginId={plugin.id} viewId="main" />);
+    await screen.findByText("Recovered plugin view");
+    await waitFor(() => expect(fixture.activate).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("alert")).toBeNull();
+  } finally {
+    ensure.mockRestore();
+  }
+});
+
 it("provides refresh after a component render error", async () => {
   const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
   const start = vi.spyOn(usePlugins.getState(), "start").mockResolvedValue();

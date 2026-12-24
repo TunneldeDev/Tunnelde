@@ -7,7 +7,7 @@ export interface HostDetailModel extends WindowModelAppearance {
     host: Host | null;
     target: HostPanelTarget | null;
     groupName?: string;
-    hostCount: number;
+    returnForEdit?: boolean;
     allowMove: boolean;
     forwarding: ForwardingReadData;
   };

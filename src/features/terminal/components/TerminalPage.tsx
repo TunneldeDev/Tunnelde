@@ -1,7 +1,7 @@
 import type { FitAddon } from "@xterm/addon-fit";
 import type { Terminal } from "@xterm/xterm";
 import { Activity, Clock, FolderTree, List, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { TerminalViewServices } from "../runtime/terminalViewServices";
 
@@ -21,8 +21,10 @@ import { useSettings } from "@/store/preferences/settings";
 import { useSsh } from "@/store/session/ssh";
 import { useWorkspace } from "@/store/workspace";
 import { TerminalSurface } from "./TerminalSurface";
+import { TerminalCommandSuggestion } from "./TerminalCommandSuggestion";
 import { registerTerminalCheckpoint, takeTerminalCheckpoint } from "../runtime/terminalCheckpoint";
 import { localTerminalSettings } from "../runtime/terminalRuntime";
+import { sessionSuggestionHistory } from "../runtime/terminalSuggestionHistory";
 
 interface TerminalPageProps {
   sessionId: string;
@@ -30,6 +32,7 @@ interface TerminalPageProps {
 }
 
 export function TerminalPage({ sessionId, active }: TerminalPageProps) {
+  const suggestionHistory = useMemo(() => sessionSuggestionHistory(sessionId), [sessionId]);
   const session = useSsh((state) => state.sessions.find((item) => item.id === sessionId) ?? null);
   const disconnecting = useSsh((state) => state.disconnectingSessionIds.includes(sessionId));
   return (
@@ -42,6 +45,7 @@ export function TerminalPage({ sessionId, active }: TerminalPageProps) {
         disconnecting,
         settings: localTerminalSettings,
         io: api,
+        suggestionHistory,
         events,
         disconnect: (id) => useSsh.getState().disconnect(id),
         openProcesses: (session) => useWorkspace.getState().openProcesses(session),
@@ -169,7 +173,7 @@ export function TerminalPageView({
     }
   }, [sessionId]);
 
-  useTerminalSession({
+  const { instance, suggestions } = useTerminalSession({
     containerRef,
     sessionId,
     setBridge,
@@ -312,7 +316,25 @@ export function TerminalPageView({
             ]);
           }}
         >
-          <div className="terminal-surface" ref={containerRef} />
+          <div className="terminal-surface" ref={containerRef}>
+            {instance &&
+              active &&
+              services.native &&
+              !services.staged &&
+              !services.closed &&
+              !closed &&
+              !disconnecting &&
+              preferences.terminalCommandSuggestions && (
+                <TerminalCommandSuggestion
+                  key={session?.hostId}
+                  terminal={instance}
+                  controlsRef={suggestions}
+                  checkpointing={checkpointingRef}
+                  hostId={session?.hostId ?? null}
+                  history={services.suggestionHistory}
+                />
+              )}
+          </div>
         </div>
       </Surface>
     </div>

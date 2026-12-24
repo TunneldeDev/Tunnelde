@@ -5,6 +5,7 @@ use crate::db::Database;
 fn full_profile_preserves_terminal_clipboard_and_advanced_shortcut_preferences() {
     let settings: Settings = serde_json::from_value(serde_json::json!({
         "terminalApplicationClipboard": false,
+        "terminalCommandSuggestions": true,
         "shortcutRules": {"terminal.paste":{"Mod+V":{"priority":300,"propagation":"continue"}}},
         "showShortcutDetails": true
     }))
@@ -13,6 +14,7 @@ fn full_profile_preserves_terminal_clipboard_and_advanced_shortcut_preferences()
     let parsed = normalize(snapshot.clone()).unwrap();
     assert_eq!(parsed, snapshot);
     assert_eq!(parsed["terminalApplicationClipboard"], false);
+    assert_eq!(parsed["terminalCommandSuggestions"], true);
     assert_eq!(
         parsed["shortcutRules"]["terminal.paste"]["Mod+V"]["priority"],
         300

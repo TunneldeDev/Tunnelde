@@ -5,6 +5,7 @@ import {
   FileInput,
   FileOutput,
   FolderClosed,
+  LayoutDashboard,
   FolderPlus,
   Pencil,
   Plus,
@@ -160,6 +161,7 @@ function HostTreeView() {
       ...builtinHostColumns(hosts, groups, {
         name: t("host.name"),
         address: t("host.address"),
+        protocol: t("host.protocol"),
         user: t("host.username"),
         port: t("host.port"),
         group: t("host.group"),
@@ -414,6 +416,13 @@ function HostTreeView() {
         </IconButton>
         <IconButton size="sm" label={t("sidebar.newGroup")} onClick={() => openGroupDialog()}>
           <FolderPlus size={15} />
+        </IconButton>
+        <IconButton
+          size="sm"
+          label={t("serverOverview.title")}
+          onClick={() => void run({ operation: "serverOverview" })}
+        >
+          <LayoutDashboard size={15} />
         </IconButton>
         <HostListViewMenu columns={allColumns} />
       </PanelHeader>

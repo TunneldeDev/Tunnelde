@@ -35,7 +35,9 @@ import { ContextMenuHost } from "@/components/ui/overlay/ContextMenu";
 
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
 
-vi.mock("@/lib/session/connections/connectHost", () => ({ connectHostDirectly: vi.fn(async () => undefined) }));
+vi.mock("@/lib/session/connections/connectHost", () => ({
+  connectHostDirectly: vi.fn(async () => undefined),
+}));
 
 const host = (id: string, name: string, sortOrder: number): Host => ({
   id,
@@ -43,9 +45,13 @@ const host = (id: string, name: string, sortOrder: number): Host => ({
   name,
   host: `${id}.example.com`,
   port: 22,
+  protocol: "ssh",
   username: "root",
   authMethod: "password",
   keyPath: null,
+  serialDevice: null,
+  baudRate: null,
+  serialOptions: null,
   favorite: false,
   color: null,
   tags: [],
@@ -74,7 +80,6 @@ beforeEach(() => {
   useContextMenu.setState({ menu: null });
   useHosts.setState({ hosts: [host("a", "alpha", 0), host("b", "beta", 1)], groups: [] });
   useDialogs.setState({
-    openHost: vi.fn(),
     openGroup: vi.fn(),
     openConnect: vi.fn(),
     confirm: vi.fn(),
@@ -105,8 +110,12 @@ describe("HostTree keyboard navigation", () => {
       fireEvent.keyDown(tree, { key: "ArrowDown" });
       expect(tree.getAttribute("aria-activedescendant")).toBe("host-1");
       expect(icon).toHaveBeenCalledTimes(2);
-      expect(screen.getByText("Row 0").closest(".host-row")?.getAttribute("aria-selected")).toBe("false");
-      expect(screen.getByText("Row 1").closest(".host-row")?.getAttribute("aria-selected")).toBe("true");
+      expect(screen.getByText("Row 0").closest(".host-row")?.getAttribute("aria-selected")).toBe(
+        "false",
+      );
+      expect(screen.getByText("Row 1").closest(".host-row")?.getAttribute("aria-selected")).toBe(
+        "true",
+      );
     } finally {
       icon.mockRestore();
     }
@@ -238,8 +247,13 @@ describe("HostTree keyboard navigation", () => {
       Array.from(document.querySelectorAll(`[data-host-id="${id}"] [data-host-field]`)).map(
         (field) => field.getAttribute("data-host-field"),
       );
-    expect(fields("a")).toEqual(["plugin/inventory/cost", "user", "plugin/inventory/managed"]);
-    expect(fields("b")).toEqual(["plugin/inventory/cost", "user"]);
+    expect(fields("a")).toEqual([
+      "plugin/inventory/cost",
+      "user",
+      "protocol",
+      "plugin/inventory/managed",
+    ]);
+    expect(fields("b")).toEqual(["plugin/inventory/cost", "user", "protocol"]);
     expect(
       document.querySelector('[data-host-id="a"] [data-host-field="plugin/inventory/cost"]')
         ?.textContent,
@@ -259,14 +273,14 @@ describe("HostTree keyboard navigation", () => {
         },
       }),
     );
-    expect(fields("a")).toEqual(["address"]);
-    expect(fields("b")).toEqual(["address"]);
+    expect(fields("a")).toEqual(["address", "protocol"]);
+    expect(fields("b")).toEqual(["address", "protocol"]);
   });
 
   it("keeps field visibility after view changes and leaves a name-only tree compact", () => {
     const preferences = {
       ...defaultHostListPreferences(),
-      hidden: ["address", "user", "port", "group"],
+      hidden: ["address", "protocol", "user", "port", "group"],
     };
     useSettings.setState({ settings: { ...DEFAULT_SETTINGS, hostList: preferences } });
     render(<HostTree />);
@@ -286,7 +300,13 @@ describe("HostTree keyboard navigation", () => {
     useHosts.getState().setSourceHosts([
       {
         ...host("source:one", "Dynamic node", 0),
-        source: { pluginId: "inventory", pluginName: "Inventory", id: "cloud", label: "Cloud", entryId: "one" },
+        source: {
+          pluginId: "inventory",
+          pluginName: "Inventory",
+          id: "cloud",
+          label: "Cloud",
+          entryId: "one",
+        },
       },
     ]);
     render(<HostTree />);
@@ -522,7 +542,7 @@ describe("HostTree keyboard navigation", () => {
     const input = screen.getByRole("combobox", { name: "Search hosts" });
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: "@" } });
-    expect(screen.getAllByRole("option")).toHaveLength(8);
+    expect(screen.getAllByRole("option")).toHaveLength(9);
     expect(screen.getByRole("option", { name: /@tag:/ })).toBeTruthy();
     expect(screen.queryByRole("option", { name: /PublicNet/ })).toBeNull();
     fireEvent.change(input, { target: { value: "@tag:PublicNet" } });

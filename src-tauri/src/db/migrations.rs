@@ -97,4 +97,26 @@ CREATE TABLE host_plugin_fields (
     include_str!("../services/credentials/bindings/schema.sql"),
     include_str!("../services/mounts/schema.sql"),
     include_str!("../vault/secure/schema.sql"),
+    r#"
+ALTER TABLE hosts ADD COLUMN protocol TEXT NOT NULL DEFAULT 'ssh';
+ALTER TABLE hosts ADD COLUMN serial_device TEXT;
+ALTER TABLE hosts ADD COLUMN baud_rate INTEGER;
+ALTER TABLE hosts ADD COLUMN serial_options TEXT;
+"#,
+    r#"
+CREATE TABLE rdp_certificates (
+    host TEXT NOT NULL,
+    port INTEGER NOT NULL CHECK (port BETWEEN 1 AND 65535),
+    fingerprint TEXT NOT NULL,
+    revision TEXT NOT NULL,
+    PRIMARY KEY (host, port)
+);
+"#,
+    r#"
+ALTER TABLE rdp_certificates ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE desktop_host_options (
+    host_id TEXT PRIMARY KEY REFERENCES hosts(id) ON DELETE CASCADE,
+    options TEXT NOT NULL
+);
+"#,
 ];

@@ -8,7 +8,8 @@ export function closeTab(tab: WorkspaceTab): void {
   const editors = useEditors.getState();
   const workspace = useWorkspace.getState();
 
-  if (tab.kind === "editor" && editors.isDirty(tab.id)) {
+  if (tab.hostEdit?.saving) return;
+  if (tab.hostEdit?.dirty || (tab.kind === "editor" && editors.isDirty(tab.id))) {
     useDialogs.getState().confirm({
       title: i18n.t("editor.discardTitle"),
       body: i18n.t("editor.discardBody", { name: tab.title }),
@@ -16,7 +17,7 @@ export function closeTab(tab: WorkspaceTab): void {
       danger: true,
       onConfirm: () => {
         workspace.close(tab.id);
-        editors.discard(tab.id);
+        if (tab.kind === "editor") editors.discard(tab.id);
       },
     });
     return;

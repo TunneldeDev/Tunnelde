@@ -1,3 +1,4 @@
+import type { DesktopHostOptions, DesktopHostTarget } from "./desktopHosts";
 import type { ConnectionRoute, ProxyProfile } from "./network";
 import type { Host, HostInput, Settings } from "./types";
 
@@ -9,6 +10,10 @@ export interface HostEdit {
   id: string | null;
   input: HostInput;
   route: ConnectionRoute;
+  desktop?: {
+    previous?: { target: DesktopHostTarget; options: DesktopHostOptions };
+    options: DesktopHostOptions;
+  };
   credential: CredentialChange;
 }
 export interface HostSaved {

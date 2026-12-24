@@ -8,7 +8,6 @@ import { Plus, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
-import { useDialogs } from "@/store/ui/dialogs";
 import type { Host } from "@/lib/api/types";
 import { ForwardRuleEditor } from "./components/ForwardRuleEditor";
 import { ForwardingSurface } from "./components/ForwardingSurface";
@@ -25,17 +24,7 @@ export type { ForwardRule } from "./model/contract";
 export { forwardingSavePayload } from "./model/payload";
 
 export function ForwardingSection(props: { host: Host; embedded?: boolean }) {
-  const { t } = useTranslation();
-  const openHost = useDialogs((state) => state.openHost);
-  if (props.host.source)
-    return (
-      <section className="card">
-        <p className="connect__hint">{t("hostSources.configureHint")}</p>
-        <Button variant="secondary" size="sm" onClick={() => openHost(props.host)}>
-          {t("hostSources.saveCopy")}
-        </Button>
-      </section>
-    );
+  if (props.host.source) return null;
   return (
     <ForwardingHostSection
       {...props}

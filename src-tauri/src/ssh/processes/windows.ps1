@@ -22,6 +22,24 @@ try {
             read = $p.ReadTransferCount; written = $p.WriteTransferCount
         }
     })
+    if ($tunneldeCollectListeners) {
+    $listenerMap = @{}
+    foreach ($protocol in @('tcp', 'udp')) {
+        try {
+            $endpoints = if ($protocol -eq 'tcp') { @(Get-NetTCPConnection -State Listen -ErrorAction Stop) } else { @(Get-NetUDPEndpoint -ErrorAction Stop) }
+            foreach ($endpoint in $endpoints) {
+                $ownerId = [int]$endpoint.OwningProcess
+                if (-not $listenerMap.ContainsKey($ownerId)) { $listenerMap[$ownerId] = @() }
+                if ($listenerMap[$ownerId].Count -lt 256) {
+                    $listenerMap[$ownerId] += @{ protocol = $protocol; address = [string]$endpoint.LocalAddress; port = [uint16]$endpoint.LocalPort }
+                }
+            }
+        } catch {}
+    }
+    foreach ($entry in $items) {
+        if ($listenerMap.ContainsKey([int]$entry.pid)) { $entry.listeners = @($listenerMap[[int]$entry.pid]) }
+    }
+    }
     $snapshot = @{ cores = [uint32]$cores; memory = [uint64]$os.TotalVisibleMemorySize * 1024; items = $items }
     [Console]::WriteLine('#process-windows')
     [Console]::WriteLine((ConvertTo-Json -InputObject $snapshot -Depth 4 -Compress))

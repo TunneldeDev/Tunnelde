@@ -45,21 +45,41 @@ jobs:
   web:
     name: Web checks
     needs: changes
-    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (github.event_name != 'pull_request' || needs.changes.outputs.web == 'true')
+    if: needs.changes.outputs.web == 'true'
     steps:
       - name: Test CI
         run: ${command}
+  web-tests:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    strategy:
+      matrix:
+        shard: ["1/2", "2/2"]
+    steps:
+      - name: Frontend tests
+        run: pnpm exec vitest run --shard=\${{ matrix.shard }}
   required-web:
     name: Web
-    needs: [changes, web]
-    if: always()
+    needs: [changes, web, web-tests]
+    if: always() && github.event_name != 'push' && !github.event.pull_request.draft
     steps:
       - name: Require web checks when selected
         env:
+          LIMITED: \${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+          CHANGES: \${{ needs.changes.result }}
           SELECTED: \${{ needs.changes.outputs.web }}
           RESULT: \${{ needs.web.result }}
+          SECONDARY: \${{ needs.web-tests.result }}
         run: |
-          if [ "$SELECTED" = true ] && [ "$RESULT" != success ]; then exit 1; fi
+          test "$CHANGES" = success
+          if [ "$LIMITED" = true ] && [ "$SELECTED" = false ]; then
+            test "$RESULT" = skipped
+            test "$SECONDARY" = skipped
+            exit 0
+          fi
+          test "$SELECTED" = true
+          test "$RESULT" = success
+          test "$SECONDARY" = success
 `;
   const files = new Map([
     ["package.json", "{}"],
@@ -157,11 +177,40 @@ test("selected test jobs are protected by an always-running failure-propagating 
   const original = setup.files.get(ciPath);
   assert.deepEqual(checkDevelopmentRules(setup), []);
   for (const change of [
-    (ci) => ci.replace("needs.changes.outputs.web == 'true'", "needs.changes.outputs.web == 'false'"),
-    (ci) => ci.replace("needs: [changes, web]", "needs: [changes]"),
+    (ci) =>
+      ci.replace("needs.changes.outputs.web == 'true'", "needs.changes.outputs.web == 'false'"),
+    (ci) => ci.replace("[changes, web, web-tests]", "[changes, web-tests]"),
+    (ci) => ci.replace("[changes, web, web-tests]", "[changes, web]"),
     (ci) => ci.replace("if: always()", "if: success()"),
-    (ci) => ci.replace("[ \"$RESULT\" != success ]", "[ \"$RESULT\" = success ]"),
-    (ci) => ci.replace("name: Web\n    needs: [changes, web]", "name: Optional Web\n    needs: [changes, web]"),
+    (ci) => ci.replace("github.base_ref == 'dev'", "github.base_ref == 'main'"),
+    (ci) => ci.replace('test "$RESULT" = skipped', "true"),
+    (ci) => ci.replace('test "$RESULT" = success', 'test "$RESULT" != success'),
+    (ci) => ci.replace("needs.web-tests.result", "needs.web.result"),
+    (ci) => ci.replace("name: Web\n", "name: Optional Web\n"),
+  ]) {
+    setup.files.set(ciPath, change(original));
+    rejects(setup, /not an unconditional command in a job required by both branches/);
+  }
+});
+
+test("frontend evidence requires every shard and a blocking summary", () => {
+  const setup = fixture();
+  const path = "tests/example.test.ts";
+  setup.files.set(path, setup.files.get(testPath));
+  setup.rules["owner-only"].checks[0].path = path;
+  setup.runners["node-ci"] = {
+    job: "web-tests",
+    step: "Frontend tests",
+    kind: "vitest",
+    command: "pnpm exec vitest run --shard=${{ matrix.shard }}",
+  };
+  assert.deepEqual(checkDevelopmentRules(setup), []);
+  const original = setup.files.get(ciPath);
+  for (const change of [
+    (ci) => ci.replace('"1/2", "2/2"', '"1/2"'),
+    (ci) => ci.replace('"2/2"', '"1/2"'),
+    (ci) => ci.replace("shard: [", 'exclude: [{shard: "1/2"}]\n        shard: ['),
+    (ci) => ci.replace('test "$SECONDARY" = success', "true"),
   ]) {
     setup.files.set(ciPath, change(original));
     rejects(setup, /not an unconditional command in a job required by both branches/);
@@ -171,7 +220,10 @@ test("selected test jobs are protected by an always-running failure-propagating 
 test("expands a composed package runner into its selected leaf commands", () => {
   const setup = fixture();
   const command = "pnpm verify:all";
-  setup.files.set(ciPath, setup.files.get(ciPath).replace("node --test scripts/ci/development/*.test.mjs", command));
+  setup.files.set(
+    ciPath,
+    setup.files.get(ciPath).replace("node --test scripts/ci/development/*.test.mjs", command),
+  );
   setup.runners["node-ci"] = {
     job: "web",
     step: "Test CI",

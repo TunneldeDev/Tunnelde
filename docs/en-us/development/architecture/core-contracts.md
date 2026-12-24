@@ -171,7 +171,6 @@ locked.
 >   - !case `policy_rejects_out_of_range_custom_values`
 >   - !case `managed_key_reference_reads_encrypted_content_and_cleans_failed_publication`
 >   - !case `migration_protects_existing_managed_key_and_keeps_it_readable`
->
 > - !check [rust-tests](../../../../src-tauri/src/platform/ipc_authority/tests.rs)
 >   - !case `locked_workspace_admits_unlock_and_rejects_product_commands`
 >
@@ -295,3 +294,128 @@ metadata, input/result schemas, transport and errors. Earlier 0.x packages remai
 valid upgrade sources without claiming that stable declaration. The package
 report records whether the stable floor was verified; seven successful calls
 alone do not establish it.
+
+## Embedded RDP ownership
+
+The main window owns private RDP sessions in `platform/rdp`. Session UUIDs and
+native generations reject late input, frame reads and stale certificate decisions.
+Each session owns a cancellable client worker, bounded output queue and framebuffer.
+Snapshots carry safe status, endpoint identity and certificate observations. Frame reads reconstruct a
+full image after missed delivery and return an empty payload when unchanged.
+The frontend keeps ordered input, translates contained coordinates and releases
+pressed keys/buttons when focus is lost. Hidden tabs suspend rendering and resizing.
+RDP views transfer through the native panel lease protocol. The panel gateway binds
+each request to its current document and lease while the original RDP commands remain
+main-window-only. A transfer stages the same native session, privately moves an unsent
+password draft, and freezes input until ownership commits. Hiding, moving and returning
+preserve the session generation. Passwords never enter panel capsules or models.
+Login preflight admits one attempt per view. Hiding or closing the view retires an
+attempt before it starts a native connection. Pure pointer moves leave two input
+queue slots available for lossless input by holding spare permits only while
+reserving and sending each move. A move that cannot preserve this headroom is
+discarded without retaining it for replay or changing the session or held
+key/button state. Lossless input that cannot enter the queue still cancels the
+session to prevent stuck keys or text sent with incomplete modifier transitions.
+Accepted input keeps its queue order.
+A closed receiver rejects input without cancelling the worker, which owns the
+terminal or recovery decision. Ownership releases follow the same distinction.
+
+Resolution requests also leave two release slots free. When the queue is busy,
+the worker retains only the latest unsent size and retries admission every 50 ms.
+While waiting for the new frame, further pointer motion requires progress on
+the client's input queue so repeated moves cannot crowd out clicks.
+After eight seconds without a matching desktop frame, session reads expose the
+pending dimensions and request ID. The visible active owner can confirm recovery
+through the existing input lease, generation and epoch checks. The worker checks
+the ID and pending state and handles confirmation outside the busy input queue.
+A matching frame retires the prompt. An idle desktop alone never triggers it.
+An IronRDP display fallback or a confirmed stalled resize uses the same bounded
+recovery path as transport loss. A fresh client requests the most recent size
+with a minimum login size of 640 × 480. The replacement does not replay the old
+queue or repeat a resize if the server negotiated a different size.
+
+After the first desktop frame, a typed transient socket failure can start up to
+three automatic reconnection attempts, delayed by 1, 3 and 6 seconds within a
+45-second recovery window. Each attempt has at most 12 seconds to deliver its
+first frame. The native worker retains the originally admitted Zeroizing login
+request and constructs a fresh client, verifier observation, input queue and
+clipboard backend for the same endpoint and identity. Standard reauthentication
+lets the server choose whether to resume its desktop. Built-in ARC stays disabled.
+Enabled channels can announce current clipboard/device state during fresh setup.
+Dropping old queues does not promise continuity of clipboard file transfers or
+remote drive operations. Those OS/server behaviors require separate acceptance.
+Initial failures and graceful disconnects never start retries. Retry socket setup
+failures and timeouts may consume the remaining budget. Authentication, denial,
+certificate, negotiation and protocol failures stop recovery. Since the client
+has no public connection subphase event, EOF/reset during negotiation or login is
+also terminal. Informational logon notifications and warnings preserve the session.
+
+The logical session generation and window lease survive recovery. An input epoch
+advances before every retry, rejecting commands dispatched before the interruption.
+Old clients and their queues are dropped before replacement. Held input, frames
+and frontend render/input bookkeeping are reset, and only a fresh frame admits
+input again. Recovery does not record another host use or save a profile. Cancel,
+close, vault lock and generation retirement cancel backoff and setup. Changed
+certificate trust during recovery requires a fresh explicit login and review.
+Credentials never enter snapshots or persistence and are released with the worker.
+
+Document visibility gates frame polling and resize requests independently of
+panel visibility. Hide releases held input. Restore and canvas context recovery
+request a complete frame. A retired surface cannot report a late failure, and
+unavailable-frame rejections reconcile with native session state before notifying.
+Sample recurring input, session and frame errors independently. Keep only the
+operation and safe IPC metadata, excluding request bodies and endpoint identities.
+
+A saved RDP profile hydrates only after the mounted view has an active, visible
+native owner and its private password transport is ready. A completed load survives
+deactivation and hiding, preserving unsent password/domain drafts and the Remember
+choice without another vault read. An interrupted initial load retries on activation.
+Late results cannot replace a newer draft. Saved destination or login identity changes
+and vault lock/unlock invalidate that completion. Profile-populated login controls
+wait for initial hydration, while endpoint edits can still detach the saved identity.
+Capture keeps passwords in the private handoff transport. A completed profile's
+nonsecret identity marker accompanies the complete login/display/options/Remember
+capsule. After ownership commits, the destination inherits that completion only
+for its initial saved identity and security epoch, preserving the exact draft
+without another vault read. Fresh or unhydrated views still load their profile.
+Every private password flush binds the exact saved host ID and login text (host,
+port, username and domain) to a fresh opaque receipt. Only that receipt and identity
+can read the draft through an authorized owned or staged target. An absent,
+security-revoked, connection-cleared or replaced draft returns null, while an
+intentionally empty draft returns an empty string. Capsules carry only the receipt.
+This change is confined to the internal panel gateway and preserves native document,
+lease, saved-target and freeze checks. Missing or mismatched receipts and failed
+private reads reject staged handoff readiness so ownership can roll back.
+An authorized already-owned remount with a missing or mismatched receipt instead
+retains validated nonsecret fields, clears its password and permits manual input.
+It suppresses initial saved-profile hydration, so the old checkpoint cannot revive
+or replace the user's draft with a vault password. Authorization and transport errors
+still block readiness. Identity or security changes retain normal invalidation.
+Explicit Connect and settings reconnect can load a remembered password again
+for the exact saved target and domain. Validate view ownership, active span,
+draft and security generation before using a late result. A manually cleared
+password stays empty. Check credentials before disconnecting an existing desktop. If the user also
+requested new host defaults, complete that write before disconnecting.
+
+Login capture accepts bounded partial text, including empty fields, rather than
+requiring a connectable endpoint. Host, port, username and domain limits are 253, 5,
+512 and 255 UTF-16 code units, within the existing 1 MiB capsule limit. Probe and
+connect still validate the endpoint. Identity and password edits invalidate pending
+captures and private reads. Async checkpoint and move captures retain their existing
+exclusive reservation, including late writes, so a delayed checkpoint cannot overwrite
+a successful move's private proof. A checkpoint flushed without publication becomes
+a stale receipt and follows the owned-remount recovery above. Queued profile saves belong to their
+original active span, saved identity and security epoch. Hiding and resuming never
+revive an old write or its error. A write already admitted to native may still finish.
+
+Normal TLS certificate/name validation precedes endpoint-scoped certificate
+exceptions. A credential-free negotiation/TLS preflight can observe a failed handshake before login; the actual authenticated connection independently verifies its certificate. Only an observed failed handshake can create a review. Trust commits
+compare the previous exception revision under a database transaction. Approval consumes at most one native private retry. Cancellation, successful authentication and noncertificate failures drop that retry. Saved RDP/VNC passwords use immutable vault bindings with destination and security-generation checks; nonsecret domain/display/fit options live in a separate host-owned table. Session display changes stay local to the tab by default. An explicit save compares the destination, domain and previously loaded options in the same transaction as the options update. Separate credential commands check the domain and never write options. Host previews read display metadata only. The host editor uses `inspect` to read preferences and immutable binding presence without retrieving a password. The private editor command checks the inspected destination and options before committing fields, route and options in one transaction. An RDP domain change detaches the previous password in that transaction. Vault writes follow the commit and can be retried on the saved host. Moved RDP views can access only the saved credential target admitted by main and must still hold the current active lease. Passwords remain
+inside the login attempt and native client, and never enter snapshots, workspace
+persistence or protocol diagnostics. Tab movement retains session ownership. Explicit
+close, cancellation, vault lock, page reload and app exit cancel the worker, including
+during connection setup. Restored workspaces require authentication again.
+
+Regression evidence lives in `platform/rdp/tests.rs`, `platform/rdp/certificate.rs`,
+`platform/rdp/input.rs`, `platform/rdp/worker/tests.rs` and `tests/features/rdp`. Live-server acceptance covers
+Windows/xrdp sign-in, cursor, IME, resize and certificate replacement.

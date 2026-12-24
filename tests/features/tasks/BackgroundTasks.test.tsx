@@ -12,6 +12,7 @@ import {
   type BackgroundTask,
 } from "@/lib/tasks/background";
 import { useBackgroundTaskPanel } from "@/store/backgroundTaskPanel";
+import { readStylesheet } from "../../support/readStylesheet";
 
 let dispose: (() => void) | undefined;
 beforeEach(async () => {
@@ -72,6 +73,31 @@ it("mixes sources, hides optional tasks and does not count invisible work", () =
       .getAttribute("aria-valuenow"),
   ).toBe("30");
   expect(screen.getByText("30%")).toBeTruthy();
+});
+
+it("keeps localized task management labels visible and accessible", () => {
+  render(
+    <>
+      <SidebarContents />
+      <FloatingPanelLayer />
+    </>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Manage tasks" }));
+  const menu = screen.getByRole("menu");
+  expect(menu.classList.contains("background-panel__manage-menu")).toBe(true);
+  expect(
+    screen.getByRole("menuitem", { name: "Force remove all tasks" }).classList.contains("is-danger"),
+  ).toBe(true);
+  const css = readStylesheet("src/features/tasks/backgroundTasks.css");
+  expect(css).toMatch(
+    /\.background-panel__manage-menu\s*\{[^}]*width:\s*min\(320px,\s*calc\(100vw - 16px\)\);/s,
+  );
+  expect(css).toMatch(
+    /\.background-panel__manage-menu \.td-menu__item\s*\{[^}]*height:\s*auto;[^}]*white-space:\s*normal;[^}]*overflow-wrap:\s*anywhere;/s,
+  );
+  expect(css).toMatch(
+    /\.background-panel__manage-menu \.td-menu__item-label\s*\{[^}]*overflow:\s*visible;[^}]*text-overflow:\s*clip;[^}]*white-space:\s*normal;/s,
+  );
 });
 
 it("keeps the same decorative chevron and accessible group name in both disclosure states", () => {

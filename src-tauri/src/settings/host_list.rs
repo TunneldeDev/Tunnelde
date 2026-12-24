@@ -23,6 +23,7 @@ impl Default for HostListPreferences {
             order: vec![
                 "name".into(),
                 "address".into(),
+                "protocol".into(),
                 "user".into(),
                 "port".into(),
                 "group".into(),
@@ -34,7 +35,7 @@ impl Default for HostListPreferences {
     }
 }
 fn key(value: &str) -> bool {
-    if ["name", "address", "user", "port", "group"].contains(&value) {
+    if ["name", "address", "user", "port", "group", "protocol"].contains(&value) {
         return true;
     }
     let parts: Vec<_> = value.split('/').collect();

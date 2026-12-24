@@ -14,6 +14,8 @@ merge that PR with **Create a merge commit** after required checks pass.
   draft. It does not promote incomplete work automatically.
 - Use `pnpm build:local` for intermediate development testing.
   Local builds do not consume Beta milestones.
+- **Prepare Beta** checks the selected development commit on all three platforms before creating a new tag.
+  A failed check or a changed source stops preparation without reserving a number.
 - Failed builds reserve their tag. Retry the same immutable source/tag instead
   of allocating another number. A beta.9 retry is allowed.
 - Do not delete tags to reset a counter, pad numeric identifiers with zeroes,
@@ -48,7 +50,12 @@ already installed newer version.
 
 > !rule-id `beta-publication`
 >
-> Enforce Beta sequence 1–9, immutable retries, no Nightly and no Beta promotion to Latest.
+> Require complete CI before allocating a new Beta in Prepare Beta. Enforce Beta sequence 1–9, immutable retries, no Nightly and no Beta promotion to Latest.
+>
+> - !check [release-tests](../../../../scripts/release/tests/beta-ci.test.mjs)
+>   - !case `a new Beta requires successful CI for the selected dev commit before allocating a number`
+>   - !case `moving either branch or the Beta sequence invalidates a completed preflight`
+>   - !case `Prepare Beta gates writes on a read-only full workflow or an existing tag`
 >
 > - !check [release-tests](../../../../scripts/release/tests/automation.lifecycle.publishing.test.mjs)
 >   - !case `Beta uses versioned manifests, its own immutable tag and does not become latest stable`
@@ -69,6 +76,30 @@ Nightly workflow, and publication rejects creating, resuming or publishing Night
 releases. Use local development builds instead. Historical Nightly versions remain
 readable and comparable for compatibility with existing installations and metadata.
 
+The checked-in version manifests on `dev` use `0.0.0` as a neutral placeholder. A
+release snapshot replaces that placeholder with its target version in the immutable
+tag, while `dev` itself does not carry a user-facing release version.
+
+`pnpm build:local` embeds `X.Y.Z-debug.<hash>` in the application and installer.
+It reads the stable base from the local `upstream/main` reference and uses the
+current commit's abbreviated Git hash. It does not fetch. If the reference is
+unavailable, it reports the checked-in version core as the fallback. Use
+`pnpm build:local --base-version X.Y.Z` to select a base explicitly. For an
+all-digit hash starting with zero, the suffix includes a leading `g` so it
+remains a valid SemVer identifier. The command builds the current working tree
+and leaves the release version files unchanged. It does not create signed
+updater artifacts or allocate a release tag.
+
+Windows local NSIS installers support replacing any existing Tunnelde release or
+debug version in its registered installation directory, including equal versions
+and downgrades. Every local build explicitly sets
+`bundle.windows.allowDowngrades` to `true` in its temporary Tauri config, even
+though Tauri currently defaults to `true`. The overlay retains the application's
+identity and NSIS installation mode. In interactive setup, choose reinstall for
+an equal version or continue without uninstalling for a different version to
+overwrite in place. Release manifests, signing settings and updater signature
+and signed-version verification keep their existing policy.
+
 A build begins as a staging draft. It becomes public only after all four desktop
 targets, signatures and `latest.json` pass verification. Beta versions are
 public prereleases; only the current stable publication becomes Latest.
@@ -85,10 +116,10 @@ needs explicit authorization and a local backup of release metadata and tag
 history. Validate the replacement source before deleting superseded downloads;
 build fresh packages from that source and verify them before publication.
 Never rename old binaries as the replacement. Reusing a version is a maintenance
-exception, not a way to reset Beta allocation. Existing installations at the same
-or a higher version need manual installation: update checks do not offer an
-equal version or an automatic downgrade. Deleting a remote tag does not change
-the version embedded in installed software.
+exception, not a way to reset Beta allocation. Equal-version replacements require
+manual installation. The updater offers a rollback only after a manual check
+of the official release source and requires confirmation before installation.
+Deleting a remote tag does not change the version embedded in installed software.
 
 See [release operations](releases.md) for workflow triggers and recovery.
 [简体中文](../../../zh-cn/development/release/versioning.md)

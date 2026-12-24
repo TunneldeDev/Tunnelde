@@ -1,7 +1,7 @@
 import { useTaskPanelModel } from "@/lib/panels/models/taskModel";
 import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/state/viewState";
-import { ListTodo, CheckCheck, ChevronDown } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
+import { ListTodo, CheckCheck, ListChecks, ShieldAlert, Trash2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { PanelHeader, useWorkbenchPanel } from "@/components/layout/panels/WorkbenchPanel";
@@ -12,13 +12,15 @@ import {
   isFinishedTask,
   isListedTask,
   canClearBackgroundTask,
-  type BackgroundTaskEntry,
 } from "@/lib/tasks/background";
 import { useBackgroundTaskPanel } from "@/store/backgroundTaskPanel";
-import { taskPresentation } from "./presentation";
-import { BackgroundTaskRow } from "./BackgroundTaskRow";
+import { TaskGroup } from "./TaskGroup";
+import type { BackgroundTaskEntry } from "@/lib/tasks/background";
 import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
+import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
+import { ConfirmDialog } from "@/components/ui/overlay/ConfirmDialog";
+import { usePanelInteraction, type PanelInteractionRelease } from "@/lib/panels/state/interaction";
 import { BackgroundTasksSurface } from "./components/BackgroundTasksSurface";
 import "./backgroundTasks.css";
 
@@ -109,69 +111,6 @@ export function BackgroundTaskStatusButton({ floating = false }: { floating?: bo
   );
 }
 
-function TaskGroup({
-  name,
-  stateKey,
-  items,
-  now,
-  headingRef,
-  defaultOpen = true,
-}: {
-  name: string;
-  stateKey: string;
-  items: BackgroundTaskEntry[];
-  now: number;
-  headingRef?: Ref<HTMLButtonElement>;
-  defaultOpen?: boolean;
-}) {
-  const { t } = useTranslation();
-  const model = useTaskPanelModel();
-  const [expanded, setExpanded] = usePanelViewState(
-    stateKey + ":expanded",
-    defaultOpen,
-    (v): v is boolean => typeof v === "boolean",
-  );
-  const [limit, setLimit] = usePanelViewState(
-    stateKey + ":limit",
-    20,
-    (v): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 20 && v <= 100_000,
-  );
-  if (!items.length) return null;
-  return (
-    <section className="background-group">
-      <button
-        ref={headingRef}
-        className="background-group__heading"
-        type="button"
-        aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
-      >
-        <ChevronDown size={14} aria-hidden="true" />
-        <span>{name}</span>
-        <span className="background-group__count">{items.length}</span>
-      </button>
-      {expanded ? (
-        <>
-          {items.slice(0, limit).map((task) => {
-            const View = taskPresentation(task.source) ?? BackgroundTaskRow;
-            return <View key={model.viewKey(task)} task={task} now={now} />;
-          })}
-          {items.length > limit ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="background-group__more"
-              onClick={() => setLimit(limit + 20)}
-            >
-              {t("tasks.more", { count: items.length - limit })}
-            </Button>
-          ) : null}
-        </>
-      ) : null}
-    </section>
-  );
-}
-
 /** Compatibility export; presentation is now the shared floating layer. */
 export { FloatingPanelLayer as BackgroundTasks } from "@/components/layout/sidebar/SidebarDock";
 
@@ -186,6 +125,26 @@ export function DockedBackgroundTasks() {
   const embedded = scope?.location !== "floating";
   const [now, setNow] = useState(Date.now);
   const [clearing, setClearing] = useState(false);
+  const [selectionMode, setSelectionMode] = usePanelViewState(
+    "tasks:selectionMode",
+    false,
+    (v): v is boolean => typeof v === "boolean",
+  );
+  const [selected, setSelected] = usePanelViewState(
+    "tasks:selected",
+    [] as string[],
+    (v): v is string[] => Array.isArray(v) && v.every((key) => typeof key === "string"),
+  );
+  const [request, setRequest] = useState<{
+    kind: "all" | "unfinished" | "removed";
+    tasks: BackgroundTaskEntry[];
+    run: typeof model.run;
+  } | null>(null);
+  const confirm = request?.kind;
+  const requesting = useRef(false);
+  const [managing, setManaging] = useState(false);
+  const acquireInteraction = usePanelInteraction();
+  const interaction = useRef<PanelInteractionRelease | null>(null);
   const clearingRef = useRef(false);
   const attentionHeading = useRef<HTMLButtonElement>(null);
   const dismissedHeading = useRef<HTMLButtonElement>(null);
@@ -227,6 +186,89 @@ export function DockedBackgroundTasks() {
       setClearing(false);
     }
   };
+  const selectable = allItems.filter((item) => item.visible !== false);
+  const selectedTasks = selectable.filter((item) => selected.includes(item.key));
+  const selectedActive = selectedTasks.filter((task) => !task.dismissed);
+  const selectedRemoved = selectedTasks.filter((task) => task.dismissed);
+  const requestManagement = async (
+    kind: "all" | "unfinished" | "removed",
+    tasks: BackgroundTaskEntry[],
+  ) => {
+    if (requesting.current || managing || !tasks.length) return;
+    requesting.current = true;
+    try {
+      interaction.current = await acquireInteraction();
+      setRequest({ kind, tasks, run: model.run });
+    } catch (error) {
+      toast(presentError(error), "error");
+    } finally {
+      requesting.current = false;
+    }
+  };
+  const releaseInteraction = async () => {
+    const release = interaction.current;
+    interaction.current = null;
+    if (release) await release().catch((error) => toast(presentError(error), "error"));
+  };
+  const manageSelection = async () => {
+    if (managing || !request) return;
+    setManaging(true);
+    try {
+      const operation = request.kind === "removed" ? "delete" : "forceRemove";
+      for (const task of request.tasks) {
+        try {
+          await request.run(task, operation, interaction.current?.id);
+        } catch (error) {
+          toast(presentError(error), "error");
+        }
+      }
+      setSelected([]);
+      setSelectionMode(false);
+      setRequest(null);
+    } finally {
+      await releaseInteraction();
+      setManaging(false);
+    }
+  };
+  const menu: MenuAction[] = [
+    {
+      label: t(selectionMode ? "tasks.selectionDone" : "tasks.selectTasks"),
+      icon: <ListChecks size={14} />,
+      checked: selectionMode,
+      checkable: "checkbox",
+      onSelect: () => {
+        setSelectionMode(!selectionMode);
+        setSelected([]);
+      },
+    },
+    {
+      label: t("tasks.forceRemoveAll"),
+      icon: <ShieldAlert size={14} />,
+      danger: true,
+      disabled: !items.length,
+      separatorBefore: true,
+      onSelect: () => void requestManagement("all", items),
+    },
+    {
+      label: t("tasks.forceRemoveUnfinished"),
+      icon: <ShieldAlert size={14} />,
+      danger: true,
+      disabled: !items.some((task) => !isFinishedTask(task)),
+      onSelect: () =>
+        void requestManagement(
+          "unfinished",
+          items.filter((task) => !isFinishedTask(task)),
+        ),
+    },
+    {
+      label: t("tasks.permanentlyDeleteRemoved"),
+      icon: <Trash2 size={14} />,
+      danger: true,
+      disabled: !dismissed.length,
+      separatorBefore: true,
+      onSelect: () => void requestManagement("removed", dismissed),
+    },
+  ];
   return (
     <PanelViewStateGroup name="tasks.rows">
       <div className="background-panel is-embedded">
@@ -249,7 +291,64 @@ export function DockedBackgroundTasks() {
               </span>
             ) : null}
           </Button>
+          <Menu
+            label={t("tasks.manage")}
+            items={menu}
+            menuClassName="background-panel__manage-menu"
+          />
+          {selectionMode ? (
+            <span className="background-panel__selection">
+              {t("tasks.selectedCount", { count: selectedTasks.length })}
+            </span>
+          ) : null}
+          {selectionMode && selectedActive.length > 0 ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => void requestManagement("all", selectedActive)}
+            >
+              {t("tasks.forceRemoveSelected")}
+            </Button>
+          ) : null}
+          {selectionMode && selectedRemoved.length > 0 ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => void requestManagement("removed", selectedRemoved)}
+            >
+              {t("tasks.permanentlyDeleteSelected")}
+            </Button>
+          ) : null}
         </div>
+        {selectionMode ? (
+          <div className="background-panel__selection-actions">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setSelected(selectable.map((task) => task.key))}
+            >
+              {t("tasks.selectAll")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setSelected([])}
+              disabled={!selected.length}
+            >
+              {t("tasks.clearSelection")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setSelectionMode(false);
+                setSelected([]);
+              }}
+            >
+              {t("tasks.cancelSelection")}
+            </Button>
+          </div>
+        ) : null}
         <BackgroundTasksSurface entries={allItems} embedded={embedded} visible={visible}>
           <div
             className="background-panel__body"
@@ -267,6 +366,15 @@ export function DockedBackgroundTasks() {
                   name={t("tasks.inProgress")}
                   items={active}
                   now={now}
+                  selectionMode={selectionMode}
+                  selected={selected}
+                  onToggle={(key) =>
+                    setSelected(
+                      selected.includes(key)
+                        ? selected.filter((value) => value !== key)
+                        : [...selected, key],
+                    )
+                  }
                 />
                 <TaskGroup
                   stateKey="tasks.attention"
@@ -274,6 +382,15 @@ export function DockedBackgroundTasks() {
                   name={t("tasks.attention")}
                   items={attention}
                   now={now}
+                  selectionMode={selectionMode}
+                  selected={selected}
+                  onToggle={(key) =>
+                    setSelected(
+                      selected.includes(key)
+                        ? selected.filter((value) => value !== key)
+                        : [...selected, key],
+                    )
+                  }
                 />
                 <TaskGroup
                   stateKey="tasks.finished"
@@ -281,6 +398,15 @@ export function DockedBackgroundTasks() {
                   items={finished}
                   now={now}
                   defaultOpen={false}
+                  selectionMode={selectionMode}
+                  selected={selected}
+                  onToggle={(key) =>
+                    setSelected(
+                      selected.includes(key)
+                        ? selected.filter((value) => value !== key)
+                        : [...selected, key],
+                    )
+                  }
                 />
                 {dismissed.length > 0 && (
                   <TaskGroup
@@ -290,12 +416,49 @@ export function DockedBackgroundTasks() {
                     items={dismissed}
                     now={now}
                     defaultOpen={false}
+                    selectionMode={selectionMode}
+                    selected={selected}
+                    onToggle={(key) =>
+                      setSelected(
+                        selected.includes(key)
+                          ? selected.filter((value) => value !== key)
+                          : [...selected, key],
+                      )
+                    }
                   />
                 )}
               </>
             )}
           </div>
         </BackgroundTasksSurface>
+        {confirm ? (
+          <ConfirmDialog
+            title={t(
+              confirm === "removed"
+                ? "tasks.permanentlyDeleteRemoved"
+                : confirm === "unfinished"
+                  ? "tasks.forceRemoveUnfinished"
+                  : "tasks.forceRemoveAll",
+            )}
+            body={t(
+              confirm === "removed" ? "tasks.permanentlyDeleteConfirm" : "tasks.forceRemoveConfirm",
+              { count: request?.tasks.length ?? 0 },
+            )}
+            confirmLabel={t(
+              confirm === "removed" ? "tasks.permanentlyDelete" : "tasks.forceRemove",
+            )}
+            danger
+            focusCancel
+            onConfirm={manageSelection}
+            onClose={() => {
+              if (!managing) {
+                setRequest(null);
+                void releaseInteraction();
+                setSelected([]);
+              }
+            }}
+          />
+        ) : null}
       </div>
     </PanelViewStateGroup>
   );

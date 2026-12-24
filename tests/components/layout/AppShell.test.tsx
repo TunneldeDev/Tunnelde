@@ -56,7 +56,11 @@ import { useQuickAccess } from "@/store/quickAccess";
 
 import { AppShell } from "@/components/layout/AppShell";
 
-import { beginFilePaneDrag, clearFilePaneDrag, FILE_PANE_MIME } from "@/lib/session/drag/filePaneDrag";
+import {
+  beginFilePaneDrag,
+  clearFilePaneDrag,
+  FILE_PANE_MIME,
+} from "@/lib/session/drag/filePaneDrag";
 
 import { useWorkspace } from "@/store/workspace";
 
@@ -394,8 +398,8 @@ describe("AppShell terminal shortcut ownership", () => {
     fireEvent.keyDown(input, { key: "+", ctrlKey: true });
     expect(useSettings.getState().update).toHaveBeenCalledWith({ monoFontSize: 15 });
     fireEvent.keyDown(input, { key: "N", ctrlKey: true, shiftKey: true });
-    expect(useDialogs.getState().dialog.kind).toBe("host");
-    useDialogs.getState().close();
+    expect(useWorkspace.getState().tabs.some((tab) => tab.hostEdit)).toBe(true);
+    act(() => useWorkspace.getState().close(useWorkspace.getState().activeId!));
     fireEvent.keyDown(input, { key: "W", ctrlKey: true, shiftKey: true });
     expect(useWorkspace.getState().panes).toHaveLength(1);
     fireEvent.keyDown(input, { key: "P", ctrlKey: true, shiftKey: true });

@@ -1,0 +1,11 @@
+{
+  "name": "@tunnelde/quick-commands",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Installable trusted-UI SSH sidebar for editing and intentionally inserting or executing named commands.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check ui/index.mjs && node --test tests/*.test.mjs"
+  }
+}

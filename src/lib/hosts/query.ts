@@ -2,7 +2,7 @@ import { HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { Host } from "@/lib/api/types";
 import {
   matchesSearch,
-  matchesSearchNumber,
+  matchesSearchNumberPrefix,
   parseSearchQuery,
   searchFilterCompletion,
   searchText,
@@ -36,6 +36,7 @@ export function matchesHostQuery(host: Host, query: HostQuery): boolean {
     host.username,
     host.source?.label ?? "",
     host.source?.pluginName ?? "",
+    host.protocol ?? "ssh",
     ...host.tags,
   ]
     .join("\n")
@@ -52,7 +53,8 @@ export function hostSearchFields(host: Host): SearchFields {
     name: (value) => searchText(host.name).includes(value),
     host: (value) => searchText(host.host).includes(value),
     user: host.username,
-    port: (value) => matchesSearchNumber(host.port, value),
+    port: (value) => host.protocol !== "serial" && matchesSearchNumberPrefix(host.port, value),
+    protocol: [host.protocol ?? "ssh"],
   };
 }
 

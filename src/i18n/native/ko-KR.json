@@ -59,5 +59,9 @@
   "Server key": "서버 키",
   "Original package": "원래 패키지",
   "Current package": "현재 패키지",
-  "Use {{drive}} as the mount point?": "{{drive}}를 마운트 지점으로 사용하시겠습니까?"
+  "Use {{drive}} as the mount point?": "{{drive}}를 마운트 지점으로 사용하시겠습니까?",
+  "Install connection client": "연결 클라이언트 설치",
+  "Start this installation? The package manager may request administrator access.": "설치를 시작할까요? 패키지 관리자가 관리자 권한을 요청할 수 있습니다.",
+  "Open the official installation or support page?": "공식 설치 또는 지원 페이지를 여시겠습니까?",
+  "Choose and use a trusted client executable": "신뢰할 수 있는 클라이언트 실행 파일 선택 및 사용"
 }

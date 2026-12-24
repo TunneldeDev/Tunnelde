@@ -32,22 +32,48 @@ test("pull-request CI selects platform jobs for non-draft reviewable heads", () 
   const ci = yaml.load(read(".github/workflows/ci.yml"));
   assert.deepEqual(new Set(ci.on.pull_request.branches), new Set(["main", "dev"]));
   assert(ci.on.pull_request.types.includes("ready_for_review"));
-  for (const name of ["web", "rust", "macos-app-check", "windows-app-check"]) {
-    assert.match(ci.jobs[name].if, /!github\.event\.pull_request\.draft/);
-    assert.match(ci.jobs[name].if, /needs\.changes\.outputs\./);
+  const selection = ci.jobs.changes;
+  assert.equal(selection.name, "Repository hygiene");
+  assert.equal(
+    selection.if,
+    "github.event_name != 'pull_request' || !github.event.pull_request.draft",
+  );
+  assert.deepEqual(ci.on.push.branches, ["dev"]);
+  assert(
+    selection.steps.some(
+      (step) => step.id === "select" && step.run === "node scripts/ci/build/select-checks.mjs",
+    ),
+  );
+  for (const name of [
+    "web",
+    "web-tests",
+    "rust",
+    "rust-debugger",
+    "macos-app-check",
+    "windows-app-check",
+  ]) {
+    assert.equal(ci.jobs[name].needs, "changes");
+    const output = name.endsWith("-app-check")
+      ? "platform"
+      : name.startsWith("web")
+        ? "web"
+        : "native";
+    assert.equal(ci.jobs[name].if, `needs.changes.outputs.${output} == 'true'`);
   }
-  for (const name of ["required-web", "required-rust", "required-macos", "required-windows"])
-    assert.equal(ci.jobs[name].if, "always()");
 });
 
 test("pull-request CI isolates draft and ready concurrency while cancelling stale same-state runs", () => {
   const ci = yaml.load(read(".github/workflows/ci.yml"));
-  const draftStateExpression = "${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}";
+  const draftStateExpression =
+    "${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}";
   assert.equal(
     ci.concurrency.group,
-    "ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}",
+    "ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}",
   );
-  assert.equal(ci.concurrency["cancel-in-progress"], "${{ github.event_name != 'workflow_dispatch' }}");
+  assert.equal(
+    ci.concurrency["cancel-in-progress"],
+    "${{ github.event_name != 'workflow_dispatch' }}",
+  );
 
   const groupFor = (draft) =>
     ci.concurrency.group
@@ -58,11 +84,6 @@ test("pull-request CI isolates draft and ready concurrency while cancelling stal
   const readyGroup = groupFor(false);
   assert.notEqual(draftGroup, readyGroup);
   assert.equal(groupFor(false), readyGroup);
-
-  for (const name of ["required-web", "required-rust", "required-macos", "required-windows"]) {
-    assert(ci.jobs[name].needs.includes("draft-check"));
-    assert.equal(ci.jobs[name].if, "always()");
-  }
 });
 
 test("PR policy runs on the ordinary pull_request event without checking out PR code", () => {

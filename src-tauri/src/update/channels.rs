@@ -1,7 +1,15 @@
 use semver::Version;
 
 pub(super) fn accepts_version(current: &Version, candidate: &Version, channel: &str) -> bool {
-    candidate > current && channel_accepts(candidate, channel)
+    candidate.cmp_precedence(current).is_gt() && channel_accepts(candidate, channel)
+}
+
+pub(super) fn accepts_rollback(current: &Version, candidate: &Version, channel: &str) -> bool {
+    // Only public release installs can roll back. Local or retired development
+    // snapshots are outside the release channels.
+    channel_accepts(current, "beta")
+        && channel_accepts(candidate, channel)
+        && candidate.cmp_precedence(current).is_lt()
 }
 
 pub(super) fn channel_accepts(candidate: &Version, channel: &str) -> bool {

@@ -52,14 +52,14 @@ After pulling or switching branches, run `pnpm generate` when documentation, dev
 rules or public contract sources changed. Generated indexes remain ignored and must be current
 before running the checks.
 
-Rust changes also require formatting, Clippy and the relevant Cargo tests. CI checks native helpers
-on Linux, Windows and macOS. Keep the PR up to date with its target branch and resolve all review conversations
+Rust changes also require formatting, Clippy and the relevant Cargo tests. PRs to `dev` run the relevant suites on Linux.
+Full CI adds Windows and macOS before each new Beta and on ready release PRs to `main`. Keep the PR up to date with its target branch and resolve all review conversations
 before merging. Do not change the required-check names without updating `.github/main-ruleset.json` / `.github/dev-ruleset.json`
 and applying its repository Ruleset.
 
 ## Releases
 
-Ordinary PRs do not need version bumps or changelog edits. Every `dev` update runs CI and maintains one `release/dev-to-main` PR targeting `main`.
+Ordinary PRs do not need version bumps or changelog edits. Each `dev` update checks repository hygiene, refreshes affected Linux caches and maintains one `release/dev-to-main` PR targeting `main`.
 That PR contains all development changes since the last promotion, synchronized versions and a
 summarized changelog with highlights, categorized details, PR links and contributors. Historical
 entries are preserved. Optional Unreleased notes can supply curated highlights.

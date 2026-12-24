@@ -91,6 +91,9 @@ pub(crate) fn lock(app: &AppHandle) {
         .security()
         .lock()
     {
+        crate::platform::rdp::disconnect_all(app);
+        crate::platform::panel_windows::rdp::clear_passwords(app);
+        app.state::<crate::state::AppState>().vnc.close_all();
         let _ = app.emit("security-changed", ());
     }
 }

@@ -27,6 +27,13 @@ Closing a view never implies that a filesystem write stopped or rolled back.
 >   - !case `releases a native ticket both before registration and after a late open`
 >   - !case `releases failed range reads and does not deliver partial text`
 
+## Directory tree reads
+
+Expansion uses the file page’s existing local or remote listing service. Each tree can have
+two pending branch reads. The page shares in-flight reads by source and path with prefetch,
+and ignores results from an earlier refresh or a different session. Expanding a branch leaves
+navigation history and file selection intact. Only tree visibility is a saved view preference.
+
 ## Preview ownership
 
 Local preview ranges, built-in text previews and plugin local text reads use the
@@ -305,7 +312,28 @@ which reduces receive-window stalls on higher-latency downloads. The request
 count and transfer scheduler remain bounded, limiting in-flight data to the
 planned request budget. SSH TCP sockets enable
 `TCP_NODELAY` so small trailing SSH packets do not wait for Nagle coalescing.
-Transfers continue to use SFTP and its existing recovery and publication rules.
+
+For optimized transfers of at least 8 MiB with compatible absolute remote paths,
+the SSH exec worker can send raw 1 MiB ranges even when compression is disabled.
+Large-transfer workers allow at most 16 concurrent requests. A worker startup
+failure falls back to SFTP for file data. For durable single-file replacements
+between local and remote storage, the worker can also compare same-offset SHA-256
+blocks and reuse matching destination bytes. Upload reuse writes the verified buffer into
+staging and requires an explicit reply under the original mutation observation.
+Downloads compare a remote source digest locally. A miss sends the source block,
+and eight consecutive misses suspend new probes. Blocks below 64 KiB skip probing.
+All logical bytes consume throttle credit. Unsupported workers use the SFTP range
+path before file data is sent. An uncertain write leaves the window pending for recovery.
+
+Optimized durable directory copies without replacement automatically raise the
+default concurrency from four to eight when at least eight children are present. Explicit concurrency
+settings remain authoritative. Eligible files up to 120 KiB are grouped into
+bounded USTAR batches carried by the authenticated SSH exec channel, avoiding a
+separate SFTP data round trip for each small file. The worker only fills
+already-created staging files. Missing Python support, incompatible remote
+paths, bandwidth limits and other unsupported cases fall back to the existing
+range pipeline. Journal checkpoints, cancellation, source verification and
+publication remain owned by the ordinary transfer worker.
 
 This boundary does not yet expose native file-page presentation. Text editing,
 provider/action integration and end-to-end SFTP handoff remain
@@ -327,32 +355,46 @@ do not advertise complete native file-page support based on resource tests.
 ## File operation undo
 
 The built-in file browser records same-source moves, renames and deletions in a
-host-owned durable undo stack. The toolbar history button restores the latest
-operation for the selected filesystem. Local history survives application restart.
+host-owned durable undo stack. The toolbar history button, file-list context menu and Ctrl/Cmd+Z restore the latest
+operation for the selected filesystem. Ctrl/Cmd+Shift+Z (also Ctrl+Y on Windows/Linux)
+redoes the earliest undone operation. A new move or deletion discards fully undone
+redo records; partial or uncertain operations must settle first. Local history survives application restart.
 Remote history is keyed by host, address and SSH server key, so reconnecting to the
 same destination can restore it. A different server identity cannot reuse it.
 
-Deletion retains the entry under a unique `.tunnelde-undo-*` sibling name. File
-overwrite first retains the previous destination. Directory merges record each
-rename and preserve emptied source directories. Undo reverses acknowledged steps
-and stops at a conflict without replacing an existing entry. Successfully restored
-steps remain acknowledged when a later step conflicts, allowing another attempt.
-Retained files consume disk space and are never automatically expired or deleted.
-There is no fixed record-count eviction. A directory merge is limited to 10,000
-planned steps before mutation to bound preparation memory.
+Deletion retains the entry centrally under the application data `file-undo` directory
+for local files or `~/.tunnelde/file-undo` on the remote server. Each record has its own
+unique directory, created with owner-only access (0700 on POSIX/SFTP) and validated
+before retaining bytes; an existing public record directory is rejected. Local Windows
+directories inherit the application-data ACL. A retention root and its ancestors cannot be moved or deleted by the
+file browser. Cross-filesystem/server rename limitations can reject retention safely;
+the browser never silently falls back to permanent deletion. Existing sibling backups
+from earlier versions remain recoverable through their original journal paths.
+File overwrite retains the previous destination. Directory merges record each rename
+and preserve emptied source directories. Undo and redo reverse acknowledged steps
+without replacing existing paths and retain partial progress after conflicts. Retained
+files consume disk space until restored or explicitly cleared from history. Clearing a
+settled record permanently deletes only its validated retained entries, never an ordinary
+move destination. Cleanup intent persists before deletion and remains retryable.
+There is no automatic retained-data expiration or fixed record-count eviction. A directory
+merge is limited to 10,000 planned steps before mutation to bound preparation memory.
+
+Shift+Delete, or Shift+Cmd+Backspace on macOS, adds Shift to ordinary deletion for
+permanent deletion. The context menu also offers this operation. The confirmation
+states that it cannot be undone; this route creates no retained copy or history entry.
 
 Each step persists intent before dispatch and its acknowledgement afterwards.
 Missing replies or interrupted receipt writes retain an uncertain record and never
 automatically replay the operation. New moves/deletions on that source stop until
 manual recovery. The dialog shows the rename plan, including inverse intent for
 an uncertain undo. After checking the paths, the user can explicitly confirm
-forgetting the latest entry. Forgetting changes only the journal and never deletes
-retained files. External edits, deletion or movement can prevent restoration.
+forgetting the latest entry. Forgetting an uncertain operation remains blocked. Clearing settled history
+requires explicit confirmation before permanently releasing its retained files. External edits, deletion or movement can prevent restoration.
 Local undo compares the persisted filesystem object identity before moving a retained
 entry. SFTP v3 exposes no durable object ID, so remote checks compare available type,
 size and modification metadata. These checks cannot exclude a concurrent external
 path replacement. Restoration never overwrites another destination entry.
-History reads show the latest 50 entries without evicting older records. The dialog
+History reads show the latest 50 entries plus the undo/redo cursor entries when older, without evicting records. The dialog
 includes only the active step of an uncertain operation to bound response size.
 Closing a view does not cancel admitted work. Journal IO uses bounded blocking
 workers and receipts survive origin retirement. Dedicated reader channels close on

@@ -3,7 +3,7 @@ import type { RemoteStats } from "@/lib/api/types";
 
 const { remoteStats } = vi.hoisted(() => ({ remoteStats: vi.fn() }));
 vi.mock("@/lib/api/ipc", () => ({ api: { remoteStats } }));
-import { useMonitor } from "@/store/monitor/monitor";
+import { monitorVersionCount, useMonitor } from "@/store/monitor/monitor";
 import { useMonitorHistory } from "@/store/monitor/monitorHistory";
 import { subscribeRemoteMonitor } from "@/lib/session/useRemoteMonitor";
 import { useSettings } from "@/store/preferences/settings";
@@ -58,6 +58,19 @@ describe("shared remote monitoring", () => {
     await first;
     expect(useMonitor.getState().entries.s1).toBeUndefined();
     expect(useMonitorHistory.getState().samples.s1).toBeUndefined();
+    expect(monitorVersionCount()).toBe(0);
+  });
+
+  it("does not retain invalidation fences after a completed session is forgotten", async () => {
+    await useMonitor.getState().sample("s1");
+    useMonitor.getState().forget("s1");
+    expect(monitorVersionCount()).toBe(0);
+
+    for (const sessionId of ["s2", "s3", "s4"]) {
+      await useMonitor.getState().sample(sessionId);
+      useMonitor.getState().forget(sessionId);
+    }
+    expect(monitorVersionCount()).toBe(0);
   });
 
   it("shares one loop and history between the panel and page", async () => {
