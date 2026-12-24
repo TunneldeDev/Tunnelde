@@ -177,6 +177,7 @@ jobs:
             cxx="${compiler_prefix}-clang++"
             ar="${compiler_prefix}-ar"
             binary="src-tauri/target/${target}/release/tunnelde"
+            cli_binary="src-tauri/target/${target}/release/tunnelde-cli"
 
             env \
               "CARGO_TARGET_${target_key}_LINKER=${linker}" \
@@ -193,17 +194,21 @@ jobs:
                 --release \
                 --target "${target}" \
                 --features tauri/custom-protocol \
-                --bin tunnelde
+                --bin tunnelde \
+                --bin tunnelde-cli
 
-            description="$(file --brief "${binary}")"
-            if [[ "${description}" != *"${architecture}"* ]]; then
-              echo "Expected ${architecture} Mach-O executable, got ${description}" >&2
-              exit 1
-            fi
+            for executable in "${binary}" "${cli_binary}"; do
+              description="$(file --brief "${executable}")"
+              if [[ "${description}" != *"${architecture}"* ]]; then
+                echo "Expected ${architecture} Mach-O executable, got ${description}" >&2
+                exit 1
+              fi
+            done
 
             if [[ "${BINARY_ONLY}" == "true" ]]; then
               mkdir -p "artifacts/${architecture}"
               cp "${binary}" "artifacts/${architecture}/tunnelde"
+              cp "${cli_binary}" "artifacts/${architecture}/tunnelde-cli"
             else
               bundle_directory="artifacts/${architecture}"
               node scripts/release/experimental/macos-app-bundle.mjs \
@@ -250,6 +255,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact_name }}
-          path: artifacts/*/tunnelde
+          path: |
+            artifacts/*/tunnelde
+            artifacts/*/tunnelde-cli
           if-no-files-found: error
           retention-days: 1

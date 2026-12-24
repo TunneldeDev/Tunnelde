@@ -337,7 +337,9 @@ jobs:
           set -euo pipefail
           mkdir -p "src-tauri/target/${TARGET}/release"
           cp "cross-macos-binaries/${ARCH}/tunnelde" "src-tauri/target/${TARGET}/release/tunnelde"
+          cp "cross-macos-binaries/${ARCH}/tunnelde-cli" "src-tauri/target/${TARGET}/release/tunnelde-cli"
           chmod +x "src-tauri/target/${TARGET}/release/tunnelde"
+          chmod +x "src-tauri/target/${TARGET}/release/tunnelde-cli"
 
       - name: Build frontend assets
         run: pnpm build

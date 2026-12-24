@@ -70,6 +70,8 @@ test("experimental macOS cross-build packages DMGs and uploads them only as Acti
   assert.match(workflowText, /aarch64-apple-darwin/);
   assert.match(workflowText, /x86_64-apple-darwin/);
   assert.match(workflowText, /tauri\/custom-protocol/);
+  assert.match(workflowText, /--bin tunnelde-cli/);
+  assert.match(workflowText, /artifacts\/\$\{architecture\}\/tunnelde-cli/);
   assert.match(workflowText, /SDK_SHA256:/);
   assert.match(workflowText, /76d9dc15fec98fb87ec3dab9701251a8a37f3bd7/);
   assert.match(workflowText, /plistlib\.load/);
@@ -101,6 +103,10 @@ test("release workflow uses Linux cross-compilation for Beta macOS binaries", ()
     ).with.name,
     /cross-macos-binaries-/,
   );
+  const installBinary = releaseWorkflow.jobs["package-macos"].steps.find(
+    (step) => step.name === "Install cross-compiled binary",
+  ).run;
+  assert.match(installBinary, /cross-macos-binaries\/\$\{ARCH\}\/tunnelde-cli/);
 });
 
 test("app bundle assembly preserves the executable and Tauri macOS metadata", () => {
