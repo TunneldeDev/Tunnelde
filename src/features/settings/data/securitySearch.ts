@@ -25,3 +25,34 @@ export function matchesSecuritySettings(search: SearchQuery, i18n: i18n) {
     matchesSearch(search, text, { section: "security", id, is: [] }),
   );
 }
+
+export function matchesPluginSecuritySettings(search: SearchQuery, i18n: i18n) {
+  const text = [
+    "plugin security restricted mode safe mode permissions approvals recovery",
+    ...applicationLocales.flatMap((language) => {
+      const t = i18n.getFixedT(language);
+      return [
+        t("pluginSecurity.title"),
+        t("pluginSecurity.restricted"),
+        t("pluginSecurity.description"),
+        t("pluginSecurity.grants"),
+        t("pluginSecurity.nodeWarning"),
+        t("pluginSecurity.recoveryHint"),
+        t("pluginSecurity.failureHint"),
+        t("pluginSecurity.enterRestricted"),
+        t("pluginSecurity.review"),
+      ];
+    }),
+  ]
+    .join(" ")
+    .toLocaleLowerCase();
+  return matchesSearch(search, text, {
+    section: "plugins",
+    id: [
+      "settings-plugin-security",
+      "settings-plugin-security-restricted",
+      "settings-plugin-security-approved",
+    ],
+    is: [],
+  });
+}

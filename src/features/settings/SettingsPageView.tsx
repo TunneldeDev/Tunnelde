@@ -18,13 +18,14 @@ import {
 import { PreferenceFieldsView } from "./components/PreferenceFieldsView";
 import { SettingsJsonButton } from "./components/SettingsJsonButton";
 import { SettingsNavigation } from "./components/SettingsNavigation";
-import { matchesSecuritySettings } from "./data/securitySearch";
+import { SettingsResults } from "./components/SettingsResults";
+import { matchesPluginSecuritySettings, matchesSecuritySettings } from "./data/securitySearch";
 import { specialSettingsNavigation } from "./data/specialNavigation";
 import { pluginNavigation } from "./data/pluginNavigation";
 import { preferenceMetadata, protectedPreference } from "./data/preferenceMetadata";
 import type { SettingsPageServices } from "./runtime/settingsPageServices";
+import { useSettingsPage } from "./runtime/useSettingsPage";
 
-/** Full production settings UI; document-owned effects and custom sections are injected. */
 export function SettingsPageView(props: { visible?: boolean; services: SettingsPageServices }) {
   const {
     visiblePage,
@@ -263,6 +264,8 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                       }));
                 const showSecurity =
                   filtering && !modifiedRequested && matchesSecuritySettings(search, i18n);
+                const showPluginSecurity =
+                  filtering && !modifiedRequested && matchesPluginSecuritySettings(search, i18n);
                 const showHabits =
                   !modifiedRequested &&
                   (!filtering
@@ -331,6 +334,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                               Number(showStorage) +
                               Number(showHabits) +
                               Number(showSecurity) +
+                              Number(showPluginSecurity) +
                               configurationCount,
                           })}
                         </span>
@@ -346,6 +350,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         (item === "advanced" && showStorage) ||
                         (item === "habits" && showHabits) ||
                         (item === "security" && showSecurity) ||
+                        (item === "plugins" && showPluginSecurity) ||
                         (!filtering && item === section),
                     ).map((item) => (
                       <section
@@ -388,6 +393,11 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                               {services.renderSpecial("security")}
                               {services.renderSpecial("knownHosts", { expanded: filtering })}
                             </>
+                          ) : null}
+                          {item === "plugins" && showPluginSecurity ? (
+                            <div id="settings-plugin-security-search" className="settings-anchor">
+                              {services.renderSpecial("pluginSecurity", { expanded: true })}
+                            </div>
                           ) : null}
                           {item === "habits" ? services.renderSpecial("habits") : null}
                           {item === "plugins" && !filtering && !selectedPlugin
@@ -567,6 +577,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                     !showClients &&
                     !showStorage &&
                     !showSecurity &&
+                    !showPluginSecurity &&
                     !showHabits &&
                     !configurationCount ? (
                       <div className="settings-empty">
@@ -587,9 +598,3 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
     </div>
   );
 }
-
-function SettingsResults({ render }: { render: () => React.ReactNode }) {
-  return render();
-}
-
-import { useSettingsPage } from "./runtime/useSettingsPage";

@@ -11,6 +11,7 @@ import { UpdateStatus } from "../updates/UpdateSettings";
 import { useUpdates } from "@/store/updates";
 import { useDialogs } from "@/store/ui/dialogs";
 import { useNavigation } from "@/store/workspace/navigation";
+import { PluginSecuritySection } from "@/features/plugins/components/PluginSecuritySection";
 import { PluginSettingsSection } from "@/features/plugins/components/PluginSettingsSection";
 import { PluginConfigurationSection } from "@/features/plugins/configuration/components/PluginConfigurationSection";
 import { usePlugins } from "@/store/plugins";
@@ -70,6 +71,8 @@ export const mainSettingsPageServices: SettingsPageServices = {
         return <KnownHostsSettings expanded={options?.expanded} />;
       case "security":
         return <SecuritySettings />;
+      case "pluginSecurity":
+        return <PluginSecuritySection />;
       case "habits":
         return <HabitsSettings />;
       case "plugins":

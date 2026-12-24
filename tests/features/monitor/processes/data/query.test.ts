@@ -25,6 +25,16 @@ describe("process text sorting", () => {
     expect(queryProcesses(items, "@port:0", sort)).toEqual([]);
   });
 
+  it("finds a listening port while the user has entered only its prefix", () => {
+    const items: RemoteProcess[] = [
+      { ...row(2, "web"), listeners: [{ protocol: "tcp", address: "::", port: 11011 }] },
+      { ...row(3, "other"), listeners: [{ protocol: "tcp", address: "::", port: 8080 }] },
+    ];
+    expect(
+      queryProcesses(items, "@port:11", { key: "pid", descending: false }).map((p) => p.pid),
+    ).toEqual([2]);
+  });
+
   it.each(["name", "userName"] as const)("bounds locale setup for a full %s sort", (key) => {
     const items = Array.from({ length: 1000 }, (_, i) => {
       const id = (i * 137) % 1000;

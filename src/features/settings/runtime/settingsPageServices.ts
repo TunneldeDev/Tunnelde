@@ -31,6 +31,7 @@ export type SettingsSpecialSection =
   | "logs"
   | "habits"
   | "security"
+  | "pluginSecurity"
   | "knownHosts";
 /** Document-local view services, not a serializable IPC or whole-store proxy.
  * A native owner must implement every section/effect before admitting a page. */

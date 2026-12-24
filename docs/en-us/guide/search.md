@@ -28,7 +28,9 @@ qualifiers and unfinished prefixes remain literal text. The funnel shows fields 
 Numbers accept `>`, `>=`, `<`, `<=` and `=`. Byte sizes support decimal units
 (`KB`, `MB`, `GB`, `TB`) and binary units (`KiB`, `MiB`, `GiB`, `TiB`). CPU uses
 the percentage displayed in the process list. Dates use local calendar days in
-`YYYY-MM-DD` format. Existing scope controls and qualifiers both apply.
+`YYYY-MM-DD` format. Plain port values match the displayed port prefix while
+comparison operators keep numeric comparison semantics. Existing scope controls
+and qualifiers both apply.
 
 ## Quick access
 

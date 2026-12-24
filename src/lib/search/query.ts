@@ -258,6 +258,15 @@ export function matchesSearchNumber(value: number | null | undefined, term: stri
   }
 }
 
+/** Match an integer field while it is being narrowed in a list search.
+ * Plain terms use the displayed number's prefix. Comparison operators and
+ * units retain the strict numeric semantics of matchesSearchNumber. */
+export function matchesSearchNumberPrefix(value: number | null | undefined, term: string): boolean {
+  if (value == null || !Number.isFinite(value)) return false;
+  if (/^\d+$/.test(term)) return String(value).startsWith(term);
+  return matchesSearchNumber(value, term);
+}
+
 /** Calendar dates follow the local day used by file/history presentation. Numeric times are milliseconds. */
 export function matchesSearchDate(
   value: string | number | null | undefined,
