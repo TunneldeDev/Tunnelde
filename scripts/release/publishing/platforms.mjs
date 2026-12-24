@@ -13,7 +13,9 @@ const platforms = [
     args: "--target aarch64-apple-darwin",
   },
   {
-    platform: "macos-latest",
+    // macos-latest is the Apple Silicon image. Keep the Intel build on the
+    // matching hosted runner so both macOS release jobs can start together.
+    platform: "macos-26-intel",
     name: "macos-x86_64",
     target: "x86_64-apple-darwin",
     arch: "x86_64",

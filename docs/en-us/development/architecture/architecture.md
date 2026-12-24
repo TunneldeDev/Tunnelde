@@ -296,12 +296,11 @@ no personal token or App credential is needed. The privileged policy workflow ex
 target-branch code. Main and dev remain protected, with no bot bypass or direct release commits.
 See [release operations](../release/releases.md) for protection, source checks and recovery.
 
-Desktop CI, release builds and build measurements use `macos-latest`. CI tests the host
-architecture. Release jobs explicitly target `aarch64-apple-darwin` and `x86_64-apple-darwin`
-regardless of the host. Before publication, each app is signed with a persistent certificate
-and checked for its expected Mach-O architecture, bundle identifier, code signature and pinned
-certificate fingerprint. Updater signatures remain separate. Verify runtime behavior on both
-Apple Silicon and Intel hardware.
+Desktop CI and build measurements use `macos-latest`. Release jobs use the matching hosted runner
+for each architecture and explicitly target `aarch64-apple-darwin` and `x86_64-apple-darwin`.
+Before publication, each app is signed with a persistent certificate and checked for its expected
+Mach-O architecture, bundle identifier, code signature and pinned certificate fingerprint. Updater
+signatures remain separate. Verify runtime behavior on both Apple Silicon and Intel hardware.
 The helper repository runs its own CI on Intel macOS and also compiles/checks an arm64 binary.
 
 The desktop library emits only `rlib`, which the application executable consumes; it does not
