@@ -382,7 +382,7 @@ describe("release publishing", () => {
     expect(workflow).not.toContain("native-helpers");
     expect(workflow).not.toContain("\n  helpers:\n");
     const updater = workflow.split("\n  updater:\n")[1]!;
-    expect(updater).toContain("needs: [prepare, build]");
+    expect(updater).toContain("needs: [prepare, build, cross-macos, package-macos]");
   });
 
   it("reuses one draft and publishes only after all desktop assets have passed verification", () => {

@@ -15,6 +15,21 @@ test("normal releases retain all four desktop architectures and explicit macOS t
     new Set(matrix.filter((item) => item.name.startsWith("macos-")).map((item) => item.target)),
     new Set(["aarch64-apple-darwin", "x86_64-apple-darwin"]),
   );
+  assert.deepEqual(
+    matrix.filter((item) => item.name.startsWith("macos-")).map((item) => item.assetArch),
+    ["aarch64", "x64"],
+  );
+});
+
+test("Beta cross-builds leave macOS packaging to the signing runner", () => {
+  assert.deepEqual(
+    releasePlatforms("all", { crossMacos: true }).map((item) => item.name),
+    ["windows-x86_64", "linux-x86_64"],
+  );
+  assert.deepEqual(
+    releasePlatforms("macos-aarch64", { crossMacos: true }).map((item) => item.name),
+    ["macos-aarch64"],
+  );
 });
 
 test("recovery includes exactly one requested platform and cannot mutate future plans", () => {
@@ -47,7 +62,10 @@ test("partial recovery keeps immutable source and complete publication checks", 
     );
     assert.equal(checkout.with.ref, ref);
   }
-  assert.deepEqual(new Set(workflow.jobs.updater.needs), new Set(["prepare", "build"]));
+  assert.deepEqual(
+    new Set(workflow.jobs.updater.needs),
+    new Set(["prepare", "build", "cross-macos", "package-macos"]),
+  );
   const verification = workflow.jobs.updater.steps.findIndex((step) =>
     step.run?.includes("verify-assets.mjs"),
   );

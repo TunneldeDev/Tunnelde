@@ -90,6 +90,7 @@ jobs:
         id: platforms
         env:
           RELEASE_PLATFORM: ${{ inputs.platform }}
+          CROSS_MACOS: ${{ contains(inputs.existing_tag, '-beta.') && inputs.platform == 'all' }}
         run: node .release-tools/scripts/release/publishing/platforms.mjs
 
       - name: Require persistent macOS signing identity
@@ -272,10 +273,138 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  cross-macos:
+    name: Cross-compile macOS binaries on Linux
+    needs: prepare
+    if: contains(needs.prepare.outputs.tag, '-beta.') && inputs.platform == 'all'
+    uses: ./.github/workflows/macos-cross-build.yml
+    with:
+      source_ref: ${{ needs.prepare.outputs.tag }}
+      artifact_name: cross-macos-binaries-${{ needs.prepare.outputs.tag }}
+      platform: all
+    secrets: inherit
+
+  package-macos:
+    name: Package macOS ${{ matrix.name }} from Linux binary
+    needs: [prepare, cross-macos]
+    if: contains(needs.prepare.outputs.tag, '-beta.') && inputs.platform == 'all'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos-aarch64
+            target: aarch64-apple-darwin
+            asset_arch: aarch64
+            arch: arm64
+          - name: macos-x86_64
+            target: x86_64-apple-darwin
+            asset_arch: x64
+            arch: x86_64
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: Checkout current release tooling
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .release-tools
+          persist-credentials: false
+
+      - name: Setup Node and frontend dependencies
+        uses: ./.release-tools/.github/actions/setup-node
+
+      - name: Setup Rust target tools
+        uses: ./.release-tools/.github/actions/setup-rust
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Download Linux cross-compiled binary
+        uses: actions/download-artifact@v4
+        with:
+          name: cross-macos-binaries-${{ needs.prepare.outputs.tag }}
+          path: cross-macos-binaries
+
+      - name: Install cross-compiled binary
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          mkdir -p "src-tauri/target/${TARGET}/release"
+          cp "cross-macos-binaries/${ARCH}/tunnelde" "src-tauri/target/${TARGET}/release/tunnelde"
+          chmod +x "src-tauri/target/${TARGET}/release/tunnelde"
+
+      - name: Build frontend assets
+        run: pnpm build
+
+      - name: Import persistent macOS publisher certificate
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          MACOS_SIGNING_CERTIFICATE_SHA1: ${{ secrets.MACOS_SIGNING_CERTIFICATE_SHA1 }}
+        run: node .release-tools/scripts/release/publishing/macos-signing.mjs import
+
+      - name: Bundle and sign the prebuilt macOS application
+        env:
+          TARGET: ${{ matrix.target }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm exec tauri bundle --target "${TARGET}" --ci
+
+      - name: Verify macOS executable architecture and signature
+        env:
+          TARGET: ${{ matrix.target }}
+          EXPECTED_ARCH: ${{ matrix.arch }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          MACOS_SIGNING_CERTIFICATE_SHA1: ${{ secrets.MACOS_SIGNING_CERTIFICATE_SHA1 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="src-tauri/target/${TARGET}/release/bundle/macos/Tunnelde.app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "${app}/Contents/Info.plist")
+          test "$(lipo -archs "${app}/Contents/MacOS/${executable}")" = "${EXPECTED_ARCH}"
+          node .release-tools/scripts/release/publishing/macos-signing.mjs verify "${app}"
+
+      - name: Stage versioned macOS release assets
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          ASSET_ARCH: ${{ matrix.asset_arch }}
+        run: |
+          node .release-tools/scripts/release/experimental/stage-macos-release-assets.mjs \
+            "src-tauri/target/${{ matrix.target }}/release/bundle" \
+            "${TAG#v}" \
+            "${ASSET_ARCH}" \
+            release-assets
+
+      - name: Upload macOS assets to the shared Beta draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "${TAG}" release-assets/* --clobber --repo "${GITHUB_REPOSITORY}"
+
+      - name: Remove temporary macOS signing keychain
+        if: always()
+        run: node .release-tools/scripts/release/publishing/macos-signing.mjs cleanup
+
   updater:
     name: Verify and publish release
-    needs: [prepare, build]
-    if: needs.prepare.outputs.tag != ''
+    needs: [prepare, build, cross-macos, package-macos]
+    if: >-
+      always() && !cancelled() && needs.prepare.outputs.tag != '' &&
+      needs.build.result == 'success' &&
+      ((contains(needs.prepare.outputs.tag, '-beta.') &&
+        needs.cross-macos.result == 'success' && needs.package-macos.result == 'success') ||
+       (!contains(needs.prepare.outputs.tag, '-beta.') &&
+        needs.cross-macos.result == 'skipped' && needs.package-macos.result == 'skipped'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

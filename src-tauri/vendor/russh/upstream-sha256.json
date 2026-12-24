@@ -8,6 +8,10 @@
     "src/client/encrypted.rs",
     "src/server/session.rs",
     "src/server/encrypted.rs",
+    "src/cipher/mod.rs",
+    "src/compression.rs",
+    "src/kex/mod.rs",
+    "src/mac/mod.rs",
     "Cargo.toml"
   ],
   "files": {

@@ -44,14 +44,23 @@ impl Encode for Name {
     }}
 }
 
-impl TryFrom<&str> for Name {
-    type Error = ();
-    fn try_from(s: &str) -> Result<Name, ()> {
+impl core::str::FromStr for Name {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         ALL_COMPRESSION_ALGORITHMS
             .iter()
             .find(|x| x.0 == s)
             .map(|x| **x)
             .ok_or(())
+    }
+}
+
+impl TryFrom<&str> for Name {
+    type Error = ();
+
+    fn try_from(s: &str) -> Result<Self, Self::Error> {
+        s.parse()
     }
 }
 
