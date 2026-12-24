@@ -26,12 +26,16 @@ test("experimental macOS cross-build is path-filtered for PRs and uploads only a
   const steps = workflow.jobs.build.steps;
   const linkerPath = steps.find((step) => step.name === "Add LLVM linker tools to PATH");
   const osxcrossBuild = steps.find(
-    (step) => step.name === "Build osxcross toolchain from the Open SDK",
+    (step) => step.name === "Build osxcross toolchain from the macOS SDK",
   );
+  const sdkDownload = steps.find((step) => step.name === "Download and verify the macOS 15.5 SDK");
+  assert.match(sdkDownload.env.SDK_URL, /joseluisq\/macosx-sdks/);
+  assert.match(sdkDownload.env.SDK_ARCHIVE, /MacOSX15\.5\.sdk\.tar\.xz/);
   assert.match(linkerPath.run, /llvm-config --bindir/);
   assert.match(linkerPath.run, /ld64\.lld/);
   assert.match(osxcrossBuild.run, /\/osxcross-conf/);
   assert.match(osxcrossBuild.run, /awk -F'"'/);
+  assert.match(osxcrossBuild.run, /OSXCROSS_SDK=/);
 
   const upload = steps.find((step) => step.name === "Upload experimental macOS app bundles");
   assert.equal(upload.uses, "actions/upload-artifact@v4");

@@ -59,11 +59,11 @@ jobs:
           path: .osxcross
           persist-credentials: false
 
-      - name: Download and verify the macOS 15.5 Open SDK
+      - name: Download and verify the macOS 15.5 SDK
         env:
-          SDK_URL: https://github.com/tpoechtrager/osxcross-open-sdk/releases/download/c5f472a/MacOSX15.5-open-sdk-c5f472a.tar.xz
-          SDK_SHA256: e99d69b2f94c5cd5be9f51bd2aa52ac32c8e2ff452d3e39f8e1d61b2a1fe7f44
-          SDK_ARCHIVE: MacOSX15.5-open-sdk-c5f472a.tar.xz
+          SDK_URL: https://github.com/joseluisq/macosx-sdks/releases/download/15.5/MacOSX15.5.sdk.tar.xz
+          SDK_SHA256: c15cf0f3f17d714d1aa5a642da8e118db53d79429eb015771ba816aa7c6c1cbd
+          SDK_ARCHIVE: MacOSX15.5.sdk.tar.xz
         run: |
           set -euo pipefail
           mkdir -p .osxcross/tarballs
@@ -71,7 +71,7 @@ jobs:
             --output ".osxcross/tarballs/${SDK_ARCHIVE}" "${SDK_URL}"
           printf '%s  %s\n' "${SDK_SHA256}" ".osxcross/tarballs/${SDK_ARCHIVE}" | sha256sum --check
 
-      - name: Build osxcross toolchain from the Open SDK
+      - name: Build osxcross toolchain from the macOS SDK
         run: |
           set -euo pipefail
           (
@@ -86,12 +86,15 @@ jobs:
           )
           toolchain_bin="${GITHUB_WORKSPACE}/.osxcross/target/bin"
           printf '%s\n' "${toolchain_bin}" >> "${GITHUB_PATH}"
-          osxcross_target="$("${toolchain_bin}/osxcross-conf" | awk -F'"' '/^export OSXCROSS_TARGET=/ { print $2; exit }')"
-          if [[ -z "${osxcross_target}" ]]; then
-            echo "osxcross-conf did not report OSXCROSS_TARGET" >&2
+          osxcross_config="$("${toolchain_bin}/osxcross-conf")"
+          osxcross_target="$(printf '%s\n' "${osxcross_config}" | awk -F'"' '/^export OSXCROSS_TARGET=/ { print $2; exit }')"
+          osxcross_sdk="$(printf '%s\n' "${osxcross_config}" | awk -F'"' '/^export OSXCROSS_SDK=/ { print $2; exit }')"
+          if [[ -z "${osxcross_target}" || -z "${osxcross_sdk}" ]]; then
+            echo "osxcross-conf did not report the target and SDK paths" >&2
             exit 1
           fi
           printf 'OSXCROSS_TARGET=%s\n' "${osxcross_target}" >> "${GITHUB_ENV}"
+          printf 'OSXCROSS_SDK=%s\n' "${osxcross_sdk}" >> "${GITHUB_ENV}"
 
       - name: Build frontend assets
         run: pnpm build
