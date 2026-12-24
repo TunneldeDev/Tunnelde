@@ -167,7 +167,7 @@ test("versioned macOS release assets are staged from Tauri bundle output", () =>
       outputDirectory,
     });
     assert.deepEqual(
-      assets.map((path) => path.split("\\").at(-1)),
+      assets.map((path) => path.split(/[\\/]/).at(-1)),
       [
         "Tunnelde_2.14.0-beta.9_x64.dmg",
         "Tunnelde_2.14.0-beta.9_x64.app.tar.gz",
