@@ -18,7 +18,7 @@ export function ForwardingHostPage({ hostId, tabId }: { hostId: string | null; t
   }, [host, hostId, load]);
 
   return (
-    <main className="forwarding-host-page">
+    <main className="page forwarding-host-page">
       <div className="forwarding-host-page__toolbar">
         <Button
           variant="ghost"
