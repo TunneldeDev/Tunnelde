@@ -46,7 +46,7 @@ fn forwarding_import_creates_an_independent_copy() {
     let copy = import_forwarding_host(&db, &source.id).unwrap();
     assert_ne!(copy.id, source.id);
     assert_eq!(
-        db.with(|conn| crate::db::hosts::list_forwarding_hosts(conn))
+        db.with(crate::db::hosts::list_forwarding_hosts)
             .unwrap()
             .len(),
         1
@@ -59,9 +59,7 @@ fn forwarding_import_creates_an_independent_copy() {
         crate::db::hosts::update_host(conn, &source.id, &changed)
     })
     .unwrap();
-    let forwarding = db
-        .with(|conn| crate::db::hosts::list_forwarding_hosts(conn))
-        .unwrap();
+    let forwarding = db.with(crate::db::hosts::list_forwarding_hosts).unwrap();
     assert_eq!(forwarding[0].name, "Source");
     assert_eq!(forwarding[0].host, "192.0.2.1");
 }
