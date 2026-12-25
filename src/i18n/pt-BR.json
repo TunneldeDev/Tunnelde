@@ -1526,6 +1526,7 @@
     "noUpdates": "Todos os plugins instalados estão atualizados",
     "notFound": "Este plugin não está mais nos catálogos habilitados.",
     "sourceConflict": "Este ID foi instalado de outra fonte. Desinstale-o antes de trocar de publicador.",
+    "manageInstalled": "Gerenciar plugin instalado",
     "sourceUnavailable": "Habilite a fonte original para verificar atualizações.",
     "stale": "Catálogo offline · última atualização {{time}}",
     "cancel": "Cancelar download",

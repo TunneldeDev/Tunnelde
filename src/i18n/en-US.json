@@ -1615,6 +1615,7 @@
     "noUpdates": "All installed plugins are up to date",
     "notFound": "This plugin is no longer in the enabled catalogues.",
     "sourceConflict": "This ID is installed from another source. Uninstall it before switching publishers.",
+    "manageInstalled": "Manage installed plugin",
     "sourceUnavailable": "Enable the original source to check for updates.",
     "stale": "Offline catalogue · last updated {{time}}",
     "cancel": "Cancel download",

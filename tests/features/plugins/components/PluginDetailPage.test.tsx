@@ -49,7 +49,7 @@ beforeEach(async () => {
     load: loadPlugins,
     start,
   });
-  useWorkspace.setState({ openPluginView: vi.fn() });
+  useWorkspace.setState({ openPluginView: vi.fn(), openPluginDetail: vi.fn() });
   useDialogs.setState({ dialog: { kind: "none" } });
   useSettings.setState({
     settings: DEFAULT_SETTINGS,
@@ -258,6 +258,50 @@ describe("plugin workspace details", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^(Start|Uninstall|Install|Update)/ })).toBeNull();
   });
+
+  it.each([
+    { origin: "a local ZIP", sourceId: null, sourceUrl: null, enabled: true },
+    {
+      origin: "another marketplace",
+      sourceId: community.id,
+      sourceUrl: community.url,
+      enabled: false,
+    },
+  ])(
+    "opens the installed package from a source conflict for $origin",
+    async ({ sourceId, sourceUrl, enabled }) => {
+      const installed = { ...plugin, sourceId, sourceUrl, enabled, name: "Local formatter" };
+      const uninstall = vi.fn(async () => {});
+      usePlugins.setState({ items: [installed], uninstall });
+      const { rerender } = render(<PluginDetailPage sourceId="official" pluginId={plugin.id} />);
+      expect(screen.getByRole("heading", { name: entry.name })).toBeTruthy();
+      expect(
+        screen.queryByRole("button", { name: /^(Install|Update|Enable|Disable|Uninstall)$/ }),
+      ).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Manage installed plugin" }));
+      expect(useWorkspace.getState().openPluginDetail).toHaveBeenCalledExactlyOnceWith(
+        "local",
+        plugin.id,
+        installed.name,
+      );
+      expect(uninstall).not.toHaveBeenCalled();
+      expect(useDialogs.getState().dialog.kind).toBe("none");
+
+      rerender(<PluginDetailPage sourceId="local" pluginId={plugin.id} />);
+      expect(screen.getByRole("heading", { name: installed.name })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Uninstall" }));
+      const confirmation = useDialogs.getState().dialog;
+      if (confirmation.kind !== "confirm") throw new Error("Missing uninstall confirmation");
+      expect(confirmation.danger).toBe(true);
+      expect(confirmation.body).toContain(installed.name);
+      expect(uninstall).not.toHaveBeenCalled();
+      await confirmation.onConfirm();
+      expect(uninstall).toHaveBeenCalledExactlyOnceWith(plugin.id);
+      expect(start).not.toHaveBeenCalled();
+      expect(install).not.toHaveBeenCalled();
+    },
+  );
 
   it("starts before opening an installed tool and confirms uninstall separately", async () => {
     render(<PluginDetailPage sourceId="local" pluginId={plugin.id} />);

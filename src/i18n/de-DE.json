@@ -1522,6 +1522,7 @@
     "noUpdates": "Alle installierten Plugins sind auf dem neuesten Stand",
     "notFound": "Dieses Plugin ist nicht mehr in den aktivierten Katalogen enthalten.",
     "sourceConflict": "Diese ID wurde von einer anderen Quelle installiert. Deinstallieren Sie es, bevor Sie den Herausgeber wechseln.",
+    "manageInstalled": "Installiertes Plugin verwalten",
     "sourceUnavailable": "Aktivieren Sie die Originalquelle, um nach Updates zu suchen.",
     "stale": "Offline-Katalog · zuletzt aktualisiert {{time}}",
     "cancel": "Download abbrechen",
