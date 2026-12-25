@@ -1,0 +1,91 @@
+name: Set up macOS cross-compilation
+description: Build and cache pinned osxcross with a verified macOS SDK on Linux
+runs:
+  using: composite
+  steps:
+    - name: Install osxcross dependencies and LLVM linker
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get update
+        sudo apt-get install --yes build-essential clang cpio file lld llvm patch xz-utils
+        llvm_bin="$(llvm-config --bindir)"
+        test -x "${llvm_bin}/ld64.lld"
+        printf '%s\n' "${llvm_bin}" >> "${GITHUB_PATH}"
+
+    - name: Check out pinned osxcross
+      uses: actions/checkout@v4
+      with:
+        repository: tpoechtrager/osxcross
+        ref: 76d9dc15fec98fb87ec3dab9701251a8a37f3bd7
+        path: .osxcross
+        persist-credentials: false
+
+    - name: Fingerprint cross-toolchain configuration
+      id: configuration
+      shell: bash
+      run: |
+        printf 'hash=%s\n' "$(sha256sum "$GITHUB_ACTION_PATH/action.yml" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore macOS cross-toolchain
+      id: toolchain
+      uses: actions/cache@v4
+      with:
+        path: .osxcross/target
+        key: osxcross-${{ runner.os }}-${{ runner.arch }}-${{ steps.configuration.outputs.hash }}
+
+    - name: Download and verify the macOS 15.5 SDK
+      if: steps.toolchain.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        SDK_URL: https://github.com/joseluisq/macosx-sdks/releases/download/15.5/MacOSX15.5.sdk.tar.xz
+        SDK_SHA256: c15cf0f3f17d714d1aa5a642da8e118db53d79429eb015771ba816aa7c6c1cbd
+        SDK_ARCHIVE: MacOSX15.5.sdk.tar.xz
+      run: |
+        set -euo pipefail
+        mkdir -p .osxcross/tarballs
+        curl --fail --location --retry 5 --retry-delay 2 \
+          --output ".osxcross/tarballs/${SDK_ARCHIVE}" "${SDK_URL}"
+        printf '%s  %s\n' "${SDK_SHA256}" ".osxcross/tarballs/${SDK_ARCHIVE}" | sha256sum --check
+
+    - name: Build osxcross toolchain from the macOS SDK
+      if: steps.toolchain.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd .osxcross
+        SDK_VERSION=15.5 \
+          BUILD_FLAVOR=llvm \
+          UNATTENDED=1 \
+          ENABLE_ARCHS="arm64 x86_64" \
+          DEFAULT_DEPLOYMENT_TARGET=12.0 \
+          JOBS="$(nproc)" \
+          ./build.sh
+
+    - name: Configure both macOS Rust and C targets
+      shell: bash
+      run: |
+        set -euo pipefail
+        toolchain_bin="${GITHUB_WORKSPACE}/.osxcross/target/bin"
+        printf '%s\n' "${toolchain_bin}" >> "${GITHUB_PATH}"
+        osxcross_config="$("${toolchain_bin}/osxcross-conf")"
+        osxcross_target="$(printf '%s\n' "${osxcross_config}" | awk -F'"' '/^export OSXCROSS_TARGET=/ { print $2; exit }')"
+        osxcross_sdk="$(printf '%s\n' "${osxcross_config}" | awk -F'"' '/^export OSXCROSS_SDK=/ { print $2; exit }')"
+        test -n "${osxcross_target}"
+        test -d "${osxcross_sdk}"
+        printf 'OSXCROSS_TARGET=%s\nOSXCROSS_SDK=%s\nMACOSX_DEPLOYMENT_TARGET=12.0\n' \
+          "${osxcross_target}" "${osxcross_sdk}" >> "${GITHUB_ENV}"
+        for target in aarch64-apple-darwin x86_64-apple-darwin; do
+          architecture="${target%%-*}"
+          if [[ "${architecture}" == aarch64 ]]; then architecture=arm64; fi
+          target_key="${target//-/_}"
+          prefix="${toolchain_bin}/${architecture}-apple-${osxcross_target}"
+          test -x "${prefix}-clang"
+          test -x "${prefix}-clang++"
+          test -x "${prefix}-ar"
+          printf 'CARGO_TARGET_%s_LINKER=%s-clang\nCC_%s=%s-clang\nCC_%s=%s-clang\nCXX_%s=%s-clang++\nCXX_%s=%s-clang++\nAR_%s=%s-ar\nAR_%s=%s-ar\n' \
+            "${target_key^^}" "${prefix}" "${target}" "${prefix}" \
+            "${target_key}" "${prefix}" "${target}" "${prefix}" \
+            "${target_key}" "${prefix}" "${target}" "${prefix}" \
+            "${target_key}" "${prefix}" >> "${GITHUB_ENV}"
+        done

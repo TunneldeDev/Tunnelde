@@ -24,9 +24,9 @@ test("frontend shards and Linux debugger checks can run independently", () => {
   );
 });
 
-test("each desktop host shares one library build and only repeats native CLI scenarios", () => {
+test("Windows shares one library build and repeats native CLI scenarios", () => {
   const { jobs } = workflow("ci");
-  for (const job of [jobs["macos-app-check"], jobs["windows-app-check"]]) {
+  for (const job of [jobs["windows-app-check"]]) {
     assert.equal(job.strategy?.matrix, undefined);
     const required = (command, condition) => {
       const step = job.steps.find((candidate) => candidate.run?.includes(command));
@@ -42,7 +42,6 @@ test("each desktop host shares one library build and only repeats native CLI sce
       "application_credentials_are_isolated_and_survive_process_reconstruction",
       "runner.os == 'Windows'",
     );
-    required("macos-signing-fixture.py", "runner.os == 'macOS'");
     assert(!job.steps.some((step) => step.run?.includes("--lib debugger::")));
     required("--test automation_cli --no-run");
     const cli = required("run-platform-tests.mjs cli");
@@ -55,22 +54,29 @@ test("each desktop host shares one library build and only repeats native CLI sce
   }
 });
 
-test("macOS release jobs use architecture-matched runners and retain both explicit targets", () => {
-  assert.equal(workflow("ci").jobs["macos-app-check"]["runs-on"], "macos-latest");
-  assert.equal(workflow("build-performance").jobs.measure["runs-on"], "macos-latest");
+test("macOS compilation and build measurement use Linux for both explicit targets", () => {
+  assert.equal(workflow("ci").jobs["macos-cross-check"].uses, "./.github/workflows/macos-cross-build.yml");
+  assert.equal(workflow("build-performance").jobs.measure["runs-on"], "ubuntu-24.04");
+  assert.equal(workflow("macos-cross-build").jobs.build["runs-on"], "ubuntu-24.04");
+  const crossBuild = readFileSync(
+    new URL("../../../.github/workflows/macos-cross-build.yml", import.meta.url),
+    "utf8",
+  );
+  const measureBuild = readFileSync(
+    new URL("../../ci/build/measure-build.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.match(crossBuild, /macos-architecture\.mjs/);
+  assert.match(measureBuild, /assertMachOArchitecture/);
   const mac = releasePlatforms().filter((entry) => entry.name.startsWith("macos-"));
   assert.deepEqual(mac.map((entry) => entry.target).sort(), [
     "aarch64-apple-darwin",
     "x86_64-apple-darwin",
   ]);
-  assert.deepEqual(
-    Object.fromEntries(mac.map((entry) => [entry.name, entry.platform])),
-    {
-      "macos-aarch64": "macos-latest",
-      "macos-x86_64": "macos-26-intel",
-    },
-  );
-  for (const entry of mac) assert.equal(entry.args, "--target " + entry.target);
+  for (const entry of mac) {
+    assert.equal(entry.platform, undefined);
+    assert.equal(entry.args, "--target " + entry.target);
+  }
 });
 
 test("required summaries only skip drafts and explicitly unselected checks", () => {
@@ -78,7 +84,7 @@ test("required summaries only skip drafts and explicitly unselected checks", () 
   for (const [group, primary, secondary] of [
     ["web", "web", "web-tests"],
     ["rust", "rust", "rust-debugger"],
-    ["macos", "macos-app-check"],
+    ["macos", "macos-cross-check"],
     ["windows", "windows-app-check"],
   ]) {
     const summary = jobs["required-" + group];
@@ -140,11 +146,9 @@ test("public package acceptance remains manual and executes its platform checks"
   }
   const { jobs } = workflow("ci");
   const native = "bash scripts/qa/macos-upgrade/check-native.sh";
-  assert(
-    jobs["macos-app-check"].steps.some(
-      (step) => step.run === native && step.if === "runner.os == 'macOS'",
-    ),
-  );
+  assert(workflow("release").jobs["package-macos"].steps.some(
+    (step) => step.run === native && step["working-directory"] === ".release-tools",
+  ));
   for (const script of ["archive_test.py", "credential_test.py"])
     assert(jobs.web.steps.some((step) => step.run?.includes(script)));
   for (const [name, job] of [

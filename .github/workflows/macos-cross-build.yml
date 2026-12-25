@@ -1,4 +1,4 @@
-name: Experimental macOS cross-build
+name: macOS cross-build
 
 on:
   workflow_call:
@@ -9,118 +9,97 @@ on:
         type: string
       artifact_name:
         description: Upload the cross-compiled binaries under this artifact name
-        required: true
+        required: false
+        default: ""
         type: string
+      ci:
+        description: Compile platform test harnesses and app bundles for CI
+        type: boolean
+        default: false
+      use_rust_cache:
+        description: Restore compiled Rust dependencies
+        type: boolean
+        default: true
       platform:
         description: all, macos-aarch64, or macos-x86_64
         required: false
         default: all
         type: string
   workflow_dispatch:
-  pull_request:
-    paths:
-      - .github/workflows/macos-cross-build.yml
-      - .github/workflows/release.yml
-      - scripts/release/experimental/**
-      - scripts/release/publishing/platforms.mjs
-      - scripts/release/tests/macos-cross-build.test.mjs
-      - scripts/release/tests/platforms.test.mjs
+    inputs:
+      ci:
+        description: Compile macOS library and CLI test harnesses
+        type: boolean
+        default: false
+      use_rust_cache:
+        description: Restore compiled Rust dependencies
+        type: boolean
+        default: true
+      platform:
+        description: macOS targets
+        type: choice
+        options: [all, macos-aarch64, macos-x86_64]
+        default: all
 
 permissions:
   contents: read
 
+env:
+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+
 concurrency:
-  group: experimental-macos-cross-build-${{ github.ref }}
+  group: macos-cross-build-${{ github.run_id }}-${{ github.run_attempt }}
   cancel-in-progress: false
 
 jobs:
   build:
     name: Cross-build macOS app bundles
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.source_ref || github.ref }}
+          ref: ${{ inputs.source_ref || github.sha }}
+          persist-credentials: false
 
-      - uses: ./.github/actions/setup-node
+      - name: Check out current cross-compilation tooling
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .cross-tools
+          persist-credentials: false
 
-      - uses: ./.github/actions/setup-rust
+      - uses: ./.cross-tools/.github/actions/setup-node
+
+      - uses: ./.cross-tools/.github/actions/setup-rust
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
 
-      - name: Install osxcross build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes \
-            build-essential \
-            clang \
-            cpio \
-            lld \
-            llvm \
-            patch \
-            xz-utils
+      - uses: ./.cross-tools/.github/actions/setup-osxcross
 
-      - name: Add LLVM linker tools to PATH
-        run: |
-          set -euo pipefail
-          llvm_bin="$(llvm-config --bindir)"
-          if [[ ! -x "${llvm_bin}/ld64.lld" ]]; then
-            echo "ld64.lld was not found in ${llvm_bin}" >&2
-            exit 1
-          fi
-          printf '%s\n' "${llvm_bin}" >> "${GITHUB_PATH}"
-
-      - name: Check out pinned osxcross
-        uses: actions/checkout@v4
+      - name: Restore cross-compiled Rust dependencies
+        if: inputs.use_rust_cache != false
+        id: cache
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: Swatinem/rust-cache@v2
         with:
-          repository: tpoechtrager/osxcross
-          ref: 76d9dc15fec98fb87ec3dab9701251a8a37f3bd7
-          path: .osxcross
-          persist-credentials: false
+          workspaces: src-tauri
+          shared-key: linux-macos-cross-build
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' }}
 
-      - name: Download and verify the macOS 15.5 SDK
-        env:
-          SDK_URL: https://github.com/joseluisq/macosx-sdks/releases/download/15.5/MacOSX15.5.sdk.tar.xz
-          SDK_SHA256: c15cf0f3f17d714d1aa5a642da8e118db53d79429eb015771ba816aa7c6c1cbd
-          SDK_ARCHIVE: MacOSX15.5.sdk.tar.xz
-        run: |
-          set -euo pipefail
-          mkdir -p .osxcross/tarballs
-          curl --fail --location --retry 5 --retry-delay 2 \
-            --output ".osxcross/tarballs/${SDK_ARCHIVE}" "${SDK_URL}"
-          printf '%s  %s\n' "${SDK_SHA256}" ".osxcross/tarballs/${SDK_ARCHIVE}" | sha256sum --check
-
-      - name: Build osxcross toolchain from the macOS SDK
-        run: |
-          set -euo pipefail
-          (
-            cd .osxcross
-            SDK_VERSION=15.5 \
-              BUILD_FLAVOR=llvm \
-              UNATTENDED=1 \
-              ENABLE_ARCHS="arm64 x86_64" \
-              DEFAULT_DEPLOYMENT_TARGET=12.0 \
-              JOBS="$(nproc)" \
-              ./build.sh
-          )
-          toolchain_bin="${GITHUB_WORKSPACE}/.osxcross/target/bin"
-          printf '%s\n' "${toolchain_bin}" >> "${GITHUB_PATH}"
-          osxcross_config="$("${toolchain_bin}/osxcross-conf")"
-          osxcross_target="$(printf '%s\n' "${osxcross_config}" | awk -F'"' '/^export OSXCROSS_TARGET=/ { print $2; exit }')"
-          osxcross_sdk="$(printf '%s\n' "${osxcross_config}" | awk -F'"' '/^export OSXCROSS_SDK=/ { print $2; exit }')"
-          if [[ -z "${osxcross_target}" || -z "${osxcross_sdk}" ]]; then
-            echo "osxcross-conf did not report the target and SDK paths" >&2
-            exit 1
-          fi
-          printf 'OSXCROSS_TARGET=%s\n' "${osxcross_target}" >> "${GITHUB_ENV}"
-          printf 'OSXCROSS_SDK=%s\n' "${osxcross_sdk}" >> "${GITHUB_ENV}"
+      - name: Discard incomplete Rust cache
+        if: steps.cache.outcome == 'failure'
+        run: node .cross-tools/scripts/ci/build/reset-rust-cache.mjs src-tauri
 
       - name: Build frontend assets
         run: pnpm build
 
       - name: Install pinned Zapp DMG packager
-        if: inputs.artifact_name == ''
+        if: ${{ !inputs.ci && inputs.artifact_name == '' }}
         env:
           ZAPP_VERSION: v1.7.1
           ZAPP_INSTALL_DIR: ${{ runner.temp }}/zapp/bin
@@ -138,6 +117,7 @@ jobs:
         env:
           TARGET_SELECTION: ${{ inputs.platform || 'all' }}
           BINARY_ONLY: ${{ inputs.artifact_name != '' }}
+          COMPILE_TESTS: ${{ inputs.ci }}
         run: |
           set -euo pipefail
           mkdir -p artifacts
@@ -162,48 +142,41 @@ jobs:
             case "${target}" in
               aarch64-apple-darwin)
                 architecture=arm64
-                target_key=AARCH64_APPLE_DARWIN
-                cc_key=aarch64_apple_darwin
                 ;;
               x86_64-apple-darwin)
                 architecture=x86_64
-                target_key=X86_64_APPLE_DARWIN
-                cc_key=x86_64_apple_darwin
                 ;;
             esac
 
-            compiler_prefix="${architecture}-apple-${OSXCROSS_TARGET}"
-            linker="${compiler_prefix}-clang"
-            cxx="${compiler_prefix}-clang++"
-            ar="${compiler_prefix}-ar"
             binary="src-tauri/target/${target}/release/tunnelde"
             cli_binary="src-tauri/target/${target}/release/tunnelde-cli"
 
-            env \
-              "CARGO_TARGET_${target_key}_LINKER=${linker}" \
-              "CC_${target}=${linker}" \
-              "CC_${cc_key}=${linker}" \
-              "CXX_${target}=${cxx}" \
-              "CXX_${cc_key}=${cxx}" \
-              "AR_${target}=${ar}" \
-              "AR_${cc_key}=${ar}" \
-              MACOSX_DEPLOYMENT_TARGET=12.0 \
-              cargo build \
-                --locked \
-                --manifest-path src-tauri/Cargo.toml \
-                --release \
-                --target "${target}" \
-                --features tauri/custom-protocol \
-                --bin tunnelde \
-                --bin tunnelde-cli
+            cargo build \
+              --locked \
+              --manifest-path src-tauri/Cargo.toml \
+              --release \
+              --target "${target}" \
+              --features tauri/custom-protocol \
+              --bin tunnelde \
+              --bin tunnelde-cli \
+              --timings
 
             for executable in "${binary}" "${cli_binary}"; do
-              description="$(file --brief "${executable}")"
-              if [[ "${description}" != *"${architecture}"* ]]; then
-                echo "Expected ${architecture} Mach-O executable, got ${description}" >&2
-                exit 1
-              fi
+              node scripts/ci/build/macos-architecture.mjs "${executable}" "${architecture}"
             done
+
+            if [[ "${COMPILE_TESTS}" == "true" ]]; then
+              cargo test --locked --manifest-path src-tauri/Cargo.toml \
+                --target "${target}" --features debugger --lib --test automation_cli --no-run --timings
+              compiler="${architecture}-apple-${OSXCROSS_TARGET}-clang"
+              "${compiler}" -fobjc-arc -Wall -Wextra -Werror \
+                -framework AppKit -framework ApplicationServices -framework SystemConfiguration \
+                scripts/qa/macos-upgrade/probe.m -o "${RUNNER_TEMP}/ota-probe-${architecture}"
+              "${compiler}" -fobjc-arc -Wall -Wextra -Werror \
+                -framework AppKit -framework ApplicationServices -framework Security \
+                -framework LocalAuthentication -framework SystemConfiguration \
+                scripts/qa/macos-upgrade/driver.m -o "${RUNNER_TEMP}/ota-driver-${architecture}"
+            fi
 
             if [[ "${BINARY_ONLY}" == "true" ]]; then
               mkdir -p "artifacts/${architecture}"
@@ -227,11 +200,12 @@ jobs:
           done
 
       - name: Package experimental macOS DMG artifacts
-        if: inputs.artifact_name == ''
+        if: ${{ !inputs.ci && inputs.artifact_name == '' }}
         shell: bash
         run: |
           set -euo pipefail
-          for architecture in arm64 x86_64; do
+          for app in artifacts/*/Tunnelde.app; do
+            architecture="$(basename "$(dirname "$app")")"
             zapp dmg \
               --no-config \
               --no-sign \
@@ -242,7 +216,7 @@ jobs:
           done
 
       - name: Upload experimental macOS DMG installers
-        if: inputs.artifact_name == ''
+        if: ${{ !inputs.ci && inputs.artifact_name == '' }}
         uses: actions/upload-artifact@v4
         with:
           name: experimental-macos-cross-build-${{ github.run_number }}-${{ github.run_attempt }}
@@ -250,7 +224,26 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload cross-compiled binaries for the Beta release
+      - name: Upload compiler timings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-cross-timings-${{ github.run_id }}-${{ github.run_attempt }}
+          path: src-tauri/target/cargo-timings/*.html
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Describe macOS validation
+        if: inputs.ci
+        run: |
+          echo "Linux cross-compiled Apple Silicon and Intel apps, CLI and debugger-enabled Rust test harnesses, and native OTA tools." >> "$GITHUB_STEP_SUMMARY"
+          echo "Mach-O test executables require macOS to run. Native Keychain/signature checks run during release packaging. Use the manual macOS OTA and packaged CLI workflows for runtime acceptance." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stage frontend assets for release packaging
+        if: inputs.artifact_name != ''
+        run: cp -R dist artifacts/frontend
+
+      - name: Upload cross-compiled binaries for release packaging
         if: inputs.artifact_name != ''
         uses: actions/upload-artifact@v4
         with:
@@ -258,5 +251,6 @@ jobs:
           path: |
             artifacts/*/tunnelde
             artifacts/*/tunnelde-cli
+            artifacts/frontend/
           if-no-files-found: error
           retention-days: 1

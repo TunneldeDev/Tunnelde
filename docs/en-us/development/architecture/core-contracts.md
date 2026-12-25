@@ -56,10 +56,12 @@ with external OS edits, and copying a database does not create an independent
 credential namespace when both copies use the same OS service. Future-schema
 databases must be refused by older builds rather than silently downgraded.
 
-Windows and macOS CI explicitly run the binding lifecycle against their real OS
-credential stores using random QA services. The default-ignored fixture checks
-schema-5 migration, replacement, cross-process reads, durable forget, unpublished
-item recovery and exact cleanup without deleting a neighboring service. Its child
+Windows CI explicitly runs the binding lifecycle against its real OS credential
+store using a random QA service. The default-ignored fixture checks schema-5
+migration, replacement, cross-process reads, durable forget, unpublished-item
+recovery and exact cleanup without deleting a neighboring service. macOS CI
+cross-compiles the app and test harness on Linux. Native signing and Keychain
+continuity checks run during release packaging. The fixture child
 has a 60-second deadline and its CI step a three-minute deadline. This hosted
 test does not prove installed-app Keychain authorization, physical user prompts,
 or the cause of a reported desktop freeze.

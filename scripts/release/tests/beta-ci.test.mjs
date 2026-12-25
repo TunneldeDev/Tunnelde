@@ -117,17 +117,14 @@ test("the full workflow pins project checkouts and returns a SHA only after all 
     "${{ inputs.source_sha || (github.base_ref == 'main' && github.event.pull_request.head.sha) || github.sha }}",
   );
   assert.equal(jobs.changes.steps.find((s) => s.id === "select").env.SOURCE_SHA, ref);
-  for (const id of [
-    "web",
-    "web-tests",
-    "rust",
-    "rust-debugger",
-    "macos-app-check",
-    "windows-app-check",
-  ]) {
+  for (const id of ["web", "web-tests", "rust", "rust-debugger", "windows-app-check"]) {
     assert.equal(jobs[id].needs, "changes");
     assert.equal(jobs[id].steps[0].with.ref, ref);
   }
+  assert.equal(jobs["macos-cross-check"].needs, "changes");
+  assert.equal(jobs["macos-cross-check"].uses, "./.github/workflows/macos-cross-build.yml");
+  assert.equal(jobs["macos-cross-check"].with.source_ref, ref);
+  assert.equal(jobs["macos-cross-check"].with.ci, true);
   for (const id of ["required-web", "required-rust", "required-macos", "required-windows"]) {
     assert.equal(jobs[id].steps[0].id, "require");
     assert.equal(

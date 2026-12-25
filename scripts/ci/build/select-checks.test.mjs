@@ -78,7 +78,7 @@ test("native build manifests and brand assets shared with Web select both Linux 
     assert.deepEqual(pr(path), both, path);
 });
 
-test("release PRs, Beta calls and manual runs always include both desktop hosts", () => {
+test("release PRs, Beta calls and manual runs include Windows and macOS cross-compilation", () => {
   for (const paths of [[], ["README.md"], ["src-tauri/src/lib.rs"]]) {
     assert.deepEqual(selectChecks("pull_request", "main", paths), full);
     assert.deepEqual(selectChecks("workflow_dispatch", "", paths), full);

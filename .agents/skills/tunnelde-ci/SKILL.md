@@ -7,9 +7,11 @@ description: Monitor or diagnose Tunnelde CI for a specific PR revision and dist
 
 Record the PR base, head SHA, draft state and workflow run IDs. Compare the selected jobs
 in [CI](../../../.github/workflows/ci.yml) with the [branch requirements](../../../docs/en-us/development/release/releases.md).
-Drafts skip detailed checks. For ready PRs to `dev`, verify the selected Linux suites
-and the desktop summaries that report deferred validation. Ready PRs to `main` require
-all suites, including both desktop runners. A manual run cannot replace those PR checks.
+Drafts skip detailed checks. For ready PRs to `dev`, verify the selected Linux suites,
+the macOS cross-compilation summary and the Windows native summary when selected. Ready PRs
+to `main` require all suites. macOS test executables are compiled on Linux and cannot run
+there. Native signing and Keychain checks run in release packaging, while real macOS OTA and
+packaged CLI acceptance remains manual. A manual run cannot replace those PR checks.
 Check the Ready event and the required summaries for the current revision.
 
 For a failure, open the first failing job and step behind the summary. Preserve the assertion

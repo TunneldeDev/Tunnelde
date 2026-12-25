@@ -4,11 +4,11 @@
 
 ## 分支与常规流程
 
-`dev` 是默认分支和贡献目标，`main` 是稳定分支。两者均要求通过 PR、解决审查讨论，并通过各工作流阶段要求的 CI 与策略检查。指向 `dev` 的普通 PR 按改动选择 Linux 套件，Beta 和发布 PR 才运行完整桌面矩阵。`dev` 要求线性历史；普通工作可 squash 合并，也可 rebase 合并以保留有意义的独立提交。只有自动生成的发布推进 PR 指向 `main`，且只能使用 **Create a merge commit**。
+`dev` 是默认分支和贡献目标，`main` 是稳定分支。两者均要求通过 PR、解决审查讨论，并通过各工作流阶段要求的 CI 与策略检查。指向 `dev` 的普通 PR 按改动选择 Linux 套件；完整检查还会在 Linux 上交叉编译 macOS 目标，并在 Windows runner 上运行原生测试。macOS 测试程序无法在 Linux 执行，原生签名和钥匙串检查在发布打包期间运行。`dev` 要求线性历史；普通工作可 squash 合并，也可 rebase 合并以保留有意义的独立提交。只有自动生成的发布推进 PR 指向 `main`，且只能使用 **Create a merge commit**。
 
 1. 推送 `dev` 会检查仓库文件、按需刷新 Linux 缓存并运行 **Development**。自动化读取实际的 `dev`、`main` 引用，并根据 `main` 上 `.github/release-source.json` 记录的上次推进的 `dev` 提交收集后续变更。`dev` 不需要包含 `main` 的发布提交。
 2. 自动创建唯一的 `release/dev-to-main` 草稿 PR；后续刷新不会为每次 `dev` 推送消耗整套 PR CI。其文件树基于 `dev`，另有同步后的版本、源码标记和新的 CHANGELOG 章节。最终准备提交以当前 `main` 和 `dev` 为两个父提交，既保留原始 `dev` 提交及 SHA，也满足严格的分支保护。生成分支可通过强制更新重建，但不会强制更新 `dev`、`main` 或已有标签。若已有发布 PR 已转为 Ready，自动化会先将其转回 Draft，再替换 head。只有维护者准备合并时，才将最终审查过的 head 标为 **Ready for review**，该操作会启动准确 head 的 PR CI。开发批次尚未完成时，不要提前转为 Ready。
-3. 在 `dev` 上通过 **Prepare Beta → Run workflow** 选择未发布的快照。新 Beta 先在 Linux、Windows 和 macOS 上并行验证所选的 `dev` 提交。通过后重新核对 `dev`、`main` 和预定标签，在独立提交中同步四处版本号及 CHANGELOG，再分配不可变的 `vX.Y.Z-beta.N` 标签。预检失败不占用编号，已有草稿使用原标签恢复。
+3. 在 `dev` 上通过 **Prepare Beta → Run workflow** 选择未发布的快照。新 Beta 先在 Linux 和 Windows 上并行验证所选的 `dev` 提交，并在 Linux 上交叉编译两个 macOS 目标。通过后重新核对 `dev`、`main` 和预定标签，在独立提交中同步四处版本号及 CHANGELOG，再分配不可变的 `vX.Y.Z-beta.N` 标签。预检失败不占用编号，已有草稿使用原标签恢复。
 4. **Publish version** 监听 `push.tags: ["v*"]`。稳定标签发布稳定版，Beta 标签发布预发布版。直接推送标签前，版本清单和发布说明必须一致，源码也必须属于正确的分支历史；支持轻量及附注标签。`GITHUB_TOKEN` 创建的标签不会触发 push 工作流，因此自动化会使用准确标签显式调度同一发布器。已经公开的标签不会重复构建。
 5. 开发批次完成后，将生成的发布 PR 标为 **Ready for review**。审查版本及 CHANGELOG，等待其准确 head 的完整 CI 通过，然后使用 **Create a merge commit** 合并到 `main`。**Stable release** 复核已审查的父提交和文件树，不重复运行 CI，为准确的合并提交打标签；**Publish version** 构建 Windows、Linux、Apple Silicon 和 Intel macOS 安装包。
 6. 所有构建先共享一个暂存草稿。全部桌面资源、签名及 `latest.json` 验证成功后才公开。标题使用完整版本标签，例如 `v0.28.0-beta.3` 或 `v0.27.1`。Beta 固定使用 `prerelease: true` 和 `make_latest: false`；稳定版使用 `/releases/latest/`，恢复较旧稳定版本不能将该指针倒退。历史 Release 和不可变标签保留。
@@ -47,7 +47,7 @@ Apple 公证或 Gatekeeper 认可。不要要求用户信任根证书，也不�
 应用都必须通过原生严格完整性、架构、应用标识和固定证书校验。仅恢复 Linux 或 Windows
 草稿资源无需 macOS 凭据。本地开发构建不依赖发布证书。
 
-macOS CI 使用随机临时钥匙串和合成凭据：重新构建可执行文件，在禁用交互时验证同一签名者
+macOS 发布打包任务运行隔离夹具，仅使用随机临时钥匙串和合成凭据：重新构建可执行文件，在禁用交互时验证同一签名者
 仍可读取凭据，再验证临时签名替代程序无法继承授权。夹具恢复原钥匙串搜索列表并删除自有
 资源，不读取应用或登录钥匙串中的凭据。
 
