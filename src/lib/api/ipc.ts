@@ -175,6 +175,8 @@ export const api = {
   setLocale: (locale: string) => invoke<void>("set_locale", { locale }),
 
   hostsSnapshot: () => invoke<HostsSnapshot>("hosts_snapshot"),
+  forwardingHostsList: () => invoke<Host[]>("forwarding_hosts_list"),
+  forwardingHostImport: (hostId: string) => invoke<Host>("forwarding_host_import", { hostId }),
   createHost: (input: HostInput) => invoke<Host>("host_create", { input }),
   updateHost: (id: string, input: HostInput) => invoke<Host>("host_update", { id, input }),
   deleteHost: (id: string) => invoke<void>("host_delete", { id }),

@@ -23,6 +23,7 @@ export interface WorkspaceTab {
     initial: Host | null;
     groupId?: string | null;
     section?: "rdp" | "route";
+    scope?: "main" | "forwarding";
     restorePreview: boolean;
     dirty: boolean;
     saving: boolean;
@@ -35,6 +36,7 @@ export interface WorkspaceTab {
   /** Endpoint metadata only. Passwords are never stored in workspace records. */
   rdp?: RdpConnectionTarget;
   vnc?: VncTarget;
+  forwardingHostId?: string;
 }
 
 export interface FilePaneOptions {
@@ -82,6 +84,7 @@ export const SUPPORTED_KINDS: TabKind[] = [
   "sidebar",
   "rdp",
   "vnc",
+  "forwardingHost",
 ];
 
 export const FIRST_PANE = "pane-1";
@@ -104,6 +107,7 @@ export interface WorkspaceStore {
   returnSidebar: (view: SidebarView) => void;
   forgetSidebar: (view: SidebarView) => void;
   openHost: (host: Host, options?: OpenTabOptions) => void;
+  openForwardingHost: (host: Host) => void;
   openTerminal: (session: SshSession, options?: { replaceHostPreview?: boolean }) => void;
   openRemoteDesktop: (target: RdpConnectionTarget, fromHostId?: string) => void;
   openVncDesktop: (target: VncTarget, fromHostId?: string) => void;

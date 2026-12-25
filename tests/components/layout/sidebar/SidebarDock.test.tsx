@@ -23,6 +23,7 @@ import { usePlugins } from "@/store/plugins";
 import { plugin } from "../../../fixtures/plugins";
 import { useWorkspace, workspaceRecords } from "@/store/workspace";
 import { useHosts } from "@/store/hosts/hosts";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
 import type { Host } from "@/lib/api/types";
 import { SIDEBAR_MIME, TAB_MIME } from "@/lib/session/workspace/sidebarDock";
 import { BackgroundTasks, BackgroundTaskStatusButton } from "@/features/tasks/BackgroundTasks";
@@ -107,6 +108,8 @@ beforeEach(async () => {
   usePlugins.setState({ items: [] });
   useBackgroundTaskPanel.setState({ open: false, pinned: false, bounds: null });
   habitStorage.removeItem("tunnelde.forwarding.sources");
+  habitStorage.removeItem("tunnelde.forwarding.sourceMap");
+  useForwardingHosts.setState({ hosts: [], loaded: true, loading: false });
   useNavigation.setState({
     activeSidebar: "hosts",
     sidebarVisible: true,
@@ -134,7 +137,12 @@ describe("sidebar panel docking", () => {
     "moves forwarding to the %s edge and restores its state",
     async (_edge, x, y, direction, side) => {
       useHosts.setState({ hosts: [{ id: "one", name: "Server one" }] as Host[] });
-      habitStorage.setItem("tunnelde.forwarding.sources", JSON.stringify(["one"]));
+      useForwardingHosts.setState({
+        hosts: [{ id: "forward-one", name: "Server one" } as Host],
+        loaded: true,
+        loading: false,
+        load: async () => true,
+      });
       const rendered = render(<Shell />);
       const icon = screen.getByRole("button", { name: "Forwarding" });
       fireEvent.click(icon);
@@ -169,7 +177,7 @@ describe("sidebar panel docking", () => {
       fireEvent.click(icon);
       expect(icon.getAttribute("aria-expanded")).toBe("false");
       fireEvent.click(icon);
-      expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /Server one/ })).toBeTruthy();
       expect(useWorkspace.getState().layout).toEqual(layout);
       expect(workspaceRecords().some((record) => record.id === "sidebar:forwarding")).toBe(true);
       drop(screen.getByRole("navigation", { name: "Workspace" }), 20, 60, "sidebar:forwarding");

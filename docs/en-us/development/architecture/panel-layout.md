@@ -835,7 +835,7 @@ shared data/action transports and provider handles still require their own gates
 > Capture an unsaved draft without triggering save/reconnect; do not restore it to another host or replay an in-flight save.
 >
 > - !check [web-tests](../../../../tests/features/forwarding/ForwardingViewState.test.tsx)
->   - !case `captures external host selection and incomplete rule fields without saving or reconnecting`
+>   - !case `opens a dedicated workspace tab without storing selection in the forwarding list panel`
 >   - !case `does not restore another host's rule or group draft into the destination host`
 >   - !case `rejects group work in flight rather than replaying its save in a destination`
 

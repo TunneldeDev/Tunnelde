@@ -3,6 +3,21 @@ use rusqlite::{params, Connection, OptionalExtension};
 use crate::error::{AppError, AppResult};
 use crate::models::{now_ms, Group, Host, HostDraft};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostScope {
+    Main,
+    Forwarding,
+}
+
+impl HostScope {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Main => "main",
+            Self::Forwarding => "forwarding",
+        }
+    }
+}
+
 fn map_host(row: &rusqlite::Row<'_>) -> rusqlite::Result<Host> {
     let tags: String = row.get("tags")?;
     let port: i64 = row.get("port")?;
@@ -45,11 +60,20 @@ fn map_host(row: &rusqlite::Row<'_>) -> rusqlite::Result<Host> {
 }
 
 pub fn list_hosts(conn: &Connection) -> AppResult<Vec<Host>> {
+    list_hosts_in_scope(conn, HostScope::Main)
+}
+
+pub fn list_forwarding_hosts(conn: &Connection) -> AppResult<Vec<Host>> {
+    list_hosts_in_scope(conn, HostScope::Forwarding)
+}
+
+pub fn list_hosts_in_scope(conn: &Connection, scope: HostScope) -> AppResult<Vec<Host>> {
     let mut stmt = conn.prepare(
         "SELECT * FROM hosts
+         WHERE storage_scope = ?1
          ORDER BY sort_order ASC, name COLLATE NOCASE ASC",
     )?;
-    let rows = stmt.query_map([], map_host)?;
+    let rows = stmt.query_map([scope.as_str()], map_host)?;
     let mut hosts = Vec::new();
     for row in rows {
         hosts.push(row?);
@@ -71,20 +95,50 @@ pub fn reorder_hosts(conn: &Connection, ids: &[String]) -> AppResult<()> {
 }
 
 pub fn find_host(conn: &Connection, id: &str) -> AppResult<Host> {
-    conn.query_row("SELECT * FROM hosts WHERE id = ?1", params![id], map_host)
+    find_host_in_scope(conn, id, None)
+}
+
+pub fn find_host_in_scope(
+    conn: &Connection,
+    id: &str,
+    scope: Option<HostScope>,
+) -> AppResult<Host> {
+    let query = if scope.is_some() {
+        "SELECT * FROM hosts WHERE id = ?1 AND storage_scope = ?2"
+    } else {
+        "SELECT * FROM hosts WHERE id = ?1"
+    };
+    let result = match scope {
+        Some(scope) => conn.query_row(query, params![id, scope.as_str()], map_host),
+        None => conn.query_row(query, params![id], map_host),
+    };
+    result
         .optional()?
         .ok_or_else(|| AppError::NotFound("host.notFound".into()))
 }
 
 pub fn create_host(conn: &Connection, draft: &HostDraft) -> AppResult<Host> {
+    create_host_in_scope(conn, draft, HostScope::Main)
+}
+
+pub fn create_forwarding_host(conn: &Connection, draft: &HostDraft) -> AppResult<Host> {
+    create_host_in_scope(conn, draft, HostScope::Forwarding)
+}
+
+pub fn create_host_in_scope(
+    conn: &Connection,
+    draft: &HostDraft,
+    scope: HostScope,
+) -> AppResult<Host> {
     crate::db::atomic(conn, |conn| {
         let id = uuid::Uuid::new_v4().to_string();
         let ts = now_ms();
         conn.execute(
             "INSERT INTO hosts
          (id, group_id, name, host, port, protocol, username, auth_method, key_path, serial_device, baud_rate, serial_options, favorite, color, tags,
+          storage_scope,
           note, last_used_at, created_at, updated_at, sort_order)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, ?17, ?17,
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, NULL, ?18, ?18,
                  (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM hosts))",
             params![
                 id,
@@ -101,6 +155,7 @@ pub fn create_host(conn: &Connection, draft: &HostDraft) -> AppResult<Host> {
                 draft.favorite as i64,
                 draft.color,
                 serde_json::to_string(&draft.tags)?,
+                scope.as_str(),
                 draft.note,
                 ts,
             ],
@@ -111,13 +166,22 @@ pub fn create_host(conn: &Connection, draft: &HostDraft) -> AppResult<Host> {
 }
 
 pub fn update_host(conn: &Connection, id: &str, draft: &HostDraft) -> AppResult<Host> {
+    update_host_in_scope(conn, id, draft, HostScope::Main)
+}
+
+pub fn update_host_in_scope(
+    conn: &Connection,
+    id: &str,
+    draft: &HostDraft,
+    scope: HostScope,
+) -> AppResult<Host> {
     crate::db::atomic(conn, |conn| {
         let previous = find_host(conn, id)?;
         let changed = conn.execute(
             "UPDATE hosts SET
             group_id = ?2, name = ?3, host = ?4, port = ?5, protocol = ?6, username = ?7, auth_method = ?8,
             key_path = ?9, serial_device = ?10, baud_rate = ?11, serial_options = ?12, favorite = ?13, color = ?14, tags = ?15, note = ?16, updated_at = ?17
-         WHERE id = ?1",
+         WHERE id = ?1 AND storage_scope = ?18",
             params![
                 id,
                 draft.group_id,
@@ -135,6 +199,7 @@ pub fn update_host(conn: &Connection, id: &str, draft: &HostDraft) -> AppResult<
                 serde_json::to_string(&draft.tags)?,
                 draft.note,
                 now_ms(),
+                scope.as_str(),
             ],
         )?;
         if changed == 0 {

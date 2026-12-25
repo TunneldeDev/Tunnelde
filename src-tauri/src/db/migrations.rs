@@ -104,6 +104,10 @@ ALTER TABLE hosts ADD COLUMN baud_rate INTEGER;
 ALTER TABLE hosts ADD COLUMN serial_options TEXT;
 "#,
     r#"
+ALTER TABLE hosts ADD COLUMN storage_scope TEXT NOT NULL DEFAULT 'main';
+CREATE INDEX idx_hosts_storage_scope ON hosts(storage_scope);
+"#,
+    r#"
 CREATE TABLE rdp_certificates (
     host TEXT NOT NULL,
     port INTEGER NOT NULL CHECK (port BETWEEN 1 AND 65535),

@@ -2,13 +2,14 @@ import { createStore } from "zustand/vanilla";
 import { connectionPromptHost } from "@/features/connect/prompt";
 import { presentError } from "@/lib/api/errors";
 import { useHosts } from "@/store/hosts/hosts";
+import { useForwardingHosts } from "./hosts";
 import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { useSsh } from "@/store/session/ssh";
 import { useNavigation } from "@/store/workspace/navigation";
 import { subscribeHabits } from "@/lib/habits/storage";
 import { forwardingSavePayload } from "../model/payload";
 import type { ForwardInfo } from "../model/contract";
-import { forwardingSourceIds } from "./sources";
+import { forwardingSourceIds, forwardingSourceTarget } from "./sources";
 import { forwardingGroupsStore } from "./groups";
 import { forwardingStore } from "./store";
 import type { ForwardingReadData, ForwardingReadSnapshot } from "./readModel";
@@ -53,12 +54,19 @@ const rule = (entry: ForwardInfo): ForwardInfo => ({
 });
 export function forwardingReadData(): ForwardingReadData {
   const hosts = useHosts.getState();
+  const forwardingHosts = useForwardingHosts.getState();
   const target = useNavigation.getState().forwardingTarget;
   return {
-    hosts: hosts.hosts.map(connectionPromptHost),
+    hosts: forwardingHosts.hosts.map(connectionPromptHost),
+    sourceHosts: hosts.hosts.map(connectionPromptHost),
     importedHostIds: forwardingSourceIds(),
-    target: target ? { hostId: target.hostId, revision: target.revision } : null,
-    hostsLoading: hosts.loading && !hosts.loaded,
+    target: target
+      ? {
+          hostId: forwardingSourceTarget(target.hostId) ?? target.hostId,
+          revision: target.revision,
+        }
+      : null,
+    hostsLoading: forwardingHosts.loading && !forwardingHosts.loaded,
     sessions: useSsh
       .getState()
       .sessions.map(({ id, hostId, purpose }) => ({ id, hostId, purpose })),
@@ -100,6 +108,7 @@ export function createForwardingReadSource() {
           forwardingStore.subscribe(update),
           forwardingGroupsStore.subscribe(update),
           useHosts.subscribe(update),
+          useForwardingHosts.subscribe(update),
           useSsh.subscribe(update),
           useNavigation.subscribe(update),
           subscribeHabits(update),

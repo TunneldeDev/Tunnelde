@@ -11,8 +11,7 @@ import { useWorkspace } from "@/store/workspace";
 import { useDialogs } from "@/store/ui/dialogs";
 import { useHostTransfer } from "@/lib/hosts/transfer";
 import { usePlugins } from "@/store/plugins";
-import { useNavigation } from "@/store/workspace/navigation";
-import { importForwardingHost } from "@/features/forwarding/data/sources";
+import { importForwardingHostCopy } from "@/features/forwarding/data/sources";
 import { hostMenuCommands, runHostMenuCommand } from "@/lib/plugins/hosts/hostMenu";
 import { defaultHostListPreferences, moveHostColumn } from "@/lib/hosts/columns";
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
@@ -148,8 +147,8 @@ export async function executeHostPanelCommand(
       const host = resolveHostTarget(command.host);
       if (host.source || (host.protocol ?? "ssh") !== "ssh")
         throw new Error("pluginView.hostChanged");
-      importForwardingHost(host.id);
-      useNavigation.getState().showForwarding(host.id, "");
+      const forwardingHost = await importForwardingHostCopy(host.id);
+      useWorkspace.getState().openForwardingHost(forwardingHost);
       return true;
     }
     case "editGroup":

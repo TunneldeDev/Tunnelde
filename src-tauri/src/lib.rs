@@ -286,6 +286,8 @@ pub fn run() {
             plugins::forwarding::connection::forwarding_provider_accept_connection,
             plugins::forwarding::connection::forwarding_provider_disconnect,
             commands::forwarding::forwarding_list,
+            commands::forwarding::forwarding_hosts_list,
+            commands::forwarding::forwarding_host_import,
             commands::forwarding::forwarding_groups_list,
             commands::forwarding::forwarding_group_save,
             commands::forwarding::forwarding_group_remove,

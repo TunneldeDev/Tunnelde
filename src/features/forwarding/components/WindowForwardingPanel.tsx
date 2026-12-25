@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import {
@@ -8,17 +8,20 @@ import {
   type WindowViewRecord,
 } from "@/lib/panels/native/windowViews";
 import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 import { reportError } from "@/lib/diagnostics";
 import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import type { ForwardingReadData } from "../data/readModel";
+import { connectionPromptHost } from "@/features/connect/prompt";
 import { ForwardingReadScope } from "../data/readScope";
 import { createWindowForwardingOwner } from "../runtime/windowOwner";
 import { ForwardingPanelView } from "./ForwardingPanelView";
 import { WindowForwardingSection } from "./WindowForwardingSection";
 import { Button } from "@/components/ui/form/Button";
 import { ForwardingHostImportDialog } from "./ForwardingHostImportDialog";
-import { importForwardingHost, useForwardingSourceIds } from "../data/sources";
+import { importForwardingHostCopy, useForwardingSourceIds } from "../data/sources";
+import { forwardingSelection } from "../model/viewState";
 
 /** View-only production composition. NativePanelView owns surrounding capture /
  * interaction state. This does not itself admit forwarding handoff/discovery. */
@@ -33,54 +36,73 @@ export function WindowForwardingPanel({
 }) {
   const { t } = useTranslation();
   const [importOpen, setImportOpen] = useState(false);
-  const [localTarget, setLocalTarget] = useState<{ hostId: string; revision: number } | null>(null);
-  const localImportedHostIds = useForwardingSourceIds();
+  const [selection, setSelection] = usePanelViewState(
+    "forwarding-selection",
+    { hostId: null as string | null, targetRevision: 0 },
+    forwardingSelection,
+  );
+  const [localHosts, setLocalHosts] = useState(data.hosts);
+  const importedHostIds = useForwardingSourceIds();
   const { binding, ready } = useWindowForwardingBinding(client, record);
-  const forwardingHostIds = useMemo(
-    () =>
-      new Set([
-        ...(data.importedHostIds ?? []),
-        ...localImportedHostIds,
-        ...(data.rules.entries ?? []).map((rule) => rule.hostId),
-        ...(data.groups.entries ?? []).map((group) => group.hostId),
-      ]),
-    [data.groups.entries, data.importedHostIds, data.rules.entries, localImportedHostIds],
-  );
   const sshHosts = useMemo(
-    () => data.hosts.filter((host) => !host.source && (host.protocol ?? "ssh") === "ssh"),
-    [data.hosts],
+    () =>
+      (data.sourceHosts ?? []).filter((host) => !host.source && (host.protocol ?? "ssh") === "ssh"),
+    [data.sourceHosts],
   );
-  const hosts =
-    data.importedHostIds === undefined
-      ? sshHosts
-      : sshHosts.filter((host) => forwardingHostIds.has(host.id));
+  const hosts = localHosts;
   const importableHosts = useMemo(
-    () => sshHosts.filter((host) => !forwardingHostIds.has(host.id)),
-    [forwardingHostIds, sshHosts],
+    () => sshHosts.filter((host) => !importedHostIds.includes(host.id)),
+    [importedHostIds, sshHosts],
   );
+  useEffect(() => {
+    if (!data.target || data.target.revision <= selection.targetRevision) return;
+    if (hosts.some((host) => host.id === data.target?.hostId))
+      setSelection({ hostId: data.target.hostId, targetRevision: data.target.revision });
+  }, [data.target, hosts, selection.targetRevision, setSelection]);
   const importHost = (hostId: string) => {
-    importForwardingHost(hostId);
-    setImportOpen(false);
-    setLocalTarget({
-      hostId,
-      revision: Math.max(localTarget?.revision ?? 0, data.target?.revision ?? 0) + 1,
+    void importForwardingHostCopy(hostId).then((host) => {
+      const displayHost = connectionPromptHost(host);
+      setLocalHosts((current) =>
+        current.some((item) => item.id === displayHost.id)
+          ? current.map((item) => (item.id === displayHost.id ? displayHost : item))
+          : [...current, displayHost],
+      );
+      setSelection({ hostId: host.id, targetRevision: selection.targetRevision });
     });
+    setImportOpen(false);
   };
-  const target =
-    data.target && (!localTarget || data.target.revision > localTarget.revision)
-      ? data.target
-      : localTarget;
+  const selectedHost = hosts.find((host) => host.id === selection.hostId) ?? null;
   return (
     <ForwardingReadScope value={data}>
-      <ForwardingPanelView
-        hosts={hosts}
-        hostsLoading={data.hostsLoading}
-        sessions={data.sessions}
-        rules={data.rules.entries ?? []}
-        error={data.rules.error ?? data.groups.error}
-        target={target}
-        toolbar={
-          data.importedHostIds === undefined ? undefined : (
+      {selectedHost ? (
+        <div className="forwarding-panel__detail">
+          <Button
+            variant="ghost"
+            size="sm"
+            leading={<ArrowLeft size={14} />}
+            onClick={() => setSelection({ hostId: null, targetRevision: selection.targetRevision })}
+          >
+            {t("forward.backToHosts")}
+          </Button>
+          <WindowForwardingSection
+            client={client}
+            lease={ready?.lease}
+            service={ready?.service}
+            owner={binding.owner}
+            host={selectedHost}
+          />
+        </div>
+      ) : (
+        <ForwardingPanelView
+          hosts={hosts}
+          hostsLoading={data.hostsLoading}
+          sessions={data.sessions}
+          rules={data.rules.entries ?? []}
+          error={data.rules.error ?? data.groups.error}
+          onOpenHost={(host) =>
+            setSelection({ hostId: host.id, targetRevision: selection.targetRevision })
+          }
+          toolbar={
             <Button
               variant="secondary"
               size="sm"
@@ -89,18 +111,9 @@ export function WindowForwardingPanel({
             >
               {t("forward.importSshHost")}
             </Button>
-          )
-        }
-        renderHost={(host) => (
-          <WindowForwardingSection
-            client={client}
-            lease={ready?.lease}
-            service={ready?.service}
-            owner={binding.owner}
-            host={host}
-          />
-        )}
-      />
+          }
+        />
+      )}
       {importOpen ? (
         <ForwardingHostImportDialog
           hosts={importableHosts}

@@ -9,6 +9,7 @@ import {
 import { forwardingStore } from "@/features/forwarding/data/store";
 import { forwardingGroupsStore } from "@/features/forwarding/data/groups";
 import { useHosts } from "@/store/hosts/hosts";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
 import { useSsh } from "@/store/session/ssh";
 import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { useNavigation } from "@/store/workspace/navigation";
@@ -19,6 +20,7 @@ import { domainEvents } from "@/lib/events/domain";
 import "@/i18n/i18n";
 const original = {
   hosts: useHosts.getState(),
+  forwardingHosts: useForwardingHosts.getState(),
   ssh: useSsh.getState(),
   windows: usePanelWindows.getState(),
   navigation: useNavigation.getState(),
@@ -32,12 +34,14 @@ beforeEach(() => {
   invoke.mockReset().mockResolvedValue([]);
   usePanelWindows.setState({ windowId: "main" });
   useHosts.setState({ hosts: [], loaded: false, loading: true });
+  useForwardingHosts.setState({ hosts: [], loaded: false, loading: true });
   useSsh.setState({ sessions: [] });
   useNavigation.setState({ forwardingTarget: null });
 });
 afterEach(() => {
   for (const stop of cleanups.splice(0).reverse()) stop();
   useHosts.setState(original.hosts, true);
+  useForwardingHosts.setState(original.forwardingHosts, true);
   useSsh.setState(original.ssh, true);
   usePanelWindows.setState(original.windows, true);
   useNavigation.setState(original.navigation, true);
@@ -83,6 +87,20 @@ it("projects only declared display fields including empty groups and stringified
     loading: true,
     loaded: true,
   });
+  useForwardingHosts.setState({
+    hosts: [
+      {
+        id: "host",
+        name: "Host",
+        host: "server",
+        port: 22,
+        username: "user",
+        authMethod: "key",
+      },
+    ] as Host[],
+    loading: false,
+    loaded: true,
+  });
   useSsh.setState({
     sessions: [
       {
@@ -121,6 +139,16 @@ it("projects only declared display fields including empty groups and stringified
   ]);
   const projected = forwardingReadData();
   expect(projected.hosts).toEqual([
+    {
+      id: "host",
+      name: "Host",
+      host: "server",
+      port: 22,
+      username: "user",
+      authMethod: "key",
+    },
+  ]);
+  expect(projected.sourceHosts).toEqual([
     {
       id: "host",
       name: "Host",
@@ -180,6 +208,21 @@ it("retains live host/session changes without publishing unrelated writable meta
   cleanups.push(value.retain());
   await settle();
   useHosts.setState({
+    hosts: [
+      {
+        id: "new",
+        name: "New",
+        host: "server",
+        port: 22,
+        username: "user",
+        authMethod: "agent",
+        keyPath: "never-key",
+      },
+    ] as Host[],
+    loaded: true,
+    loading: false,
+  });
+  useForwardingHosts.setState({
     hosts: [
       {
         id: "new",

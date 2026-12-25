@@ -1,7 +1,12 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { habitStorage, subscribeHabits } from "@/lib/habits/storage";
+import { api } from "@/lib/api/ipc";
+import type { Host } from "@/lib/api/types";
+import { useForwardingHosts } from "./hosts";
 
 export const FORWARDING_SOURCES_KEY = "tunnelde.forwarding.sources";
+const FORWARDING_SOURCE_MAP_KEY = "tunnelde.forwarding.sourceMap";
+const imports = new Map<string, Promise<Host>>();
 
 function readRaw(): string {
   return habitStorage.getItem(FORWARDING_SOURCES_KEY) ?? "[]";
@@ -21,11 +26,62 @@ export function forwardingSourceIds(): string[] {
   return parse(readRaw());
 }
 
-export function importForwardingHost(hostId: string): void {
-  if (!hostId) return;
-  const ids = forwardingSourceIds();
-  if (ids.includes(hostId)) return;
-  habitStorage.setItem(FORWARDING_SOURCES_KEY, JSON.stringify([...ids, hostId]));
+function sourceMap(): Record<string, string> {
+  try {
+    const value: unknown = JSON.parse(habitStorage.getItem(FORWARDING_SOURCE_MAP_KEY) ?? "{}");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter(
+        ([source, forwarding]) => typeof source === "string" && typeof forwarding === "string",
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+export function forwardingSourceTarget(sourceId: string): string | null {
+  return sourceMap()[sourceId] ?? null;
+}
+
+export async function importForwardingHostCopy(hostId: string): Promise<Host> {
+  const existingId = forwardingSourceTarget(hostId);
+  if (existingId) {
+    const existing = useForwardingHosts.getState().hosts.find((host) => host.id === existingId);
+    if (existing) return existing;
+  }
+  const pending = imports.get(hostId);
+  if (pending) return pending;
+  const request = (async () => {
+    const host = await api.forwardingHostImport(hostId);
+    useForwardingHosts.getState().receiveSavedHost(host, { renameSession: false });
+    const ids = forwardingSourceIds();
+    if (!ids.includes(hostId))
+      habitStorage.setItem(FORWARDING_SOURCES_KEY, JSON.stringify([...ids, hostId]));
+    habitStorage.setItem(
+      FORWARDING_SOURCE_MAP_KEY,
+      JSON.stringify({ ...sourceMap(), [hostId]: host.id }),
+    );
+    return host;
+  })();
+  imports.set(hostId, request);
+  try {
+    return await request;
+  } finally {
+    if (imports.get(hostId) === request) imports.delete(hostId);
+  }
+}
+
+/** Upgrade the pre-scope source-id preference into real forwarding host rows. */
+export async function migrateLegacyForwardingSources(availableHosts: readonly Host[]) {
+  const available = new Set(
+    availableHosts
+      .filter((host) => !host.source && (host.protocol ?? "ssh") === "ssh")
+      .map((host) => host.id),
+  );
+  const mappings = sourceMap();
+  const pending = forwardingSourceIds().filter((id) => available.has(id) && !mappings[id]);
+  await Promise.allSettled(pending.map((id) => importForwardingHostCopy(id)));
 }
 
 export function useForwardingSourceIds(): readonly string[] {
