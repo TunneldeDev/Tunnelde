@@ -2,6 +2,7 @@ import { spawnSync, execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { performance } from "node:perf_hooks";
+import { assertMachOArchitecture } from "./macos-architecture.mjs";
 
 const [target, variant] = process.argv.slice(2);
 if (!/^(aarch64|x86_64)-apple-darwin$/.test(target ?? ""))
@@ -37,8 +38,7 @@ if (result.status === 0) {
     ["--brief", `src-tauri/target/${target}/release/tunnelde`],
     { encoding: "utf8" },
   ).trim();
-  if (!architecture.includes("Mach-O 64-bit executable " + expectedArchitecture))
-    throw new Error("Unexpected executable architecture");
+  assertMachOArchitecture(architecture, expectedArchitecture);
 }
 mkdirSync("artifacts/build-performance", { recursive: true });
 writeFileSync("artifacts/build-performance/metrics.json", `${JSON.stringify(metrics, null, 2)}\n`);

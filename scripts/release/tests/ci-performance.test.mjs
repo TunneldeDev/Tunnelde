@@ -58,6 +58,16 @@ test("macOS compilation and build measurement use Linux for both explicit target
   assert.equal(workflow("ci").jobs["macos-cross-check"].uses, "./.github/workflows/macos-cross-build.yml");
   assert.equal(workflow("build-performance").jobs.measure["runs-on"], "ubuntu-24.04");
   assert.equal(workflow("macos-cross-build").jobs.build["runs-on"], "ubuntu-24.04");
+  const crossBuild = readFileSync(
+    new URL("../../../.github/workflows/macos-cross-build.yml", import.meta.url),
+    "utf8",
+  );
+  const measureBuild = readFileSync(
+    new URL("../../ci/build/measure-build.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.match(crossBuild, /macos-architecture\.mjs/);
+  assert.match(measureBuild, /assertMachOArchitecture/);
   const mac = releasePlatforms().filter((entry) => entry.name.startsWith("macos-"));
   assert.deepEqual(mac.map((entry) => entry.target).sort(), [
     "aarch64-apple-darwin",

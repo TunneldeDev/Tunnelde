@@ -162,11 +162,7 @@ jobs:
               --timings
 
             for executable in "${binary}" "${cli_binary}"; do
-              description="$(file --brief "${executable}")"
-              if [[ "${description}" != *"Mach-O 64-bit executable ${architecture}"* ]]; then
-                echo "Expected ${architecture} Mach-O executable, got ${description}" >&2
-                exit 1
-              fi
+              node scripts/ci/build/macos-architecture.mjs "${executable}" "${architecture}"
             done
 
             if [[ "${COMPILE_TESTS}" == "true" ]]; then
