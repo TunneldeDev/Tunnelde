@@ -160,6 +160,21 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
       );
     },
 
+    openForwardingHost: (host) => {
+      const id = `forwarding-host:${host.id}`;
+      set((state) =>
+        insert(state, {
+          id,
+          kind: "forwardingHost",
+          title: host.name,
+          hostId: null,
+          forwardingHostId: host.id,
+          pinned: false,
+          preview: false,
+        }),
+      );
+    },
+
     openTerminal: (session, options) => {
       set((state) =>
         insert(

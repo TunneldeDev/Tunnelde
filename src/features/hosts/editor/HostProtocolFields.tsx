@@ -24,6 +24,7 @@ interface Props {
   changeProtocol: (p: HostProtocol, port: string) => void;
   savedSsh: boolean;
   routeLoad: { error: string; retry: () => void } | null;
+  protocols?: HostProtocol[];
 }
 export function HostProtocolFields({
   prefix,
@@ -33,6 +34,7 @@ export function HostProtocolFields({
   changeProtocol,
   savedSsh,
   routeLoad,
+  protocols,
 }: Props) {
   const { t } = useTranslation();
   const ports = useRef({ ...defaultPorts });
@@ -42,13 +44,13 @@ export function HostProtocolFields({
         <Segmented
           label={t("host.protocol")}
           value={form.protocol}
-          options={[
-            { value: "ssh", label: "SSH" },
-            { value: "rdp", label: "RDP" },
-            { value: "vnc", label: "VNC" },
-            { value: "telnet", label: "Telnet" },
-            { value: "serial", label: t("connectionMethods.serial") },
-          ]}
+          options={(protocols ?? ["ssh", "rdp", "vnc", "telnet", "serial"]).map((value) => ({
+            value,
+            label:
+              value === "serial"
+                ? t("connectionMethods.serial")
+                : ({ ssh: "SSH", rdp: "RDP", vnc: "VNC", telnet: "Telnet" } as const)[value],
+          }))}
           onChange={(protocol: HostProtocol) => {
             if (protocol === form.protocol) return;
             ports.current[form.protocol] = form.port;

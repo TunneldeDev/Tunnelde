@@ -1,77 +1,104 @@
 import { useTranslation } from "react-i18next";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
-import { ForwardingSection } from "./ForwardingSection";
 import { ForwardingPanelView } from "./components/ForwardingPanelView";
 import { useForwardingSnapshot } from "./data/store";
-import { useForwardingGroupsSnapshot } from "./data/groups";
-import { importForwardingHost, useForwardingSourceIds } from "./data/sources";
+import {
+  forwardingSourceIds,
+  forwardingSourceTarget,
+  importForwardingHostCopy,
+  migrateLegacyForwardingSources,
+} from "./data/sources";
+import { useForwardingHosts } from "./data/hosts";
 import { ForwardingHostImportDialog } from "./components/ForwardingHostImportDialog";
 import { useHosts } from "@/store/hosts/hosts";
 import { useForwardingSessions } from "./data/readScope";
 import { presentError } from "@/lib/api/errors";
 import { useNavigation } from "@/store/workspace/navigation";
+import { openHostEditor } from "@/store/workspace/hostEditor";
+import { useWorkspace } from "@/store/workspace";
 import { Button } from "@/components/ui/form/Button";
 
 /** Main-document owner. Native renderers provide their own host-import route
  * and selected provider services. */
 export function ForwardingPanel() {
   const { t } = useTranslation();
-  const hosts = useHosts((state) => state.hosts);
-  const hostsLoading = useHosts((state) => state.loading && !state.loaded);
+  const sourceHosts = useHosts((state) => state.hosts);
+  const sourceHostsLoading = useHosts((state) => state.loading && !state.loaded);
+  const hosts = useForwardingHosts((state) => state.hosts);
+  const hostsLoading = useForwardingHosts((state) => state.loading && !state.loaded);
+  const loadForwardingHosts = useForwardingHosts((state) => state.load);
   const sessions = useForwardingSessions();
   const target = useNavigation((state) => state.forwardingTarget);
   const snapshot = useForwardingSnapshot();
-  const groups = useForwardingGroupsSnapshot();
-  const importedHostIds = useForwardingSourceIds();
+  const importedHostIds = forwardingSourceIds();
   const [importOpen, setImportOpen] = useState(false);
-  const configuredHostIds = useMemo(
-    () =>
-      new Set([
-        ...importedHostIds,
-        ...(snapshot.entries ?? []).map((rule) => rule.hostId),
-        ...(groups.entries ?? []).map((group) => group.hostId),
-        ...(target ? [target.hostId] : []),
-      ]),
-    [groups.entries, importedHostIds, snapshot.entries, target],
-  );
+  const consumedTarget = useRef(0);
+  const migratedLegacySources = useRef(false);
+  useEffect(() => {
+    void loadForwardingHosts();
+  }, [loadForwardingHosts]);
+  useEffect(() => {
+    if (!target || target.revision <= consumedTarget.current || hostsLoading) return;
+    const hostId = hosts.some((host) => host.id === target.hostId)
+      ? target.hostId
+      : forwardingSourceTarget(target.hostId);
+    if (!hostId) {
+      if (!sourceHosts.some((host) => host.id === target.hostId)) {
+        consumedTarget.current = target.revision;
+        useNavigation.setState({ forwardingTarget: null });
+      }
+      return;
+    }
+    const host = hosts.find((item) => item.id === hostId);
+    if (!host) return;
+    consumedTarget.current = target.revision;
+    useWorkspace.getState().openForwardingHost(host);
+    useNavigation.setState({ forwardingTarget: null });
+  }, [hosts, hostsLoading, sourceHosts, target]);
+  useEffect(() => {
+    if (sourceHostsLoading || hostsLoading || migratedLegacySources.current) return;
+    migratedLegacySources.current = true;
+    void migrateLegacyForwardingSources(sourceHosts);
+  }, [hostsLoading, sourceHosts, sourceHostsLoading]);
+  const configuredHostIds = useMemo(() => new Set(importedHostIds), [importedHostIds]);
   const sshHosts = useMemo(
-    () => hosts.filter((host) => !host.source && (host.protocol ?? "ssh") === "ssh"),
-    [hosts],
-  );
-  const forwardingHosts = useMemo(
-    () => sshHosts.filter((host) => configuredHostIds.has(host.id)),
-    [configuredHostIds, sshHosts],
+    () => sourceHosts.filter((host) => !host.source && (host.protocol ?? "ssh") === "ssh"),
+    [sourceHosts],
   );
   const importableHosts = useMemo(
     () => sshHosts.filter((host) => !configuredHostIds.has(host.id)),
     [configuredHostIds, sshHosts],
   );
   const openImport = () => setImportOpen(true);
-  const importHost = (hostId: string) => {
-    importForwardingHost(hostId);
+  const importHost = async (hostId: string) => {
+    const host = await importForwardingHostCopy(hostId);
     setImportOpen(false);
-    useNavigation.getState().showForwarding(hostId, "");
+    useWorkspace.getState().openForwardingHost(host);
   };
   return (
     <>
       <ForwardingPanelView
-        hosts={forwardingHosts}
+        hosts={hosts}
         hostsLoading={hostsLoading}
         sessions={sessions}
         rules={snapshot.entries ?? []}
         error={snapshot.error ? presentError(snapshot.error) : null}
-        target={target}
-        renderHost={(host) => <ForwardingSection key={host.id} host={host} />}
+        onOpenHost={(host) => useWorkspace.getState().openForwardingHost(host)}
         toolbar={
-          <Button
-            variant="secondary"
-            size="sm"
-            leading={<Plus size={13} />}
-            onClick={openImport}
-          >
-            {t("forward.importSshHost")}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              leading={<Plus size={13} />}
+              onClick={() => openHostEditor(null, null, undefined, "forwarding")}
+            >
+              {t("sidebar.newHost")}
+            </Button>
+            <Button variant="secondary" size="sm" leading={<Plus size={13} />} onClick={openImport}>
+              {t("forward.importSshHost")}
+            </Button>
+          </>
         }
       />
       {importOpen ? (

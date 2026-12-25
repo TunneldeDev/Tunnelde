@@ -2,7 +2,7 @@ import "@/i18n/i18n";
 
 import { useLayoutEffect, useState, type ReactNode } from "react";
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -32,6 +32,7 @@ import type { ForwardingReadData } from "@/features/forwarding/data/readModel";
 const mock = vi.hoisted(() => ({
   entries: new Map<string, WindowViewRecord>(),
   views: null as { client: PanelWindowClient } | null,
+  forwardingHostImport: vi.fn(),
   denied: vi.fn(() => {
     throw new Error("main document access forbidden");
   }),
@@ -49,6 +50,11 @@ vi.mock("@/components/layout/panels/WorkbenchPanel", () => ({
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: mock.denied,
   convertFileSrc: (token: string) => `https://native/${token}`,
+}));
+
+vi.mock("@/lib/api/ipc", () => ({
+  isTauri: () => true,
+  api: { forwardingHostImport: mock.forwardingHostImport },
 }));
 
 vi.mock("@/store/hosts/hosts", () => ({
@@ -76,6 +82,7 @@ const disposals: (() => void)[] = [];
 
 afterEach(() => {
   cleanup();
+  habitStorage.removeItem("tunnelde.forwarding.sourceMap");
   habitStorage.removeItem("tunnelde.forwarding.sources");
   for (const dispose of disposals.splice(0)) dispose();
   usePanelWindows.setState(original, true);
@@ -86,6 +93,15 @@ afterEach(() => {
 });
 
 function fixture(staged = true, capsule?: PanelViewCapsule) {
+  mock.forwardingHostImport.mockResolvedValue({
+    id: "forwarding-copy",
+    name: "Server copy",
+    host: "example",
+    port: 22,
+    username: "qa",
+    authMethod: "password",
+    protocol: "ssh",
+  });
   const controller = createPanelViewState(capsule);
   const lease = { panelId: "forwarding", windowId: "satellite", generation: 7 };
   let record: WindowViewRecord = {
@@ -97,6 +113,16 @@ function fixture(staged = true, capsule?: PanelViewCapsule) {
   };
   const data: ForwardingReadData = {
     hosts: [
+      {
+        id: "host",
+        name: "Server",
+        host: "example",
+        port: 22,
+        username: "qa",
+        authMethod: "password",
+      },
+    ],
+    sourceHosts: [
       {
         id: "host",
         name: "Server",
@@ -271,7 +297,7 @@ it("imports a local host and opens its forwarding panel in the satellite", async
   f.data.importedHostIds = [];
   render(f.tree());
   fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
-  fireEvent.click(screen.getByRole("button", { name: /Server/ }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Server/ }));
   await screen.findByText("Real native provider");
   expect(habitStorage.getItem("tunnelde.forwarding.sources")).toBe(JSON.stringify(["host"]));
   expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();

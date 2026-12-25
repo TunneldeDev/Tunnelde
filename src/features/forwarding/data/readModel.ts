@@ -11,6 +11,7 @@ export interface ForwardingReadSnapshot<T> {
 }
 export interface ForwardingReadData {
   hosts: ConnectionPromptHost[];
+  sourceHosts?: ConnectionPromptHost[];
   importedHostIds?: readonly string[];
   target?: { hostId: string; revision: number } | null;
   hostsLoading: boolean;

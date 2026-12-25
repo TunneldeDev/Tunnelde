@@ -1,15 +1,20 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke }));
-vi.mock("@/lib/api/ipc", () => ({ isTauri: () => true, api: {} }));
+const mocks = vi.hoisted(() => ({
+  invoke: vi.fn(),
+  api: { forwardingHostsList: vi.fn() },
+}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
+vi.mock("@/lib/api/ipc", () => ({ isTauri: () => true, api: mocks.api }));
 import "@/i18n/i18n";
 import { ForwardingPanel } from "@/features/forwarding/ForwardingPanel";
 import { ForwardingSection } from "@/features/forwarding/ForwardingSection";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/state/viewState";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSsh } from "@/store/session/ssh";
 import { useNavigation } from "@/store/workspace/navigation";
+import { useWorkspace } from "@/store/workspace";
 import { useSettings } from "@/store/preferences/settings";
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 import { habitStorage } from "@/lib/habits/storage";
@@ -21,13 +26,17 @@ const host = {
   port: 22,
   username: "me",
 } as Host;
+const originalWorkspace = useWorkspace.getState();
 beforeEach(() => {
   useSettings.setState({ settings: { ...DEFAULT_SETTINGS, uiProviders: {} } });
   useNavigation.setState({ forwardingTarget: null });
   useHosts.setState({ hosts: [host], loaded: true, loading: false });
-  habitStorage.setItem("tunnelde.forwarding.sources", JSON.stringify([host.id]));
+  useForwardingHosts.setState({ hosts: [host], loaded: true, loading: false });
+  habitStorage.removeItem("tunnelde.forwarding.sources");
+  habitStorage.removeItem("tunnelde.forwarding.sourceMap");
   useSsh.setState({ sessions: [] });
-  invoke.mockReset().mockImplementation(async (command) => {
+  mocks.api.forwardingHostsList.mockReset().mockResolvedValue([host]);
+  mocks.invoke.mockReset().mockImplementation(async (command) => {
     if (command === "proxy_groups_list" || command === "proxy_runtime_list") return [];
     return [];
   });
@@ -35,54 +44,25 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => {});
   habitStorage.removeItem("tunnelde.forwarding.sources");
+  habitStorage.removeItem("tunnelde.forwarding.sourceMap");
+  useWorkspace.setState(originalWorkspace, true);
+  useForwardingHosts.setState({ hosts: [], loaded: false, loading: false });
   cleanup();
 });
 
-it("captures external host selection and incomplete rule fields without saving or reconnecting", async () => {
-  const persisted = vi.spyOn(Storage.prototype, "setItem");
+it("opens a dedicated workspace tab without storing selection in the forwarding list panel", async () => {
   const source = createPanelViewState();
   const view = render(
     <PanelViewStateScope controller={source}>
       <ForwardingPanel />
     </PanelViewStateScope>,
   );
-  await act(async () => {
-    useNavigation.getState().showForwarding(host.id, "origin-session");
-  });
-  fireEvent.click(await screen.findByRole("button", { name: "Add forward" }));
-  const ports = screen.getAllByRole("spinbutton");
-  fireEvent.change(ports[0]!, { target: { value: "" } });
-  fireEvent.change(ports[1]!, { target: { value: "4321" } });
-  const texts = screen.getAllByRole("textbox");
-  fireEvent.change(texts[0]!, { target: { value: "127.0.0.2" } });
-  const capsule = source.capture();
-  expect(capsule.fields["forwarding-selection"]).toMatchObject({ hostId: host.id });
-  view.unmount();
-  useNavigation.setState({ forwardingTarget: null });
-  const destination = createPanelViewState(capsule);
-  render(
-    <PanelViewStateScope controller={destination}>
-      <ForwardingPanel />
-    </PanelViewStateScope>,
+  fireEvent.click(await screen.findByRole("button", { name: "Server one" }));
+  expect(useWorkspace.getState().tabs).toContainEqual(
+    expect.objectContaining({ kind: "forwardingHost", forwardingHostId: host.id }),
   );
-  await act(async () => {});
-  expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
-  expect(screen.getAllByRole("spinbutton")[0]).toHaveProperty("value", "");
-  expect(screen.getAllByRole("spinbutton")[1]).toHaveProperty("value", "4321");
-  expect(screen.getAllByRole("textbox")[0]).toHaveProperty("value", "127.0.0.2");
-  expect(destination.capture()).toEqual(capsule);
-  expect(
-    invoke.mock.calls.every(([name]) =>
-      [
-        "forwarding_list",
-        "forwarding_groups_list",
-        "proxy_groups_list",
-        "proxy_runtime_list",
-      ].includes(name),
-    ),
-  ).toBe(true);
-  expect(persisted).not.toHaveBeenCalled();
-  persisted.mockRestore();
+  expect(source.capture().fields["forwarding-selection"]).toBeUndefined();
+  view.unmount();
 });
 
 it("restores a new group dialog's draft and discards it after explicit cancellation", async () => {
@@ -144,7 +124,7 @@ it("rejects group work in flight rather than replaying its save in a destination
   const saved = new Promise<void>((resolve) => {
     finish = resolve;
   });
-  invoke.mockImplementation((command) =>
+  mocks.invoke.mockImplementation((command) =>
     command === "forwarding_group_save" ? saved : Promise.resolve([]),
   );
   const state = createPanelViewState();
@@ -166,9 +146,9 @@ it("rejects group work in flight rather than replaying its save in a destination
     await saved;
   });
   expect(() => state.capture()).not.toThrow();
-  expect(invoke.mock.calls.filter(([command]) => command === "forwarding_group_save")).toHaveLength(
-    1,
-  );
+  expect(
+    mocks.invoke.mock.calls.filter(([command]) => command === "forwarding_group_save"),
+  ).toHaveLength(1);
 });
 
 it("does not revive another host's new group dialog or its name", async () => {

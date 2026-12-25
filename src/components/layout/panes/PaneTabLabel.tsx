@@ -9,6 +9,7 @@ import {
   Info,
   List,
   Monitor,
+  Network,
   PanelLeft,
   Server,
   Settings as SettingsIcon,
@@ -57,6 +58,7 @@ export const ICONS: Record<WorkspaceTab["kind"], ComponentType<{ size?: number }
   rdp: Monitor,
   knownHosts: ShieldCheck,
   sidebar: PanelLeft,
+  forwardingHost: Network,
 };
 
 export const NAMED: WorkspaceTab["kind"][] = [
@@ -70,6 +72,7 @@ export const NAMED: WorkspaceTab["kind"][] = [
   "processes",
   "pluginView",
   "pluginDetail",
+  "forwardingHost",
   "rdp",
 ];
 

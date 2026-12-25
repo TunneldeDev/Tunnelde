@@ -152,6 +152,7 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
     if (record.kind === "host" && !record.hostId) {
       continue;
     }
+    if (record.kind === "forwardingHost") continue;
     if (remoteDesktop && record.hostId) {
       const id = `host:${record.hostId}`;
       // Keep an existing details tab in its own pane, even when the desktop came first.

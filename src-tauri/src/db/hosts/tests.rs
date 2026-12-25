@@ -51,6 +51,40 @@ fn round_trips_hosts() {
 }
 
 #[test]
+fn keeps_main_and_forwarding_hosts_in_separate_scopes() {
+    let db = Database::in_memory().expect("database");
+    db.with(|conn| {
+        let main = create_host(conn, &draft("main", None))?;
+        let forwarding = create_forwarding_host(conn, &draft("forwarding", None))?;
+
+        assert_eq!(
+            list_hosts(conn)?
+                .iter()
+                .map(|host| host.id.as_str())
+                .collect::<Vec<_>>(),
+            [main.id.as_str()]
+        );
+        assert_eq!(
+            list_forwarding_hosts(conn)?
+                .iter()
+                .map(|host| host.id.as_str())
+                .collect::<Vec<_>>(),
+            [forwarding.id.as_str()]
+        );
+        assert!(find_host_in_scope(conn, &forwarding.id, Some(HostScope::Main)).is_err());
+        assert!(find_host_in_scope(conn, &main.id, Some(HostScope::Forwarding)).is_err());
+
+        let mut changed = draft("forwarding-edited", None);
+        changed.username = "copy".into();
+        let saved = update_host_in_scope(conn, &forwarding.id, &changed, HostScope::Forwarding)?;
+        assert_eq!(saved.name, "forwarding-edited");
+        assert_eq!(find_host(conn, &main.id)?.name, "main");
+        Ok(())
+    })
+    .expect("host scopes");
+}
+
+#[test]
 fn rejects_group_cycles() {
     let db = Database::in_memory().expect("database");
     db.with(|conn| {

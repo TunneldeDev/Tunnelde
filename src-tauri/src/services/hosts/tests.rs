@@ -37,6 +37,57 @@ fn validation_and_failed_mutations_have_no_external_effects() {
 }
 
 #[test]
+fn forwarding_import_creates_an_independent_copy() {
+    let db = Database::in_memory().unwrap();
+    let source = db
+        .with(|conn| crate::db::hosts::create_host(conn, &input("Source").validate()?))
+        .unwrap();
+
+    let copy = import_forwarding_host(&db, &source.id).unwrap();
+    assert_ne!(copy.id, source.id);
+    assert_eq!(
+        db.with(crate::db::hosts::list_forwarding_hosts)
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(snapshot(&db).unwrap().hosts.len(), 1);
+
+    db.with(|conn| {
+        let mut changed = input("Source renamed").validate()?;
+        changed.host = "changed.example".into();
+        crate::db::hosts::update_host(conn, &source.id, &changed)
+    })
+    .unwrap();
+    let forwarding = db.with(crate::db::hosts::list_forwarding_hosts).unwrap();
+    assert_eq!(forwarding[0].name, "Source");
+    assert_eq!(forwarding[0].host, "192.0.2.1");
+}
+
+#[test]
+fn forwarding_import_accepts_only_main_ssh_hosts() {
+    let db = Database::in_memory().unwrap();
+    let forwarding = db
+        .with(|conn| {
+            crate::db::hosts::create_forwarding_host(conn, &input("Forwarding").validate()?)
+        })
+        .unwrap();
+    assert!(import_forwarding_host(&db, &forwarding.id).is_err());
+
+    let serial = db
+        .with(|conn| {
+            let serial: HostInput = serde_json::from_value(serde_json::json!({
+                "name": "Serial",
+                "host": "COM1",
+                "protocol": "serial"
+            }))?;
+            crate::db::hosts::create_host(conn, &serial.validate()?)
+        })
+        .unwrap();
+    assert!(import_forwarding_host(&db, &serial.id).is_err());
+}
+
+#[test]
 fn mutations_share_audit_rename_credentials_and_invalidation() {
     let db = Database::in_memory().unwrap();
     let hosts = Hosts {

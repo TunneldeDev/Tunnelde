@@ -16,6 +16,7 @@ export const isHabitKey = (key: string) =>
   key === "tunnelde.filePreview.presentation" ||
   key === "tunnelde.navigation" ||
   key === "tunnelde.forwarding.sources" ||
+  key === "tunnelde.forwarding.sourceMap" ||
   key === "tunnelde.workspace.floating" ||
   key === "tunnelde.backgroundTasks.bounds" ||
   key === "tunnelde.transferPanel.bounds";
