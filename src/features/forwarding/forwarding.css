@@ -15,6 +15,13 @@
   min-width: 0;
 }
 
+.forwarding-host-page__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .forwarding__head,
 .forwarding__tools,
 .forwarding__group-actions,

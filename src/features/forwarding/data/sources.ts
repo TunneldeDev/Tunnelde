@@ -44,6 +44,19 @@ export function forwardingSourceTarget(sourceId: string): string | null {
   return sourceMap()[sourceId] ?? null;
 }
 
+export function forgetForwardingHostSource(hostId: string): void {
+  const mappings = sourceMap();
+  const removed = new Set(Object.keys(mappings).filter((id) => mappings[id] === hostId));
+  habitStorage.setItem(
+    FORWARDING_SOURCES_KEY,
+    JSON.stringify(forwardingSourceIds().filter((id) => !removed.has(id))),
+  );
+  habitStorage.setItem(
+    FORWARDING_SOURCE_MAP_KEY,
+    JSON.stringify(Object.fromEntries(Object.entries(mappings).filter(([id]) => !removed.has(id)))),
+  );
+}
+
 export async function importForwardingHostCopy(hostId: string): Promise<Host> {
   const existingId = forwardingSourceTarget(hostId);
   if (existingId) {

@@ -146,7 +146,7 @@ describe("sidebar panel docking", () => {
       const rendered = render(<Shell />);
       const icon = screen.getByRole("button", { name: "Forwarding" });
       fireEvent.click(icon);
-      fireEvent.click(screen.getByRole("button", { name: /Server one/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Server one" }));
       await act(async () => {});
       const panel = document.querySelector<HTMLDivElement>('[data-sidebar-panel="forwarding"]');
       const title = panel!.querySelector(".sidebar-drag-title")!;
@@ -177,7 +177,7 @@ describe("sidebar panel docking", () => {
       fireEvent.click(icon);
       expect(icon.getAttribute("aria-expanded")).toBe("false");
       fireEvent.click(icon);
-      expect(screen.getByRole("button", { name: /Server one/ })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Server one" })).toBeTruthy();
       expect(useWorkspace.getState().layout).toEqual(layout);
       expect(workspaceRecords().some((record) => record.id === "sidebar:forwarding")).toBe(true);
       drop(screen.getByRole("navigation", { name: "Workspace" }), 20, 60, "sidebar:forwarding");

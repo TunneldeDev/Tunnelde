@@ -4,6 +4,8 @@ import { ChevronRight, Network, Server } from "lucide-react";
 import type { ConnectionPromptHost } from "@/features/connect/prompt";
 import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
 import { EmptyState } from "@/components/ui/display/Misc";
+import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 import type { ForwardInfo } from "../model/contract";
 import type { ForwardingReadData } from "../data/readModel";
 import "../forwarding-panel.css";
@@ -17,6 +19,7 @@ export interface ForwardingPanelViewProps<H extends Pick<ConnectionPromptHost, "
   error: string | null;
   onOpenHost: (host: H) => void;
   toolbar?: ReactNode;
+  hostActions?: (host: H) => MenuAction[];
 }
 /** Shared panel presentation accepts only display models and explicit renderers.
  * Main and satellite owners supply different services; no host/navigation/dialog
@@ -27,6 +30,7 @@ export function ForwardingPanelView<H extends Pick<ConnectionPromptHost, "id" | 
 ) {
   const { hosts, hostsLoading, sessions, rules, error, onOpenHost, toolbar } = props;
   const { t } = useTranslation();
+  const openMenu = useContextMenu((state) => state.open);
   return (
     <div className="forwarding-panel">
       <PanelHeader view="forwarding">{toolbar}</PanelHeader>
@@ -37,12 +41,27 @@ export function ForwardingPanelView<H extends Pick<ConnectionPromptHost, "id" | 
           </p>
         )}
         {hosts.map((host) => {
+          const actions = props.hostActions?.(host) ?? [];
           const own = rules.filter((rule) => rule.hostId === host.id);
           const active = own.filter(
             (rule) => rule.active && sessions.some((s) => s.id === rule.sessionId),
           ).length;
           return (
-            <div key={host.id} className="forwarding-panel__host">
+            <div
+              key={host.id}
+              className="forwarding-panel__host"
+              onContextMenu={(event) => {
+                if (!actions.length) return;
+                event.preventDefault();
+                event.stopPropagation();
+                openMenu(
+                  event.clientX,
+                  event.clientY,
+                  actions,
+                  event.currentTarget.querySelector("button"),
+                );
+              }}
+            >
               <button
                 type="button"
                 className="forwarding-panel__host-button"
@@ -57,6 +76,9 @@ export function ForwardingPanelView<H extends Pick<ConnectionPromptHost, "id" | 
                 )}
                 <ChevronRight size={14} aria-hidden="true" />
               </button>
+              {actions.length ? (
+                <Menu label={`${t("common.more")} · ${host.name}`} items={actions} />
+              ) : null}
             </div>
           );
         })}

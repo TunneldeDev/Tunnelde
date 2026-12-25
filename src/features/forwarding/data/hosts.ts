@@ -4,6 +4,7 @@ import { notifyError } from "@/lib/api/errors";
 import type { Host } from "@/lib/api/types";
 import type { HostEdit, HostSaved } from "@/lib/api/credentials";
 import { useSsh } from "@/store/session/ssh";
+import { useWorkspace } from "@/store/workspace";
 
 interface ForwardingHostsStore {
   hosts: Host[];
@@ -12,6 +13,7 @@ interface ForwardingHostsStore {
   load: () => Promise<boolean>;
   receiveSavedHost: (host: Host, options?: { renameSession?: boolean }) => void;
   saveHostEditor: (edit: HostEdit) => Promise<HostSaved>;
+  deleteHost: (id: string) => Promise<boolean>;
 }
 
 let requestVersion = 0;
@@ -30,7 +32,10 @@ export const useForwardingHosts = create<ForwardingHostsStore>((set, get) => ({
       loaded: true,
       loading: false,
     }));
-    if (options?.renameSession !== false) useSsh.getState().renameHost(host.id, host.name);
+    if (options?.renameSession !== false) {
+      useSsh.getState().renameHost(host.id, host.name);
+      useWorkspace.getState().renameTab(`forwarding-host:${host.id}`, host.name);
+    }
   },
   saveHostEditor: async (edit) => {
     const request = requestVersion;
@@ -39,6 +44,19 @@ export const useForwardingHosts = create<ForwardingHostsStore>((set, get) => ({
     if (request === requestVersion && revision === editVersion) get().receiveSavedHost(result.host);
     else await get().load();
     return result;
+  },
+  deleteHost: async (id) => {
+    const host = get().hosts.find((item) => item.id === id);
+    if (!host || host.source) return false;
+    try {
+      await api.deleteHost(id);
+      editVersion += 1;
+      set((state) => ({ hosts: state.hosts.filter((item) => item.id !== id), loading: false }));
+      return true;
+    } catch (error) {
+      notifyError(error, { domain: "forwardingHosts", operation: "delete" });
+      return false;
+    }
   },
   load: async () => {
     const request = ++requestVersion;

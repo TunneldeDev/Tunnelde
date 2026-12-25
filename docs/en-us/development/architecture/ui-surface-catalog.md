@@ -611,3 +611,7 @@ the shared file pane.
 - Layout/states: menu actions use the shared overlay; history retains responsive dialog
   wrapping, loading/error/empty states and disabled operations for uncertain work. Existing
   retained data can be explicitly cleared to release space. No extra list toolbar row.
+
+### Forwarding host management
+
+Forwarding host rows expose Edit and Delete in a visible overflow menu and the context menu. The host detail toolbar shares the same actions. Editing uses the forwarding-scoped host editor. Deletion requires confirmation, removes the forwarding copy and closes its detail page, then clears the import mapping so the source can be imported again. Menus remain available in narrow panels. Failed deletion preserves the host and its source mapping.

@@ -18,6 +18,7 @@ import { useNavigation } from "@/store/workspace/navigation";
 import { openHostEditor } from "@/store/workspace/hostEditor";
 import { useWorkspace } from "@/store/workspace";
 import { Button } from "@/components/ui/form/Button";
+import { forwardingHostActions } from "./hostActions";
 
 /** Main-document owner. Native renderers provide their own host-import route
  * and selected provider services. */
@@ -84,6 +85,7 @@ export function ForwardingPanel() {
         rules={snapshot.entries ?? []}
         error={snapshot.error ? presentError(snapshot.error) : null}
         onOpenHost={(host) => useWorkspace.getState().openForwardingHost(host)}
+        hostActions={forwardingHostActions}
         toolbar={
           <>
             <Button
