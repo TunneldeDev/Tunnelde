@@ -324,6 +324,10 @@
   margin-top: 2px;
 }
 
+.tree-section--folder + .tree-section--folder {
+  margin-top: 0;
+}
+
 .tree-section__title {
   padding: 0 8px 4px;
   font-size: 10.5px;
