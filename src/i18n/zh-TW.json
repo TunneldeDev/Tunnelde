@@ -1523,6 +1523,7 @@
     "noUpdates": "所有安裝的插件都是最新的",
     "notFound": "已啟用的目錄中已無此插件。",
     "sourceConflict": "此識別碼已從其他來源安裝。切換發行者前請先解除安裝。",
+    "manageInstalled": "管理已安裝外掛",
     "sourceUnavailable": "啟用原始來源以檢查更新。",
     "stale": "離線目錄·最後更新{{time}}",
     "cancel": "取消下載",

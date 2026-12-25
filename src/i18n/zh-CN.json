@@ -1615,6 +1615,7 @@
     "noUpdates": "已安装插件暂无更新",
     "notFound": "启用的目录中已找不到此插件。",
     "sourceConflict": "此 ID 已从其他来源安装。切换发布者前请先卸载。",
+    "manageInstalled": "管理已安装插件",
     "sourceUnavailable": "启用原始插件源以检查更新。",
     "stale": "离线目录 · 上次更新于 {{time}}",
     "cancel": "取消下载",

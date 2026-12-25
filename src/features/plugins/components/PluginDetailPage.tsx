@@ -159,7 +159,17 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
           </Button>
         ) : null}
         {installed && !own ? (
-          <p className="settings-message">{t("market.sourceConflict")}</p>
+          <>
+            <p className="settings-message">{t("market.sourceConflict")}</p>
+            <Button
+              leading={<ExternalLink size={13} />}
+              onClick={() =>
+                useWorkspace.getState().openPluginDetail("local", pluginId, installed.name)
+              }
+            >
+              {t("market.manageInstalled")}
+            </Button>
+          </>
         ) : null}
         {canUpdate && entry && source ? (
           <Button
