@@ -14,54 +14,49 @@ const workflow = yaml.load(
   ),
 );
 
-test("experimental macOS cross-build packages DMGs and uploads them only as Actions artifacts", () => {
-  assert.deepEqual(Object.keys(workflow.on).sort(), [
-    "pull_request",
-    "workflow_call",
-    "workflow_dispatch",
-  ]);
-  assert.deepEqual(workflow.on.pull_request.paths, [
-    ".github/workflows/macos-cross-build.yml",
-    ".github/workflows/release.yml",
-    "scripts/release/experimental/**",
-    "scripts/release/publishing/platforms.mjs",
-    "scripts/release/tests/macos-cross-build.test.mjs",
-    "scripts/release/tests/platforms.test.mjs",
-  ]);
+test("macOS cross-build uses the shared osxcross action for CI and release binaries", () => {
+  assert.deepEqual(Object.keys(workflow.on).sort(), ["workflow_call", "workflow_dispatch"]);
   assert.equal(workflow.permissions.contents, "read");
   assert.equal(workflow.on.workflow_call.inputs.source_ref.required, true);
-  assert.equal(workflow.on.workflow_call.inputs.artifact_name.required, true);
+  assert.equal(workflow.on.workflow_call.inputs.artifact_name.required, false);
   assert.equal(workflow.jobs.build["runs-on"], "ubuntu-24.04");
 
   const steps = workflow.jobs.build.steps;
-  const linkerPath = steps.find((step) => step.name === "Add LLVM linker tools to PATH");
-  const osxcrossBuild = steps.find(
+  const setup = yaml.load(
+    readFileSync(
+      new URL("../../../.github/actions/setup-osxcross/action.yml", import.meta.url),
+      "utf8",
+    ),
+  );
+  const setupSteps = setup.runs.steps;
+  assert(steps.some((step) => step.uses === "./.cross-tools/.github/actions/setup-osxcross"));
+  const linkerPath = setupSteps.find(
+    (step) => step.name === "Install osxcross dependencies and LLVM linker",
+  );
+  const osxcrossBuild = setupSteps.find(
     (step) => step.name === "Build osxcross toolchain from the macOS SDK",
   );
-  const sdkDownload = steps.find((step) => step.name === "Download and verify the macOS 15.5 SDK");
+  const sdkDownload = setupSteps.find(
+    (step) => step.name === "Download and verify the macOS 15.5 SDK",
+  );
   assert.match(sdkDownload.env.SDK_URL, /joseluisq\/macosx-sdks/);
   assert.match(sdkDownload.env.SDK_ARCHIVE, /MacOSX15\.5\.sdk\.tar\.xz/);
+  assert.match(sdkDownload.env.SDK_SHA256, /^[a-f0-9]{64}$/);
+  assert.match(sdkDownload.run, /sha256sum --check/);
   assert.match(linkerPath.run, /llvm-config --bindir/);
   assert.match(linkerPath.run, /ld64\.lld/);
-  assert.match(osxcrossBuild.run, /\/osxcross-conf/);
-  assert.match(osxcrossBuild.run, /awk -F'"'/);
-  assert.match(osxcrossBuild.run, /OSXCROSS_SDK=/);
-
-  const packager = steps.find((step) => step.name === "Install pinned Zapp DMG packager");
-  assert.equal(packager.env.ZAPP_VERSION, "v1.7.1");
-  assert.match(packager.run, /scripts\/install\.sh/);
-
-  const dmg = steps.find((step) => step.name === "Package experimental macOS DMG artifacts");
-  assert.match(dmg.run, /zapp dmg/);
-  assert.match(dmg.run, /--no-sign/);
-  assert.match(dmg.run, /--no-notarize/);
-  assert.match(dmg.run, /Tunnelde-macos-\$\{architecture\}-experimental\.dmg/);
-
-  const upload = steps.find((step) => step.name === "Upload experimental macOS DMG installers");
-  assert.equal(upload.uses, "actions/upload-artifact@v4");
-  assert.equal(upload.with.path, "artifacts/Tunnelde-macos-*-experimental.dmg");
-  assert.equal(upload.with["if-no-files-found"], "error");
-  assert.equal(upload.with["retention-days"], 14);
+  assert.match(osxcrossBuild.run, /ENABLE_ARCHS="arm64 x86_64"/);
+  const configuration = setupSteps.find(
+    (step) => step.name === "Configure both macOS Rust and C targets",
+  );
+  assert.match(configuration.run, /\/osxcross-conf/);
+  assert.match(configuration.run, /awk -F'"'/);
+  assert.match(configuration.run, /OSXCROSS_SDK=/);
+  assert.match(configuration.run, /CC_%s=%s-clang\\nCC_%s=%s-clang/);
+  assert.equal(
+    setupSteps.find((step) => step.with?.repository === "tpoechtrager/osxcross").with.ref,
+    "76d9dc15fec98fb87ec3dab9701251a8a37f3bd7",
+  );
 
   const workflowText = readFileSync(
     new URL("../../../.github/workflows/macos-cross-build.yml", import.meta.url),
@@ -71,42 +66,31 @@ test("experimental macOS cross-build packages DMGs and uploads them only as Acti
   assert.match(workflowText, /x86_64-apple-darwin/);
   assert.match(workflowText, /tauri\/custom-protocol/);
   assert.match(workflowText, /--bin tunnelde-cli/);
-  assert.match(workflowText, /artifacts\/\$\{architecture\}\/tunnelde-cli/);
-  assert.match(workflowText, /SDK_SHA256:/);
-  assert.match(workflowText, /76d9dc15fec98fb87ec3dab9701251a8a37f3bd7/);
+  assert.match(workflowText, /COMPILE_TESTS/);
+  assert.match(workflowText, /Mach-O test executables require macOS to run/);
   assert.match(workflowText, /plistlib\.load/);
-  assert.match(workflowText, /Upload cross-compiled binaries for the Beta release/);
-  assert.doesNotMatch(
-    workflowText,
-    /tauri-apps\/tauri-action|releaseId:|softprops\/action-gh-release/,
-  );
 });
 
-test("release workflow uses Linux cross-compilation for Beta macOS binaries", () => {
+test("release workflow cross-compiles every macOS channel and packages targets on one Mac", () => {
   const releaseWorkflow = yaml.load(
     readFileSync(new URL("../../../.github/workflows/release.yml", import.meta.url), "utf8"),
   );
-  assert.equal(
-    releaseWorkflow.jobs["cross-macos"].uses,
-    "./.github/workflows/macos-cross-build.yml",
-  );
-  assert.equal(releaseWorkflow.jobs["package-macos"]["runs-on"], "macos-latest");
-  assert.match(
-    releaseWorkflow.jobs["package-macos"].steps.find(
-      (step) => step.name === "Bundle and sign the prebuilt macOS application",
-    ).run,
-    /tauri bundle --target/,
-  );
-  assert.match(
-    releaseWorkflow.jobs["package-macos"].steps.find(
-      (step) => step.name === "Download Linux cross-compiled binary",
-    ).with.name,
-    /cross-macos-binaries-/,
-  );
-  const installBinary = releaseWorkflow.jobs["package-macos"].steps.find(
-    (step) => step.name === "Install cross-compiled binary",
+  const cross = releaseWorkflow.jobs["cross-macos"];
+  assert.equal(cross.uses, "./.github/workflows/macos-cross-build.yml");
+  assert.equal(cross.if.includes("beta."), false);
+  assert.equal(cross.with.use_rust_cache, "${{ inputs.use_rust_cache }}");
+  const packaging = releaseWorkflow.jobs["package-macos"];
+  assert.equal(packaging.strategy, undefined);
+  assert.equal(packaging["runs-on"], "macos-latest");
+  assert(packaging.steps.some((step) => step.run?.includes("macos-signing-fixture.py")));
+  const bundle = packaging.steps.find(
+    (step) => step.name === "Bundle, sign and verify prebuilt macOS architectures",
   ).run;
-  assert.match(installBinary, /cross-macos-binaries\/\$\{ARCH\}\/tunnelde-cli/);
+  assert.match(bundle, /cross-macos-binaries\/\${architecture}\/\${executable}/);
+  assert.match(bundle, /tauri bundle --target/);
+  assert.match(bundle, /macos-signing\.mjs verify/);
+  assert.match(bundle, /stage-macos-release-assets\.mjs/);
+  assert(packaging.steps.some((step) => step.name === "Restore frontend assets"));
 });
 
 test("app bundle assembly preserves the executable and Tauri macOS metadata", () => {

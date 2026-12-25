@@ -33,11 +33,12 @@ if (result.status === 0) {
   metrics.gzipBytes = gzipSync(binary, { level: 9 }).length;
   const expectedArchitecture = target.startsWith("aarch64") ? "arm64" : "x86_64";
   const architecture = execFileSync(
-    "lipo",
-    ["-archs", `src-tauri/target/${target}/release/tunnelde`],
+    "file",
+    ["--brief", `src-tauri/target/${target}/release/tunnelde`],
     { encoding: "utf8" },
   ).trim();
-  if (architecture !== expectedArchitecture) throw new Error("Unexpected executable architecture");
+  if (!architecture.includes("Mach-O 64-bit executable " + expectedArchitecture))
+    throw new Error("Unexpected executable architecture");
 }
 mkdirSync("artifacts/build-performance", { recursive: true });
 writeFileSync("artifacts/build-performance/metrics.json", `${JSON.stringify(metrics, null, 2)}\n`);

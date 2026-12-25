@@ -21,14 +21,26 @@ test("normal releases retain all four desktop architectures and explicit macOS t
   );
 });
 
-test("Beta cross-builds leave macOS packaging to the signing runner", () => {
+test("release platform selection includes macOS targets for all channels and recovery", () => {
   assert.deepEqual(
-    releasePlatforms("all", { crossMacos: true }).map((item) => item.name),
-    ["windows-x86_64", "linux-x86_64"],
+    releasePlatforms("all").map((item) => item.name),
+    ["windows-x86_64", "macos-aarch64", "macos-x86_64", "linux-x86_64"],
   );
   assert.deepEqual(
-    releasePlatforms("macos-aarch64", { crossMacos: true }).map((item) => item.name),
+    releasePlatforms("macos-aarch64").map((item) => item.name),
     ["macos-aarch64"],
+  );
+  assert.deepEqual(
+    releasePlatforms("macos-x86_64").map((item) => item.name),
+    ["macos-x86_64"],
+  );
+  assert.deepEqual(
+    releasePlatforms("windows-x86_64").map((item) => item.name),
+    ["windows-x86_64"],
+  );
+  assert.deepEqual(
+    releasePlatforms("linux-x86_64").map((item) => item.name),
+    ["linux-x86_64"],
   );
 });
 

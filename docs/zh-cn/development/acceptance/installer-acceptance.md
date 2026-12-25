@@ -83,9 +83,10 @@ gh workflow run macos-ota-probe.yml --repo TunneldeDev/Tunnelde \
 
 新增工作流触发前先核实注册状态。若 GitHub 报告不可用，应保留响应并等待负责人
 按正常流程集成；不要仅为启用探针而合并或发布。`--ref` 指向将执行的已审查代码，
-无需选择默认分支。PR 在 Linux、macOS 和 Windows 上执行环境拒绝与资源选择测试；
-只有 POSIX 所有权／mode／symlink 用例限制在 Linux／macOS，真实入口拒绝和上下文
-用例在三平台均执行。macOS 另编译原生读取程序并检查 JSON 序列化，不调用图形 API。
+无需选择默认分支。PR 的 Linux Node 套件执行环境拒绝和发布选择测试，Linux 交叉编译
+两个 macOS 目标及原生 OTA 工具，Windows runner 执行 Windows 测试。Linux 无法运行
+macOS 二进制。macOS 发布打包任务运行原生 OTA 检查和钥匙串夹具。POSIX 所有权／mode／
+symlink 用例可在 Linux 和 macOS 运行，真实入口拒绝和上下文用例由 Node 套件执行。
 
 手动作业固定使用 GitHub-hosted `macos-15`、只读 contents 令牌、不保留凭据的
 checkout 和八分钟超时。入口在创建文件前检查真实系统、架构、账户与 home，

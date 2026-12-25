@@ -53,21 +53,18 @@ test("both macOS release architectures receive the persistent certificate withou
   const workflow = yaml.load(
     readFileSync(new URL("../../../.github/workflows/release.yml", import.meta.url), "utf8"),
   );
-  const build = workflow.jobs.build.steps.find((step) =>
-    step.uses?.startsWith("tauri-apps/tauri-action@"),
+  const build = workflow.jobs["package-macos"].steps.find(
+    (step) => step.name === "Bundle, sign and verify prebuilt macOS architectures",
   );
-  assert.equal(
-    build.env.APPLE_SIGNING_IDENTITY,
-    "${{ startsWith(matrix.platform, 'macos') && secrets.APPLE_SIGNING_IDENTITY || '' }}",
-  );
+  assert.equal(build.env.APPLE_SIGNING_IDENTITY, "${{ secrets.APPLE_SIGNING_IDENTITY }}");
   const preflight = workflow.jobs.prepare.steps.find((step) =>
     step.run?.includes("macos-signing.mjs check-config"),
   );
-  const verification = workflow.jobs.build.steps.find((step) =>
+  const verification = workflow.jobs["package-macos"].steps.find((step) =>
     step.run?.includes("macos-signing.mjs verify"),
   );
   assert.equal(preflight.if, "inputs.platform == 'all' || startsWith(inputs.platform, 'macos-')");
-  assert.equal(verification.if, "startsWith(matrix.platform, 'macos')");
+  assert.equal(verification.if, undefined);
   for (const step of [preflight, verification]) {
     for (const name of Object.keys(env)) assert.equal(step.env[name], `\${{ secrets.${name} }}`);
     assert(!step["continue-on-error"]);
