@@ -155,7 +155,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: host.name,
           hostId: host.id,
           pinned: false,
-          preview: options?.preview ?? true,
+          preview: options?.preview,
         }),
       );
     },
@@ -170,7 +170,6 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           hostId: null,
           forwardingHostId: host.id,
           pinned: false,
-          preview: false,
         }),
       );
     },
@@ -185,6 +184,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
             title: session.title,
             hostId: session.hostId,
             pinned: false,
+            preview: false,
           },
           options,
         ),
@@ -208,6 +208,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: session.title,
           hostId: session.hostId,
           pinned: false,
+          preview: false,
         }),
       );
     },
@@ -220,6 +221,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           kind: "sftp",
           title,
           pinned: false,
+          preview: false,
           filePane,
           hostId: null,
         }),
@@ -260,6 +262,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: fileName(path),
           hostId: session.hostId,
           pinned: false,
+          preview: false,
         }),
       );
       if (!useEditors.getState().entries[id]) {
@@ -282,6 +285,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: "settings.json",
           hostId: null,
           pinned: false,
+          preview: false,
           hidden: false,
         }),
       );
@@ -290,7 +294,14 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
     openLocalEditor: (path) => {
       const id = `editor-local:${path}`;
       set((state) =>
-        insert(state, { id, kind: "editor", title: fileName(path), hostId: null, pinned: false }),
+        insert(state, {
+          id,
+          kind: "editor",
+          title: fileName(path),
+          hostId: null,
+          pinned: false,
+          preview: false,
+        }),
       );
       if (!useEditors.getState().entries[id]) {
         void useEditors.getState().open(id, null, path);
@@ -313,6 +324,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: fileName(draft.path),
           hostId: null,
           pinned: false,
+          preview: false,
         }),
       );
     },
@@ -325,6 +337,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: session.title,
           hostId: session.hostId,
           pinned: false,
+          preview: false,
         }),
       );
     },
@@ -337,6 +350,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: session.title,
           hostId: session.hostId,
           pinned: false,
+          preview: false,
         }),
       );
     },
@@ -349,6 +363,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: session.title,
           hostId: session.hostId,
           pinned: false,
+          preview: false,
         }),
       );
     },
@@ -361,7 +376,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title,
           hostId: null,
           pinned: false,
-          preview: options?.preview ?? true,
+          preview: options?.preview,
         }),
       );
     },
@@ -374,7 +389,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title,
           hostId: null,
           pinned: false,
-          preview: options?.preview ?? true,
+          preview: options?.preview,
         }),
       );
     },
@@ -555,6 +570,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: PAGE_TITLES.welcome,
           hostId: null,
           pinned: false,
+          preview: false,
         };
         return insert(state, tab);
       }),

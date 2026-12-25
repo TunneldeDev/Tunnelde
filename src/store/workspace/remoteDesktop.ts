@@ -30,6 +30,7 @@ export function remoteDesktopTab(target: RdpConnectionTarget): WorkspaceTab {
     title: remoteDesktopTitle(target),
     hostId: target.hostId ?? null,
     pinned: false,
+    preview: false,
     rdp: { host: target.host, port: target.port, username: target.username, hostId: target.hostId },
   };
 }
