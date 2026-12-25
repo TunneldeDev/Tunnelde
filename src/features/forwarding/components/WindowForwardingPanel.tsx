@@ -20,7 +20,7 @@ import { ForwardingPanelView } from "./ForwardingPanelView";
 import { WindowForwardingSection } from "./WindowForwardingSection";
 import { Button } from "@/components/ui/form/Button";
 import { ForwardingHostImportDialog } from "./ForwardingHostImportDialog";
-import { importForwardingHostCopy, useForwardingSourceIds } from "../data/sources";
+import { importForwardingHostCopies, useForwardingSourceIds } from "../data/sources";
 import { forwardingSelection } from "../model/viewState";
 
 /** View-only production composition. NativePanelView owns surrounding capture /
@@ -41,7 +41,7 @@ export function WindowForwardingPanel({
     { hostId: null as string | null, targetRevision: 0 },
     forwardingSelection,
   );
-  const [localHosts, setLocalHosts] = useState(data.hosts);
+  const [localHosts, setLocalHosts] = useState<ForwardingReadData["hosts"]>([]);
   const importedHostIds = useForwardingSourceIds();
   const { binding, ready } = useWindowForwardingBinding(client, record);
   const sshHosts = useMemo(
@@ -49,7 +49,13 @@ export function WindowForwardingPanel({
       (data.sourceHosts ?? []).filter((host) => !host.source && (host.protocol ?? "ssh") === "ssh"),
     [data.sourceHosts],
   );
-  const hosts = localHosts;
+  const pendingHosts = useMemo(
+    () => localHosts.filter((local) => !data.hosts.some((host) => host.id === local.id)),
+    [data.hosts, localHosts],
+  );
+  // Once observed by the coordinator, a copy follows its updates and removals.
+  if (pendingHosts.length !== localHosts.length) setLocalHosts(pendingHosts);
+  const hosts = useMemo(() => [...data.hosts, ...pendingHosts], [data.hosts, pendingHosts]);
   const importableHosts = useMemo(
     () => sshHosts.filter((host) => !importedHostIds.includes(host.id)),
     [importedHostIds, sshHosts],
@@ -59,17 +65,13 @@ export function WindowForwardingPanel({
     if (hosts.some((host) => host.id === data.target?.hostId))
       setSelection({ hostId: data.target.hostId, targetRevision: data.target.revision });
   }, [data.target, hosts, selection.targetRevision, setSelection]);
-  const importHost = (hostId: string) => {
-    void importForwardingHostCopy(hostId).then((host) => {
+  const importHosts = async (hostIds: readonly string[]) => {
+    const imported = await importForwardingHostCopies(hostIds, (host) => {
       const displayHost = connectionPromptHost(host);
-      setLocalHosts((current) =>
-        current.some((item) => item.id === displayHost.id)
-          ? current.map((item) => (item.id === displayHost.id ? displayHost : item))
-          : [...current, displayHost],
-      );
-      setSelection({ hostId: host.id, targetRevision: selection.targetRevision });
+      setLocalHosts((current) => [...current.filter((item) => item.id !== host.id), displayHost]);
     });
-    setImportOpen(false);
+    if (imported.length === 1)
+      setSelection({ hostId: imported[0]!.id, targetRevision: selection.targetRevision });
   };
   const selectedHost = hosts.find((host) => host.id === selection.hostId) ?? null;
   return (
@@ -118,7 +120,7 @@ export function WindowForwardingPanel({
         <ForwardingHostImportDialog
           hosts={importableHosts}
           onClose={() => setImportOpen(false)}
-          onImport={importHost}
+          onImport={importHosts}
         />
       ) : null}
     </ForwardingReadScope>

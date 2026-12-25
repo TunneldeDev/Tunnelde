@@ -297,10 +297,59 @@ it("imports a local host and opens its forwarding panel in the satellite", async
   f.data.importedHostIds = [];
   render(f.tree());
   fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Server/ }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: /Server/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
   await screen.findByText("Real native provider");
   expect(habitStorage.getItem("tunnelde.forwarding.sources")).toBe(JSON.stringify(["host"]));
   expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
+});
+
+it("keeps partial imports through model refresh and retries only failed hosts", async () => {
+  const f = fixture(false);
+  const second = { ...f.data.sourceHosts![0]!, id: "second", name: "Second server" };
+  f.data.sourceHosts = [...f.data.sourceHosts!, second];
+  const finish = deferred<typeof second>();
+  mock.forwardingHostImport.mockImplementation((id: string) => {
+    if (id === "second") return finish.promise;
+    return Promise.resolve({ ...f.data.sourceHosts![0]!, id: "copy-host", name: "Server copy" });
+  });
+  const view = render(f.tree());
+  fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
+  fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (2)" }));
+  await screen.findByRole("button", { name: "Server copy" });
+  expect(screen.getByRole("button", { name: /Importing/ })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", true);
+  await act(async () => finish.reject(new Error("Second host unavailable")));
+  expect((await screen.findByRole("alert")).textContent).toContain("Second host unavailable");
+  expect(screen.queryByRole("checkbox", { name: /^Server / })).toBeNull();
+  expect(screen.getByRole("checkbox", { name: /Second server/ })).toHaveProperty("checked", true);
+
+  f.data.hosts = [{ ...f.data.hosts[0]!, name: "Updated server" }];
+  view.rerender(f.tree());
+  expect(screen.getByRole("button", { name: "Updated server" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Server copy" })).toBeTruthy();
+  mock.forwardingHostImport.mockResolvedValue({ ...second, id: "copy-second" });
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(mock.forwardingHostImport.mock.calls.map(([id]) => id)).toEqual([
+    "host",
+    "second",
+    "second",
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "All forwarding hosts" }));
+  expect(screen.getByRole("button", { name: "Server copy" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Second server" })).toBeTruthy();
+
+  const imported = { ...second, id: "copy-second", name: "Updated imported server" };
+  f.data.hosts = [...f.data.hosts, imported];
+  view.rerender(f.tree());
+  expect(screen.getByRole("button", { name: imported.name })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Second server" })).toBeNull();
+  f.data.hosts = f.data.hosts.filter((host) => host.id !== imported.id);
+  view.rerender(f.tree());
+  expect(screen.queryByRole("button", { name: imported.name })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Second server" })).toBeNull();
 });
 
 it("does not recreate factories on live model refresh or reuse a retired action generation", async () => {
@@ -439,10 +488,12 @@ it("renders and edits builtin rules only after native discovery explicitly selec
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 function ParentReadiness({

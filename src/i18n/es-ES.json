@@ -2419,7 +2419,7 @@
     "noImportedHosts": "No hay hosts de reenvío",
     "noAvailableHosts": "Crea primero un host SSH en Hosts y después impórtalo aquí.",
     "importSshHost": "Importar host SSH",
-    "importHint": "Elige un host SSH guardado. Las reglas y grupos de reenvío permanecen en esta barra lateral y no crean un host.",
+    "importHint": "Seleccione uno o varios hosts SSH guardados para copiarlos a los reenvíos. Cada copia tiene sus propios ajustes de conexión, reglas y grupos.",
     "backToHosts": "Todos los hosts de reenvío",
     "disconnectTitle": "¿Desconectar el reenvío?",
     "disconnectBody_one": "¿Desconectar la conexión de reenvío de {{count}} en {{host}} y detener sus reenvíos? Las sesiones de terminal y archivos permanecerán conectadas.",
@@ -2519,6 +2519,7 @@
     "groupLimit": "Se ha alcanzado el límite de grupos de reenvío.",
     "sessionScope": "Esta sesión SSH no pertenece a la conexión dedicada de la regla. Los plugins deben usar forwards.startManaged o forwards.startManyManaged.",
     "startGroup": "Iniciar grupo {{name}}",
+    "importSelected": "Importar seleccionados ({{count}})",
     "disconnectBody_many": "¿Desconectar las conexiones de reenvío de {{count}} en {{host}} y detener sus reenvíos? Las sesiones de terminal y archivos permanecerán conectadas."
   },
   "mounts": {

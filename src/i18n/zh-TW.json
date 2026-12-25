@@ -2414,7 +2414,7 @@
     "noImportedHosts": "沒有已匯入的轉發主機",
     "noAvailableHosts": "請先在主機側欄建立 SSH 主機，再匯入到這裡。",
     "importSshHost": "匯入 SSH 主機",
-    "importHint": "請選擇已儲存的 SSH 主機。轉發規則和群組只會保存在轉發側欄，不會建立主機。",
+    "importHint": "選擇一個或多個已儲存的 SSH 主機，複製到轉發清單。每個副本獨立儲存連線設定、規則與群組。",
     "backToHosts": "全部轉發主機",
     "disconnectTitle": "斷開轉送？",
     "disconnectBody_one": "中斷{{host}}上的{{count}}轉送連線並停止其轉送？終端機和檔案會話將保持連線。",
@@ -2513,7 +2513,8 @@
     "groupNotEmpty": "在刪除該組之前將規則移出。在移動規則之前停止運行規則。",
     "groupLimit": "已達到轉送組限制。",
     "sessionScope": "此 SSH 會話不屬於規則的專用連線。插件應使用forwards.startManaged 或forwards.startManyManaged。",
-    "startGroup": "啟動組{{name}}"
+    "startGroup": "啟動組{{name}}",
+    "importSelected": "匯入所選內容 ({{count}})"
   },
   "mounts": {
     "shared": {
