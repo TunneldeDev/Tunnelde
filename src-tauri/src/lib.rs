@@ -153,9 +153,19 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle().clone();
-            state::init(&handle).inspect_err(|error| {
-                diagnostics::failure::native("startup", "state.initialize", error);
-            })?;
+            if let Err(error) = state::init(&handle) {
+                diagnostics::failure::native("startup", "state.initialize", &error);
+                use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+                handle
+                    .dialog()
+                    .message(format!(
+                        "Tunnelde could not start.\n\n{error}\n\nYour existing data was kept in place."
+                    ))
+                    .title("Tunnelde startup failed")
+                    .kind(MessageDialogKind::Error)
+                    .blocking_show();
+                return Err(error.into());
+            }
             #[cfg(all(feature = "debugger", debug_assertions))]
             debugger::start(&handle)?;
             platform::panel_windows::native::start(&handle);
