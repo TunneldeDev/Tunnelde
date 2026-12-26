@@ -491,7 +491,9 @@ their argument. Duplicate historical tails do not occupy separate rows. The comp
 list omits key hints; held arrow keys continue navigating without reaching shell history.
 The shell handles these keys when suggestions are off or no match is visible.
 Typing uses the collected candidates locally. Backspace, corrected unmatched input and
-retyped whitespace recompute candidates after echo. Cursor movement, composition,
+retyped whitespace recompute candidates after echo. Held Backspace tolerates delayed and
+split erase echoes, then resumes suggestions once the current input is fully echoed.
+Cursor movement, composition,
 selection, alternate screens, resizing and moving a session dismiss suggestions.
 
 ## Terminal panel resize
