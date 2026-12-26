@@ -1615,6 +1615,7 @@
     "noUpdates": "All installed plugins are up to date",
     "notFound": "This plugin is no longer in the enabled catalogues.",
     "sourceConflict": "This ID is installed from another source. Uninstall it before switching publishers.",
+    "manageInstalled": "Manage installed plugin",
     "sourceUnavailable": "Enable the original source to check for updates.",
     "stale": "Offline catalogue · last updated {{time}}",
     "cancel": "Cancel download",
@@ -2501,7 +2502,12 @@
     "unknown": "The plugin did not report a reason. Open the log for details."
   },
   "forward": {
-    "noHostsHint": "Add a host to configure and manage port forwarding.",
+    "noHostsHint": "Import an SSH host here to configure forwarding without changing your host list.",
+    "noImportedHosts": "No forwarding hosts",
+    "noAvailableHosts": "Create an SSH host in Hosts first, then import it here.",
+    "importSshHost": "Import SSH host",
+    "importHint": "Choose one or more saved SSH hosts to copy into forwarding. Each copy has independent connection settings, rules and groups.",
+    "backToHosts": "All forwarding hosts",
     "disconnectTitle": "Disconnect forwarding?",
     "disconnectBody_one": "Disconnect {{count}} forwarding connection on {{host}} and stop its forwards? Terminal and file sessions will stay connected.",
     "disconnectBody_other": "Disconnect {{count}} forwarding connections on {{host}} and stop their forwards? Terminal and file sessions will stay connected.",
@@ -2599,7 +2605,8 @@
     "groupNotEmpty": "Move the rules out before deleting this group. Stop running rules before moving them.",
     "groupLimit": "The forwarding group limit has been reached.",
     "sessionScope": "This SSH session does not belong to the rule’s dedicated connection. Plugins should use forwards.startManaged or forwards.startManyManaged.",
-    "startGroup": "Start group {{name}}"
+    "startGroup": "Start group {{name}}",
+    "importSelected": "Import selected ({{count}})"
   },
   "mounts": {
     "shared": {

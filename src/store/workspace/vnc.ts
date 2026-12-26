@@ -48,6 +48,7 @@ export function vncTab(target: VncTarget): WorkspaceTab {
     title: remoteDesktopTitle(target),
     hostId: target.hostId ?? null,
     pinned: false,
+    preview: false,
     vnc: { host: target.host, port: target.port, hostId: target.hostId, username: target.username },
   };
 }

@@ -1526,6 +1526,7 @@
     "noUpdates": "Todos os plugins instalados estão atualizados",
     "notFound": "Este plugin não está mais nos catálogos habilitados.",
     "sourceConflict": "Este ID foi instalado de outra fonte. Desinstale-o antes de trocar de publicador.",
+    "manageInstalled": "Gerenciar plugin instalado",
     "sourceUnavailable": "Habilite a fonte original para verificar atualizações.",
     "stale": "Catálogo offline · última atualização {{time}}",
     "cancel": "Cancelar download",
@@ -2415,7 +2416,12 @@
     "unknown": "O plugin não informou um motivo. Abra o log para mais detalhes."
   },
   "forward": {
-    "noHostsHint": "Adicione um host para configurar e gerenciar o encaminhamento de portas.",
+    "noHostsHint": "Importe um host SSH aqui para configurar o encaminhamento sem alterar sua lista de hosts.",
+    "noImportedHosts": "Nenhum host de encaminhamento",
+    "noAvailableHosts": "Crie primeiro um host SSH em Hosts e depois importe-o aqui.",
+    "importSshHost": "Importar host SSH",
+    "importHint": "Selecione um ou mais hosts SSH salvos para copiar para os encaminhamentos. Cada cópia tem configurações de conexão, regras e grupos independentes.",
+    "backToHosts": "Todos os hosts de encaminhamento",
     "disconnectTitle": "Desconectar o encaminhamento?",
     "disconnectBody_one": "Desconecte {{count}} conexão de encaminhamento no {{host}} e pare seus encaminhamentos? As sessões de terminal e arquivos permanecerão conectadas.",
     "disconnectBody_other": "Desconectar {{count}} encaminhamento de conexões no {{host}} e parar o encaminhamento? As sessões de terminal e arquivos permanecerão conectadas.",
@@ -2514,6 +2520,7 @@
     "groupLimit": "O limite de grupos de encaminhamento foi atingido.",
     "sessionScope": "Esta sessão SSH não pertence à conexão dedicada da regra. Plugins devem usar forwards.startManaged ou forwards.startManyManaged.",
     "startGroup": "Iniciar grupo {{name}}",
+    "importSelected": "Importar selecionado ({{count}})",
     "disconnectBody_many": "Desconectar {{count}} encaminhamento de conexões no {{host}} e parar o encaminhamento? As sessões de terminal e arquivos permanecerão conectadas."
   },
   "mounts": {

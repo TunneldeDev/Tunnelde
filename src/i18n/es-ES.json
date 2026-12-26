@@ -1525,6 +1525,7 @@
     "noUpdates": "Todos los plugins instalados están actualizados",
     "notFound": "Este plugin ya no está en los catálogos habilitados.",
     "sourceConflict": "Este ID está instalado desde otra fuente. Desinstálalo antes de cambiar de editor.",
+    "manageInstalled": "Gestionar el plugin instalado",
     "sourceUnavailable": "Habilita la fuente original para buscar actualizaciones.",
     "stale": "Catálogo offline · última actualización {{time}}",
     "cancel": "Cancelar descarga",
@@ -2414,7 +2415,12 @@
     "unknown": "El complemento no reportó una razón. Abre el registro para más detalles."
   },
   "forward": {
-    "noHostsHint": "Agregar un host para configurar y administrar el reenvío de puertos.",
+    "noHostsHint": "Importa aquí un host SSH para configurar el reenvío sin cambiar la lista de hosts.",
+    "noImportedHosts": "No hay hosts de reenvío",
+    "noAvailableHosts": "Crea primero un host SSH en Hosts y después impórtalo aquí.",
+    "importSshHost": "Importar host SSH",
+    "importHint": "Seleccione uno o varios hosts SSH guardados para copiarlos a los reenvíos. Cada copia tiene sus propios ajustes de conexión, reglas y grupos.",
+    "backToHosts": "Todos los hosts de reenvío",
     "disconnectTitle": "¿Desconectar el reenvío?",
     "disconnectBody_one": "¿Desconectar la conexión de reenvío de {{count}} en {{host}} y detener sus reenvíos? Las sesiones de terminal y archivos permanecerán conectadas.",
     "disconnectBody_other": "¿Desconectar las conexiones de reenvío de {{count}} en {{host}} y detener sus reenvíos? Las sesiones de terminal y archivos permanecerán conectadas.",
@@ -2513,6 +2519,7 @@
     "groupLimit": "Se ha alcanzado el límite de grupos de reenvío.",
     "sessionScope": "Esta sesión SSH no pertenece a la conexión dedicada de la regla. Los plugins deben usar forwards.startManaged o forwards.startManyManaged.",
     "startGroup": "Iniciar grupo {{name}}",
+    "importSelected": "Importar seleccionados ({{count}})",
     "disconnectBody_many": "¿Desconectar las conexiones de reenvío de {{count}} en {{host}} y detener sus reenvíos? Las sesiones de terminal y archivos permanecerán conectadas."
   },
   "mounts": {

@@ -1,101 +1,169 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
-const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
-vi.mock("@/lib/api/ipc", () => ({ isTauri: () => true, api: {} }));
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  invoke: vi.fn(),
+  api: {
+    forwardingHostsList: vi.fn(),
+    forwardingHostImport: vi.fn(),
+  },
+}));
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
+vi.mock("@/lib/api/ipc", () => ({ isTauri: () => true, api: mocks.api }));
+
 import "@/i18n/i18n";
 import { ForwardingPanel } from "@/features/forwarding/ForwardingPanel";
+import { forwardingGroupsStore } from "@/features/forwarding/data/groups";
+import { forwardingStore } from "@/features/forwarding/data/store";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
 import { useHosts } from "@/store/hosts/hosts";
-import { useSsh } from "@/store/session/ssh";
 import { useNavigation } from "@/store/workspace/navigation";
-import { useDialogs } from "@/store/ui/dialogs";
+import { useSsh } from "@/store/session/ssh";
 import { useWorkspace } from "@/store/workspace";
 import type { Host } from "@/lib/api/types";
+import { habitStorage } from "@/lib/habits/storage";
+
+const sourceHost = {
+  id: "source",
+  name: "Source host",
+  host: "source.example",
+  port: 22,
+  username: "user",
+  protocol: "ssh",
+  authMethod: "password",
+} as Host;
+
+const forwardingHost = {
+  id: "forwarding",
+  name: "Forwarding host",
+  host: "forwarding.example",
+  port: 22,
+  username: "forward",
+  protocol: "ssh",
+  authMethod: "password",
+} as Host;
+
+const originalWorkspace = useWorkspace.getState();
 
 beforeEach(() => {
-  useDialogs.getState().close();
+  habitStorage.removeItem("tunnelde.forwarding.sources");
+  habitStorage.removeItem("tunnelde.forwarding.sourceMap");
   useNavigation.setState({ forwardingTarget: null });
-  useHosts.setState({
-    hosts: [
-      { id: "one", name: "Server one" },
-      { id: "two", name: "Server two" },
-    ] as Host[],
-  });
+  useHosts.setState({ hosts: [sourceHost], loaded: true, loading: false });
+  useForwardingHosts.setState({ hosts: [], loaded: false, loading: false });
   useSsh.setState({ sessions: [] });
-  const base = {
-    name: "Forward",
-    mode: "local",
-    bindHost: "127.0.0.1",
-    bindPort: 8080,
-    targetHost: "localhost",
-    targetPort: 80,
-    sessionId: null,
-  };
-  invokeMock.mockReset().mockResolvedValue([
-    { ...base, id: "a", hostId: "one", active: true },
-    { ...base, id: "b", hostId: "one", active: false },
-    { ...base, id: "c", hostId: "two", active: true },
-  ]);
+  forwardingStore.reset();
+  forwardingGroupsStore.reset();
+  mocks.api.forwardingHostsList.mockReset().mockResolvedValue([forwardingHost]);
+  mocks.api.forwardingHostImport.mockReset().mockResolvedValue({
+    ...sourceHost,
+    id: "forwarding-copy",
+    name: "Source host copy",
+  });
+  mocks.invoke.mockReset().mockImplementation(async (command: string) => {
+    if (command === "forwarding_list" || command === "forwarding_groups_list") return [];
+    return [];
+  });
 });
-it("offers host creation from the empty forwarding panel", async () => {
-  useHosts.setState({ hosts: [], loaded: true, loading: false });
+
+afterEach(() => {
+  cleanup();
+  act(() => {
+    useWorkspace.setState(originalWorkspace, true);
+    useNavigation.setState({ forwardingTarget: null });
+  });
+  habitStorage.removeItem("tunnelde.forwarding.sources");
+  habitStorage.removeItem("tunnelde.forwarding.sourceMap");
+});
+
+it("creates a forwarding scoped host editor without adding a host-page host", async () => {
   render(<ForwardingPanel />);
-  await act(async () => {});
-  expect(screen.getByText("No hosts").closest(".td-empty")).toBeTruthy();
-  expect(screen.getByText("Add a host to configure and manage port forwarding.")).toBeTruthy();
+  await screen.findByRole("button", { name: "Forwarding host" });
+
   fireEvent.click(screen.getByRole("button", { name: "New host" }));
-  expect(useWorkspace.getState().tabs.some((tab) => tab.hostEdit && !tab.hostId)).toBe(true);
+
+  const editor = useWorkspace.getState().tabs.find((tab) => tab.hostEdit);
+  expect(editor?.hostEdit?.scope).toBe("forwarding");
+  expect(useHosts.getState().hosts.map((host) => host.id)).toEqual(["source"]);
 });
-it("opens the existing panel for the originating host and SSH session", async () => {
-  useSsh.setState({
-    sessions: ["other", "current"].map((id) => ({
-      id,
-      hostId: "two",
-      title: id,
-      address: "server:22",
-      cols: 80,
-      rows: 24,
-      connectedAt: 0,
-    })),
+
+it("opens a forwarding host in a separate workspace tab", async () => {
+  render(<ForwardingPanel />);
+  await screen.findByRole("button", { name: "Forwarding host" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Forwarding host" }));
+
+  expect(useWorkspace.getState().tabs).toContainEqual(
+    expect.objectContaining({
+      id: "forwarding-host:forwarding",
+      kind: "forwardingHost",
+      forwardingHostId: "forwarding",
+    }),
+  );
+});
+
+it("imports an SSH host as an independent forwarding copy", async () => {
+  render(<ForwardingPanel />);
+  await screen.findByRole("button", { name: "Forwarding host" });
+  fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Source host/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
+
+  await waitFor(() =>
+    expect(useForwardingHosts.getState().hosts.map((host) => host.id)).toContain("forwarding-copy"),
+  );
+  expect(mocks.api.forwardingHostImport).toHaveBeenCalledExactlyOnceWith("source");
+  expect(useHosts.getState().hosts).toHaveLength(1);
+  expect(useForwardingHosts.getState().hosts[0]?.id).not.toBe(sourceHost.id);
+  expect(useWorkspace.getState().tabs).toContainEqual(
+    expect.objectContaining({
+      id: "forwarding-host:forwarding-copy",
+      kind: "forwardingHost",
+    }),
+  );
+});
+
+it("keeps an imported forwarding copy when the source host changes", async () => {
+  render(<ForwardingPanel />);
+  await screen.findByRole("button", { name: "Forwarding host" });
+  fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Source host/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
+  await waitFor(() => expect(useForwardingHosts.getState().hosts).toHaveLength(2));
+
+  act(() => {
+    useHosts.getState().receiveSavedHost({ ...sourceHost, name: "Source host renamed" });
+  });
+
+  expect(useHosts.getState().hosts[0]?.name).toBe("Source host renamed");
+  expect(
+    useForwardingHosts.getState().hosts.find((host) => host.id === "forwarding-copy")?.name,
+  ).toBe("Source host copy");
+});
+
+it("imports selected hosts together and retries only failed copies", async () => {
+  const second = { ...sourceHost, id: "second", name: "Second host" };
+  useHosts.setState({ hosts: [sourceHost, second] });
+  let secondAttempts = 0;
+  mocks.api.forwardingHostImport.mockImplementation(async (id: string) => {
+    if (id === second.id && secondAttempts++ === 0) throw new Error("Second host unavailable");
+    return { ...(id === second.id ? second : sourceHost), id: `copy-${id}` };
   });
   render(<ForwardingPanel />);
-  await act(async () => {
-    useNavigation.getState().showForwarding("two", "current");
-  });
-  expect(screen.getByRole("button", { name: /Server two/ }).getAttribute("aria-expanded")).toBe(
-    "true",
-  );
-  expect(screen.queryByRole("button", { name: "SSH session" })).toBeNull();
-  expect(useNavigation.getState().activeSidebar).toBe("forwarding");
-  act(() =>
-    useWorkspace
-      .getState()
-      .splitTab("sidebar:forwarding", "row", "after", useWorkspace.getState().activePaneId),
-  );
-  act(() => useWorkspace.getState().toggleDockedSidebar("forwarding"));
-  expect(useWorkspace.getState().tabs.find((tab) => tab.id === "sidebar:forwarding")?.hidden).toBe(
-    true,
-  );
-  await act(async () => {
-    useNavigation.getState().showForwarding("two", "other");
-  });
-  expect(
-    useWorkspace.getState().tabs.find((tab) => tab.id === "sidebar:forwarding")?.hidden,
-  ).not.toBe(true);
-  expect(screen.queryByRole("button", { name: "SSH session" })).toBeNull();
-});
-it("shows forwarding status across hosts and opens one host manager without creating a terminal", async () => {
-  render(<ForwardingPanel />);
-  const first = await screen.findByRole("button", { name: /Server one/ });
-  expect(screen.getByRole("button", { name: /Server two/ })).toBeTruthy();
-  expect(first.textContent).not.toContain("Running");
-  expect(invokeMock.mock.calls.filter(([command]) => command === "forwarding_list")).toHaveLength(
-    1,
-  );
-  expect(first.getAttribute("aria-expanded")).toBe("false");
-  fireEvent.click(first);
-  expect(first.getAttribute("aria-expanded")).toBe("true");
-  expect(
-    await within(first.parentElement!).findByRole("button", { name: "Add forward" }),
-  ).toBeTruthy();
+  await screen.findByRole("button", { name: "Forwarding host" });
+  fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
+  fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (2)" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Second host unavailable");
+  expect(useForwardingHosts.getState().hosts.map((host) => host.id)).toContain("copy-source");
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(mocks.api.forwardingHostImport.mock.calls.map(([id]) => id)).toEqual([
+    "source",
+    "second",
+    "second",
+  ]);
+  expect(useHosts.getState().hosts).toHaveLength(2);
+  expect(useForwardingHosts.getState().hosts).toHaveLength(3);
 });

@@ -249,9 +249,8 @@ describe("release publishing", () => {
       'node scripts/release/changelog.mjs notes "${TAG#v}" > release-notes.md',
     );
     expect(workflow).toContain("--notes-file release-notes.md");
-    expect(workflow).toContain(
-      "assetNamePattern: ${{ startsWith(matrix.platform, 'macos') && '[name]_[version]_[arch][ext]' || '' }}",
-    );
+    expect(workflow).toContain("name: Cross-compile macOS binaries on Linux");
+    expect(workflow).toContain("name: Bundle, sign and verify prebuilt macOS architectures");
   });
 
   it.each([
@@ -377,16 +376,22 @@ describe("release publishing", () => {
   });
 
   it("keeps desktop publication independent from helper builds", () => {
-    const workflow = readFileSync(join(process.cwd(), ".github/workflows/release.yml"), "utf8");
+    const workflow = readFileSync(
+      join(process.cwd(), ".github/workflows/release.yml"),
+      "utf8",
+    ).replaceAll("\r\n", "\n");
     expect(workflow).not.toContain("build_helpers");
     expect(workflow).not.toContain("native-helpers");
     expect(workflow).not.toContain("\n  helpers:\n");
     const updater = workflow.split("\n  updater:\n")[1]!;
-    expect(updater).toContain("needs: [prepare, build]");
+    expect(updater).toContain("needs: [prepare, build, cross-macos, package-macos]");
   });
 
   it("reuses one draft and publishes only after all desktop assets have passed verification", () => {
-    const workflow = readFileSync(join(process.cwd(), ".github/workflows/release.yml"), "utf8");
+    const workflow = readFileSync(
+      join(process.cwd(), ".github/workflows/release.yml"),
+      "utf8",
+    ).replaceAll("\r\n", "\n");
     const prepare = workflow.split("\n  prepare:\n")[1]!.split("\n  build:\n")[0]!;
     const build = workflow.split("\n  build:\n")[1]!.split("\n  updater:\n")[0]!;
     expect(prepare).toContain("Validate and reuse the shared draft");

@@ -1615,6 +1615,7 @@
     "noUpdates": "已安装插件暂无更新",
     "notFound": "启用的目录中已找不到此插件。",
     "sourceConflict": "此 ID 已从其他来源安装。切换发布者前请先卸载。",
+    "manageInstalled": "管理已安装插件",
     "sourceUnavailable": "启用原始插件源以检查更新。",
     "stale": "离线目录 · 上次更新于 {{time}}",
     "cancel": "取消下载",
@@ -2501,7 +2502,12 @@
     "unknown": "插件未报告失败原因，请打开日志查看详情。"
   },
   "forward": {
-    "noHostsHint": "添加主机后即可配置和管理端口转发。",
+    "noHostsHint": "从这里导入 SSH 主机即可配置转发，不会改变主机列表。",
+    "noImportedHosts": "没有已导入的转发主机",
+    "noAvailableHosts": "请先在主机侧栏创建 SSH 主机，再导入到这里。",
+    "importSshHost": "导入 SSH 主机",
+    "importHint": "选择一个或多个已保存的 SSH 主机，复制到转发列表。每个副本独立保存连接设置、规则和分组。",
+    "backToHosts": "全部转发主机",
     "disconnectTitle": "断开转发连接？",
     "disconnectBody_one": "断开「{{host}}」的 {{count}} 条转发连接并停止其转发规则？终端和文件会话会保持连接。",
     "disconnectBody_other": "断开「{{host}}」的 {{count}} 条转发连接并停止其转发规则？终端和文件会话会保持连接。",
@@ -2599,7 +2605,8 @@
     "groupNotEmpty": "请先将组内规则移出，再删除此组。运行中的规则需先停止。",
     "groupLimit": "转发组数量已达上限。",
     "sessionScope": "此 SSH 会话不属于该规则的专用连接。插件请使用 forwards.startManaged 或 forwards.startManyManaged。",
-    "startGroup": "启动「{{name}}」组"
+    "startGroup": "启动「{{name}}」组",
+    "importSelected": "导入所选（{{count}}）"
   },
   "mounts": {
     "shared": {

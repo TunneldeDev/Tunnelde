@@ -1,6 +1,36 @@
 use super::*;
 
 #[test]
+fn forwarding_host_moves_use_the_exact_forwarding_panel_lease() {
+    use super::super::actions::ViewAction;
+    let mut f = Fixture::new();
+    let action = json!({
+        "kind": "moveForwardingHost", "dragId": "first",
+        "targetId": "second", "position": "before"
+    });
+    let request = serde_json::from_value::<ViewAction>(action.clone()).unwrap();
+    assert!(f
+        .registry
+        .request_action(MAIN, &f.main, &f.lease, request.clone(), f.now)
+        .is_err());
+    let lease = f.registry.add_panel(MAIN, &f.main, "forwarding").unwrap();
+    assert!(f
+        .registry
+        .request_action(MAIN, &f.main, &lease, request, f.now)
+        .is_ok());
+    let mut invalid = action.clone();
+    invalid["targetId"] = json!("first");
+    let request = serde_json::from_value::<ViewAction>(invalid).unwrap();
+    assert!(f
+        .registry
+        .request_action(MAIN, &f.main, &lease, request, f.now)
+        .is_err());
+    let mut forged = action;
+    forged["command"] = json!("invoke");
+    assert!(serde_json::from_value::<ViewAction>(forged).is_err());
+}
+
+#[test]
 fn reordered_checkpoints_cannot_replace_a_newer_draft_and_revision_resets_on_ownership_change() {
     let mut f = Fixture::new();
     f.registry

@@ -7,10 +7,14 @@ import type { WorkspaceStore, WorkspaceTab } from "./model";
 
 export function insert(
   state: WorkspaceStore,
-  tab: WorkspaceTab,
+  input: WorkspaceTab,
   options?: { replaceHostPreview?: boolean; fromHostId?: string },
 ): Partial<WorkspaceStore> {
-  const existing = state.tabs.find((item) => item.id === tab.id);
+  const existing = state.tabs.find((item) => item.id === input.id);
+  const tab: WorkspaceTab = {
+    ...input,
+    preview: input.preview ?? (existing ? (existing.preview ?? false) : true),
+  };
   const placed = state.panes.find((item) => item.tabIds.includes(tab.id));
   const preferredOwner =
     placed?.id ?? state.panes.find((item) => item.locked)?.id ?? state.activePaneId;
@@ -87,6 +91,7 @@ export function materializeSidebar(state: WorkspaceStore, id: string): Workspace
       title: sidebarTitle(view),
       hostId: null,
       pinned: false,
+      preview: false,
     }),
   };
 }

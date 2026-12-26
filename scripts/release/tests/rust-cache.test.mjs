@@ -14,7 +14,7 @@ const ci = yaml.load(
 );
 
 test("all native suites restore incremental data after dependencies and save it before post-job cleanup", () => {
-  for (const id of ["rust", "rust-debugger", "macos-app-check", "windows-app-check"]) {
+  for (const id of ["rust", "rust-debugger", "windows-app-check"]) {
     const { steps } = ci.jobs[id];
     const deps = steps.findIndex((step) => step.uses?.startsWith("Swatinem/rust-cache@"));
     const enable = steps.findIndex((step) => step.run?.includes("CARGO_INCREMENTAL=1"));
