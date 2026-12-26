@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/form/Button";
 import { useWorkspace } from "@/store/workspace";
 import { useForwardingHosts } from "./data/hosts";
 import { ForwardingSection } from "./ForwardingSection";
+import { Menu } from "@/components/ui/overlay/Menu";
+import { forwardingHostActions } from "./hostActions";
 
 export function ForwardingHostPage({ hostId, tabId }: { hostId: string | null; tabId: string }) {
   const { t } = useTranslation();
@@ -28,6 +30,7 @@ export function ForwardingHostPage({ hostId, tabId }: { hostId: string | null; t
         >
           {t("forward.backToHosts")}
         </Button>
+        {host ? <Menu label={t("common.more")} items={forwardingHostActions(host)} /> : null}
       </div>
       {host ? (
         <ForwardingSection host={host} />

@@ -37,12 +37,17 @@
 }
 .forwarding-panel__host {
   border-bottom: 1px solid var(--td-border);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-end: 6px;
 }
 .forwarding-panel__host-button {
   display: flex;
   align-items: center;
   gap: 6px;
   width: 100%;
+  flex: 1;
   min-width: 0;
   padding: 7px 10px;
   border: 0;

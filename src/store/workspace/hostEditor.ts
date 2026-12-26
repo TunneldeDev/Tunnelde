@@ -62,6 +62,13 @@ export function finishHostEditor(id: string, saved?: Host, connect = false) {
   }
   if (tab.hostEdit.scope === "forwarding") {
     const nextId = "forwarding-host:" + host.id;
+    if (state.tabs.some((item) => item.id === nextId && item.id !== id)) {
+      markHostEditor(id, false, false);
+      state.close(id);
+      useWorkspace.getState().renameTab(nextId, host.name);
+      if (state.activeId === id) useWorkspace.getState().activate(nextId);
+      return;
+    }
     useWorkspace.setState((current) => ({
       tabs: current.tabs.map((item) =>
         item === tab
