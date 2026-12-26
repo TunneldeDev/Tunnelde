@@ -2413,7 +2413,7 @@
     "noImportedHosts": "転送ホストがありません",
     "noAvailableHosts": "先にホスト一覧で SSH ホストを作成してから、ここへインポートしてください。",
     "importSshHost": "SSH ホストをインポート",
-    "importHint": "保存済みの SSH ホストを選択してください。転送ルールとグループはこのサイドバーに保存され、ホストは作成されません。",
+    "importHint": "保存済みの SSH ホストを複数選択して転送一覧にコピーできます。各コピーの接続設定、ルール、グループは独立しています。",
     "backToHosts": "すべての転送ホスト",
     "disconnectTitle": "転送解除?",
     "disconnectBody_one": "{{host}} {{count}}転送接続を切断し、転送を停止しますか?ターミナルおよびファイルセッションは接続されたままになります。",
@@ -2512,7 +2512,8 @@
     "groupNotEmpty": "このグループを削除する前に、ルールを外に出してください。ルールを移動する前に実行を停止してください。",
     "groupLimit": "転送グループ上限に達しました。",
     "sessionScope": "このSSHセッションは、ルールの専用接続には属していません。プラグインはforwards.startManaged または forwards.startManyManaged を使用する必要があります。",
-    "startGroup": "グループ{{name}}開始"
+    "startGroup": "グループ{{name}}開始",
+    "importSelected": "インポートが選択されています({{count}})"
   },
   "mounts": {
     "shared": {

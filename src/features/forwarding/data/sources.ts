@@ -72,6 +72,22 @@ export async function importForwardingHostCopy(hostId: string): Promise<Host> {
   }
 }
 
+export async function importForwardingHostCopies(
+  hostIds: readonly string[],
+  onImported?: (host: Host) => void,
+): Promise<Host[]> {
+  const results = await Promise.allSettled(
+    [...new Set(hostIds)].map(async (id) => {
+      const host = await importForwardingHostCopy(id);
+      onImported?.(host);
+      return host;
+    }),
+  );
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed?.status === "rejected") throw failed.reason;
+  return results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+}
+
 /** Upgrade the pre-scope source-id preference into real forwarding host rows. */
 export async function migrateLegacyForwardingSources(availableHosts: readonly Host[]) {
   const available = new Set(

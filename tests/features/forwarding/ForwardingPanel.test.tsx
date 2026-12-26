@@ -107,7 +107,8 @@ it("imports an SSH host as an independent forwarding copy", async () => {
   render(<ForwardingPanel />);
   await screen.findByRole("button", { name: "Forwarding host" });
   fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
-  fireEvent.click(screen.getByRole("button", { name: /Source host/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Source host/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
 
   await waitFor(() =>
     expect(useForwardingHosts.getState().hosts.map((host) => host.id)).toContain("forwarding-copy"),
@@ -127,7 +128,8 @@ it("keeps an imported forwarding copy when the source host changes", async () =>
   render(<ForwardingPanel />);
   await screen.findByRole("button", { name: "Forwarding host" });
   fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
-  fireEvent.click(screen.getByRole("button", { name: /Source host/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Source host/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
   await waitFor(() => expect(useForwardingHosts.getState().hosts).toHaveLength(2));
 
   act(() => {
@@ -138,4 +140,30 @@ it("keeps an imported forwarding copy when the source host changes", async () =>
   expect(
     useForwardingHosts.getState().hosts.find((host) => host.id === "forwarding-copy")?.name,
   ).toBe("Source host copy");
+});
+
+it("imports selected hosts together and retries only failed copies", async () => {
+  const second = { ...sourceHost, id: "second", name: "Second host" };
+  useHosts.setState({ hosts: [sourceHost, second] });
+  let secondAttempts = 0;
+  mocks.api.forwardingHostImport.mockImplementation(async (id: string) => {
+    if (id === second.id && secondAttempts++ === 0) throw new Error("Second host unavailable");
+    return { ...(id === second.id ? second : sourceHost), id: `copy-${id}` };
+  });
+  render(<ForwardingPanel />);
+  await screen.findByRole("button", { name: "Forwarding host" });
+  fireEvent.click(screen.getByRole("button", { name: "Import SSH host" }));
+  fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (2)" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Second host unavailable");
+  expect(useForwardingHosts.getState().hosts.map((host) => host.id)).toContain("copy-source");
+  fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(mocks.api.forwardingHostImport.mock.calls.map(([id]) => id)).toEqual([
+    "source",
+    "second",
+    "second",
+  ]);
+  expect(useHosts.getState().hosts).toHaveLength(2);
+  expect(useForwardingHosts.getState().hosts).toHaveLength(3);
 });

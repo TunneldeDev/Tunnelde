@@ -2506,7 +2506,7 @@
     "noImportedHosts": "No forwarding hosts",
     "noAvailableHosts": "Create an SSH host in Hosts first, then import it here.",
     "importSshHost": "Import SSH host",
-    "importHint": "Choose a saved SSH host. Forwarding rules and groups stay in this sidebar and do not create a host.",
+    "importHint": "Choose one or more saved SSH hosts to copy into forwarding. Each copy has independent connection settings, rules and groups.",
     "backToHosts": "All forwarding hosts",
     "disconnectTitle": "Disconnect forwarding?",
     "disconnectBody_one": "Disconnect {{count}} forwarding connection on {{host}} and stop its forwards? Terminal and file sessions will stay connected.",
@@ -2605,7 +2605,8 @@
     "groupNotEmpty": "Move the rules out before deleting this group. Stop running rules before moving them.",
     "groupLimit": "The forwarding group limit has been reached.",
     "sessionScope": "This SSH session does not belong to the rule’s dedicated connection. Plugins should use forwards.startManaged or forwards.startManyManaged.",
-    "startGroup": "Start group {{name}}"
+    "startGroup": "Start group {{name}}",
+    "importSelected": "Import selected ({{count}})"
   },
   "mounts": {
     "shared": {

@@ -2419,7 +2419,7 @@
     "noImportedHosts": "Aucun hôte de redirection",
     "noAvailableHosts": "Créez d’abord un hôte SSH dans Hôtes, puis importez-le ici.",
     "importSshHost": "Importer un hôte SSH",
-    "importHint": "Choisissez un hôte SSH enregistré. Les règles et groupes de redirection restent dans cette barre latérale et ne créent aucun hôte.",
+    "importHint": "Sélectionnez un ou plusieurs hôtes SSH enregistrés à copier dans les redirections. Chaque copie possède ses propres paramètres de connexion, règles et groupes.",
     "backToHosts": "Tous les hôtes de redirection",
     "disconnectTitle": "Déconnecter le transfert ?",
     "disconnectBody_one": "Déconnecter la connexion de transfert {{count}} sur {{host}} et arrêter ses transferts ? Les sessions de terminal et de fichiers resteront connectées.",
@@ -2519,6 +2519,7 @@
     "groupLimit": "La limite du groupe de transfert a été atteinte.",
     "sessionScope": "Cette session SSH n'appartient pas à la connexion dédiée de la règle. Les plugins doivent utiliser forwards.startManaged ou forwards.startManyManaged.",
     "startGroup": "Groupe de démarrage {{name}}",
+    "importSelected": "Importation sélectionnée ({{count}})",
     "disconnectBody_many": "Déconnecter les connexions de transfert {{count}} sur {{host}} et arrêter leurs transferts ? Les sessions de terminal et de fichiers resteront connectées."
   },
   "mounts": {

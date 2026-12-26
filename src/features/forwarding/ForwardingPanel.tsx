@@ -4,9 +4,9 @@ import { Plus } from "lucide-react";
 import { ForwardingPanelView } from "./components/ForwardingPanelView";
 import { useForwardingSnapshot } from "./data/store";
 import {
-  forwardingSourceIds,
+  useForwardingSourceIds,
   forwardingSourceTarget,
-  importForwardingHostCopy,
+  importForwardingHostCopies,
   migrateLegacyForwardingSources,
 } from "./data/sources";
 import { useForwardingHosts } from "./data/hosts";
@@ -31,7 +31,7 @@ export function ForwardingPanel() {
   const sessions = useForwardingSessions();
   const target = useNavigation((state) => state.forwardingTarget);
   const snapshot = useForwardingSnapshot();
-  const importedHostIds = forwardingSourceIds();
+  const importedHostIds = useForwardingSourceIds();
   const [importOpen, setImportOpen] = useState(false);
   const consumedTarget = useRef(0);
   const migratedLegacySources = useRef(false);
@@ -71,10 +71,9 @@ export function ForwardingPanel() {
     [configuredHostIds, sshHosts],
   );
   const openImport = () => setImportOpen(true);
-  const importHost = async (hostId: string) => {
-    const host = await importForwardingHostCopy(hostId);
-    setImportOpen(false);
-    useWorkspace.getState().openForwardingHost(host);
+  const importHosts = async (hostIds: readonly string[]) => {
+    const imported = await importForwardingHostCopies(hostIds);
+    if (imported.length === 1) useWorkspace.getState().openForwardingHost(imported[0]!);
   };
   return (
     <>
@@ -105,7 +104,7 @@ export function ForwardingPanel() {
         <ForwardingHostImportDialog
           hosts={importableHosts}
           onClose={() => setImportOpen(false)}
-          onImport={importHost}
+          onImport={importHosts}
         />
       ) : null}
     </>

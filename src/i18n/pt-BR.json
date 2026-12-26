@@ -2420,7 +2420,7 @@
     "noImportedHosts": "Nenhum host de encaminhamento",
     "noAvailableHosts": "Crie primeiro um host SSH em Hosts e depois importe-o aqui.",
     "importSshHost": "Importar host SSH",
-    "importHint": "Escolha um host SSH salvo. As regras e os grupos de encaminhamento ficam nesta barra lateral e não criam um host.",
+    "importHint": "Selecione um ou mais hosts SSH salvos para copiar para os encaminhamentos. Cada cópia tem configurações de conexão, regras e grupos independentes.",
     "backToHosts": "Todos os hosts de encaminhamento",
     "disconnectTitle": "Desconectar o encaminhamento?",
     "disconnectBody_one": "Desconecte {{count}} conexão de encaminhamento no {{host}} e pare seus encaminhamentos? As sessões de terminal e arquivos permanecerão conectadas.",
@@ -2520,6 +2520,7 @@
     "groupLimit": "O limite de grupos de encaminhamento foi atingido.",
     "sessionScope": "Esta sessão SSH não pertence à conexão dedicada da regra. Plugins devem usar forwards.startManaged ou forwards.startManyManaged.",
     "startGroup": "Iniciar grupo {{name}}",
+    "importSelected": "Importar selecionado ({{count}})",
     "disconnectBody_many": "Desconectar {{count}} encaminhamento de conexões no {{host}} e parar o encaminhamento? As sessões de terminal e arquivos permanecerão conectadas."
   },
   "mounts": {
