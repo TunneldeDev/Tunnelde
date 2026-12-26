@@ -51,6 +51,10 @@ export async function executeHostPanelCommand(
   const store = useHosts.getState();
   if ("host" in command) resolveHostTarget(command.host);
   if ("group" in command && command.group) resolveGroup(command.group);
+  if ("target" in command) {
+    if (command.operation === "moveGroup") resolveGroup(command.target);
+    else resolveHostTarget(command.target);
+  }
   const reveal = async () => {
     dialogAvailable();
     await showMain?.();
@@ -187,6 +191,13 @@ export async function executeHostPanelCommand(
         command.group ? resolveGroup(command.group).id : null,
         command.favorite,
       );
+      return true;
+    }
+    case "moveGroup": {
+      const group = resolveGroup(command.group);
+      const target = resolveGroup(command.target);
+      if (group.parentId !== target.parentId) throw new Error("pluginView.hostChanged");
+      store.moveGroup(group.id, target.id, command.position);
       return true;
     }
   }

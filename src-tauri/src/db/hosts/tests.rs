@@ -161,6 +161,34 @@ fn keeps_the_dragged_order() {
 }
 
 #[test]
+fn keeps_the_dragged_group_order() {
+    let db = Database::in_memory().expect("database");
+    db.with(|conn| {
+        let first = create_group(conn, "First", None)?;
+        let second = create_group(conn, "Second", None)?;
+        let third = create_group(conn, "Third", None)?;
+        let names = |conn: &Connection| -> AppResult<Vec<String>> {
+            Ok(list_groups(conn)?
+                .into_iter()
+                .map(|group| group.name)
+                .collect())
+        };
+        assert_eq!(names(conn)?, vec!["First", "Second", "Third"]);
+
+        reorder_groups(
+            conn,
+            &[third.id.clone(), first.id.clone(), second.id.clone()],
+        )?;
+        assert_eq!(names(conn)?, vec!["Third", "First", "Second"]);
+
+        reorder_groups(conn, &["missing".into(), second.id.clone()])?;
+        assert_eq!(names(conn)?, vec!["Third", "First", "Second"]);
+        Ok(())
+    })
+    .expect("group order");
+}
+
+#[test]
 fn serial_options_survive_database_reload_and_clear_on_protocol_change() {
     Database::in_memory().unwrap().with(|conn|{
        let input:HostInput=serde_json::from_value(serde_json::json!({"name":"UART","host":"COM12","protocol":"serial","baudRate":9600,"serialOptions":{"dataBits":7,"parity":"e","stopBits":"2","flowControl":"R"}}))?;

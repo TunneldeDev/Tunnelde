@@ -68,6 +68,11 @@ pub(crate) enum ViewAction {
     },
     RefreshKnownHosts {},
     RefreshForwarding {},
+    MoveForwardingHost {
+        drag_id: String,
+        target_id: String,
+        position: hosts::Position,
+    },
     ForgetKnownHost {
         entry: crate::db::known_hosts::KnownHostEntry,
     },
@@ -359,7 +364,7 @@ impl ViewAction {
             Self::Hosts { .. } => "hosts",
             Self::Preview { .. } => "filePreview",
             Self::RefreshKnownHosts {} | Self::ForgetKnownHost { .. } => "knownHosts",
-            Self::RefreshForwarding {} => "forwarding",
+            Self::RefreshForwarding {} | Self::MoveForwardingHost { .. } => "forwarding",
             Self::Task { .. }
             | Self::ClearTasks {}
             | Self::Transfer { .. }
@@ -445,6 +450,9 @@ impl ViewAction {
                         || interaction.is_some())
             }
             Self::Disconnect { session_id } => bounded(session_id, 128),
+            Self::MoveForwardingHost {
+                drag_id, target_id, ..
+            } => bounded(drag_id, 128) && bounded(target_id, 128) && drag_id != target_id,
             Self::RefreshKnownHosts {} | Self::RefreshForwarding {} => true,
             Self::ForgetKnownHost { entry } => {
                 bounded(&entry.host, 4096)

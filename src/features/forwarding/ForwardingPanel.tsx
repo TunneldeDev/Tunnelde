@@ -27,6 +27,7 @@ export function ForwardingPanel() {
   const sourceHosts = useHosts((state) => state.hosts);
   const sourceHostsLoading = useHosts((state) => state.loading && !state.loaded);
   const hosts = useForwardingHosts((state) => state.hosts);
+  const moveHost = useForwardingHosts((state) => state.moveHost);
   const hostsLoading = useForwardingHosts((state) => state.loading && !state.loaded);
   const loadForwardingHosts = useForwardingHosts((state) => state.load);
   const sessions = useForwardingSessions();
@@ -85,6 +86,7 @@ export function ForwardingPanel() {
         rules={snapshot.entries ?? []}
         error={snapshot.error ? presentError(snapshot.error) : null}
         onOpenHost={(host) => useWorkspace.getState().openForwardingHost(host)}
+        onMoveHost={moveHost}
         hostActions={forwardingHostActions}
         toolbar={
           <>

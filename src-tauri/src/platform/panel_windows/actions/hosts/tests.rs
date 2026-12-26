@@ -63,3 +63,25 @@ fn host_commands_are_closed_bounded_and_incarnation_qualified() {
         assert!(serde_json::from_value::<HostCommand>(value).map_or(true, |v| !v.valid()));
     }
 }
+
+#[test]
+fn group_moves_validate_both_incarnations_and_distinct_targets() {
+    let mut command = json!({
+        "operation": "moveGroup",
+        "group": target(),
+        "target": {"id": "other", "revision": uuid::Uuid::new_v4().to_string()},
+        "position": "after"
+    });
+    assert!(serde_json::from_value::<HostCommand>(command.clone())
+        .unwrap()
+        .valid());
+    command["target"]["id"] = command["group"]["id"].clone();
+    assert!(!serde_json::from_value::<HostCommand>(command.clone())
+        .unwrap()
+        .valid());
+    command["target"]["id"] = json!("other");
+    command["target"]["revision"] = json!("stale");
+    assert!(!serde_json::from_value::<HostCommand>(command)
+        .unwrap()
+        .valid());
+}

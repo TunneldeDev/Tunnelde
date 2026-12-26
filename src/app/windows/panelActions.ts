@@ -10,6 +10,7 @@ import { executePreviewWindowAction } from "@/features/sftp/preview/windowAction
 import { createTransferWindowActions } from "@/features/sftp/transfers/transferWindowActions";
 import { forwardingStore } from "@/features/forwarding/data/store";
 import { forwardingGroupsStore } from "@/features/forwarding/data/groups";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
 import { useKnownHostsSource } from "@/features/settings/knownHosts/source";
 import { useOutputSource } from "@/features/output/source";
 import { api } from "@/lib/api/ipc";
@@ -48,6 +49,11 @@ export function startPanelActions(client: PanelWindowClient, failure: (error: un
         case "refreshForwarding":
           forwardingStore.refresh();
           forwardingGroupsStore.refresh();
+          return null;
+        case "moveForwardingHost":
+          useForwardingHosts
+            .getState()
+            .moveHost(request.dragId, request.targetId, request.position);
           return null;
         case "transfer":
         case "transferResume":

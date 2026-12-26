@@ -169,6 +169,9 @@ export async function invokeFixture<T>(
     case "group_delete":
       groups = groups.filter((group) => group.id !== args.id);
       break;
+    case "groups_reorder":
+      groups = reorderGroups(groups, args.ids as string[]);
+      break;
     case "connection_review_prepare":
       value = {
         review: { hostId: (args.displayed as Host).id, revision: "fixture-1" },
@@ -594,3 +597,4 @@ export async function invokeFixture<T>(
 }
 
 import { createFixture } from "./fixtureData";
+import { reorderGroups } from "./hostOrdering";

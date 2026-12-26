@@ -38,6 +38,12 @@ export type HostPanelCommand =
       group: HostPanelTarget | null;
       favorite: boolean;
     }
+  | {
+      operation: "moveGroup";
+      group: HostPanelTarget;
+      target: HostPanelTarget;
+      position: "before" | "after";
+    }
   | { operation: "newHost"; group: HostPanelTarget | null }
   | { operation: "newGroup" | "importSsh" | "import" | "exportAll" | "serverOverview" }
   | { operation: "editGroup" | "deleteGroup"; group: HostPanelTarget }
