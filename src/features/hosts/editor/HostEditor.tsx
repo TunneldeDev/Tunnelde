@@ -26,6 +26,7 @@ import { HostProtocolFields } from "./HostProtocolFields";
 import type { AuthMethod } from "@/lib/api/types";
 import { useDialogs } from "@/store/ui/dialogs";
 import { useHosts } from "@/store/hosts/hosts";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
 import { toast } from "@/store/ui/toasts";
 
 import { ConnectionRouteEditor } from "@/features/hosts/ConnectionRouteEditor";
@@ -36,6 +37,7 @@ import "./editor.css";
 
 export function HostEditor({ tabId, edit }: { tabId: string; edit: HostEditState }) {
   const { initial: host, groupId, section } = edit;
+  const scope = edit.scope ?? "main";
   const prefix = useId();
   const root = useRef<HTMLFormElement>(null);
   const [replacing, setReplacing] = useState(false);
@@ -48,8 +50,11 @@ export function HostEditor({ tabId, edit }: { tabId: string; edit: HostEditState
   const { t } = useTranslation();
   const settings = useSettings((state) => state.settings);
   const theme = useResolvedTheme(settings.theme);
-  const groups = useHosts((state) => state.groups);
-  const saveHostEditor = useHosts((state) => state.saveHostEditor);
+  const mainGroups = useHosts((state) => state.groups);
+  const saveMainHostEditor = useHosts((state) => state.saveHostEditor);
+  const saveForwardingHostEditor = useForwardingHosts((state) => state.saveHostEditor);
+  const groups = scope === "forwarding" ? [] : mainGroups;
+  const saveHostEditor = scope === "forwarding" ? saveForwardingHostEditor : saveMainHostEditor;
   const [form, setForm] = useState(baseline);
   const sshHostId = host && !host.source && (host.protocol ?? "ssh") === "ssh" ? host.id : null;
   const desktop = useDesktopHostEditor(host, form, prefix, section);
@@ -87,7 +92,9 @@ export function HostEditor({ tabId, edit }: { tabId: string; edit: HostEditState
   const [persistedHost, setPersistedHost] = useState(host?.source ? null : host);
   const pendingSave = useRef(false);
   const tagInput = useRef<TagInputHandle>(null);
-  const existingTags = useHosts((state) => state.hosts);
+  const mainHosts = useHosts((state) => state.hosts);
+  const forwardingHosts = useForwardingHosts((state) => state.hosts);
+  const existingTags = scope === "forwarding" ? forwardingHosts : mainHosts;
 
   useEffect(() => {
     if (sshHostId === null) return;
@@ -225,6 +232,7 @@ export function HostEditor({ tabId, edit }: { tabId: string; edit: HostEditState
         id: persistedHost?.id ?? null,
         input,
         route: routeToSave,
+        scope,
         desktop: desktop.edit,
         credential:
           acceptsPassword && password.length > 0
@@ -341,6 +349,7 @@ export function HostEditor({ tabId, edit }: { tabId: string; edit: HostEditState
                 setErrors({});
                 setSaveError(null);
               }}
+              protocols={scope === "forwarding" ? ["ssh"] : undefined}
             />
           </div>
           {["ssh", "rdp", "vnc"].includes(form.protocol) && <h2>{t("host.identity")}</h2>}

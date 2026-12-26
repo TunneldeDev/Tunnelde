@@ -153,9 +153,19 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle().clone();
-            state::init(&handle).inspect_err(|error| {
-                diagnostics::failure::native("startup", "state.initialize", error);
-            })?;
+            if let Err(error) = state::init(&handle) {
+                diagnostics::failure::native("startup", "state.initialize", &error);
+                use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+                handle
+                    .dialog()
+                    .message(format!(
+                        "Tunnelde could not start.\n\n{error}\n\nYour existing data was kept in place."
+                    ))
+                    .title("Tunnelde startup failed")
+                    .kind(MessageDialogKind::Error)
+                    .blocking_show();
+                return Err(error.into());
+            }
             #[cfg(all(feature = "debugger", debug_assertions))]
             debugger::start(&handle)?;
             platform::panel_windows::native::start(&handle);
@@ -286,6 +296,9 @@ pub fn run() {
             plugins::forwarding::connection::forwarding_provider_accept_connection,
             plugins::forwarding::connection::forwarding_provider_disconnect,
             commands::forwarding::forwarding_list,
+            commands::forwarding::forwarding_hosts_list,
+            commands::forwarding::forwarding_hosts_reorder,
+            commands::forwarding::forwarding_host_import,
             commands::forwarding::forwarding_groups_list,
             commands::forwarding::forwarding_group_save,
             commands::forwarding::forwarding_group_remove,
@@ -393,6 +406,7 @@ pub fn run() {
             commands::host_delete,
             commands::host_mark_used,
             commands::hosts_reorder,
+            commands::groups_reorder,
             commands::group_create,
             commands::group_update,
             commands::group_delete,

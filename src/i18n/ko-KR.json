@@ -1522,6 +1522,7 @@
     "noUpdates": "설치된 모든 플러그인이 최신 상태입니다.",
     "notFound": "이 플러그인은 더 이상 활성화된 카탈로그에 없습니다.",
     "sourceConflict": "이 ID는 다른 소스에서 설치되었습니다. 게시자를 전환하기 전에 제거하세요.",
+    "manageInstalled": "설치된 플러그인 관리",
     "sourceUnavailable": "원본 소스를 활성화하여 업데이트를 확인하세요.",
     "stale": "오프라인 카탈로그 · 최종 업데이트 {{time}}",
     "cancel": "다운로드 취소",
@@ -2408,7 +2409,12 @@
     "unknown": "플러그인이 이유를 보고하지 않았습니다. 자세한 내용은 로그를 열어보세요."
   },
   "forward": {
-    "noHostsHint": "포트 전달을 구성하고 관리하려면 호스트를 추가하세요.",
+    "noHostsHint": "여기에서 SSH 호스트를 가져와 전달을 구성할 수 있습니다. 호스트 목록은 변경되지 않습니다.",
+    "noImportedHosts": "가져온 전달 호스트가 없습니다",
+    "noAvailableHosts": "먼저 호스트 목록에서 SSH 호스트를 만든 다음 여기로 가져오세요.",
+    "importSshHost": "SSH 호스트 가져오기",
+    "importHint": "저장된 SSH 호스트를 하나 이상 선택하여 포워딩 목록에 복사합니다. 각 사본의 연결 설정, 규칙 및 그룹은 독립적으로 저장됩니다.",
+    "backToHosts": "모든 전달 호스트",
     "disconnectTitle": "전달을 중단하시겠습니까?",
     "disconnectBody_one": "{{host}}에서 {{count}} 전달 연결을 끊고 전달을 중지하시겠습니까? 터미널과 파일 세션은 계속 연결되어 있습니다.",
     "disconnectBody_other": "{{host}}에서 {{count}} 전달 연결을 끊고 전달을 중지하시겠습니까? 터미널과 파일 세션은 계속 연결되어 있습니다.",
@@ -2506,7 +2512,8 @@
     "groupNotEmpty": "이 그룹을 삭제하기 전에 규칙을 밖으로 이동하십시오. 규칙을 이동하기 전에 실행을 중지하세요.",
     "groupLimit": "전달 그룹 제한에 도달했습니다.",
     "sessionScope": "이 SSH 세션은 규칙의 전용 연결에 속하지 않습니다. 플러그인은 Forwards.startManaged 또는 Forwards.startManyManaged를 사용해야 합니다.",
-    "startGroup": "그룹 {{name}} 시작"
+    "startGroup": "그룹 {{name}} 시작",
+    "importSelected": "가져오기 선택됨({{count}})"
   },
   "mounts": {
     "shared": {

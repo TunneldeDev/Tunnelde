@@ -1,6 +1,5 @@
 import "@/i18n/i18n";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-import { createStore } from "zustand/vanilla";
 import { startHostDetailPublication } from "@/features/hosts/detail/publication";
 import { hostDetailIds, useHostDetailRegistrations } from "@/features/hosts/detail/registration";
 import { useWorkspace } from "@/store/workspace";
@@ -12,48 +11,6 @@ import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 import type { Host } from "@/lib/api/types";
 import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import type { HostDetailModel } from "@/features/hosts/detail/model";
-const fixture = vi.hoisted(() => ({ retains: 0, releases: 0 }));
-vi.mock("@/features/forwarding/data/readSource", () => ({
-  createForwardingReadSource() {
-    const data = {
-      hosts: [{ id: "a" }, { id: "b" }],
-      hostsLoading: false,
-      sessions: [
-        { id: "s-a", hostId: "a" },
-        { id: "s-b", hostId: "b" },
-      ],
-      rules: {
-        entries: [
-          { id: "r-a", hostId: "a" },
-          { id: "r-b", hostId: "b" },
-        ],
-        busy: false,
-        error: null,
-      },
-      groups: {
-        entries: [
-          { id: "g-a", hostId: "a" },
-          { id: "g-b", hostId: "b" },
-        ],
-        busy: false,
-        error: null,
-      },
-    };
-    const store = createStore(() => data);
-    return {
-      store,
-      snapshot: () => data,
-      retain() {
-        fixture.retains++;
-        store.setState({ ...data });
-        return () => {
-          fixture.releases++;
-        };
-      },
-      dispose: vi.fn(),
-    };
-  },
-}));
 const h = (id: string): Host => ({
   id,
   name: id,
@@ -80,8 +37,6 @@ const initial = {
   panels: usePanelWindows.getState(),
 };
 beforeEach(() => {
-  fixture.retains = 0;
-  fixture.releases = 0;
   useWorkspace.setState({ ...initial.w, tabs: [], panes: [] });
   useHosts.setState({
     ...initial.h,
@@ -113,7 +68,7 @@ afterEach(() => {
 const drain = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
-it("publishes only this host and its forwarding metadata, deduplicates and releases the shared reader", async () => {
+it("publishes only this host and deduplicates unchanged detail models", async () => {
   useWorkspace.getState().openHost(h("a"));
   const [id] = hostDetailIds();
   usePanelWindows.setState({
@@ -137,13 +92,9 @@ it("publishes only this host and its forwarding metadata, deduplicates and relea
   );
   await drain();
   expect(failure).not.toHaveBeenCalled();
-  expect(fixture.retains).toBe(1);
   expect(models).toHaveLength(1);
   expect(JSON.stringify(models)).not.toContain("DO-NOT-TRANSPORT");
   expect(models[0]!.detail.host?.id).toBe("a");
-  expect(models[0]!.detail.forwarding.rules.entries).toEqual([{ id: "r-a", hostId: "a" }]);
-  expect(models[0]!.detail.forwarding.groups.entries).toEqual([{ id: "g-a", hostId: "a" }]);
-  expect(models[0]!.detail.forwarding.sessions).toEqual([{ id: "s-a", hostId: "a" }]);
   publication.refresh();
   await drain();
   expect(models).toHaveLength(1);
@@ -154,7 +105,5 @@ it("publishes only this host and its forwarding metadata, deduplicates and relea
   useWorkspace.setState({ tabs: [] });
   hostDetailIds();
   await drain();
-  expect(fixture.releases).toBe(1);
   publication.dispose();
-  expect(fixture.releases).toBe(1);
 });

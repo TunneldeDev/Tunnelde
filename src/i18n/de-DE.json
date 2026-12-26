@@ -1522,6 +1522,7 @@
     "noUpdates": "Alle installierten Plugins sind auf dem neuesten Stand",
     "notFound": "Dieses Plugin ist nicht mehr in den aktivierten Katalogen enthalten.",
     "sourceConflict": "Diese ID wurde von einer anderen Quelle installiert. Deinstallieren Sie es, bevor Sie den Herausgeber wechseln.",
+    "manageInstalled": "Installiertes Plugin verwalten",
     "sourceUnavailable": "Aktivieren Sie die Originalquelle, um nach Updates zu suchen.",
     "stale": "Offline-Katalog · zuletzt aktualisiert {{time}}",
     "cancel": "Download abbrechen",
@@ -2408,7 +2409,12 @@
     "unknown": "Das Plugin hat keinen Grund gemeldet. Für Details öffnen Sie das Protokoll."
   },
   "forward": {
-    "noHostsHint": "Fügen Sie einen Host hinzu, um die Portweiterleitung zu konfigurieren und zu verwalten.",
+    "noHostsHint": "Importieren Sie hier einen SSH-Host, um Weiterleitungen zu konfigurieren, ohne Ihre Hostliste zu ändern.",
+    "noImportedHosts": "Keine Weiterleitungshosts",
+    "noAvailableHosts": "Erstellen Sie zuerst einen SSH-Host unter Hosts und importieren Sie ihn anschließend hier.",
+    "importSshHost": "SSH-Host importieren",
+    "importHint": "Wählen Sie einen oder mehrere gespeicherte SSH-Hosts zum Kopieren in die Weiterleitung aus. Jede Kopie hat eigene Verbindungseinstellungen, Regeln und Gruppen.",
+    "backToHosts": "Alle Weiterleitungshosts",
     "disconnectTitle": "Weiterleitung trennen?",
     "disconnectBody_one": "{{count}}-Weiterleitungsverbindung auf {{host}} trennen und deren Weiterleitung stoppen? Terminal- und Dateisitzungen bleiben verbunden.",
     "disconnectBody_other": "{{count}}-Weiterleitungsverbindungen auf {{host}} trennen und deren Weiterleitungen stoppen? Terminal- und Dateisitzungen bleiben verbunden.",
@@ -2506,7 +2512,8 @@
     "groupNotEmpty": "Verschieben Sie die Regeln, bevor Sie diese Gruppe löschen. Stoppen Sie die Ausführung von Regeln, bevor Sie sie verschieben.",
     "groupLimit": "Der Grenzwert für die Weiterleitungsgruppe wurde erreicht.",
     "sessionScope": "Diese SSH-Sitzung gehört nicht zur dedizierten Verbindung der Regel. Plugins sollten „forwards.startManaged“ oder „forwards.startManyManaged“ verwenden.",
-    "startGroup": "Startgruppe {{name}}"
+    "startGroup": "Startgruppe {{name}}",
+    "importSelected": "Import ausgewählt ({{count}})"
   },
   "mounts": {
     "shared": {

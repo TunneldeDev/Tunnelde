@@ -231,6 +231,7 @@ export type TabKind =
   | "processes"
   | "pluginView"
   | "pluginDetail"
+  | "forwardingHost"
   | "rdp";
 
 export interface TabRecord {

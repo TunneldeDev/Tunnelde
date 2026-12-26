@@ -6,6 +6,58 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.15.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.14.0...v2.15.0) - 2026-12-26
+
+### 更新概览 | Highlights
+
+- **forwarding:** add dedicated host panels
+- **forwarding:** separate forwarding host storage
+- **forwarding:** import multiple SSH hosts
+- **hosts:** support host and group reordering
+- **plugins:** move Quick Commands to standalone repository
+
+<details open>
+<summary>详细变更 | Details (18)</summary>
+
+### 新增 | New
+
+- **forwarding:** add dedicated host panels ([#867](https://github.com/TunneldeDev/Tunnelde/pull/867)) @quyansiyuanwang
+- **forwarding:** separate forwarding host storage ([#873](https://github.com/TunneldeDev/Tunnelde/pull/873)) @quyansiyuanwang
+- **forwarding:** import multiple SSH hosts ([#880](https://github.com/TunneldeDev/Tunnelde/pull/880)) @quyansiyuanwang
+- **hosts:** support host and group reordering ([#884](https://github.com/TunneldeDev/Tunnelde/pull/884)) @quyansiyuanwang
+
+### 改进 | Improved
+
+- **plugins:** move Quick Commands to standalone repository ([#871](https://github.com/TunneldeDev/Tunnelde/pull/871)) @quyansiyuanwang
+
+### 修复 | Fix
+
+- **ci:** route Intel release builds to Intel macOS runner ([#866](https://github.com/TunneldeDev/Tunnelde/pull/866)) @quyansiyuanwang
+- **ci:** include CLI in cross-compiled macOS artifacts ([#872](https://github.com/TunneldeDev/Tunnelde/pull/872)) @quyansiyuanwang
+- **plugins:** restore uninstall access for local packages ([#874](https://github.com/TunneldeDev/Tunnelde/pull/874)) @quyansiyuanwang
+- **statusbar:** align adjacent bottom-bar buttons ([#870](https://github.com/TunneldeDev/Tunnelde/pull/870)) @quyansiyuanwang
+- **db:** preserve beta database migration order ([#875](https://github.com/TunneldeDev/Tunnelde/pull/875)) @quyansiyuanwang
+- **workspace:** default new tabs to replaceable previews ([#877](https://github.com/TunneldeDev/Tunnelde/pull/877)) @quyansiyuanwang
+- **forwarding:** restore host detail page spacing ([#878](https://github.com/TunneldeDev/Tunnelde/pull/878)) @quyansiyuanwang
+- **hosts:** tighten adjacent folder spacing ([#879](https://github.com/TunneldeDev/Tunnelde/pull/879)) @quyansiyuanwang
+- **forwarding:** add host editing and deletion actions ([#881](https://github.com/TunneldeDev/Tunnelde/pull/881)) @quyansiyuanwang
+- **terminal:** retain completion during repeated deletion ([#883](https://github.com/TunneldeDev/Tunnelde/pull/883)) @quyansiyuanwang
+
+### 构建 | Build
+
+- add experimental macOS DMG artifact ([#869](https://github.com/TunneldeDev/Tunnelde/pull/869)) @quyansiyuanwang
+- cross-compile macOS CI on Linux ([#876](https://github.com/TunneldeDev/Tunnelde/pull/876)) @quyansiyuanwang
+
+### 其他 | Other
+
+- **dev:** enforce commit subjects with Husky ([#882](https://github.com/TunneldeDev/Tunnelde/pull/882)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.14.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.13.0...v2.14.0) - 2026-12-24
 
 ### 更新概览 | Highlights

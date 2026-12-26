@@ -1525,6 +1525,7 @@
     "noUpdates": "Tous les plugins installés sont à jour",
     "notFound": "Ce plugin n'est plus dans les catalogues activés.",
     "sourceConflict": "Cet ID est installé à partir d'une autre source. Désinstallez-le avant de changer d'éditeur.",
+    "manageInstalled": "Gérer le plugin installé",
     "sourceUnavailable": "Activez la source d'origine pour vérifier les mises à jour.",
     "stale": "Catalogue hors ligne · dernière mise à jour {{time}}",
     "cancel": "Annuler le téléchargement",
@@ -2414,7 +2415,12 @@
     "unknown": "Le plugin n'a pas signalé de raison. Ouvrez le journal pour plus de détails."
   },
   "forward": {
-    "noHostsHint": "Ajoutez un hôte pour configurer et gérer la redirection de port.",
+    "noHostsHint": "Importez un hôte SSH ici pour configurer la redirection sans modifier votre liste d’hôtes.",
+    "noImportedHosts": "Aucun hôte de redirection",
+    "noAvailableHosts": "Créez d’abord un hôte SSH dans Hôtes, puis importez-le ici.",
+    "importSshHost": "Importer un hôte SSH",
+    "importHint": "Sélectionnez un ou plusieurs hôtes SSH enregistrés à copier dans les redirections. Chaque copie possède ses propres paramètres de connexion, règles et groupes.",
+    "backToHosts": "Tous les hôtes de redirection",
     "disconnectTitle": "Déconnecter le transfert ?",
     "disconnectBody_one": "Déconnecter la connexion de transfert {{count}} sur {{host}} et arrêter ses transferts ? Les sessions de terminal et de fichiers resteront connectées.",
     "disconnectBody_other": "Déconnecter les connexions de transfert {{count}} sur {{host}} et arrêter leurs transferts ? Les sessions de terminal et de fichiers resteront connectées.",
@@ -2513,6 +2519,7 @@
     "groupLimit": "La limite du groupe de transfert a été atteinte.",
     "sessionScope": "Cette session SSH n'appartient pas à la connexion dédiée de la règle. Les plugins doivent utiliser forwards.startManaged ou forwards.startManyManaged.",
     "startGroup": "Groupe de démarrage {{name}}",
+    "importSelected": "Importation sélectionnée ({{count}})",
     "disconnectBody_many": "Déconnecter les connexions de transfert {{count}} sur {{host}} et arrêter leurs transferts ? Les sessions de terminal et de fichiers resteront connectées."
   },
   "mounts": {

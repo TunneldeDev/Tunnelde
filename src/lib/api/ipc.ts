@@ -175,11 +175,15 @@ export const api = {
   setLocale: (locale: string) => invoke<void>("set_locale", { locale }),
 
   hostsSnapshot: () => invoke<HostsSnapshot>("hosts_snapshot"),
+  forwardingHostsList: () => invoke<Host[]>("forwarding_hosts_list"),
+  forwardingHostsReorder: (ids: string[]) => invoke<void>("forwarding_hosts_reorder", { ids }),
+  forwardingHostImport: (hostId: string) => invoke<Host>("forwarding_host_import", { hostId }),
   createHost: (input: HostInput) => invoke<Host>("host_create", { input }),
   updateHost: (id: string, input: HostInput) => invoke<Host>("host_update", { id, input }),
   deleteHost: (id: string) => invoke<void>("host_delete", { id }),
   markHostUsed: (id: string) => invoke<void>("host_mark_used", { id }),
   hostsReorder: (ids: string[]) => invoke<void>("hosts_reorder", { ids }),
+  groupsReorder: (ids: string[]) => invoke<void>("groups_reorder", { ids }),
 
   createGroup: (input: { name: string; parentId?: string | null }) =>
     invoke<Group>("group_create", { input }),

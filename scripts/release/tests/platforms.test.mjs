@@ -15,6 +15,33 @@ test("normal releases retain all four desktop architectures and explicit macOS t
     new Set(matrix.filter((item) => item.name.startsWith("macos-")).map((item) => item.target)),
     new Set(["aarch64-apple-darwin", "x86_64-apple-darwin"]),
   );
+  assert.deepEqual(
+    matrix.filter((item) => item.name.startsWith("macos-")).map((item) => item.assetArch),
+    ["aarch64", "x64"],
+  );
+});
+
+test("release platform selection includes macOS targets for all channels and recovery", () => {
+  assert.deepEqual(
+    releasePlatforms("all").map((item) => item.name),
+    ["windows-x86_64", "macos-aarch64", "macos-x86_64", "linux-x86_64"],
+  );
+  assert.deepEqual(
+    releasePlatforms("macos-aarch64").map((item) => item.name),
+    ["macos-aarch64"],
+  );
+  assert.deepEqual(
+    releasePlatforms("macos-x86_64").map((item) => item.name),
+    ["macos-x86_64"],
+  );
+  assert.deepEqual(
+    releasePlatforms("windows-x86_64").map((item) => item.name),
+    ["windows-x86_64"],
+  );
+  assert.deepEqual(
+    releasePlatforms("linux-x86_64").map((item) => item.name),
+    ["linux-x86_64"],
+  );
 });
 
 test("recovery includes exactly one requested platform and cannot mutate future plans", () => {
@@ -47,7 +74,10 @@ test("partial recovery keeps immutable source and complete publication checks", 
     );
     assert.equal(checkout.with.ref, ref);
   }
-  assert.deepEqual(new Set(workflow.jobs.updater.needs), new Set(["prepare", "build"]));
+  assert.deepEqual(
+    new Set(workflow.jobs.updater.needs),
+    new Set(["prepare", "build", "cross-macos", "package-macos"]),
+  );
   const verification = workflow.jobs.updater.steps.findIndex((step) =>
     step.run?.includes("verify-assets.mjs"),
   );

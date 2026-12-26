@@ -296,12 +296,13 @@ no personal token or App credential is needed. The privileged policy workflow ex
 target-branch code. Main and dev remain protected, with no bot bypass or direct release commits.
 See [release operations](../release/releases.md) for protection, source checks and recovery.
 
-Desktop CI, release builds and build measurements use `macos-latest`. CI tests the host
-architecture. Release jobs explicitly target `aarch64-apple-darwin` and `x86_64-apple-darwin`
-regardless of the host. Before publication, each app is signed with a persistent certificate
-and checked for its expected Mach-O architecture, bundle identifier, code signature and pinned
-certificate fingerprint. Updater signatures remain separate. Verify runtime behavior on both
-Apple Silicon and Intel hardware.
+Desktop CI and build measurements cross-compile `aarch64-apple-darwin` and `x86_64-apple-darwin`
+on Ubuntu using a pinned osxcross toolchain and checksum-verified macOS SDK. CI compiles the app,
+CLI and Rust test harnesses, then checks the Mach-O architecture. Linux cannot execute the macOS
+test harnesses. Release jobs reuse the cross-compiled app and CLI binaries and reserve one hosted
+macOS runner for native OTA checks, Keychain tests, signing and packaging. Each app is checked for
+its expected architecture, bundle identifier, code signature and pinned certificate fingerprint.
+Updater signatures remain separate. Verify runtime behavior on both Apple Silicon and Intel hardware.
 The helper repository runs its own CI on Intel macOS and also compiles/checks an arm64 binary.
 
 The desktop library emits only `rlib`, which the application executable consumes; it does not
@@ -312,7 +313,7 @@ The reusable release workflow runs from `main`, keeping reusable dependency cach
 to later releases instead of scoping them to one tag.
 
 Dispatch Build performance to compare the previous three-library configuration with `rlib`
-using the same source, compiler, release profile, target, host architecture and runner image. Its summary reports
+using the same source, compiler, release profile, target, Linux host architecture and runner image. Its summary reports
 wall time and raw/gzip executable sizes; Actions artifacts retain Cargo's compiler timing charts.
 Check cache restore logs before comparing runs. Release builds also retain compiler timings as
 Actions artifacts. Neither measurements nor compiler reports are added to public release assets.
@@ -323,5 +324,6 @@ regenerates the validated updater manifest. It never moves the tag or bumps a ve
 to overwrite a public release. Optional helpers are built and released independently in the Tunnelde-agent repository.
 
 CI checks repository hygiene, Rust (fmt, clippy, tests), and Web (version/i18n checks, typecheck,
-lint, tests, build). Release checkpoints add the application-specific suites on Windows and macOS. The independent hub
+lint, tests, build). Windows runs native desktop tests. Linux cross-compiles macOS apps, CLI tools
+and test harnesses. Release packaging adds native macOS Keychain, signing and bundle checks. The independent hub
 validates package manifests, deterministic archives/checksums, SDK metadata and plugin tests.

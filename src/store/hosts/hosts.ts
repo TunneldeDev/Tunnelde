@@ -22,6 +22,7 @@ interface HostsStore {
   updateHost: (id: string, input: HostInput) => Promise<Host | null>;
   deleteHost: (id: string) => Promise<boolean>;
   moveHost: (dragId: string, targetId: string, position?: "before" | "after") => void;
+  moveGroup: (dragId: string, targetId: string, position?: "before" | "after") => void;
   moveToGroup: (id: string, groupId: string | null, favorite?: boolean) => void;
   toggleFavorite: (host: Host) => Promise<void>;
   createGroup: (name: string, parentId?: string | null) => Promise<Group | null>;
@@ -232,6 +233,24 @@ export const useHosts = create<HostsStore>((set, get) => ({
     if (dragged.groupId !== placed.groupId || dragged.favorite !== placed.favorite) {
       persistPlacement(dragId, placed, order);
     } else queueMutation(() => api.hostsReorder(order));
+  },
+
+  moveGroup: (dragId, targetId, position = "before") => {
+    if (dragId === targetId) return;
+    const current = get().groups;
+    const dragged = current.find((group) => group.id === dragId);
+    const target = current.find((group) => group.id === targetId);
+    if (!dragged || !target || dragged.parentId !== target.parentId) return;
+    const rest = current.filter((group) => group.id !== dragId);
+    const index = rest.findIndex((group) => group.id === targetId) + (position === "after" ? 1 : 0);
+    if (index < 0) return;
+    const next = [...rest.slice(0, index), dragged, ...rest.slice(index)].map((group, sortOrder) => ({
+      ...group,
+      sortOrder,
+    }));
+    editVersion++;
+    set({ groups: next, loading: false });
+    queueMutation(() => api.groupsReorder(next.map((group) => group.id)));
   },
 
   moveToGroup: (id, groupId, favorite = false) => {

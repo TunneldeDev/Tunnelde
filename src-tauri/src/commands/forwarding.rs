@@ -8,7 +8,31 @@ use crate::{
         contract::ForwardRule,
     },
 };
-use tauri::AppHandle;
+use tauri::{AppHandle, State};
+
+#[tauri::command]
+pub fn forwarding_hosts_list(
+    state: State<'_, crate::state::AppState>,
+) -> AppResult<Vec<crate::models::Host>> {
+    crate::services::hosts::forwarding_snapshot(&state.db)
+}
+
+#[tauri::command]
+pub fn forwarding_hosts_reorder(
+    app: AppHandle,
+    state: State<'_, crate::state::AppState>,
+    ids: Vec<String>,
+) -> AppResult<()> {
+    crate::services::hosts::service(&app, &state).reorder_forwarding(&ids)
+}
+
+#[tauri::command]
+pub fn forwarding_host_import(
+    state: State<'_, crate::state::AppState>,
+    host_id: String,
+) -> AppResult<crate::models::Host> {
+    crate::services::hosts::import_forwarding_host(&state.db, &host_id)
+}
 
 #[tauri::command]
 pub fn forwarding_list(app: AppHandle) -> AppResult<Vec<ConfiguredInfo>> {

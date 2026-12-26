@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { host, state } from "./workspace.testSupport";
-import { workspaceRecords } from "@/store/workspace";
+import { useWorkspace, workspaceRecords } from "@/store/workspace";
 import { useDialogs } from "@/store/ui/dialogs";
 import {
   openHostEditor,
@@ -75,3 +75,45 @@ it("replaces the saved preview when connecting and retains explicit pins", () =>
     expect(state().tabs.some((t) => t.id === id)).toBe(pinned);
   }
 });
+
+it.each([
+  { operation: "save", preview: false },
+  { operation: "save", preview: true },
+  { operation: "cancel", preview: false },
+  { operation: "cancel", preview: true },
+])(
+  "reuses an open forwarding detail after editor $operation with preview $preview",
+  ({ operation, preview }) => {
+    const item = host("forwarding", "Forwarding copy");
+    state().openForwardingHost(item);
+    useWorkspace.setState({ tabs: state().tabs.map((tab) => ({ ...tab, preview })) });
+    const id = openHostEditor(item, undefined, undefined, "forwarding");
+    if (operation === "save") finishHostEditor(id, { ...item, name: "Edited copy" });
+    else cancelHostEditor(id);
+    expect(state().tabs.map((tab) => tab.id)).toEqual(["forwarding-host:forwarding"]);
+    expect(state().panes.flatMap((pane) => pane.tabIds)).toEqual(["forwarding-host:forwarding"]);
+    expect(state().activeId).toBe("forwarding-host:forwarding");
+    expect(state().tabs[0]?.title).toBe(operation === "save" ? "Edited copy" : item.name);
+    expect(state().tabs[0]?.preview).toBe(preview);
+  },
+);
+
+it.each([false, true])(
+  "keeps the selected tab when a forwarding editor saves in the background with preview %s",
+  (preview) => {
+    const item = host("forwarding", "Forwarding copy");
+    state().openForwardingHost(item);
+    useWorkspace.setState({ tabs: state().tabs.map((tab) => ({ ...tab, preview })) });
+    const id = openHostEditor(item, undefined, undefined, "forwarding");
+    markHostEditor(id, true, true);
+    state().openPage("welcome");
+
+    finishHostEditor(id, { ...item, name: "Edited copy" });
+
+    expect(state().tabs.map((tab) => tab.id)).toEqual(["forwarding-host:forwarding", "page:welcome"]);
+    expect(state().activeId).toBe("page:welcome");
+    expect(state().panes[0]?.activeId).toBe("page:welcome");
+    expect(state().tabs[0]?.title).toBe("Edited copy");
+    expect(state().tabs[0]?.preview).toBe(preview);
+  },
+);

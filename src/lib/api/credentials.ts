@@ -10,6 +10,7 @@ export interface HostEdit {
   id: string | null;
   input: HostInput;
   route: ConnectionRoute;
+  scope?: "main" | "forwarding";
   desktop?: {
     previous?: { target: DesktopHostTarget; options: DesktopHostOptions };
     options: DesktopHostOptions;

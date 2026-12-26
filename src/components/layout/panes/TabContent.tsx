@@ -15,6 +15,11 @@ const VncDesktopPage = lazy(() =>
 const MainNativeHostPage = lazy(() =>
   import("@/features/hosts/detail/NativeHostPage").then((m) => ({ default: m.MainNativeHostPage })),
 );
+const ForwardingHostPage = lazy(() =>
+  import("@/features/forwarding/ForwardingHostPage").then((m) => ({
+    default: m.ForwardingHostPage,
+  })),
+);
 const MainNativeSettingsPage = lazy(() =>
   import("@/features/settings/window/NativeSettingsPage").then((m) => ({
     default: m.MainNativeSettingsPage,
@@ -97,6 +102,8 @@ function TabBody({
         return <WelcomePage />;
       case "host":
         return <MainNativeHostPage tabId={tab.id} hostId={tab.hostId} />;
+      case "forwardingHost":
+        return <ForwardingHostPage hostId={tab.forwardingHostId ?? null} tabId={tab.id} />;
       case "settings":
         return <MainNativeSettingsPage tabId={tab.id} visible={visible} />;
       case "knownHosts":

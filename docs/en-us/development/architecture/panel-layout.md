@@ -48,6 +48,8 @@ rather than implementing another pointer listener or persistence mechanism.
 
 ## Integrated workbench panels
 
+New tabs use the shared insertion boundary's replaceable preview default. A forwarding host opens in that preview slot. Double-clicking its tab or selecting Keep open retains it. Resource-owning sessions, file editors and materialized sidebars explicitly request retained tabs. Existing restored tabs preserve their saved preview state.
+
 `WorkbenchPanel` is the default container for built-in and contributed sidebar
 views. It composes shared chrome, movement controls, a presentation store and the
 floating geometry primitive. Business code supplies content and optional
@@ -835,7 +837,7 @@ shared data/action transports and provider handles still require their own gates
 > Capture an unsaved draft without triggering save/reconnect; do not restore it to another host or replay an in-flight save.
 >
 > - !check [web-tests](../../../../tests/features/forwarding/ForwardingViewState.test.tsx)
->   - !case `captures external host selection and incomplete rule fields without saving or reconnecting`
+>   - !case `opens a dedicated workspace tab without storing selection in the forwarding list panel`
 >   - !case `does not restore another host's rule or group draft into the destination host`
 >   - !case `rejects group work in flight rather than replaying its save in a destination`
 
