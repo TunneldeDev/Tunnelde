@@ -253,6 +253,34 @@ impl<E: Effects, A: WriteAdmission> Hosts<'_, E, A> {
         Ok(())
     }
 
+    pub fn reorder_forwarding(&self, ids: &[String]) -> AppResult<()> {
+        if ids.len() > 500 {
+            return Err(AppError::validation("host.orderTooLarge"));
+        }
+        self.admission.with(|conn| {
+            let transaction = conn.unchecked_transaction()?;
+            db::hosts::reorder_hosts_in_scope(&transaction, ids, db::hosts::HostScope::Forwarding)?;
+            transaction.commit()?;
+            Ok(())
+        })?;
+        self.effects.changed();
+        Ok(())
+    }
+
+    pub fn reorder_groups(&self, ids: &[String]) -> AppResult<()> {
+        if ids.len() > 500 {
+            return Err(AppError::validation("group.orderTooLarge"));
+        }
+        self.admission.with(|conn| {
+            let transaction = conn.unchecked_transaction()?;
+            db::hosts::reorder_groups(&transaction, ids)?;
+            transaction.commit()?;
+            Ok(())
+        })?;
+        self.effects.changed();
+        Ok(())
+    }
+
     pub fn create_group(&self, input: GroupInput) -> AppResult<Group> {
         let (name, parent_id) = input.validate()?;
         let group = self

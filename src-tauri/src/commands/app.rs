@@ -260,6 +260,15 @@ pub fn hosts_reorder(
 }
 
 #[tauri::command]
+pub fn groups_reorder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> AppResult<()> {
+    crate::services::hosts::service(&app, &state).reorder_groups(&ids)
+}
+
+#[tauri::command]
 pub fn group_create(
     app: AppHandle,
     state: State<'_, AppState>,

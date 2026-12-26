@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { reorder, update, snapshot, saveEditor } = vi.hoisted(() => ({
+const { reorder, groupsReorder, update, snapshot, saveEditor } = vi.hoisted(() => ({
   reorder: vi.fn(),
+  groupsReorder: vi.fn(),
   update: vi.fn(),
   snapshot: vi.fn(),
   saveEditor: vi.fn(),
@@ -10,6 +11,7 @@ const { reorder, update, snapshot, saveEditor } = vi.hoisted(() => ({
 vi.mock("@/lib/api/ipc", () => ({
   api: {
     hostsReorder: reorder,
+    groupsReorder,
     hostsSnapshot: snapshot,
     updateHost: update,
     saveHostEditor: saveEditor,
@@ -43,10 +45,14 @@ const host = (id: string, sortOrder: number): Host => ({
 
 beforeEach(() => {
   reorder.mockReset().mockResolvedValue(undefined);
+  groupsReorder.mockReset().mockResolvedValue(undefined);
   update.mockReset().mockResolvedValue(undefined);
   snapshot.mockReset();
   saveEditor.mockReset();
-  useHosts.setState({ hosts: [host("alpha", 0), host("beta", 1), host("gamma", 2)] });
+  useHosts.setState({
+    hosts: [host("alpha", 0), host("beta", 1), host("gamma", 2)],
+    groups: [],
+  });
 });
 
 describe("host ordering", () => {
@@ -176,6 +182,33 @@ describe("host ordering", () => {
     finish();
     await vi.waitFor(() => expect(reorder).toHaveBeenCalledTimes(2));
     expect(reorder).toHaveBeenLastCalledWith(["beta", "gamma", "alpha"]);
+  });
+
+  it("moves a folder among its siblings and persists the resulting order", () => {
+    useHosts.setState({
+      groups: [
+        { id: "root", name: "Root", parentId: null, sortOrder: 0, createdAt: 0, updatedAt: 0 },
+        { id: "first", name: "First", parentId: "root", sortOrder: 1, createdAt: 0, updatedAt: 0 },
+        { id: "second", name: "Second", parentId: "root", sortOrder: 2, createdAt: 0, updatedAt: 0 },
+      ],
+    });
+    useHosts.getState().moveGroup("second", "first");
+    expect(useHosts.getState().groups.map((item) => item.id)).toEqual(["root", "second", "first"]);
+    expect(useHosts.getState().groups.map((item) => item.sortOrder)).toEqual([0, 1, 2]);
+    expect(groupsReorder).toHaveBeenCalledWith(["root", "second", "first"]);
+  });
+
+  it("does not move a folder across parent levels", () => {
+    useHosts.setState({
+      groups: [
+        { id: "root", name: "Root", parentId: null, sortOrder: 0, createdAt: 0, updatedAt: 0 },
+        { id: "child", name: "Child", parentId: "root", sortOrder: 1, createdAt: 0, updatedAt: 0 },
+        { id: "other", name: "Other", parentId: null, sortOrder: 2, createdAt: 0, updatedAt: 0 },
+      ],
+    });
+    useHosts.getState().moveGroup("child", "other");
+    expect(useHosts.getState().groups.map((item) => item.id)).toEqual(["root", "child", "other"]);
+    expect(groupsReorder).not.toHaveBeenCalled();
   });
 
   it("does not let an old snapshot undo a later drag", async () => {

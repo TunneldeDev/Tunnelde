@@ -85,6 +85,11 @@ pub(crate) enum HostCommand {
         group: Option<HostTarget>,
         favorite: bool,
     },
+    MoveGroup {
+        group: HostTarget,
+        target: HostTarget,
+        position: Position,
+    },
     NewHost {
         group: Option<HostTarget>,
     },
@@ -181,6 +186,9 @@ impl HostCommand {
             }
             Self::MoveToGroup { host, group, .. } => {
                 host.valid() && group.as_ref().is_none_or(HostTarget::valid)
+            }
+            Self::MoveGroup { group, target, .. } => {
+                group.valid() && target.valid() && group.id != target.id
             }
             Self::NewHost { group } => group.as_ref().is_none_or(HostTarget::valid),
             Self::EditGroup { group } | Self::DeleteGroup { group } => group.valid(),

@@ -18,6 +18,15 @@ pub fn forwarding_hosts_list(
 }
 
 #[tauri::command]
+pub fn forwarding_hosts_reorder(
+    app: AppHandle,
+    state: State<'_, crate::state::AppState>,
+    ids: Vec<String>,
+) -> AppResult<()> {
+    crate::services::hosts::service(&app, &state).reorder_forwarding(&ids)
+}
+
+#[tauri::command]
 pub fn forwarding_host_import(
     state: State<'_, crate::state::AppState>,
     host_id: String,

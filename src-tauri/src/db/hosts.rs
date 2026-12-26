@@ -84,10 +84,32 @@ pub fn list_hosts_in_scope(conn: &Connection, scope: HostScope) -> AppResult<Vec
 /// Applies the order the user dragged the sidebar into. Unknown ids are
 /// ignored so a stale window cannot corrupt the list.
 pub fn reorder_hosts(conn: &Connection, ids: &[String]) -> AppResult<()> {
+    reorder_hosts_in_scope(conn, ids, HostScope::Main)
+}
+
+pub fn reorder_hosts_in_scope(
+    conn: &Connection,
+    ids: &[String],
+    scope: HostScope,
+) -> AppResult<()> {
     let ts = now_ms();
     for (index, id) in ids.iter().enumerate() {
         conn.execute(
-            "UPDATE hosts SET sort_order = ?2, updated_at = ?3 WHERE id = ?1",
+            "UPDATE hosts SET sort_order = ?2, updated_at = ?3
+             WHERE id = ?1 AND storage_scope = ?4",
+            params![id, index as i64, ts, scope.as_str()],
+        )?;
+    }
+    Ok(())
+}
+
+/// Applies the order the user dragged the folders into. Unknown ids are
+/// ignored so a stale window cannot corrupt the list.
+pub fn reorder_groups(conn: &Connection, ids: &[String]) -> AppResult<()> {
+    let ts = now_ms();
+    for (index, id) in ids.iter().enumerate() {
+        conn.execute(
+            "UPDATE groups SET sort_order = ?2, updated_at = ?3 WHERE id = ?1",
             params![id, index as i64, ts],
         )?;
     }

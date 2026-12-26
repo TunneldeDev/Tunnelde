@@ -104,6 +104,12 @@ export type PanelViewAction =
   | { kind: "copyOutput"; text: string }
   | { kind: "refreshKnownHosts" }
   | { kind: "refreshForwarding" }
+  | {
+      kind: "moveForwardingHost";
+      dragId: string;
+      targetId: string;
+      position: "before" | "after";
+    }
   | { kind: "forgetKnownHost"; entry: KnownHostEntry };
 export type PanelActionResult =
   { status: "done"; value: unknown } | { status: "failed"; message: string };

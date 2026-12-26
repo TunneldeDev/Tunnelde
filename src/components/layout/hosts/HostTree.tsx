@@ -1,16 +1,12 @@
 import { HostPanelScope, useHostPanel } from "@/features/hosts/panel/context";
 import { usePanelViewState } from "@/lib/panels/state/viewState";
 import {
-  ChevronRight,
   FileInput,
   FileOutput,
-  FolderClosed,
   LayoutDashboard,
   FolderPlus,
-  Pencil,
   Plus,
   Server,
-  Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,7 +16,7 @@ import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
 import { EmptyState } from "@/components/ui/display/Misc";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Menu } from "@/components/ui/overlay/Menu";
-import type { Group, Host } from "@/lib/api/types";
+import type { Host } from "@/lib/api/types";
 import {
   builtinHostColumns,
   hostTableLayout,
@@ -30,108 +26,11 @@ import {
 import { matchesHostQuery, parseHostQuery } from "@/lib/hosts/query";
 import { buildHostTree, type HostGroupNode } from "@/lib/hosts/tree";
 import { cn } from "@/lib/text/format";
-import { useContextMenu } from "@/store/ui/contextMenu";
 import { HOST_MIME, HostRow, type HostRowClick } from "./HostRow";
+import { GroupRow } from "./HostGroupRow";
 import { HostListViewMenu, HostTableHeader } from "./HostTable";
 
-interface GroupRowProps {
-  group: Group;
-  count: number;
-  depth?: number;
-  collapsed: boolean;
-  onToggle: () => void;
-  onNewHost: () => void;
-  onRename: () => void;
-  onDelete: () => void;
-  canReorder: boolean;
-  onDropHost: (id: string) => void;
-  readOnly?: boolean;
-}
-
-function GroupRow({
-  group,
-  count,
-  depth = 0,
-  collapsed,
-  onToggle,
-  onNewHost,
-  onRename,
-  onDelete,
-  canReorder,
-  onDropHost,
-  readOnly = false,
-}: GroupRowProps) {
-  const { t } = useTranslation();
-  const openMenu = useContextMenu((state) => state.open);
-  const actions = [
-    { label: t("menu.newHost"), icon: <Plus size={13} />, onSelect: onNewHost },
-    {
-      label: t("menu.rename"),
-      separatorBefore: true,
-      icon: <Pencil size={13} />,
-      onSelect: onRename,
-    },
-    {
-      label: t("menu.delete"),
-      separatorBefore: true,
-      icon: <Trash2 size={13} />,
-      danger: true,
-      onSelect: onDelete,
-    },
-  ];
-  return (
-    <div
-      className="group-row"
-      style={{ paddingLeft: 8 + depth * 12 }}
-      onClick={onToggle}
-      onDragOver={(event) => {
-        if (!canReorder || !event.dataTransfer.types.includes(HOST_MIME)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.dataTransfer.dropEffect = "move";
-      }}
-      onDrop={(event) => {
-        if (!canReorder) return;
-        const id = event.dataTransfer.getData(HOST_MIME);
-        if (!id) return;
-        event.preventDefault();
-        event.stopPropagation();
-        onDropHost(id);
-      }}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!readOnly) openMenu(event.clientX, event.clientY, actions, event.currentTarget);
-      }}
-      role="button"
-      tabIndex={0}
-      aria-expanded={!collapsed}
-      onKeyDown={(event) => {
-        if (event.target !== event.currentTarget) return;
-        if (
-          event.key === "Enter" ||
-          event.key === " " ||
-          (event.key === "ArrowRight" && collapsed) ||
-          (event.key === "ArrowLeft" && !collapsed)
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-          onToggle();
-        }
-      }}
-    >
-      <ChevronRight size={12} className={cn("group-row__chevron", !collapsed && "is-open")} />
-      <FolderClosed size={13} className="group-row__icon" />
-      <span className="group-row__name">{group.name}</span>
-      <span className="group-row__count">{count}</span>
-      {!readOnly && (
-        <span className="group-row__actions">
-          <Menu label={t("common.more")} items={actions} />
-        </span>
-      )}
-    </div>
-  );
-}
+export { GROUP_MIME } from "./HostGroupRow";
 
 export function HostTree() {
   const { data, remoteActions } = useHostPanel();
@@ -366,6 +265,14 @@ function HostTreeView() {
           canReorder={canReorder && !readOnly}
           readOnly={readOnly}
           onDropHost={(id) => moveToGroup(id, group.id)}
+          onDropGroup={(id, position) =>
+            void run({
+              operation: "moveGroup",
+              group: groupTarget(id)!,
+              target: groupTarget(group.id)!,
+              position,
+            })
+          }
           onRename={() => void run({ operation: "editGroup", group: groupTarget(group.id)! })}
           onDelete={() => void run({ operation: "deleteGroup", group: groupTarget(group.id)! })}
         />

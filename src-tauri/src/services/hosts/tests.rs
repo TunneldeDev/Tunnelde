@@ -182,3 +182,86 @@ fn reorder_failure_does_not_leave_a_partially_applied_order() {
     assert_eq!(current.hosts[1].sort_order, 1);
     assert!(hosts.effects.0.lock().unwrap().is_empty());
 }
+
+#[test]
+fn group_reorder_is_transactional_and_reports_change_only_after_success() {
+    let db = Database::in_memory().unwrap();
+    let hosts = Hosts {
+        db: &db,
+        admission: &db,
+        effects: Recorder::default(),
+    };
+    let first = hosts
+        .create_group(GroupInput {
+            name: "First".into(),
+            parent_id: None,
+        })
+        .unwrap();
+    let second = hosts
+        .create_group(GroupInput {
+            name: "Second".into(),
+            parent_id: None,
+        })
+        .unwrap();
+    hosts.effects.0.lock().unwrap().clear();
+
+    hosts
+        .reorder_groups(&[second.id.clone(), first.id.clone()])
+        .unwrap();
+    let current = snapshot(&db).unwrap();
+    assert_eq!(current.groups[0].id, second.id);
+    assert_eq!(current.groups[1].id, first.id);
+    assert_eq!(hosts.effects.0.lock().unwrap().as_slice(), ["changed"]);
+
+    db.with(|conn| {
+        conn.execute_batch(
+            "CREATE TRIGGER refuse_group_reorder
+             BEFORE UPDATE OF sort_order ON groups
+             WHEN OLD.name='First'
+             BEGIN SELECT RAISE(ABORT, 'test failure'); END;",
+        )?;
+        Ok(())
+    })
+    .unwrap();
+    hosts.effects.0.lock().unwrap().clear();
+    assert!(hosts
+        .reorder_groups(&[first.id.clone(), second.id.clone()])
+        .is_err());
+    let current = snapshot(&db).unwrap();
+    assert_eq!(current.groups[0].id, second.id);
+    assert_eq!(current.groups[1].id, first.id);
+    assert!(hosts.effects.0.lock().unwrap().is_empty());
+}
+
+#[test]
+fn forwarding_reorder_only_changes_forwarding_hosts() {
+    let db = Database::in_memory().unwrap();
+    let hosts = Hosts {
+        db: &db,
+        admission: &db,
+        effects: Recorder::default(),
+    };
+    let main_first = hosts.create(input("Main first")).unwrap();
+    let main_second = hosts.create(input("Main second")).unwrap();
+    let forwarding_first = db
+        .with(|conn| {
+            crate::db::hosts::create_forwarding_host(conn, &input("Forwarding first").validate()?)
+        })
+        .unwrap();
+    let forwarding_second = db
+        .with(|conn| {
+            crate::db::hosts::create_forwarding_host(conn, &input("Forwarding second").validate()?)
+        })
+        .unwrap();
+
+    hosts
+        .reorder_forwarding(&[forwarding_second.id.clone(), forwarding_first.id.clone()])
+        .unwrap();
+
+    let main = db.with(crate::db::hosts::list_hosts).unwrap();
+    let forwarding = db.with(crate::db::hosts::list_forwarding_hosts).unwrap();
+    assert_eq!(main[0].id, main_first.id);
+    assert_eq!(main[1].id, main_second.id);
+    assert_eq!(forwarding[0].id, forwarding_second.id);
+    assert_eq!(forwarding[1].id, forwarding_first.id);
+}

@@ -1,33 +1,22 @@
 import "@/i18n/i18n";
-
 import { useLayoutEffect, useState, type ReactNode } from "react";
-
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-
 import { afterEach, expect, it, vi } from "vitest";
-
 import { WindowForwardingPanel } from "@/features/forwarding/components/WindowForwardingPanel";
-
 import {
   createPanelViewState,
   PanelViewStateScope,
   type PanelViewCapsule,
 } from "@/lib/panels/state/viewState";
-
 import type { WindowViewRecord } from "@/lib/panels/native/windowViews";
-
 import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
-
 import { createNativePluginViewClient } from "@/lib/panels/native/windowPluginClient";
-
 import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { habitStorage } from "@/lib/habits/storage";
-
 import type { FrontendViewProps } from "@/lib/extensions/uiSdkContract";
-
 import type { FrontendForwarding } from "@/lib/extensions/contracts/forwarding/provider";
-
 import type { ForwardingReadData } from "@/features/forwarding/data/readModel";
+import { HOST_MIME } from "@/components/layout/hosts/HostRow";
 
 const mock = vi.hoisted(() => ({
   entries: new Map<string, WindowViewRecord>(),
@@ -281,6 +270,32 @@ it("promotes a real staged provider without remounting its child/input or acquir
   expect(f.createView).toHaveBeenCalledOnce();
   view.unmount();
   await waitFor(() => expect(f.disposeInstance).toHaveBeenCalledOnce());
+});
+
+it("relays host reordering with the active native lease", async () => {
+  const f = fixture(false);
+  f.data.hosts.push({ ...f.data.hosts[0]!, id: "second", name: "Second server" });
+  render(f.tree());
+  const first = screen.getByRole("button", { name: "Server" });
+  const second = screen.getByRole("button", { name: "Second server" });
+  const dataTransfer = {
+    types: [HOST_MIME],
+    getData: () => "host",
+    setData: vi.fn(),
+    effectAllowed: "none",
+  };
+  await waitFor(() => expect(first.closest("[draggable]")).toHaveProperty("draggable", true));
+  fireEvent.dragStart(first, { dataTransfer });
+  expect(dataTransfer.setData).toHaveBeenCalledWith(HOST_MIME, "host");
+  fireEvent.drop(second, { dataTransfer, clientY: 1 });
+  await waitFor(() =>
+    expect(f.refresh).toHaveBeenCalledWith(f.lease, {
+      kind: "moveForwardingHost",
+      dragId: "host",
+      targetId: "second",
+      position: "after",
+    }),
+  );
 });
 
 it("opens the host requested by the main forwarding navigation snapshot", async () => {

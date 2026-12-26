@@ -12,9 +12,10 @@ import { indexHostDecorations } from "@/lib/plugins/hosts/hostList";
 
 import { useHostColumns } from "@/store/hosts/hostColumns";
 
-import { HostTree } from "@/components/layout/hosts/HostTree";
+import { GROUP_MIME, HostTree } from "@/components/layout/hosts/HostTree";
+import { HOST_MIME } from "@/components/layout/hosts/HostRow";
 
-import type { Host } from "@/lib/api/types";
+import type { Group, Host } from "@/lib/api/types";
 
 import { useDialogs } from "@/store/ui/dialogs";
 
@@ -56,6 +57,15 @@ const host = (id: string, name: string, sortOrder: number): Host => ({
   note: null,
   sortOrder,
   lastUsedAt: null,
+  createdAt: 0,
+  updatedAt: 0,
+});
+
+const group = (id: string, parentId: string | null = null): Group => ({
+  id,
+  name: id,
+  parentId,
+  sortOrder: 0,
   createdAt: 0,
   updatedAt: 0,
 });
@@ -170,6 +180,41 @@ describe("HostTree keyboard navigation", () => {
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "alpha" } });
     expect(screen.getAllByRole("treeitem")).toHaveLength(1);
     expect(screen.getByRole("treeitem").getAttribute("draggable")).toBe("false");
+  });
+
+  it("persists sibling folder drops through the host panel command", async () => {
+    useHosts.setState({ groups: [group("First"), group("Second")] });
+    const persist = vi.spyOn(api, "groupsReorder").mockResolvedValue(undefined);
+    render(<HostTree />);
+    const row = screen.getByRole("button", { name: /^First / });
+    const dataTransfer = {
+      setData: vi.fn(),
+      getData: (type: string) => (type === GROUP_MIME ? "First" : ""),
+      types: [GROUP_MIME],
+      effectAllowed: "none",
+    };
+    expect(row.getAttribute("draggable")).toBe("true");
+    fireEvent.dragStart(row, { dataTransfer });
+    expect(dataTransfer.setData).toHaveBeenCalledWith(GROUP_MIME, "First");
+    fireEvent.drop(screen.getByRole("button", { name: /^Second / }), { dataTransfer, clientY: 1 });
+    await waitFor(() => expect(persist).toHaveBeenCalledWith(["Second", "First"]));
+    expect(useHosts.getState().groups.map((group) => group.id)).toEqual(["Second", "First"]);
+  });
+
+  it("keeps nested host and folder drag payloads from bubbling to ancestor rows", () => {
+    useHosts.setState({
+      groups: [group("Parent"), group("Child", "Parent")],
+      hosts: [{ ...host("nested", "Nested", 0), groupId: "Child" }],
+    });
+    render(<HostTree />);
+    const dataTransfer = { setData: vi.fn(), effectAllowed: "none" };
+
+    fireEvent.dragStart(screen.getByRole("treeitem"), { dataTransfer });
+    expect(dataTransfer.setData).toHaveBeenLastCalledWith(HOST_MIME, "nested");
+
+    dataTransfer.setData.mockClear();
+    fireEvent.dragStart(screen.getByRole("button", { name: /^Child / }), { dataTransfer });
+    expect(dataTransfer.setData).toHaveBeenLastCalledWith(GROUP_MIME, "Child");
   });
 
   it("scrolls the keyboard target into view", () => {

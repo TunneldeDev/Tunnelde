@@ -249,6 +249,7 @@ export const HostRow = memo(function HostRow({
         }
         event.dataTransfer.setData(HOST_MIME, host.id);
         event.dataTransfer.effectAllowed = "move";
+        event.stopPropagation();
       }}
       onDragOver={(event) => {
         if (!canReorder || !event.dataTransfer.types.includes(HOST_MIME)) {

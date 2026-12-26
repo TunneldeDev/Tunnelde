@@ -104,6 +104,25 @@ export function WindowForwardingPanel({
           onOpenHost={(host) =>
             setSelection({ hostId: host.id, targetRevision: selection.targetRevision })
           }
+          onMoveHost={
+            ready
+              ? (dragId, targetId, position) => {
+                  try {
+                    binding.owner.check(true);
+                    void client
+                      .action(ready.lease, {
+                        kind: "moveForwardingHost",
+                        dragId,
+                        targetId,
+                        position,
+                      })
+                      .catch((error) => toast(presentError(error), "error"));
+                  } catch (error) {
+                    toast(presentError(error), "error");
+                  }
+                }
+              : undefined
+          }
           toolbar={
             <Button
               variant="secondary"

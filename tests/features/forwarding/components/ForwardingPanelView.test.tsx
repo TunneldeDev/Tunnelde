@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ForwardingPanelView } from "@/features/forwarding/components/ForwardingPanelView";
+import { HOST_MIME } from "@/components/layout/hosts/HostRow";
 import type { ForwardingPanelViewProps } from "@/features/forwarding/components/ForwardingPanelView";
 import type { ForwardInfo } from "@/features/forwarding/model/contract";
 
@@ -72,6 +73,26 @@ it("delegates host clicks to the owner so it can open a dedicated panel", () => 
 
   expect(onOpenHost).toHaveBeenCalledExactlyOnceWith(hosts[0]);
   expect(screen.getByRole("button", { name: "Server two" })).toBeTruthy();
+});
+
+it("reorders hosts through the explicit owner callback", () => {
+  const onMoveHost = vi.fn();
+  const { props } = fixture({ onMoveHost });
+  const { container } = render(<ForwardingPanelView {...props} />);
+  const rows = container.querySelectorAll<HTMLElement>("[data-forwarding-host-id]");
+  const dataTransfer = {
+    types: [HOST_MIME],
+    getData: vi.fn(() => "one"),
+    setData: vi.fn(),
+    dropEffect: "none",
+    effectAllowed: "none",
+  };
+
+  fireEvent.dragStart(screen.getByRole("button", { name: "Server one" }), { dataTransfer });
+  expect(dataTransfer.setData).toHaveBeenCalledWith(HOST_MIME, "one");
+  fireEvent.dragOver(rows[1]!, { dataTransfer, clientY: 1 });
+  fireEvent.drop(rows[1]!, { dataTransfer, clientY: 1 });
+  expect(onMoveHost).toHaveBeenCalledWith("one", "two", "after");
 });
 
 it("counts only active rules with a live session in the supplied display frame", () => {
