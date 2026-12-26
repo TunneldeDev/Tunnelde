@@ -529,12 +529,12 @@ function HostTreeView() {
             ) : null}
 
             {tree.sources.map((node) => (
-              <section className="tree-section" key={node.group.id}>
+              <section className="tree-section tree-section--folder" key={node.group.id}>
                 {renderGroup(node, 0, true)}
               </section>
             ))}
             {tree.groups.map((node) => (
-              <section className="tree-section" key={node.group.id}>
+              <section className="tree-section tree-section--folder" key={node.group.id}>
                 {renderGroup(node)}
               </section>
             ))}
