@@ -109,7 +109,7 @@ export interface CommandSuggestion {
   row: number;
 }
 
-function liveLine(terminal: Terminal) {
+function liveLine(terminal: Terminal, pendingErase = false) {
   const buffer = terminal.buffer.active;
   const modes = terminal.modes;
   if (
@@ -133,7 +133,7 @@ function liveLine(terminal: Terminal) {
     !line ||
     line.isWrapped ||
     column >= terminal.cols ||
-    /[^ ]/.test(line.translateToString(true, column))
+    (!pendingErase && /[^ ]/.test(line.translateToString(true, column)))
   )
     return;
   return { row, column, line };
@@ -159,7 +159,7 @@ export function bindTerminalSuggestions(
   display: (value: CommandSuggestion | null) => void,
 ) {
   let history: readonly string[] = [];
-  let match: { text: string; column: number; row: number } | undefined;
+  let match: { text: string; column: number; row: number; pending: string[] } | undefined;
   let keyboardInput = false;
   let composing = false;
   let preview: CommandSuggestion | null = null;
@@ -200,6 +200,11 @@ export function bindTerminalSuggestions(
 
     if (key === "\x7f" || key === "\b") {
       if (!match) return clear();
+      // Older input can still be on screen while SSH catches up with deletion.
+      // Keep locally produced states until the final input is fully echoed.
+      const previous = match.text;
+      if (previous && !match.pending.some((text) => text.startsWith(previous)))
+        match.pending = [...match.pending.slice(-159), previous];
       match.text = match.text.slice(0, -1);
     } else {
       if (!/^[ -~]$/.test(key)) return clear();
@@ -207,7 +212,7 @@ export function bindTerminalSuggestions(
         const cursor = liveLine(terminal);
         if (!cursor || !emptyPrompt(cursor.line.translateToString(false, 0, cursor.column)))
           return clear();
-        match = { row: cursor.row, column: cursor.column, text: "" };
+        match = { row: cursor.row, column: cursor.column, text: "", pending: [] };
       }
       match.text += key;
       if (match.text.length > 160) return clear();
@@ -221,31 +226,39 @@ export function bindTerminalSuggestions(
 
   const candidate = (): CommandSuggestion | null => {
     if (!match || composing || !available()) return null;
-    const cursor = liveLine(terminal);
+    const cursor = liveLine(terminal, match.pending.length > 0);
     const { text, column, row } = match;
     const length = text.length;
     if (
       !cursor ||
       cursor.row !== row ||
       cursor.column < column ||
-      cursor.column > column + length ||
       !emptyPrompt(cursor.line.translateToString(false, 0, column))
     ) {
       clear();
       return null;
     }
     const echoed = cursor.column - column;
+    let echoedText = "";
     for (let index = 0; index < echoed; index++) {
       const cell = cursor.line.getCell(column + index);
-      if (!cell || cell.isInvisible() || cell.getChars() !== text[index]) {
+      if (!cell || cell.isInvisible() || !/^[ -~]$/.test(cell.getChars())) {
         clear();
         return null;
       }
+      echoedText += cell.getChars();
     }
-    // A packet may end in the middle of an echo. A previously visible
-    // command that retreats without a local key is a shell edit instead.
-    if (echoed !== length && preview) clear();
-    if (echoed !== length || length < 2) return null;
+    const trailingInput = /[^ ]/.test(cursor.line.translateToString(true, cursor.column));
+    if (echoedText !== text || trailingInput) {
+      const rendered = cursor.line.translateToString(true, column).trimEnd();
+      const pendingErase = match.pending.some(
+        (pending) => echoed <= pending.length && pending.startsWith(rendered),
+      );
+      if (preview || (!pendingErase && (trailingInput || !text.startsWith(echoedText)))) clear();
+      return null;
+    }
+    match.pending = [];
+    if (length < 2) return null;
     const prefix = text;
     const candidates = suggestions(prefix, history);
     const chosen = selected && candidates.includes(selected) ? selected : candidates[0];
@@ -318,7 +331,7 @@ export function bindTerminalSuggestions(
         clear();
         if (event.key === "Tab") {
           terminal.input(next.suffix, true);
-          match = { text: next.command, column: next.column, row: next.row };
+          match = { text: next.command, column: next.column, row: next.row, pending: [] };
         }
       }
       return true;
