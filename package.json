@@ -45,7 +45,7 @@
     "docs:check": "node scripts/ci/docs/check-docs.mjs",
     "qa:panel-diagnostics": "node scripts/qa/validate-panel-diagnostics.mjs",
     "generate": "node scripts/contracts/generate.mjs",
-    "prepare": "pnpm generate",
+    "prepare": "pnpm generate && husky",
     "check:layout": "node scripts/ci/repository/check-layout.mjs"
   },
   "dependencies": {
@@ -89,6 +89,7 @@
     "ajv": "6.15.0",
     "eslint": "9.39.5",
     "eslint-plugin-react-hooks": "7.1.1",
+    "husky": "9.1.7",
     "js-yaml": "4.3.2",
     "jsdom": "26.1.0",
     "mdast-util-from-markdown": "2.1.0",

@@ -261,6 +261,9 @@ Stable publication rejects squash/rebase of a history-preserving preparation and
 that differs from the reviewed tree. The privileged policy workflow reads only commit metadata
 and trusted base-branch code, never executes contribution code.
 
+`pnpm install` installs a Husky `commit-msg` hook that runs the same subject validator locally.
+`--no-verify` skips only that local hook and does not change PR policy.
+
 Release collection reads the actual retained commit messages after either merge method, taking
 the highest semantic bump across the batch. Rebased commits are associated with their merged
 PR even when their SHA is not the PR's final merge SHA. CHANGELOG retains their individual
