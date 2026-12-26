@@ -181,6 +181,7 @@
       "directories": [
         ".agents",
         ".github",
+        ".husky",
         ".tmp",
         ".vscode",
         "assets",

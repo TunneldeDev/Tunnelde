@@ -15,6 +15,9 @@ Use a Conventional Commit title; GitHub uses that title for the squash commit.
 Every commit subject must use the same format, including when squash merging, because contribution
 PRs offer both merge methods. Bodies can contain explanations, breaking-change footers and coauthors.
 The PR policy checks every commit, reports invalid commit SHAs and rejects incomplete history.
+After `pnpm install`, Husky installs a local `commit-msg` hook that runs the same subject
+validator. `git commit --no-verify` only skips the local check; PR policy still validates every
+pushed commit.
 
 Use **Rebase and merge** when individual commits are useful to retain and review. Use **Squash and
 merge** when intermediate fixes should become one change. Rename or consolidate nonconforming
