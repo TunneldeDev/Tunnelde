@@ -40,10 +40,9 @@ export function useApplicationIconSource(): string {
     let unlisten: (() => void) | undefined;
     const refresh = async () => {
       const requested = ++revision;
-      const value = await import("@/lib/api/ipc").then(
-        ({ api }) => (typeof api.applicationIcon === "function" ? api.applicationIcon() : null),
-        () => null,
-      );
+      const value = await import("@/lib/api/ipc")
+        .then(({ api, isTauri }) => (isTauri() ? api.applicationIcon() : null))
+        .catch(() => null);
       if (!disposed && revision === requested) setSource(value);
     };
     void listen("application-icon://changed", () => void refresh()).then(
