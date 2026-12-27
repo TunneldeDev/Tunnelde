@@ -28,6 +28,7 @@ export const PORTABLE_SETTING_KEYS = [
   "lightweightMode",
   "showDockIconInBackground",
   "titleBarStyle",
+  "applicationIcon",
   "recordTerminalHistory",
   "preloadDirs",
   "preloadCount",

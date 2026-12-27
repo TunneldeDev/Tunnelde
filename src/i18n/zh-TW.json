@@ -500,6 +500,8 @@
     "transferDownloadLimitKib": "總下載速度限制",
     "transferSpeedLimitHint": "所有並發檔案傳輸的 KiB/s。 0 表示無限制。即使傳輸優化關閉，變更也適用於正在運行的傳輸。",
     "fileIconTheme": "文件圖示主題",
+    "applicationIcon": "應用程式圖示",
+    "applicationIconHint": "選擇用於應用程式視窗、系統匣和應用程式內品牌標誌的已安裝外掛程式圖示。",
     "fileIconThemeHint": "安裝的圖示主題適用於本機和遠端檔案。自動使用第一個可用主題而不運行外掛程式碼。",
     "transferCompression": "自動壓縮傳輸數據",
     "transferCompressionHint": "在減少網路流量時自動壓縮資料。小額傳輸和不支援的主機使用標準傳輸；無需遠端安裝。在傳輸開始或恢復時適用。",
@@ -1686,7 +1688,7 @@
     "tags": {
       "invalid": "外掛程式標籤無效。"
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "文件圖示主題無效或超出其限制。"
     },
     "tabBar": {
@@ -1880,6 +1882,7 @@
       "log": "將插件訊息寫入應用程式日誌。",
       "logsRead": "讀取應用程式和其他外掛程式的診斷和操作日誌。日誌可能包含敏感資訊。",
       "appRead": "讀取應用程式和作業系統資訊。",
+    "appWrite": "修改應用程式圖示。",
       "settingsRead": "讀取應用程式首選項。",
       "settingsWrite": "更改應用程式首選項。",
       "hostsRead": "讀取配置的主機元資料。",
@@ -2625,6 +2628,11 @@
       "transport": "此 SSHFS 建構缺少所需的 stdin/stdout 傳輸。選擇宣傳從屬或被動選項的建構。"
     },
     "disconnected": "會話已中斷"
+  },
+  "applicationIcons": {
+    "builtIn": "Tunnelde 內建圖示",
+    "missing": "缺少圖示（{{id}}）",
+    "apply": "使用此圖示"
   },
   "fileIcons": {
     "automatic": "自動",

@@ -500,6 +500,8 @@
     "transferDownloadLimitKib": "Limite de vitesse de téléchargement totale",
     "transferSpeedLimitHint": "KiB/s sur tous les transferts de fichiers simultanés. 0 signifie illimité. Les modifications s'appliquent aux transferts en cours, même lorsque l'optimisation des transferts est désactivée.",
     "fileIconTheme": "Thème d'icônes de fichier",
+    "applicationIcon": "Icône de l’application",
+    "applicationIconHint": "Choisissez une icône de plugin installée pour la fenêtre, la zone de notification et l’identité visuelle de l’application.",
     "fileIconThemeHint": "Les thèmes d'icônes installés s'appliquent aux fichiers locaux et distants. Automatique utilise le premier thème disponible sans exécuter le code du plugin.",
     "transferCompression": "Compresser automatiquement les données de transfert",
     "transferCompressionHint": "Compressez automatiquement les données lorsque cela réduit le trafic réseau. Les petits transferts et les hôtes non pris en charge utilisent le transfert standard ; aucune installation à distance n'est requise. S'applique lorsqu'un transfert démarre ou reprend.",
@@ -1688,7 +1690,7 @@
     "tags": {
       "invalid": "Balises de plug-in non valides."
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "Le thème de l'icône de fichier n'est pas valide ou dépasse ses limites."
     },
     "tabBar": {
@@ -1882,6 +1884,7 @@
       "log": "Écrivez les messages du plug-in dans le journal des applications.",
       "logsRead": "Lire les journaux de diagnostic et de fonctionnement des applications et autres plugins. Les journaux peuvent contenir des informations sensibles.",
       "appRead": "Lire les informations sur l'application et le système d'exploitation.",
+    "appWrite": "Modifier l’icône de l’application.",
       "settingsRead": "Lire les préférences de l'application.",
       "settingsWrite": "Modifier les préférences de l'application.",
       "hostsRead": "Lire les métadonnées de l'hôte configurées.",
@@ -2631,6 +2634,11 @@
       "transport": "Cette version SSHFS ne dispose pas du transport stdin/stdout requis. Choisissez une version annonçant l’option esclave ou passive."
     },
     "disconnected": "Session déconnectée"
+  },
+  "applicationIcons": {
+    "builtIn": "Icône Tunnelde intégrée",
+    "missing": "Icône manquante ({{id}})",
+    "apply": "Utiliser cette icône"
   },
   "fileIcons": {
     "automatic": "Automatique",

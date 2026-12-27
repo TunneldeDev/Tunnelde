@@ -7,6 +7,7 @@ export function PluginPermissionList({ permissions }: { permissions: string[] })
     log: "pluginSecurity.permission.log",
     "logs.read": "pluginSecurity.permission.logsRead",
     "app.read": "pluginSecurity.permission.appRead",
+    "app.write": "pluginSecurity.permission.appWrite",
     "settings.read": "pluginSecurity.permission.settingsRead",
     "settings.write": "pluginSecurity.permission.settingsWrite",
     "storage.locations.read": "pluginSecurity.permission.storageLocationsRead",

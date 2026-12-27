@@ -20,7 +20,8 @@ import {
   type PreferenceSurfaceServices,
 } from "../components/PreferenceSurfaceView";
 import { RegionColorsView } from "../components/RegionColorsView";
-import { FileIconThemeSettingView } from "../components/FileIconThemeSettingView";
+import { ApplicationIconSettingView } from "../components/ApplicationIconSettingView";
+import { FileIconThemeSettingFromPlugins } from "../components/FileIconThemeSettingView";
 import { HostListSettingsView } from "../components/HostListSettingsView";
 import { CssEditorView } from "../components/CssEditorView";
 import { UpdateSourceUrlView } from "../components/UpdateSourceUrlView";
@@ -113,19 +114,10 @@ function composition(
             />
           ),
           renderFileIcons: (props) => (
-            <FileIconThemeSettingView
-              {...props}
-              themes={data.plugins
-                .filter((plugin) => plugin.enabled !== false)
-                .flatMap((plugin) =>
-                  (plugin.fileIconThemes ?? []).map((theme) => ({
-                    id: `${plugin.id}:${theme.id}`,
-                    name: theme.name,
-                    plugin: plugin.name,
-                  })),
-                )
-                .sort((a, b) => a.id.localeCompare(b.id))}
-            />
+            <FileIconThemeSettingFromPlugins {...props} plugins={data.plugins} />
+          ),
+          renderApplicationIcons: (props) => (
+            <ApplicationIconSettingView {...props} plugins={data.plugins} />
           ),
         }}
       />

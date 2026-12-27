@@ -28,6 +28,7 @@ export interface SettingDefinition {
     | "accent"
     | "colors"
     | "fileIcons"
+    | "applicationIcons"
     | "css"
     | "shortcuts"
     | "shortcutRules"
@@ -105,7 +106,11 @@ export const SETTINGS_GROUPS: Partial<Record<SettingsSection, readonly SettingsG
     { id: "update-source", label: "updates.source", keys: ["updateSource", "updateSourceUrl"] },
   ],
   appearance: [
-    { id: "theme", label: "settings.groups.theme", keys: ["theme", "accent", "colors"] },
+    {
+      id: "theme",
+      label: "settings.groups.theme",
+      keys: ["theme", "accent", "colors", "applicationIcon"],
+    },
     {
       id: "typography",
       label: "settings.groups.typography",
@@ -347,6 +352,13 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
     label: "color.regions",
     hint: "color.regionsHint",
     kind: "colors",
+  },
+  {
+    key: "applicationIcon",
+    section: "appearance",
+    label: "settings.applicationIcon",
+    hint: "settings.applicationIconHint",
+    kind: "applicationIcons",
   },
   select("density", "appearance", [
     choice("comfortable", "settings.densityComfortable"),

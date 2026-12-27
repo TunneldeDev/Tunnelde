@@ -592,6 +592,8 @@
     "transferDownloadLimitKib": "Total download speed limit",
     "transferSpeedLimitHint": "KiB/s across all concurrent file transfers. 0 means unlimited. Changes apply to running transfers, even when transfer optimization is off.",
     "fileIconTheme": "File icon theme",
+    "applicationIcon": "Application icon",
+    "applicationIconHint": "Choose an installed plugin icon for the app window, tray and in-app branding.",
     "fileIconThemeHint": "Installed icon themes apply to local and remote files. Automatic uses the first available theme without running plugin code.",
     "transferCompression": "Compress transfer data automatically",
     "transferCompressionHint": "Automatically compress data when it reduces network traffic. Small transfers and unsupported hosts use standard transfer; no remote installation is required. Applies when a transfer starts or resumes.",
@@ -1778,7 +1780,7 @@
     "tags": {
       "invalid": "Invalid plugin tags."
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "The file icon theme is invalid or exceeds its limits."
     },
     "tabBar": {
@@ -1972,6 +1974,7 @@
       "log": "Write plugin messages to the application log.",
       "logsRead": "Read application and other plugins' diagnostic and operation logs. Logs may contain sensitive information.",
       "appRead": "Read application and operating-system information.",
+    "appWrite": "Change the application icon.",
       "settingsRead": "Read application preferences.",
       "settingsWrite": "Change application preferences.",
       "hostsRead": "Read configured host metadata.",
@@ -2717,6 +2720,11 @@
       "transport": "This SSHFS build lacks the required stdin/stdout transport. Choose a build advertising the slave or passive option."
     },
     "disconnected": "Disconnected session"
+  },
+  "applicationIcons": {
+    "builtIn": "Built-in Tunnelde icon",
+    "missing": "Missing icon ({{id}})",
+    "apply": "Use this icon"
   },
   "fileIcons": {
     "automatic": "Automatic",

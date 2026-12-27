@@ -1,5 +1,5 @@
 import thirdPartyNotices from "../../../THIRD_PARTY_NOTICES.md?raw";
-import { brandMark } from "@/lib/brand";
+import { useApplicationIcon } from "@/lib/prefs/applicationIcon";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { Copy, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -22,13 +22,14 @@ export function AboutPageView({
   copyDiagnostics?: () => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const applicationIcon = useApplicationIcon();
   const [noticesOpen, setNoticesOpen] = useViewState("settings:about:notices", false);
   const version = info?.version ?? "0.1.0";
 
   return (
     <div className={embedded ? "about" : "page about"}>
       <section className="card about__head">
-        <img src={brandMark} width={64} height={64} alt="" draggable={false} />
+        <img src={applicationIcon} width={64} height={64} alt="" draggable={false} />
         <div className="about__identity">
           <h1 className="about__name">Tunnelde</h1>
           <p className="about__meta">

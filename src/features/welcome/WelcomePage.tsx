@@ -1,5 +1,5 @@
 import { openHostEditor } from "@/store/workspace/hostEditor";
-import { brandMark } from "@/lib/brand";
+import { useApplicationIcon } from "@/lib/prefs/applicationIcon";
 import { Cable, Download, Plus, Settings as SettingsIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,7 @@ import { SshConfigImportDialog } from "./SshConfigImportDialog";
 
 export function WelcomePage() {
   const { t } = useTranslation();
+  const applicationIcon = useApplicationIcon();
   const [importing, setImporting] = useState(false);
   const openMethods = useDialogs((state) => state.openConnectionMethods);
   const openPage = useWorkspace((state) => state.openPage);
@@ -40,7 +41,7 @@ export function WelcomePage() {
       <div className="welcome__inner">
         <img
           className="welcome__mark"
-          src={brandMark}
+          src={applicationIcon}
           width={84}
           height={84}
           alt=""

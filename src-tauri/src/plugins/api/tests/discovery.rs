@@ -60,6 +60,9 @@ fn domain_catalogue_preserves_existing_method_contracts() {
     assert_eq!(
         added,
         [
+            "app.icons",
+            "app.resetIcon",
+            "app.setIcon",
             "bus.advertise",
             "bus.close",
             "bus.create",

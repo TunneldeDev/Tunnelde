@@ -123,6 +123,7 @@ pub async fn plugin_set_enabled(
         return Err(error);
     }
     plugins::security::emit_state(&app).await;
+    crate::platform::application_icon::plugin_changed(&app, Some(&id));
     Ok(info)
 }
 
@@ -293,6 +294,7 @@ pub async fn marketplace_install(
 ) -> AppResult<plugins::PluginInfo> {
     let result = plugins::marketplace::install_archive(&app, &id, &sha256, &data).await;
     plugins::security::emit_state(&app).await;
+    crate::platform::application_icon::plugin_changed(&app, Some(&id));
     if let Ok(plugin) = &result {
         clear_disabled_plugin(&app.state::<AppState>().db, &plugin.id)?;
         crate::logs::record(
@@ -373,6 +375,7 @@ pub async fn marketplace_download(
     )
     .await;
     plugins::security::emit_state(&app).await;
+    crate::platform::application_icon::plugin_changed(&app, Some(&id));
     if let Ok(plugin) = &result {
         crate::logs::record(
             &app.state::<AppState>().db,
@@ -544,6 +547,7 @@ pub async fn plugin_install(app: AppHandle, path: String) -> AppResult<plugins::
     let result = state.plugins.install(&path).await;
     plugins::security::emit_state(&app).await;
     if let Ok(plugin) = &result {
+        crate::platform::application_icon::plugin_changed(&app, Some(&plugin.id));
         clear_disabled_plugin(&state.db, &plugin.id)?;
         crate::logs::record(&state.db, "plugin.install", Some(&plugin.id));
     }
@@ -562,6 +566,7 @@ pub async fn plugin_uninstall(app: AppHandle, id: String) -> AppResult<()> {
     let result = state.plugins.uninstall(&id).await;
     state.plugins.revoke_background(&app, &id);
     plugins::security::emit_state(&app).await;
+    crate::platform::application_icon::plugin_changed(&app, Some(&id));
     if result.is_ok() {
         clear_disabled_plugin(&state.db, &id)?;
         crate::logs::record(&state.db, "plugin.uninstall", Some(&id));
@@ -580,6 +585,7 @@ pub async fn plugin_reload(app: AppHandle) -> AppResult<Vec<plugins::PluginInfo>
         state.plugins.revoke_background(&app, &plugin.id);
     }
     plugins::security::emit_state(&app).await;
+    crate::platform::application_icon::plugin_changed(&app, None);
     Ok(result)
 }
 

@@ -500,6 +500,8 @@
     "transferDownloadLimitKib": "Límite total de velocidad de descarga",
     "transferSpeedLimitHint": "KiB/s en todas las transferencias de archivos simultáneas. 0 significa ilimitado. Los cambios se aplican a las transferencias en ejecución, incluso cuando la optimización de transferencias está desactivada.",
     "fileIconTheme": "Tema de icono de archivo",
+    "applicationIcon": "Icono de la aplicación",
+    "applicationIconHint": "Elige un icono de plugin instalado para la ventana, la bandeja y la imagen de marca de la aplicación.",
     "fileIconThemeHint": "Los temas de íconos instalados se aplican a archivos locales y remotos. Automático utiliza el primer tema disponible sin ejecutar el código del complemento.",
     "transferCompression": "Comprimir datos de transferencia automáticamente",
     "transferCompressionHint": "Comprime datos automáticamente cuando reduce el tráfico de red. Las transferencias pequeñas y los hosts no compatibles utilizan la transferencia estándar; no se requiere instalación remota. Aplica cuando comienza o se reanuda una transferencia.",
@@ -1688,7 +1690,7 @@
     "tags": {
       "invalid": "Etiquetas de complemento no válidas."
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "El tema de iconos del archivo es inválido o excede sus límites."
     },
     "tabBar": {
@@ -1882,6 +1884,7 @@
       "log": "Escribir mensajes de complementos en el registro de la aplicación.",
       "logsRead": "Leer registros de diagnóstico y operación de la aplicación y de otros complementos. Los registros pueden contener información sensible.",
       "appRead": "Leer información de la aplicación y del sistema operativo.",
+    "appWrite": "Cambiar el icono de la aplicación.",
       "settingsRead": "Leer preferencias de la aplicación.",
       "settingsWrite": "Cambiar preferencias de la aplicación.",
       "hostsRead": "Leer metadatos del host configurado.",
@@ -2631,6 +2634,11 @@
       "transport": "Esta versión de SSHFS carece del transporte stdin/stdout requerido. Elija una versión que anuncie la opción esclava o pasiva."
     },
     "disconnected": "Sesión desconectada"
+  },
+  "applicationIcons": {
+    "builtIn": "Icono integrado de Tunnelde",
+    "missing": "Falta el icono ({{id}})",
+    "apply": "Usar este icono"
   },
   "fileIcons": {
     "automatic": "Automático",

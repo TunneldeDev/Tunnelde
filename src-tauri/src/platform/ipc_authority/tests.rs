@@ -33,6 +33,7 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "plugin_frontend_ready",
         "plugin_frontend_failed",
         "plugin_frontend_call",
+        "plugin_application_icon",
         "fonts_catalogue",
         "fonts_import",
         "fonts_finish_import",
@@ -71,6 +72,7 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "panel_window_terminal_attach",
         "panel_window_focus",
         "panel_window_plugin_view",
+        "application_icon_get",
         "diagnostics_report",
     ] {
         assert!(allowed("panel-one", command, true));

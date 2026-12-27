@@ -592,6 +592,8 @@
     "transferDownloadLimitKib": "总下载速度上限",
     "transferSpeedLimitHint": "单位 KiB/s，由所有并发文件传输共享。0 表示不限速，修改后对正在传输的任务生效，关闭传输优化时仍然生效。",
     "fileIconTheme": "文件图标主题",
+    "applicationIcon": "应用图标",
+    "applicationIconHint": "选择用于应用窗口、托盘和应用内品牌标识的已安装插件图标。",
     "fileIconThemeHint": "已安装的图标主题同时应用于本地与远端文件。自动选择可用主题，无需运行插件代码。",
     "transferCompression": "自动压缩传输数据",
     "transferCompressionHint": "自动压缩有收益的数据以减少网络传输量。小任务或不支持的主机沿用普通传输，无需在远端安装程序。开始或继续传输时生效。",
@@ -1778,7 +1780,7 @@
     "tags": {
       "invalid": "插件标签无效。"
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "文件图标主题无效或超出限制。"
     },
     "tabBar": {
@@ -1972,6 +1974,7 @@
       "log": "向应用日志写入插件消息。",
       "logsRead": "读取应用及其他插件的诊断与操作日志。日志可能包含敏感信息。",
       "appRead": "读取应用和操作系统信息。",
+    "appWrite": "修改应用图标。",
       "settingsRead": "读取应用偏好设置。",
       "settingsWrite": "修改应用偏好设置。",
       "hostsRead": "读取已配置的主机信息。",
@@ -2717,6 +2720,11 @@
       "transport": "当前 SSHFS 未提供所需的标准输入输出传输，请选择支持 slave 或 passive 选项的版本。"
     },
     "disconnected": "会话已断开"
+  },
+  "applicationIcons": {
+    "builtIn": "Tunnelde 内置图标",
+    "missing": "缺少图标（{{id}}）",
+    "apply": "使用此图标"
   },
   "fileIcons": {
     "automatic": "自动",

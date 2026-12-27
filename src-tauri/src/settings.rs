@@ -119,6 +119,7 @@ pub struct Settings {
     pub terminal_right_click: String,
     pub terminal_renderer: String,
     pub file_icon_theme: String,
+    pub application_icon: String,
     pub files_show_hidden: bool,
     pub files_folders_first: bool,
     pub files_sort_by: String,
@@ -205,6 +206,7 @@ impl Default for Settings {
             terminal_right_click: "menu".into(),
             terminal_renderer: "auto".into(),
             file_icon_theme: "auto".into(),
+            application_icon: crate::plugins::application_icons::DEFAULT_SELECTION.into(),
             files_show_hidden: false,
             files_folders_first: true,
             files_sort_by: "name".into(),
@@ -374,6 +376,12 @@ impl Settings {
                 .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b':' | b'.'))
         {
             self.file_icon_theme = "auto".into();
+        }
+        use crate::plugins::application_icons::{parse_selection, DEFAULT_SELECTION};
+        if self.application_icon != DEFAULT_SELECTION
+            && parse_selection(&self.application_icon).is_none()
+        {
+            self.application_icon = DEFAULT_SELECTION.into();
         }
         let defaults = Self::default();
         if self.transfer_concurrency > 8 {

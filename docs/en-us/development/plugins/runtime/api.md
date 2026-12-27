@@ -207,6 +207,23 @@ remain possible. Unknown fields are ignored. These methods expose no actions,
 event subscriptions or internal dialog/toast state. Discover their `contract`
 before relying on stability metadata in older hosts.
 
+## Application icon API
+
+The experimental application icon methods let an approved plugin select an installed,
+declarative icon group.
+
+| Method          | Permission  | Input and result                                                                                               |
+| --------------- | ----------- | -------------------------------------------------------------------------------------------------------------- |
+| `app.icons`     | `app.read`  | Takes `{}` and returns `{selected, icons}` with `pluginId`, `pluginName`, `iconId`, `name` and `enabled`.         |
+| `app.setIcon`   | `app.write` | Takes `{pluginId, iconId}`, checks that the plugin is enabled and the renderer is valid, then returns `{selected}`. |
+| `app.resetIcon` | `app.write` | Takes `{}`, restores the built-in selection and returns `{selected}`.                                          |
+
+The selection is `auto` or `<pluginId>:<iconId>`. Icon resources are declared in the plugin
+package. If the selected plugin is disabled or removed, or its renderer is invalid, the host
+uses its built-in icon until the selection becomes available again.
+These methods remain experimental, so discover them with `api.describe` and handle unknown
+methods on older hosts.
+
 ## Compatibility testing
 
 CI loads a frozen v0.28.0 example through the current host's manifest loader and JSON-RPC

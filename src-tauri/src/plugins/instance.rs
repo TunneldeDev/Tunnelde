@@ -96,6 +96,7 @@ impl Instance {
             source_url: marketplace::origin(&self.dir).map(|o| o.url),
             themes: self.manifest.themes.clone(),
             file_icon_themes: self.manifest.file_icon_themes.clone(),
+            application_icons: self.manifest.application_icons.clone(),
             file_previews: self.manifest.file_previews.clone(),
             mounted_file_reveal: self.manifest.mounted_file_reveal,
             traffic_adapters: self
