@@ -71,7 +71,7 @@ fn pure_application_icon_packages_require_bounded_local_png_resources() {
     )
     .unwrap();
     let valid = serde_json::json!({
-        "id":"legacy-icons", "name":"Legacy icons", "version":"1.0.0", "apiVersion":1,
+        "id":"application-icons", "name":"Application icons", "version":"1.0.0", "apiVersion":1,
         "runtime":"theme", "applicationIcons":[{"id":"classic", "name":"Classic",
             "renderer":"icons/renderer.png", "window":"icons/renderer.png"}]
     });
