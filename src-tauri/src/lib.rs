@@ -30,7 +30,7 @@ fn application_context() -> tauri::Context<tauri::Wry> {
 }
 
 pub fn run() {
-    use platform::{menu, tray, window};
+    use platform::{application_icon, menu, tray, window};
 
     tauri::Builder::default()
         .manage(automation::transport::Lifecycle::default())
@@ -178,11 +178,16 @@ pub fn run() {
                 use tauri::Manager;
                 let state = handle.state::<state::AppState>();
                 let settings = state.settings();
-                (settings.theme, settings.title_bar_style, state.locale())
+                (
+                    settings.theme,
+                    settings.title_bar_style,
+                    state.locale(),
+                )
             };
             window::apply_theme(&handle, &theme);
             window::apply_title_bar_style(&handle, &title_bar_style)?;
             tray::setup(&handle)?;
+            application_icon::apply(&handle);
             menu::apply(&handle, &locale)?;
             window::install_close_handler(&handle);
             window::configure_webview(&handle);
@@ -363,6 +368,8 @@ pub fn run() {
             plugins::frontend::requests::plugin_frontend_prepare_call,
             plugins::frontend::requests::plugin_frontend_cancel_call,
             commands::app_info,
+            commands::plugin_application_icon,
+            commands::application_icon_get,
             storage::storage_status,
             storage::storage_restart_pending,
             storage::restart::storage_restart_plan,

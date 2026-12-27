@@ -104,6 +104,33 @@ pub fn app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
 }
 
 #[tauri::command]
+pub fn plugin_application_icon(
+    state: State<'_, AppState>,
+    plugin_id: String,
+    icon_id: String,
+) -> AppResult<String> {
+    let group = state
+        .plugins
+        .application_icon(&plugin_id, &icon_id)
+        .ok_or_else(|| AppError::validation("plugin.applicationIcons.notFound"))?;
+    Ok(icon_data(&group.renderer.bytes))
+}
+
+#[tauri::command]
+pub fn application_icon_get(state: State<'_, AppState>) -> Option<String> {
+    crate::platform::application_icon::selected(&state)
+        .map(|group| icon_data(&group.renderer.bytes))
+}
+
+fn icon_data(bytes: &[u8]) -> String {
+    use base64::Engine;
+    format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    )
+}
+
+#[tauri::command]
 pub fn habits_get(state: State<'_, AppState>) -> AppResult<Option<db::habits::Habits>> {
     state.db.with(db::habits::load)
 }

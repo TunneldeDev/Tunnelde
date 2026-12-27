@@ -106,6 +106,7 @@ export interface Settings {
   terminalRightClick: TerminalRightClick;
   terminalRenderer: TerminalRenderer;
   fileIconTheme: string;
+  applicationIcon: string;
   filesShowHidden: boolean;
   filesFoldersFirst: boolean;
   filesSortBy: FileSortBy;

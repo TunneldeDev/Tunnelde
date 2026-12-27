@@ -44,7 +44,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { WindowTitleBar } from "@/components/layout/WindowTitleBar";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { brandMark } from "@/lib/brand";
+import { ApplicationIconContext, useApplicationIconSource } from "@/lib/prefs/applicationIcon";
 import { initializePanelWindow, type PanelWindowClient } from "@/lib/panels/native/windowClient";
 import {
   createWindowViews,
@@ -329,9 +329,18 @@ function ForwardingView(props: NativeViewProps) {
   );
 }
 
+export function SatelliteApp() {
+  const applicationIcon = useApplicationIconSource();
+  return (
+    <ApplicationIconContext.Provider value={applicationIcon}>
+      <SatelliteWorkbench applicationIcon={applicationIcon} />
+    </ApplicationIconContext.Provider>
+  );
+}
+
 /** Separate document entry: never run main resource bootstrap, persistence,
  * plugin background activation, task aggregation or autoconnect in a satellite. */
-export function SatelliteApp() {
+function SatelliteWorkbench({ applicationIcon }: { applicationIcon: string }) {
   useEffect(() => registerTaskPresentation("transfers", TransferBackgroundTask), []);
   useInternalDrag();
   const { t } = useTranslation();
@@ -455,7 +464,7 @@ export function SatelliteApp() {
           <DiagnosticNotice event={failed} retry={() => window.location.reload()} />
         ) : (
           <div className="splash" role="status">
-            <img src={brandMark} width={56} height={56} alt="Tunnelde" />
+            <img src={applicationIcon} width={56} height={56} alt="Tunnelde" />
           </div>
         )
       ) : (

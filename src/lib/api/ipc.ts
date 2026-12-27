@@ -150,6 +150,9 @@ export const api = {
   testProxyQuality: (proxy: string, host: string, port: number) =>
     invoke<NetworkConnectionQuality>("proxy_test_quality", { proxy, host, port }),
   appInfo: () => invoke<AppInfo>("app_info"),
+  applicationIcon: () => invoke<string | null>("application_icon_get"),
+  pluginApplicationIcon: (pluginId: string, iconId: string) =>
+    invoke<string>("plugin_application_icon", { pluginId, iconId }),
   clipboardReadText: () => invoke<string>("clipboard_read_text"),
   clipboardWriteText: (text: string) => invoke<void>("clipboard_write_text", { text }),
   windowHabits: () =>

@@ -23,6 +23,7 @@ export const SETTINGS_JSON_PATHS = {
   motion: ["appearance", "motion"],
   userCss: ["appearance", "userCss"],
   titleBarStyle: ["appearance", "titleBarStyle"],
+  applicationIcon: ["appearance", "applicationIcon"],
   hostList: ["workspace", "hostList"],
   sidebarWidth: ["workspace", "sidebarWidth"],
   rightPanel: ["workspace", "rightPanel"],

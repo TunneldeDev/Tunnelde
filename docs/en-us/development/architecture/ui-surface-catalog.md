@@ -215,6 +215,16 @@ Native loopback tests cover the
 TCP transport separately. Live-server native interoperability remains external
 acceptance.
 
+### Application icon selection
+
+Settings → Appearance exposes `ApplicationIconSetting` through the shared preference row,
+with installed plugin groups, a built-in option and a retained unavailable selection. The
+plugin detail page exposes the same selection for that plugin. Previews use the validated
+PNG resource endpoint. Selecting an icon updates the native main window, tray, macOS Dock,
+renderer favicon and in-app branding. Narrow settings layouts keep the select control and
+long plugin names inside the body width. Disabled, removed or invalid resources use the
+built-in icon without clearing the stored selection.
+
 ## Settings navigation depth
 
 General exposes `settingsNavigationDepth` with string values `1`, `2`, `3` and

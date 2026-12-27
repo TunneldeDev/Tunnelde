@@ -31,6 +31,7 @@ fn allowed(label: &str, command: &str, registered: bool) -> bool {
                     | "panel_window_terminal_attach"
                     | "panel_window_focus"
                     | "panel_window_plugin_view"
+                    | "application_icon_get"
                     | "diagnostics_report"
             ))
 }
@@ -71,6 +72,7 @@ fn locked_allowed(command: &str) -> bool {
             | "security_activity"
             | "security_open_settings"
             | "main_window_ready"
+            | "application_icon_get"
             | "diagnostics_report"
     )
 }

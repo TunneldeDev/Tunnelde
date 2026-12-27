@@ -500,6 +500,8 @@
     "transferDownloadLimitKib": "총 다운로드 속도 제한",
     "transferSpeedLimitHint": "모든 동시 파일 전송에 대한 KiB/s입니다. 0은 무제한을 의미합니다. 전송 최적화가 꺼져 있는 경우에도 실행 중인 전송에 변경 사항이 적용됩니다.",
     "fileIconTheme": "파일 아이콘 테마",
+    "applicationIcon": "앱 아이콘",
+    "applicationIconHint": "앱 창, 트레이 및 앱 내 브랜드 표시에 사용할 설치된 플러그인 아이콘을 선택합니다.",
     "fileIconThemeHint": "설치된 아이콘 테마는 로컬 및 원격 파일에 적용됩니다. 자동은 플러그인 코드를 실행하지 않고 사용 가능한 첫 번째 테마를 사용합니다.",
     "transferCompression": "전송 데이터를 자동으로 압축",
     "transferCompressionHint": "네트워크 트래픽이 줄어들면 데이터를 자동으로 압축합니다. 소규모 전송 및 지원되지 않는 호스트는 표준 전송을 사용합니다. 원격 설치가 필요하지 않습니다. 전송이 시작되거나 재개될 때 적용됩니다.",
@@ -1685,7 +1687,7 @@
     "tags": {
       "invalid": "플러그인 태그가 잘못되었습니다."
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "파일 아이콘 테마가 잘못되었거나 한도를 초과했습니다."
     },
     "tabBar": {
@@ -1879,6 +1881,7 @@
       "log": "애플리케이션 로그에 플러그인 메시지를 기록합니다.",
       "logsRead": "애플리케이션 및 기타 플러그인의 진단 및 작업 로그를 읽습니다. 로그에는 민감한 정보가 포함될 수 있습니다.",
       "appRead": "애플리케이션 및 운영 체제 정보를 읽습니다.",
+    "appWrite": "앱 아이콘을 변경합니다.",
       "settingsRead": "애플리케이션 기본 설정을 읽습니다.",
       "settingsWrite": "애플리케이션 기본 설정을 변경합니다.",
       "hostsRead": "구성된 호스트 메타데이터를 읽습니다.",
@@ -2624,6 +2627,11 @@
       "transport": "이 SSHFS 빌드에는 필수 stdin/stdout 전송이 부족합니다. 슬레이브 또는 패시브 옵션을 광고하는 빌드를 선택하세요."
     },
     "disconnected": "세션 연결이 끊어졌습니다."
+  },
+  "applicationIcons": {
+    "builtIn": "Tunnelde 기본 아이콘",
+    "missing": "아이콘 없음 ({{id}})",
+    "apply": "이 아이콘 사용"
   },
   "fileIcons": {
     "automatic": "자동",

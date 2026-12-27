@@ -500,6 +500,8 @@
     "transferDownloadLimitKib": "Gesamt-Download-Geschwindigkeitsbegrenzung",
     "transferSpeedLimitHint": "KiB/s für alle gleichzeitigen Dateiübertragungen. 0 bedeutet unbegrenzt. Änderungen gelten für laufende Übertragungen, auch wenn die Übertragungsoptimierung deaktiviert ist.",
     "fileIconTheme": "Dateisymbol-Design",
+    "applicationIcon": "Anwendungssymbol",
+    "applicationIconHint": "Wählen Sie ein installiertes Plugin-Symbol für das Anwendungsfenster, den Tray und die Markenanzeige.",
     "fileIconThemeHint": "Installierte Symboldesigns gelten für lokale und Remote-Dateien. Automatisch verwendet das erste verfügbare Theme, ohne Plugin-Code auszuführen.",
     "transferCompression": "Übertragungsdaten automatisch komprimieren",
     "transferCompressionHint": "Daten automatisch komprimieren, wenn dadurch der Netzwerkverkehr reduziert wird. Kleine Übertragungen und nicht unterstützte Hosts verwenden die Standardübertragung. Es ist keine Remote-Installation erforderlich. Gilt, wenn eine Übertragung beginnt oder fortgesetzt wird.",
@@ -1685,7 +1687,7 @@
     "tags": {
       "invalid": "Ungültige Plugin-Tags."
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "Das Dateisymboldesign ist ungültig oder überschreitet seine Grenzen."
     },
     "tabBar": {
@@ -1879,6 +1881,7 @@
       "log": "Plugin-Meldungen in das Anwendungsprotokoll schreiben.",
       "logsRead": "Lesen Sie die Diagnose- und Betriebsprotokolle von Anwendungen und anderen Plugins. Protokolle können vertrauliche Informationen enthalten.",
       "appRead": "Anwendungs- und Betriebssysteminformationen lesen.",
+    "appWrite": "Anwendungssymbol ändern.",
       "settingsRead": "Anwendungseinstellungen lesen.",
       "settingsWrite": "Anwendungseinstellungen ändern.",
       "hostsRead": "Konfigurierte Host-Metadaten lesen.",
@@ -2624,6 +2627,11 @@
       "transport": "Diesem SSHFS-Build fehlt der erforderliche stdin/stdout-Transport. Wählen Sie einen Build, der die Slave- oder passive Option ankündigt."
     },
     "disconnected": "Sitzung getrennt"
+  },
+  "applicationIcons": {
+    "builtIn": "Integriertes Tunnelde-Symbol",
+    "missing": "Symbol fehlt ({{id}})",
+    "apply": "Dieses Symbol verwenden"
   },
   "fileIcons": {
     "automatic": "Automatisch",

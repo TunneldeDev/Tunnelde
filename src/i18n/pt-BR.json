@@ -500,6 +500,8 @@
     "transferDownloadLimitKib": "Limite total de velocidade de download",
     "transferSpeedLimitHint": "KiB/s em todas as transferências simultâneas de arquivos. 0 significa ilimitado. As alterações se aplicam às transferências em execução, mesmo quando a otimização de transferência está desativada.",
     "fileIconTheme": "Tema do ícone de arquivo",
+    "applicationIcon": "Ícone do aplicativo",
+    "applicationIconHint": "Escolha um ícone de plugin instalado para a janela, a bandeja e a identidade visual do aplicativo.",
     "fileIconThemeHint": "Os temas de ícones instalados se aplicam a arquivos locais e remotos. Automatic usa o primeiro tema disponível sem executar o código do plugin.",
     "transferCompression": "Compactar dados de transferência automaticamente",
     "transferCompressionHint": "Compacte dados automaticamente quando reduzir o tráfego de rede. Pequenas transferências e hosts não suportados usam transferência padrão; nenhuma instalação remota é necessária. Aplica-se quando uma transferência é iniciada ou retomada.",
@@ -1689,7 +1691,7 @@
     "tags": {
       "invalid": "Tags de plugin inválidas."
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "O tema do ícone do arquivo é inválido ou ultrapassa seus limites."
     },
     "tabBar": {
@@ -1883,6 +1885,7 @@
       "log": "Escreva mensagens de plugin no log da aplicação.",
       "logsRead": "Leia os logs de diagnóstico e operação de aplicativos e outros plugins. Os logs podem conter informações sensíveis.",
       "appRead": "Leia informações sobre aplicação e sistema operacional.",
+    "appWrite": "Alterar o ícone do aplicativo.",
       "settingsRead": "Leia as preferências do aplicativo.",
       "settingsWrite": "Altere as preferências do aplicativo.",
       "hostsRead": "Leia os metadados do host configurados.",
@@ -2632,6 +2635,11 @@
       "transport": "Esta versão do SSHFS não possui o transporte stdin/stdout necessário. Escolha uma versão que ofereça a opção slave ou passive."
     },
     "disconnected": "Sessão desconectada"
+  },
+  "applicationIcons": {
+    "builtIn": "Ícone integrado do Tunnelde",
+    "missing": "Ícone ausente ({{id}})",
+    "apply": "Usar este ícone"
   },
   "fileIcons": {
     "automatic": "Automático",
