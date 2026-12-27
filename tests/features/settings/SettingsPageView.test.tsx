@@ -299,8 +299,8 @@ it("navigates installed plugins and groups, including disabled and unconfigured 
 it("persists an installed application icon and lets the user reset an unavailable selection", async () => {
   const owner = fixture("appearance");
   const plugin = {
-    id: "legacy-icons",
-    name: "Legacy Application Icons",
+    id: "application-icons",
+    name: "Tunnelde Application Icons",
     enabled: true,
     applicationIcons: [{ id: "classic", name: "Classic Tunnelde", renderer: "icons/classic.png" }],
   } as SettingsPageData["plugins"][number];
@@ -310,12 +310,12 @@ it("persists an installed application icon and lets the user reset an unavailabl
     setting("applicationIcon").getByRole("button", { name: "Application icon" });
   fireEvent.click(iconButton());
   await act(async () => fireEvent.click(screen.getByRole("option", { name: /Classic Tunnelde/ })));
-  expect(owner.update).toHaveBeenLastCalledWith({ applicationIcon: "legacy-icons:classic" });
+  expect(owner.update).toHaveBeenLastCalledWith({ applicationIcon: "application-icons:classic" });
 
-  owner.data.settings.applicationIcon = "legacy-icons:classic";
+  owner.data.settings.applicationIcon = "application-icons:classic";
   owner.data.plugins = [{ ...plugin, enabled: false }];
   view.rerender(<SettingsPageView services={owner.services} />);
-  expect(iconButton().textContent).toContain("Missing icon (legacy-icons:classic)");
+  expect(iconButton().textContent).toContain("Missing icon (application-icons:classic)");
   fireEvent.click(iconButton());
   expect(screen.queryByRole("option", { name: /Classic Tunnelde/ })).toBeNull();
   await act(async () =>
