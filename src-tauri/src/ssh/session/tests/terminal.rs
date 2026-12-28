@@ -21,14 +21,16 @@ async fn rejects_a_denied_shell_instead_of_showing_a_dead_terminal() {
     server.abort();
 }
 
-#[tokio::test]
-async fn large_input_keeps_draining_echo_output_while_waiting_for_ssh_window_updates() {
+async fn in_memory_server(
+    inactivity_timeout: Option<Duration>,
+) -> (Handle<ClientHandler>, JoinHandle<Result<(), russh::Error>>) {
     // Exercise real SSH flow control over a bounded in-memory transport,
     // independent of platform TCP buffering and delayed acknowledgements.
     // Leave transport capacity above the SSH windows so simultaneous
     // protocol flushes cannot stall the test before channel backpressure.
     let (client_stream, server_stream) = tokio::io::duplex(8 * 1024 * 1024);
     let config = server::Config {
+        inactivity_timeout,
         keys: vec![russh::keys::PrivateKey::random(
             &mut rand::rng(),
             russh::keys::Algorithm::Ed25519,
@@ -49,10 +51,45 @@ async fn large_input_keeps_draining_echo_output_while_waiting_for_ssh_window_upd
         .await
         .unwrap()
         .await
-        .unwrap();
     });
     let (mut client, _, _) = handshake(Box::pin(client_stream), None).await.unwrap();
     assert!(client.authenticate_none("qa").await.unwrap().success());
+    (client, server)
+}
+
+#[tokio::test(start_paused = true)]
+async fn idle_terminal_survives_without_input_or_monitor_traffic() {
+    let (client, server) = in_memory_server(Some(Duration::from_secs(30))).await;
+    let (mut channel, startup) = open_terminal_channel(&client, 80, 24).await.unwrap();
+    assert_eq!(startup, PROMPT);
+
+    // Let the transport timers run through several idle deadlines with no
+    // WebView polling. Only the user's next input should reach the echo shell.
+    tokio::time::sleep(Duration::from_secs(125)).await;
+    assert!(!client.is_closed(), "idle SSH transport was dropped");
+    channel.data(&b"resumed"[..]).await.unwrap();
+    let echo = tokio::time::timeout(Duration::from_secs(2), channel.wait())
+        .await
+        .expect("terminal stalled after returning from the background");
+    assert!(matches!(echo, Some(ChannelMsg::Data { data }) if &data[..] == b"resumed"));
+    server.abort();
+}
+
+#[tokio::test(start_paused = true)]
+async fn unresponsive_peer_does_not_leave_the_terminal_hung() {
+    let (client, server) = in_memory_server(None).await;
+    let (channel, _) = open_terminal_channel(&client, 80, 24).await.unwrap();
+    channel.data(&b"qa:stop-responding"[..]).await.unwrap();
+    let result = tokio::time::timeout(Duration::from_secs(90), client)
+        .await
+        .expect("SSH never detected the silent peer");
+    assert!(matches!(result, Err(russh::Error::KeepaliveTimeout)));
+    server.abort();
+}
+
+#[tokio::test]
+async fn large_input_keeps_draining_echo_output_while_waiting_for_ssh_window_updates() {
+    let (client, server) = in_memory_server(None).await;
     let (channel, startup) = open_terminal_channel(&client, 80, 24).await.unwrap();
     let (tx, rx) = mpsc::channel(8);
     let (output, mut received) = mpsc::unbounded_channel();
