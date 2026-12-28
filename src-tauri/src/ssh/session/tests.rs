@@ -87,6 +87,10 @@ impl server::Handler for TestServer {
         data: &[u8],
         session: &mut Session,
     ) -> Result<(), Self::Error> {
+        if data == b"qa:stop-responding" {
+            // Keep the stream open without processing any more SSH packets.
+            return std::future::pending().await;
+        }
         session.data(channel, data.to_vec())?;
         if data == b"qa:exit-after-output" {
             session.eof(channel)?;
