@@ -81,7 +81,14 @@ test("release workflow cross-compiles every macOS channel and packages targets o
   assert.equal(cross.with.use_rust_cache, "${{ inputs.use_rust_cache }}");
   const packaging = releaseWorkflow.jobs["package-macos"];
   assert.equal(packaging.strategy, undefined);
-  assert.equal(packaging["runs-on"], "macos-latest");
+  const fallback = releaseWorkflow.on.workflow_dispatch.inputs.use_intel_macos_runner;
+  assert.equal(fallback?.type, "boolean");
+  assert.equal(fallback.default, false);
+  // This job receives signing secrets. Never accept an arbitrary runner label.
+  assert.equal(
+    packaging["runs-on"],
+    "${{ inputs.use_intel_macos_runner && 'macos-15-intel' || 'macos-latest' }}",
+  );
   assert(packaging.steps.some((step) => step.run?.includes("macos-signing-fixture.py")));
   const bundle = packaging.steps.find(
     (step) => step.name === "Bundle, sign and verify prebuilt macOS architectures",
