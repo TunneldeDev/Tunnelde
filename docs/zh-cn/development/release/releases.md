@@ -145,7 +145,9 @@ PR 策略按 Conventional Commits 验证标题和每个提交标题。两种贡�
 **Publish version → Run workflow → tag** 也可为已有版本标签验证并创建缺失草稿；**Release → existing_tag** 恢复已暂存的草稿。两者均保留原源码，不修改标签或重新构建已公开的包。Development 并发控制仅串行化发布 PR 维护；Beta 和版本发布有独立工作流组。
 
 若仅一个平台失败，可在 **Release → Run workflow** 中指定相同的 `existing_tag`，
-并将 `platform` 从 `all` 改为失败的平台。恢复流程使用当前工作流的依赖安装与恢复工具，
+并将 `platform` 从 `all` 改为失败的平台。如果 macOS 共享打包任务失败，且两种架构的安装包
+均未上传，请选择 `macos-all`，重新构建两个 macOS 包并保留 Windows 和 Linux 资源。
+恢复流程使用当前工作流的依赖安装与恢复工具，
 应用仍从不可变标签构建；其他平台已有的草稿资源保留。最终仍检查全部桌面资源、签名及
 更新清单，缺少任一平台时不会公开。Linux 依赖安装与 CI 共用有界的软件源回退逻辑，
 保留 APT 签名验证，并在结束后恢复 runner 原有源配置。

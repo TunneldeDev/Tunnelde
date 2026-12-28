@@ -12,7 +12,7 @@ on:
         type: boolean
         default: true
       platform:
-        description: Build all platforms or recover one platform in the existing draft
+        description: Build all platforms or recover selected packages in the existing draft
         type: string
         default: all
   workflow_dispatch:
@@ -26,13 +26,14 @@ on:
         type: boolean
         default: true
       platform:
-        description: Recover one platform without rebuilding successful draft assets
+        description: Recover a single target or both macOS packages in the existing draft
         type: choice
         default: all
         options:
           - all
           - linux-x86_64
           - windows-x86_64
+          - macos-all
           - macos-aarch64
           - macos-x86_64
 
@@ -248,7 +249,7 @@ jobs:
     with:
       source_ref: ${{ needs.prepare.outputs.tag }}
       artifact_name: cross-macos-binaries-${{ needs.prepare.outputs.tag }}
-      platform: ${{ inputs.platform == 'all' && 'all' || inputs.platform }}
+      platform: ${{ inputs.platform == 'macos-all' && 'all' || inputs.platform }}
       use_rust_cache: ${{ inputs.use_rust_cache }}
     secrets: inherit
 
@@ -334,8 +335,8 @@ jobs:
         env:
           MACOS_TARGETS: ${{ needs.prepare.outputs.macos_matrix }}
           TAG: ${{ needs.prepare.outputs.tag }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          # Tauri must use the identity already imported into the temporary Keychain.
+          # Passing the PKCS#12 again triggers its Apple-only identity discovery.
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           MACOS_SIGNING_CERTIFICATE_SHA1: ${{ secrets.MACOS_SIGNING_CERTIFICATE_SHA1 }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

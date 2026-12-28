@@ -24,7 +24,12 @@ const platforms = [
 
 /** Partial recovery reuses the immutable tag and full final asset verification. */
 export function releasePlatforms(selection = "all") {
-  const selected = platforms.filter((item) => selection === "all" || item.name === selection);
+  const selected = platforms.filter(
+    (item) =>
+      selection === "all" ||
+      item.name === selection ||
+      (selection === "macos-all" && item.name.startsWith("macos-")),
+  );
   if (!selected.length) throw new Error(`Unknown release platform: ${selection}`);
   return selected.map((item) => ({ ...item }));
 }
