@@ -309,6 +309,11 @@ platforms are retained. Complete desktop assets, signatures and updater metadata
 are still verified before publication. Linux uses the same bounded source fallback
 as CI, retains APT signature verification, and restores the runner's source configuration.
 
+If GitHub cannot assign an Apple Silicon runner, enable `use_intel_macos_runner` when
+resuming the draft with **Release**. This switches the signing job to a hosted Intel
+Mac. The selected package architectures, native Keychain tests and signing checks
+stay the same.
+
 Compiler timings remain optional Actions artifacts, never public desktop
 release downloads. The plugin marketplace repository has its own independent release process.
 

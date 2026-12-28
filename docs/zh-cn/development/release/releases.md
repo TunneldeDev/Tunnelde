@@ -152,6 +152,10 @@ PR 策略按 Conventional Commits 验证标题和每个提交标题。两种贡�
 更新清单，缺少任一平台时不会公开。Linux 依赖安装与 CI 共用有界的软件源回退逻辑，
 保留 APT 签名验证，并在结束后恢复 runner 原有源配置。
 
+如果 GitHub 无法分配 Apple Silicon 运行器，在 **Release** 中恢复草稿时可勾选
+`use_intel_macos_runner`，改用 GitHub 托管的 Intel Mac 执行签名。
+安装包的目标架构、原生钥匙串测试和签名校验保持不变。
+
 编译器计时只作为可选 Actions 构建产物。原生辅助程序由 Tunnelde-agent 仓库独立版本化、构建和发布；插件市场仓库也有独立发布流程。辅助程序不会出现在桌面 Release 下载中。
 
 共享 Rust 安装动作使用 runner 自带的 rustup 和系统 Bash。CI、发布构建和构建性能测试在恢复缓存前安装稳定版 Rust 及所需组件和目标平台。安装失败时，runner 上的 rustup 会依次等待 10、20、30、60 秒后重试相同的安装。缺少 rustup 或重试耗尽时，任务失败。恢复旧版本发布时使用工作流提交中的安装动作，旧应用标签也能使用相同的重试机制。
