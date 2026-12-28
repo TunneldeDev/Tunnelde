@@ -56,6 +56,21 @@ test("recovery includes exactly one requested platform and cannot mutate future 
   }
 });
 
+test("a shared macOS packaging failure can be retried without rebuilding Linux or Windows", () => {
+  assert.deepEqual(
+    releasePlatforms("macos-all").map((item) => item.name),
+    ["macos-aarch64", "macos-x86_64"],
+  );
+  const workflow = yaml.load(
+    readFileSync(new URL("../../../.github/workflows/release.yml", import.meta.url), "utf8"),
+  );
+  assert(workflow.on.workflow_dispatch.inputs.platform.options.includes("macos-all"));
+  assert.equal(
+    workflow.jobs["cross-macos"].with.platform,
+    "${{ inputs.platform == 'macos-all' && 'all' || inputs.platform }}",
+  );
+});
+
 test("partial recovery keeps immutable source and complete publication checks", () => {
   const workflow = yaml.load(
     readFileSync(new URL("../../../.github/workflows/release.yml", import.meta.url), "utf8"),

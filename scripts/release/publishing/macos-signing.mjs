@@ -4,14 +4,16 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** An ad-hoc signature changes Keychain identity whenever the executable changes. */
 export function signingConfig(env) {
-  for (const name of [
-    "APPLE_CERTIFICATE",
-    "APPLE_CERTIFICATE_PASSWORD",
-    "APPLE_SIGNING_IDENTITY",
-    "MACOS_SIGNING_CERTIFICATE_SHA1",
-  ]) {
+  for (const name of ["APPLE_CERTIFICATE", "APPLE_CERTIFICATE_PASSWORD"]) {
+    if (!env[name]?.trim()) throw new Error(`macOS release signing requires ${name}`);
+  }
+  return keychainIdentity(env);
+}
+
+/** Once imported, the persistent identity and its pin suffice for signing and verification. */
+function keychainIdentity(env) {
+  for (const name of ["APPLE_SIGNING_IDENTITY", "MACOS_SIGNING_CERTIFICATE_SHA1"]) {
     if (!env[name]?.trim()) throw new Error(`macOS release signing requires ${name}`);
   }
   const fingerprint = env.MACOS_SIGNING_CERTIFICATE_SHA1;
@@ -26,7 +28,7 @@ export function signingConfig(env) {
 
 /** Verify the stable publisher identity, not just the integrity of an ad-hoc signature. */
 export function verifyBundle(bundle, identifier, env, run = execFileSync) {
-  const { fingerprint } = signingConfig(env);
+  const { fingerprint } = keychainIdentity(env);
   if (!identifier || /[^A-Za-z0-9.-]/.test(identifier))
     throw new Error("Invalid bundle identifier");
   const requirement = `=identifier "${identifier}" and anchor = H"${fingerprint}"`;

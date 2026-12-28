@@ -12,6 +12,10 @@ const env = {
   APPLE_SIGNING_IDENTITY: "Tunnelde Release Signing",
   MACOS_SIGNING_CERTIFICATE_SHA1: "A".repeat(40),
 };
+const keychainEnv = {
+  APPLE_SIGNING_IDENTITY: env.APPLE_SIGNING_IDENTITY,
+  MACOS_SIGNING_CERTIFICATE_SHA1: env.MACOS_SIGNING_CERTIFICATE_SHA1,
+};
 
 test("release signing requires a persistent certificate and its pinned fingerprint", () => {
   assert.equal(signingConfig(env).fingerprint, "A".repeat(40));
@@ -26,7 +30,7 @@ test("release signing requires a persistent certificate and its pinned fingerpri
 
 test("bundle verification requires the pinned signer and identifier, even if signature integrity passes", () => {
   let calls = 0;
-  verifyBundle("fixture.app", "com.tunnelde.app", env, (command, args) => {
+  verifyBundle("fixture.app", "com.tunnelde.app", keychainEnv, (command, args) => {
     calls++;
     assert.equal(command, "/usr/bin/codesign");
     assert.deepEqual(args, [
@@ -39,10 +43,18 @@ test("bundle verification requires the pinned signer and identifier, even if sig
     ]);
   });
   assert.equal(calls, 1);
-  assert.throws(() => verifyBundle("fixture.app", 'invalid"identifier', env));
+  assert.throws(() => verifyBundle("fixture.app", 'invalid"identifier', keychainEnv), /identifier/);
   assert.throws(
     () =>
-      verifyBundle("fixture.app", "com.tunnelde.app", env, () => {
+      verifyBundle("fixture.app", "com.tunnelde.app", {
+        ...keychainEnv,
+        MACOS_SIGNING_CERTIFICATE_SHA1: "",
+      }),
+    /MACOS_SIGNING_CERTIFICATE_SHA1/,
+  );
+  assert.throws(
+    () =>
+      verifyBundle("fixture.app", "com.tunnelde.app", keychainEnv, () => {
         throw new Error("wrong signer, ad-hoc signature or invalid bundle");
       }),
     /wrong signer/,
@@ -53,19 +65,25 @@ test("both macOS release architectures receive the persistent certificate withou
   const workflow = yaml.load(
     readFileSync(new URL("../../../.github/workflows/release.yml", import.meta.url), "utf8"),
   );
-  const build = workflow.jobs["package-macos"].steps.find(
-    (step) => step.name === "Bundle, sign and verify prebuilt macOS architectures",
-  );
-  assert.equal(build.env.APPLE_SIGNING_IDENTITY, "${{ secrets.APPLE_SIGNING_IDENTITY }}");
+  const packaging = workflow.jobs["package-macos"].steps;
+  const importer = packaging.find((step) => step.run?.includes("macos-signing.mjs import"));
+  const build = packaging.find((step) => step.run?.includes("tauri bundle"));
+  assert(importer && build && packaging.indexOf(importer) < packaging.indexOf(build));
+  // Tauri selects its own certificate importer even when these variables are empty.
+  assert(!("APPLE_CERTIFICATE" in build.env));
+  assert(!("APPLE_CERTIFICATE_PASSWORD" in build.env));
+  for (const name of Object.keys(keychainEnv)) {
+    assert.equal(build.env[name], `\${{ secrets.${name} }}`);
+  }
   const preflight = workflow.jobs.prepare.steps.find((step) =>
     step.run?.includes("macos-signing.mjs check-config"),
   );
-  const verification = workflow.jobs["package-macos"].steps.find((step) =>
-    step.run?.includes("macos-signing.mjs verify"),
-  );
   assert.equal(preflight.if, "inputs.platform == 'all' || startsWith(inputs.platform, 'macos-')");
-  assert.equal(verification.if, undefined);
-  for (const step of [preflight, verification]) {
+  assert.match(build.run, /macos-signing\.mjs verify/);
+  assert.equal(build.if, undefined);
+  assert(!build["continue-on-error"]);
+  assert.equal(importer.if, undefined);
+  for (const step of [preflight, importer]) {
     for (const name of Object.keys(env)) assert.equal(step.env[name], `\${{ secrets.${name} }}`);
     assert(!step["continue-on-error"]);
   }

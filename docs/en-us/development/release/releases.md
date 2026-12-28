@@ -300,7 +300,9 @@ source; neither changes tags or rebuilds public packages. Development concurrenc
 release-PR maintenance; Beta and version publication have independent workflow groups.
 
 If only one platform failed, dispatch **Release → Run workflow** with the same
-`existing_tag` and change `platform` from `all` to the failed platform. Recovery
+`existing_tag` and change `platform` from `all` to the failed platform. If the shared
+macOS packaging job failed before uploading either architecture, select `macos-all`
+to rebuild both Mac packages and retain the Windows and Linux assets. Recovery
 uses the current workflow's dependency installer and recovery tooling, while the
 application is built from the immutable tag. Successful draft assets from other
 platforms are retained. Complete desktop assets, signatures and updater metadata
