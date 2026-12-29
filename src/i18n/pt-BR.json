@@ -1338,7 +1338,7 @@
     "search": "Histórico de pesquisa",
     "empty": "Nenhum comando ainda",
     "count": "Comandos {{count}}",
-    "insert": "Inserir",
+    "run": "Executar comando",
     "delete": "Excluir",
     "open": "Abrir",
     "copyPath": "Copiar caminho",

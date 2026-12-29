@@ -1334,7 +1334,7 @@
     "search": "Suchverlauf",
     "empty": "Noch keine Befehle",
     "count": "{{count}}-Befehle",
-    "insert": "Einfügen",
+    "run": "Befehl ausführen",
     "delete": "Löschen",
     "open": "Öffnen",
     "copyPath": "Pfad kopieren",
