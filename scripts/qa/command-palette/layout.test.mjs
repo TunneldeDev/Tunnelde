@@ -314,6 +314,60 @@ async function resultIsVisible(list, result) {
   return row.y >= bounds.y - 1 && row.y + row.height <= bounds.y + bounds.height + 1;
 }
 
+test("filter completions stay readable and selectable in short and narrow palettes", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+    await page.goto(`${server.resolvedUrls.local[0]}${scene}?keyboard&locale=zh-CN`);
+    await page.getByRole("button", { name: "Open command palette" }).click();
+    const input = page.getByRole("combobox");
+    await input.fill(">@category:");
+    const list = page.locator(".td-search__completions");
+    const selected = list.getByRole("option", { selected: true });
+    for (const [width, height] of [
+      [640, 360],
+      [360, 640],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await input.press("ArrowUp");
+      await afterScroll(page);
+      await assertFocused(input, "The search field owns completion navigation");
+      assert.equal(
+        await input.getAttribute("aria-activedescendant"),
+        await selected.getAttribute("id"),
+      );
+      assert.ok((await selected.textContent()).includes("端口转发"));
+      assert.ok(await resultIsVisible(list, selected), "Wrapped selection is inside the popup");
+      const geometry = await list.evaluate((node) => ({
+        left: node.getBoundingClientRect().left,
+        right: node.getBoundingClientRect().right,
+        overflow: node.scrollWidth - node.clientWidth,
+      }));
+      assert.ok(geometry.left >= 0 && geometry.right <= width && geometry.overflow <= 1);
+      assert.ok(
+        await selected.evaluate((node) => {
+          const { x, width, bottom } = node.getBoundingClientRect();
+          return node.contains(document.elementFromPoint(x + width / 2, bottom - 2));
+        }),
+        "The dialog does not clip the active option",
+      );
+      await input.press("ArrowDown");
+      await afterScroll(page);
+      assert.ok(await resultIsVisible(list, selected));
+    }
+    await input.press("ArrowUp");
+    await page.setViewportSize({ width: 640, height: 360 });
+    await afterScroll(page);
+    assert.ok(await resultIsVisible(list, selected), "Resizing preserves the active row");
+    await input.press("Enter");
+    assert.equal(await input.inputValue(), '>@category:"Port Forwarding" ');
+    assert.equal(await list.count(), 0);
+    await assertFocused(input, "Accepting a completion keeps the palette open");
+  } finally {
+    await browser.close();
+  }
+});
+
 async function assertPointerSelection(page, input, list) {
   const selected = list.getByRole("option", { selected: true });
   const bounds = await list.boundingBox();

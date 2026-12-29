@@ -8,6 +8,7 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
   const {
     bodies,
     cacheKey,
+    currentView,
     load,
     locale,
     pageRef,
@@ -19,7 +20,6 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
     services,
     tabId,
     typeSelectStateRef,
-    visibleEntries,
   } = model;
 
   const focusFilter = (id: PaneId) => {
@@ -33,34 +33,22 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
     });
   };
 
-  const selectedEntries = (id: PaneId): FileEntry[] => {
-    const state = panesRef.current[id].state;
-    const chosen = new Set(state.selectedPaths);
-    return visibleEntries(id).filter((entry) => chosen.has(entry.path));
-  };
-
-  const primaryEntry = (id: PaneId): FileEntry | null => {
-    const state = panesRef.current[id].state;
-    const path = state.cursor ?? state.selectedPaths[state.selectedPaths.length - 1];
-    return visibleEntries(id).find((entry) => entry.path === path) ?? null;
-  };
+  const selectedEntries = (id: PaneId) => currentView(id).selected;
 
   const previewBrowser = (id: PaneId) => ({
     id: `${tabId ?? "files"}:${id}`,
-    paths: visibleEntries(id)
-      .filter((entry) => !entry.isDir)
-      .map((entry) => entry.path),
+    paths: currentView(id).previewPaths,
   });
 
   const selectEntry = (id: PaneId, entry: FileEntry, mode: "single" | "toggle" | "range") => {
     const state = panesRef.current[id].state;
-    const entries = visibleEntries(id);
     let next: string[];
     if (mode === "range" && state.anchor) {
-      const start = entries.findIndex((item) => item.path === state.anchor);
-      const end = entries.findIndex((item) => item.path === entry.path);
+      const { entries, positions } = currentView(id);
+      const start = positions.get(state.anchor);
+      const end = positions.get(entry.path);
       next =
-        start >= 0 && end >= 0
+        start !== undefined && end !== undefined
           ? entries.slice(Math.min(start, end), Math.max(start, end) + 1).map((item) => item.path)
           : [entry.path];
     } else if (mode === "toggle") {
@@ -83,8 +71,7 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
   };
 
   const selectAt = (id: PaneId, index: number, extend = false) => {
-    const entries = visibleEntries(id);
-    const entry = entries[index];
+    const entry = currentView(id).entries[index];
     if (!entry) {
       return;
     }
@@ -94,7 +81,7 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
   const selectByText = (id: PaneId, text: string, at: number) => {
     const { source, state } = panesRef.current[id];
     if (state.busy || state.creating || state.renaming || !state.listing) return;
-    const entries = visibleEntries(id);
+    const { entries, positions } = currentView(id);
     const scope = cacheKey(source, state.listing.path);
     const result = typeSelect(
       entries,
@@ -106,8 +93,8 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
       locale,
     );
     typeSelectStateRef.current[id] = result.state;
-    const entry = entries.find((entry) => entry.path === result.path);
-    if (entry) selectEntry(id, entry, "single");
+    const index = result.path === null ? undefined : positions.get(result.path);
+    if (index !== undefined) selectAt(id, index);
   };
 
   const navigate = (id: PaneId, path: string) => {
@@ -179,7 +166,6 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
     focusFilter,
     navigate,
     previewBrowser,
-    primaryEntry,
     selectAt,
     selectByText,
     selectEntry,

@@ -1334,7 +1334,7 @@
     "search": "검색 기록",
     "empty": "아직 명령이 없습니다",
     "count": "{{count}} 명령",
-    "insert": "삽입",
+    "run": "명령 실행",
     "delete": "삭제",
     "open": "열기",
     "copyPath": "경로 복사",

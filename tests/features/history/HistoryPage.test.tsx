@@ -67,7 +67,10 @@ describe("history changes from other views and plugins", () => {
   it("inserts on click and executes only once after a double click", async () => {
     render(<HistoryPage sessionId="session" />);
     const command = await screen.findByRole("button", { name: "first command" });
-    fireEvent.click(command, { detail: 1 });
+    expect(command.getAttribute("aria-describedby")).toBeTruthy();
+    const hint = document.getElementById(command.getAttribute("aria-describedby")!);
+    expect(hint?.textContent).toBe("history.clickHint");
+    fireEvent.click(command, { detail: 0 });
     await waitFor(() => expect(mocks.sshWrite).toHaveBeenCalledOnce());
     expect(atob(mocks.sshWrite.mock.calls[0]![1])).toBe("\u0015first command");
     expect(mocks.historyRecord).not.toHaveBeenCalled();
@@ -100,17 +103,18 @@ describe("history changes from other views and plugins", () => {
   it("updates recency when rerunning a command only with history recording enabled", async () => {
     render(<HistoryPage sessionId="session" />);
     await screen.findByText("first command");
-    fireEvent.click(screen.getByRole("button", { name: "history.insert" }));
+    fireEvent.click(screen.getByRole("button", { name: "history.run" }));
     await waitFor(() => expect(mocks.sshWrite).toHaveBeenCalledOnce());
+    expect(atob(mocks.sshWrite.mock.calls[0]![1])).toBe("\u0015first command\r");
     expect(mocks.historyRecord).not.toHaveBeenCalled();
     act(() =>
       useSettings.setState({ settings: { ...DEFAULT_SETTINGS, recordTerminalHistory: true } }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "history.insert" }));
+    fireEvent.click(screen.getByRole("button", { name: "history.run" }));
     await waitFor(() => expect(mocks.historyRecord).toHaveBeenCalledWith("one", "first command"));
     await waitFor(() => expect(mocks.historyList).toHaveBeenCalledTimes(2));
     mocks.sshWrite.mockRejectedValueOnce(new Error("disconnected"));
-    fireEvent.click(screen.getByRole("button", { name: "history.insert" }));
+    fireEvent.click(screen.getByRole("button", { name: "history.run" }));
     await waitFor(() => expect(mocks.toast).toHaveBeenCalled());
     expect(mocks.historyRecord).toHaveBeenCalledOnce();
   });
@@ -151,5 +155,67 @@ describe("history changes from other views and plugins", () => {
     act(() => useSsh.setState({ sessions: [session("two")] }));
     await waitFor(() => expect(screen.queryByText("first command")).toBeNull());
     expect(mocks.historyList).toHaveBeenLastCalledWith("two", 500);
+  });
+});
+
+describe("history feedback and recovery", () => {
+  it("distinguishes loading, no matches, and a host with no recorded commands", async () => {
+    let finishLoad!: (entries: HistoryEntry[]) => void;
+    mocks.historyList.mockReturnValueOnce(new Promise((resolve) => (finishLoad = resolve)));
+    render(<HistoryPage sessionId="session" />);
+    const status = screen.getByRole("status");
+    const search = screen.getByRole("textbox", { name: "history.search" });
+    const clear = screen.getByRole("button", { name: "history.clearTitle" }) as HTMLButtonElement;
+    expect(status.textContent).toBe("common.loading");
+    expect(clear.disabled).toBe(true);
+
+    fireEvent.change(search, { target: { value: "@command:missing" } });
+    expect(status.textContent).toBe("common.loading");
+    await act(async () => finishLoad([entry(1, "first command")]));
+    expect(status.textContent).toBe("common.noResults");
+    expect(clear.disabled).toBe(false);
+
+    fireEvent.change(search, { target: { value: "@command:first" } });
+    expect(status.textContent).toBe("history.count");
+    expect(screen.getByRole("button", { name: "first command" })).toBeTruthy();
+
+    mocks.historyList.mockResolvedValue([]);
+    act(() => window.dispatchEvent(new Event("tunnelde:history-changed")));
+    await waitFor(() => expect(status.textContent).toBe("history.empty"));
+    expect(clear.disabled).toBe(true);
+  });
+
+  it("keeps stale rows unavailable during failure and retry and returns focus to search", async () => {
+    render(<HistoryPage sessionId="session" />);
+    const command = (await screen.findByRole("button", {
+      name: "first command",
+    })) as HTMLButtonElement;
+    const run = screen.getByRole("button", { name: "history.run" }) as HTMLButtonElement;
+    const remove = screen.getByRole("button", { name: "history.delete" }) as HTMLButtonElement;
+    const search = screen.getByRole("textbox", { name: "history.search" }) as HTMLInputElement;
+    fireEvent.change(search, { target: { value: "@command:first" } });
+    mocks.historyList.mockRejectedValueOnce(new Error("Read failed"));
+    act(() => window.dispatchEvent(new Event("tunnelde:history-changed")));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Read failed");
+    for (const action of [command, run, remove]) expect(action.disabled).toBe(true);
+    expect(screen.getByRole("status").textContent).toBe("");
+
+    let finishRetry!: (entries: HistoryEntry[]) => void;
+    mocks.historyList.mockReturnValueOnce(new Promise((resolve) => (finishRetry = resolve)));
+    const retry = screen.getByRole("button", { name: "common.retry" });
+    retry.focus();
+    fireEvent.click(retry);
+    expect(document.activeElement).toBe(search);
+    expect(search.value).toBe("@command:first");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("common.loading");
+    for (const action of [command, run, remove]) expect(action.disabled).toBe(true);
+    expect(mocks.sshWrite).not.toHaveBeenCalled();
+
+    await act(async () => finishRetry([entry(1, "first command")]));
+    expect(screen.getByRole("status").textContent).toBe("history.count");
+    expect(document.activeElement).toBe(search);
+    for (const action of [command, run, remove]) expect(action.disabled).toBe(false);
   });
 });

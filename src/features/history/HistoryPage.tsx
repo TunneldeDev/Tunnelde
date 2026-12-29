@@ -1,6 +1,6 @@
 import { HISTORY_SEARCH_FIELDS } from "@/lib/search/definitions";
-import { CornerDownLeft, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { CircleAlert, Play, Trash2 } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button, IconButton } from "@/components/ui/form/Button";
@@ -9,7 +9,7 @@ import { matchesSearch, matchesSearchDate, parseSearchQuery } from "@/lib/search
 import { EmptyState } from "@/components/ui/display/Misc";
 import { encodeBase64 } from "@/lib/text/base64";
 import { notifyHistoryChanged, recordTerminalCommand } from "@/lib/session/history";
-import { presentError } from "@/lib/api/errors";
+import { presentError, translateError } from "@/lib/api/errors";
 import { formatRelative } from "@/lib/text/format";
 import { domainEvents } from "@/lib/events/domain";
 import { api } from "@/lib/api/ipc";
@@ -19,6 +19,7 @@ import { useSsh } from "@/store/session/ssh";
 import { toast } from "@/store/ui/toasts";
 import { HistorySurface } from "./HistorySurface";
 import { createHistoryStore } from "./historyStore";
+import "./history.css";
 
 const NO_ENTRIES: readonly HistoryEntry[] = Object.freeze([]);
 
@@ -27,6 +28,8 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
   const session = useSsh((state) => state.sessions.find((item) => item.id === sessionId) ?? null);
   const confirm = useDialogs((state) => state.confirm);
   const [query, setQuery] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const insertHint = useId();
   const hostId = session?.hostId ?? null;
   const store = useMemo(
     () =>
@@ -105,6 +108,15 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
   };
 
   const locale = i18n.resolvedLanguage ?? "en-US";
+  const error = snapshot.error ? translateError(snapshot.error) : null;
+  let status = "";
+  if (hostId && snapshot.busy) {
+    status = t("common.loading");
+  } else if (!error) {
+    if (!entries?.length) status = t("history.empty");
+    else if (!filtered.length) status = t("common.noResults");
+    else status = t("history.count", { count: filtered.length });
+  }
 
   return (
     <div className="history-page">
@@ -112,12 +124,13 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
         as="header"
         className="history-head"
         value={query}
+        inputRef={searchInput}
         spellCheck={false}
         placeholder={t("history.search")}
         aria-label={t("history.search")}
         onChange={setQuery}
         fields={HISTORY_SEARCH_FIELDS}
-        status={t("history.count", { count: filtered.length })}
+        status={<span role="status">{status}</span>}
         actions={
           <Button
             variant="ghost"
@@ -126,15 +139,23 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
             disabled={snapshot.busy || !!snapshot.error || !entries || entries.length === 0}
             onClick={() => clear()}
           >
-            {t("history.clear")}
+            {t("history.clearTitle")}
           </Button>
         }
       />
 
-      {snapshot.error ? (
+      {error ? (
         <div className="history-error" role="alert">
-          <span>{presentError(snapshot.error)}</span>
-          <Button variant="ghost" size="sm" onClick={store.refresh}>
+          <CircleAlert size={14} aria-hidden="true" />
+          <span>{error}</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              searchInput.current?.focus({ preventScroll: true });
+              store.refresh();
+            }}
+          >
             {t("common.retry")}
           </Button>
         </div>
@@ -146,7 +167,7 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
         query={query}
         entries={filtered}
         busy={snapshot.busy}
-        error={snapshot.error ? presentError(snapshot.error) : null}
+        error={error}
         actions={{
           validate,
           setQuery,
@@ -157,14 +178,15 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
         }}
       >
         <div className="history-list" aria-busy={snapshot.busy}>
-          {entries !== null && filtered.length === 0 ? (
-            <p className="history-empty">{t("history.empty")}</p>
-          ) : null}
+          <span id={insertHint} hidden>
+            {t("history.clickHint")}
+          </span>
           {filtered.map((entry) => (
             <div className="history-row" key={entry.id}>
               <button
                 type="button"
-                className="history-row__command history-row__insert"
+                className="history-row__insert"
+                aria-describedby={insertHint}
                 title={t("history.clickHint")}
                 disabled={snapshot.busy || !!snapshot.error}
                 onClick={(event) => {
@@ -180,14 +202,14 @@ export function HistoryPage({ sessionId }: { sessionId: string }) {
               <span className="history-row__time">{formatRelative(entry.executedAt, locale)}</span>
               <span className="history-row__actions">
                 <IconButton
-                  label={t("history.insert")}
+                  label={t("history.run")}
                   size="sm"
                   disabled={snapshot.busy || !!snapshot.error}
                   onClick={() =>
                     void insert(entry).catch((error) => toast(presentError(error), "error"))
                   }
                 >
-                  <CornerDownLeft size={12} />
+                  <Play size={13} />
                 </IconButton>
                 <IconButton
                   label={t("history.delete")}

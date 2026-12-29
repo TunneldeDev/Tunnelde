@@ -12,7 +12,9 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
+import { FullscreenPortal } from "@/components/ui/overlay/FullscreenPortal";
 import { IconButton } from "./Button";
+import { SearchCompletions } from "./SearchCompletions";
 import {
   clearSearchFilters,
   parseSearchQuery,
@@ -381,23 +383,15 @@ export function SearchField({
           }}
         />
         {showSuggestions ? (
-          <div className="td-search__completions" id={completionId} role="listbox">
-            {suggestions.map((suggestion, index) => (
-              <button
-                type="button"
-                role="option"
-                id={`${completionId}-${index}`}
-                aria-selected={index === highlighted}
-                className={index === highlighted ? "is-active" : undefined}
-                key={suggestion.key}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => chooseSuggestion(suggestion.syntax)}
-              >
-                <span className="td-search__completion-syntax">{suggestion.syntax.trim()}</span>
-                <span>{suggestion.label}</span>
-              </button>
-            ))}
-          </div>
+          <FullscreenPortal>
+            <SearchCompletions
+              id={completionId}
+              input={input}
+              options={suggestions}
+              highlighted={highlighted}
+              onChoose={chooseSuggestion}
+            />
+          </FullscreenPortal>
         ) : null}
       </span>
       {value && (
