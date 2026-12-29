@@ -8,6 +8,9 @@ type ControlMode = "ground" | "escape" | "csi" | "string" | "stringEscape";
 
 /** Track only the unfinished control sequence; completed output belongs to xterm. */
 function controlTail() {
+  // Only ESC and C1 introducers can leave ground. Skip ordinary output in one scan.
+  // eslint-disable-next-line no-control-regex
+  const possibleControl = /[\x1b\x90-\x9f]/g;
   let mode: ControlMode = "ground";
   let pending = "";
   let oversized = false;
@@ -19,47 +22,50 @@ function controlTail() {
   };
   return {
     consume(text: string) {
-      for (const character of text) {
-        const code = character.codePointAt(0)!;
+      let start = 0;
+      for (let i = 0; i < text.length; i++) {
+        if (mode === "ground" && text.charCodeAt(i) !== 0x1b) {
+          possibleControl.lastIndex = i;
+          if (!possibleControl.test(text)) return;
+          i = possibleControl.lastIndex - 1;
+        }
+        const code = text.charCodeAt(i);
         if (code === 0x18 || code === 0x1a || code === 0x9c) {
           clear();
           continue;
         }
         if (mode === "string" || mode === "stringEscape") {
-          if ((osc && code === 7) || (mode === "stringEscape" && character === "\\")) {
+          if ((osc && code === 7) || (mode === "stringEscape" && text[i] === "\\")) {
             clear();
             continue;
           }
           mode = code === 0x1b ? "stringEscape" : "string";
-        } else if (code === 0x1b) {
-          mode = "escape";
-          pending = "";
-          oversized = false;
-        } else if ([0x90, 0x98, 0x9b, 0x9d, 0x9e, 0x9f].includes(code)) {
-          mode = code === 0x9b ? "csi" : "string";
+        } else if (
+          code === 0x1b ||
+          (code >= 0x90 && [0x90, 0x98, 0x9b, 0x9d, 0x9e, 0x9f].includes(code))
+        ) {
+          mode = code === 0x1b ? "escape" : code === 0x9b ? "csi" : "string";
           osc = code === 0x9d;
+          start = i;
           pending = "";
           oversized = false;
         } else if (mode === "escape" && code >= 0x30 && code <= 0x7e) {
+          const character = text[i]!;
           if (character === "[") mode = "csi";
           else if (["]", "P", "X", "^", "_"].includes(character)) {
             mode = "string";
             osc = character === "]";
-          } else {
-            clear();
-            continue;
-          }
+          } else clear();
         } else if (mode === "csi" && code >= 0x40 && code <= 0x7e) {
           clear();
-          continue;
         }
-        if (mode !== "ground" && !oversized) {
-          pending += character;
-          if (pending.length > MAX_CONTROL_BYTES) {
-            pending = "";
-            oversized = true;
-          }
-        }
+      }
+      // Only copy an unfinished suffix. A sequence from a previous packet starts at zero.
+      if (mode !== "ground" && !oversized) {
+        if (pending.length + (text.length - start) > MAX_CONTROL_BYTES) {
+          pending = "";
+          oversized = true;
+        } else pending += text.slice(start);
       }
     },
     snapshot() {
