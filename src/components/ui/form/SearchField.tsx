@@ -2,6 +2,7 @@ import { Funnel, Search, X } from "lucide-react";
 import {
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useId,
   useRef,
   useState,
@@ -201,6 +202,7 @@ export function SearchField({
 }: SearchFieldProps) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
+  const display = useRef<HTMLSpanElement>(null);
   const blurTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const completionId = useId();
   const [focused, setFocused] = useState(false);
@@ -216,6 +218,15 @@ export function SearchField({
   const token = lastQueryToken(completionText);
   const completionOffset = value.length - completionText.length;
   const definitions = fields ?? legacyFields(filterKeys, presets, completions);
+  const parts =
+    !composing && completionText.includes("@") ? searchQueryParts(completionText, definitions) : [];
+  const showHighlights = parts.some((part) => part.filter);
+  // The browser can move the caret without changing the value (Home, End or selection).
+  // Re-sync when highlighting first appears, including after native IME composition.
+  useLayoutEffect(() => {
+    if (showHighlights && input.current && display.current)
+      display.current.scrollLeft = input.current.scrollLeft;
+  }, [showHighlights, value]);
   const completionFields = definitions.map((field) => ({
     ...field,
     label: t(field.label ?? `searchUi.${field.key}`, { defaultValue: field.key }),
@@ -305,21 +316,33 @@ export function SearchField({
   return (
     <div className={cn("td-search", className)} role="search">
       <Search size={14} aria-hidden="true" />
-      <span className={cn("td-search__input-wrap", composing && "is-composing")}>
-        <span className="td-search__query-display" aria-hidden="true">
-          {searchQueryParts(value, definitions).map((part, index) =>
-            part.filter ? (
-              <span className="td-search__query-value" key={index}>
-                {part.text}
-              </span>
-            ) : (
-              <span key={index}>{part.text}</span>
-            ),
-          )}
+      <span className="td-search__input-wrap">
+        <span
+          className="td-search__query-display"
+          aria-hidden="true"
+          hidden={!showHighlights}
+          ref={display}
+        >
+          {showHighlights && value.slice(0, completionOffset)}
+          {showHighlights &&
+            parts.map((part, index) =>
+              part.filter ? (
+                <span className="td-search__query-value" key={index}>
+                  {part.text}
+                </span>
+              ) : (
+                <span key={index}>{part.text}</span>
+              ),
+            )}
         </span>
         <input
           {...props}
           onKeyDown={handleKeyDown}
+          onScroll={(event) => {
+            if (showHighlights && display.current)
+              display.current.scrollLeft = event.currentTarget.scrollLeft;
+            props.onScroll?.(event);
+          }}
           className={cn("td-input", inputClassName)}
           type={props.type ?? "text"}
           ref={input}
