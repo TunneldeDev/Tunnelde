@@ -36,8 +36,7 @@ export function useSftpEntryActions({
   discoverMountedFileActions,
   revealMountedFile,
   pageRef,
-  primaryEntry,
-  selectedEntries,
+  currentView,
   setActive,
   activateColumn,
   selectEntry,
@@ -45,7 +44,6 @@ export function useSftpEntryActions({
   toggleHidden,
   travel,
   requested,
-  visibleEntries,
   selectAt,
   typeSelectStateRef,
   selectByText,
@@ -75,8 +73,7 @@ export function useSftpEntryActions({
   discoverMountedFileActions: ReturnType<typeof useSftpPageModel>["discoverMountedFileActions"];
   revealMountedFile: ReturnType<typeof useSftpPageModel>["revealMountedFile"];
   pageRef: ReturnType<typeof useSftpPageModel>["pageRef"];
-  primaryEntry: ReturnType<typeof useSftpPageSelection>["primaryEntry"];
-  selectedEntries: ReturnType<typeof useSftpPageSelection>["selectedEntries"];
+  currentView: ReturnType<typeof useSftpPageModel>["currentView"];
   setActive: ReturnType<typeof useSftpPageModel>["setActive"];
   activateColumn: ReturnType<typeof useSftpPageSelection>["activateColumn"];
   selectEntry: ReturnType<typeof useSftpPageSelection>["selectEntry"];
@@ -84,7 +81,6 @@ export function useSftpEntryActions({
   toggleHidden: (id: PaneId) => void;
   travel: ReturnType<typeof useSftpPageSelection>["travel"];
   requested: ReturnType<typeof useSftpPageModel>["requested"];
-  visibleEntries: ReturnType<typeof useSftpPageModel>["visibleEntries"];
   selectAt: ReturnType<typeof useSftpPageSelection>["selectAt"];
   typeSelectStateRef: ReturnType<typeof useSftpPageModel>["typeSelectStateRef"];
   selectByText: ReturnType<typeof useSftpPageSelection>["selectByText"];
@@ -266,10 +262,11 @@ export function useSftpEntryActions({
         ancestorIndex >= 0
           ? (state.ancestors[ancestorIndex + 1] ?? state.listing)?.path
           : undefined;
+      const view = currentView(id);
       const primary = ancestor
         ? (ancestor.entries.find((entry) => entry.path === branch) ?? null)
-        : primaryEntry(id);
-      const selected = ancestor ? (primary ? [primary] : []) : selectedEntries(id);
+        : view.primary;
+      const selected = ancestor ? (primary ? [primary] : []) : view.selected;
       const control = !!event.target.closest("button, a, [role=separator], [role=combobox]");
       const text =
         isTextTarget(event.target) && !event.target.classList.contains("sftp-type-select");
@@ -337,7 +334,7 @@ export function useSftpEntryActions({
           else if (action === "parent" && state.listing)
             navigate(id, parentOf(ancestor?.path ?? state.listing.path));
           else if (action === "selectAll") {
-            const entries = visibleEntries(id);
+            const { entries } = currentView(id);
             patch(id, {
               selectedPaths: entries.map((item) => item.path),
               anchor: entries[0]?.path ?? null,
@@ -372,10 +369,8 @@ export function useSftpEntryActions({
     )
       return;
     const state = panesRef.current[id].state;
-    const entries = visibleEntries(id);
-    const primary = primaryEntry(id);
-    const index = primary ? entries.findIndex((item) => item.path === primary.path) : -1;
     if (state.busy || event.ctrlKey || event.metaKey || event.altKey) return;
+    const { entries, primary, primaryIndex: index } = currentView(id);
     if (
       panesRef.current[id].view.filesLayout === "columns" &&
       event.key === "ArrowRight" &&

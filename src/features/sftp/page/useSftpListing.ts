@@ -9,9 +9,14 @@ import { columnAncestors } from "@/lib/files/navigation";
 import { parentOf, sameSource } from "@/lib/files/dnd";
 import { createPrefetchQueue } from "@/lib/files/prefetch";
 
-import type { createGroupedFileViewSelector } from "@/lib/files/view";
 import type { RefObject } from "react";
-import { revealDirectory, type PaneId, type PaneModel, type PaneState } from "./model";
+import {
+  revealDirectory,
+  type createPaneViewSelector,
+  type PaneId,
+  type PaneModel,
+  type PaneState,
+} from "./model";
 export function useSftpListing({
   services,
   viewSelectors,
@@ -27,7 +32,7 @@ export function useSftpListing({
   mountedRef,
 }: {
   services: FilePageServices;
-  viewSelectors: Record<PaneId, ReturnType<typeof createGroupedFileViewSelector>>;
+  viewSelectors: Record<PaneId, ReturnType<typeof createPaneViewSelector>>;
   panesRef: RefObject<Record<PaneId, PaneModel>>;
   prefetchCollatorRef: RefObject<Intl.Collator>;
   fs: FilePageServices["fs"];
@@ -103,14 +108,7 @@ export function useSftpListing({
       const count = preferences.preloadCount;
       const targets = [
         parentOf(listing.path),
-        ...viewSelectors[id](
-          listing.entries,
-          panesRef.current[id].view,
-          prefetchCollatorRef.current,
-          panesRef.current[id].state.revealedPaths,
-          { query: panesRef.current[id].state.filter, kind: panesRef.current[id].state.filterKind },
-          panesRef.current[id].state.collapsedGroups,
-        )
+        ...viewSelectors[id](panesRef.current[id], prefetchCollatorRef.current, listing)
           .entries.filter((entry) => entry.isDir)
           .slice(0, count)
           .map((entry) => entry.path),
