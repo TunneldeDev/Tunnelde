@@ -83,6 +83,8 @@ Adjacent host folders share contiguous row spacing in both comfortable and compa
 
 Command category details and completion labels follow the current application language without a category prefix. Category presets insert the published English `@category:` values, including quoted `"Port Forwarding"`. Private search metadata preserves English raw and quoted searches and also matches the current localized category.
 
+Shared search fields scroll highlighted filter values with the caret, including after a command palette mode prefix. While an input method composes text, only the native input displays the query. Highlighting resumes at the same horizontal position when composition ends.
+
 The marketplace lists installed plugins first, including disabled ones. It matches both plugin ID and source before pagination and keeps catalogue order within each group. Installing or removing a plugin updates integrated and floating lists.
 
 When a marketplace detail conflicts with an installed package's source, including a local ZIP installation, it offers a direct action to open the installed plugin's details. Those details show the installed package identity and retain enablement and confirmed uninstall controls; the conflicting catalogue cannot install, update or run that package.

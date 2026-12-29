@@ -238,6 +238,42 @@ async function afterScroll(page) {
   );
 }
 
+test("long search qualifiers track the caret without painting over IME composition", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
+    await page.goto(`${server.resolvedUrls.local[0]}${scene}?keyboard&locale=zh-CN`);
+    await page.getByRole("button", { name: "Open command palette" }).click();
+    const input = page.getByRole("combobox");
+    await input.fill("> " + "folder 目录 ".repeat(24) + "@id:page.welcome");
+    await page.evaluate(() => document.fonts.ready);
+    const display = page.locator(".td-search__query-display");
+    const value = display.locator(".td-search__query-value");
+    assert.equal(await value.textContent(), "page.welcome");
+    for (const key of ["End", "Home", "End"]) {
+      await input.press(key);
+      await afterScroll(page);
+      const scroll = await input.evaluate((node) => node.scrollLeft);
+      assert.equal(scroll > 0, key === "End");
+      const offset = await display.evaluate((node) => node.scrollLeft);
+      assert.ok(Math.abs(scroll - offset) <= 1, `${key}: input ${scroll}, highlight ${offset}`);
+      if (key === "End") {
+        const bounds = await input.boundingBox();
+        const suffix = await value.boundingBox();
+        assert.ok(suffix.x >= bounds.x && suffix.x + suffix.width <= bounds.x + bounds.width + 1);
+      }
+    }
+    await input.dispatchEvent("compositionstart", { data: "中" });
+    assert.equal(await display.isVisible(), false, "Only the native input paints IME text");
+    await input.dispatchEvent("compositionend", { data: "中" });
+    await afterScroll(page);
+    assert.ok(await value.isVisible());
+    await assertFocused(input, "Composition keeps native field focus");
+  } finally {
+    await browser.close();
+  }
+});
+
 for (const viewport of [
   { width: 1280, height: 900 },
   { width: 500, height: 480 },
