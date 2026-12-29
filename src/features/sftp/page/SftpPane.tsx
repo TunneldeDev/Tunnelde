@@ -63,8 +63,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
   const source = model.source;
   const view = model.view;
   const fileView = renderedEntries[id];
-  const entries = fileView.entries;
-  const positions = new Map(entries.map((entry, index) => [entry.path, index]));
+  const { entries, positions, selectedSet, selected, primary, primaryIndex } = fileView;
   const groupLabel = (key: string) => {
     if (view.filesGroupBy === "type")
       return key === "folders"
@@ -89,17 +88,12 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
   };
   const renaming = state.renaming;
   const creating = state.creating;
-  const selectedSet = new Set(state.selectedPaths);
   const highlightSource = fileHighlightSource(source);
-  const selectedCount = entries.filter((entry) => selectedSet.has(entry.path)).length;
+  const selectedCount = selected.length;
   const cutSet =
     clip?.action === "cut" && sameSource(clip.source, source)
       ? new Set(clip.items.map((item) => item.path))
       : new Set<string>();
-  const primary =
-    entries.find(
-      (item) => item.path === (state.cursor ?? state.selectedPaths[state.selectedPaths.length - 1]),
-    ) ?? null;
 
   const rowContext = {
     columnView,
@@ -357,9 +351,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
               aria-busy={state.busy}
               aria-label={t("sftp.title")}
               aria-activedescendant={
-                primary
-                  ? `${instanceId}-${id}-row-${entries.findIndex((item) => item.path === primary.path)}`
-                  : undefined
+                primary ? `${instanceId}-${id}-row-${primaryIndex}` : undefined
               }
               onKeyDown={(event) => onKeyDown(event, id)}
               onFocus={(event) => {
