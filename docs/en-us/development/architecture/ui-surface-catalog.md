@@ -89,6 +89,8 @@ When a marketplace detail conflicts with an installed package's source, includin
 
 Marketplace search declares its fields and finite values once. The same declaration drives parsing, the field menu, value completion and value-only highlighting. Dynamic high-cardinality tags remain manually enterable through `@tag:` or selectable from a result card.
 
+The shared filter completion list opens above or below the search field within the window. Long labels wrap, arrow keys reveal the active option, and resizing keeps it in view. Focus stays in the input while choosing a suggestion.
+
 ## Connection methods
 
 Welcome and the command palette open `features/connect/methods/ConnectionMethodsDialog.tsx`
