@@ -58,10 +58,9 @@ Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
   configurable: true,
   value(contextId: string, ...args: unknown[]) {
     const stack = new Error().stack ?? "";
-    if (stack.includes("@xterm+")) {
-      return contextId === "2d"
-        ? xtermCanvasContext
-        : null;
+    // pnpm can expose a virtual-store path or a hoisted scoped package.
+    if (stack.includes("@xterm+") || /[/\\]node_modules[/\\]@xterm[/\\]/.test(stack)) {
+      return contextId === "2d" ? xtermCanvasContext : null;
     }
     return Reflect.apply(nativeCanvasGetContext, this, [contextId, ...args]);
   },
