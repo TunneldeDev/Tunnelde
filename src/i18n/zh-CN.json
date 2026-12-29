@@ -1427,7 +1427,7 @@
     "search": "搜索历史",
     "empty": "暂无命令记录",
     "count": "{{count}} 条",
-    "insert": "插入",
+    "run": "执行命令",
     "delete": "删除",
     "open": "打开",
     "copyPath": "复制路径",

@@ -55,13 +55,9 @@ export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: 
 
   const model = panes[id];
   const { state, source, view } = model;
-  const entries = renderedEntries[id].entries;
-  const selectedSet = new Set(state.selectedPaths);
-  const selectedCount = entries.filter((entry) => selectedSet.has(entry.path)).length;
-  const previewTarget =
-    selectedCount === 1
-      ? entries.find((entry) => selectedSet.has(entry.path) && !entry.isDir)
-      : undefined;
+  const { selected } = renderedEntries[id];
+  const selectedCount = selected.length;
+  const previewTarget = selectedCount === 1 && !selected[0]?.isDir ? selected[0] : undefined;
   const draft = state.draft ?? pathForEditing(state.listing?.path ?? "", source);
   return (
     <>

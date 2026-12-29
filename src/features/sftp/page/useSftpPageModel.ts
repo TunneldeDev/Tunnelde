@@ -6,13 +6,13 @@ import { useTranslation } from "react-i18next";
 
 import { useColumnReorder } from "@/components/ui/display/useColumnReorder";
 
-import type { FileEntry, FsSource } from "@/lib/api/types";
+import type { FsSource } from "@/lib/api/types";
 import { type FilesChanged } from "@/lib/events/domain";
 import { type TypeSelectState } from "@/lib/files/typeSelect";
 
 import { LOCAL_SOURCE, sourceKey } from "@/lib/files/fs";
 import { fileViewPreferenceKey } from "@/lib/files/preferences";
-import { createGroupedFileViewSelector, type FileViewPreferences } from "@/lib/files/view";
+import type { FileViewPreferences } from "@/lib/files/view";
 
 import { useContextMenu } from "@/store/ui/contextMenu";
 
@@ -21,7 +21,7 @@ import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import {
   EMPTY,
-  NO_ENTRIES,
+  createPaneViewSelector,
   other,
   PANE_IDS,
   SINGLE_PANE_IDS,
@@ -115,7 +115,7 @@ export function useSftpPageModel({
     prefetchCollator.current = collator;
   }, [collator]);
   const viewSelectors = useMemo(
-    () => ({ a: createGroupedFileViewSelector(), b: createGroupedFileViewSelector() }),
+    () => ({ a: createPaneViewSelector(), b: createPaneViewSelector() }),
     [],
   );
 
@@ -438,52 +438,21 @@ export function useSftpPageModel({
 
   const renderedEntries = useMemo(
     () => ({
-      a: viewSelectors.a(
-        panes.a.state.listing?.entries ?? NO_ENTRIES,
-        panes.a.view,
-        collator,
-        panes.a.state.revealedPaths,
-        { query: panes.a.state.filter, kind: panes.a.state.filterKind },
-        panes.a.state.collapsedGroups,
-      ),
-      b: viewSelectors.b(
-        panes.b.state.listing?.entries ?? NO_ENTRIES,
-        panes.b.view,
-        collator,
-        panes.b.state.revealedPaths,
-        { query: panes.b.state.filter, kind: panes.b.state.filterKind },
-        panes.b.state.collapsedGroups,
-      ),
+      a: viewSelectors.a(panes.a, collator),
+      b: viewSelectors.b(panes.b, collator),
     }),
     [panes, collator, viewSelectors],
   );
 
-  const visibleEntries = (id: PaneId): FileEntry[] => {
-    const state = panesRef.current[id].state;
-    return viewSelectors[id](
-      state.listing?.entries ?? NO_ENTRIES,
-      panesRef.current[id].view,
-      collator,
-      state.revealedPaths,
-      { query: state.filter, kind: state.filterKind },
-      state.collapsedGroups,
-    ).entries;
-  };
+  // Column activation can replace the listing before the same event selects a row.
+  const currentView = (id: PaneId) => viewSelectors[id](panesRef.current[id], collator);
 
   const updateView = useCallback(
     (id: PaneId, change: Partial<FileViewPreferences>, stateChange: Partial<PaneState> = {}) => {
       const current = panesRef.current[id];
       const view = { ...current.view, ...change };
       const state = { ...current.state, revealedPaths: [], ...stateChange };
-      const entries = viewSelectors[id](
-        state.listing?.entries ?? NO_ENTRIES,
-        view,
-        collator,
-        state.revealedPaths,
-        { query: state.filter, kind: state.filterKind },
-        state.collapsedGroups,
-      ).entries;
-      const visible = new Set(entries.map((entry) => entry.path));
+      const { positions: visible } = viewSelectors[id]({ ...current, view, state }, collator);
       const next = {
         ...panesRef.current,
         [id]: {
@@ -522,6 +491,7 @@ export function useSftpPageModel({
     columnScroll,
     confirm,
     copyText,
+    currentView,
     dateFormatter,
     discoverMountedFileActions,
     dropTarget,
@@ -588,7 +558,6 @@ export function useSftpPageModel({
     typeSelectStateRef: typeSelectState,
     updateView,
     viewSelectors,
-    visibleEntries,
     visiblePaneIds,
     watchCutCompletion,
   };
