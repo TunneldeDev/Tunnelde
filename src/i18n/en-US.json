@@ -1427,7 +1427,7 @@
     "search": "Search history",
     "empty": "No commands yet",
     "count": "{{count}} commands",
-    "insert": "Insert",
+    "run": "Run command",
     "delete": "Delete",
     "open": "Open",
     "copyPath": "Copy path",

@@ -1335,7 +1335,7 @@
     "search": "搜尋紀錄",
     "empty": "尚無命令",
     "count": "{{count}} 指令",
-    "insert": "插入",
+    "run": "執行命令",
     "delete": "刪除",
     "open": "打開",
     "copyPath": "複製路徑",
