@@ -90,14 +90,30 @@ The following tables show the default bindings.
 | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` | Cut, copy and paste files in the file panes           |
 | `Ctrl+S`                       | Save the open remote file                             |
 
-On macOS, the Command key also works for these actions. In a terminal,
-ordinary Control shortcuts stay available to the shell, including `Ctrl+K`,
-`Ctrl+N`, `Ctrl+B`, `Ctrl+W`, `Ctrl+\` and Control with a number. Use
-`F1` or `Ctrl+Shift+P` for Quick Access, `Ctrl+Shift+N` for a new host,
-`Cmd+W` on macOS or `Ctrl+Shift+W` to close the terminal tab/group.
-Settings, tab switching and font-size shortcuts remain available in terminals.
-Custom workbench Control shortcuts in terminals require Shift unless the
-command is Settings, Keyboard Shortcuts, tab switching or font sizing. Plugin
+**When a terminal has focus**
+
+On Windows, `Ctrl+W` closes the active tab. Closing the last panel using an SSH
+session in the main window follows **Disconnect when closing a session panel**.
+In a detached window, `Ctrl+W` returns the terminal to the main window with the
+same SSH session, just like the tab's close button. In the main window,
+`Ctrl+Shift+W` closes the focused pane when split.
+Holding either shortcut closes only one tab or pane per press.
+`Ctrl+1` through `Ctrl+9` select a visible tab in the focused group. If that
+position is empty, the terminal keeps the key. To send `Ctrl+W` to the shell
+for word deletion, reassign or remove **Close tab** (`tab.close`) in
+**Settings → Keyboard Shortcuts**.
+
+On macOS, use Command for workbench actions, including `Cmd+W` to close a tab.
+On macOS and Linux, `Ctrl+W` and `Ctrl+1` through `Ctrl+9` stay available to
+the shell by default. On Linux, `Ctrl+Shift+W` closes the focused pane or the
+active tab in an unsplit workspace.
+
+The shell keeps `Ctrl+K`, `Ctrl+N`, `Ctrl+B` and `Ctrl+\`. In the main window,
+use `F1` or `Ctrl+Shift+P` for Quick Access and `Ctrl+Shift+N` for a new host.
+Settings, tab switching and font-size shortcuts remain available.
+Custom workbench Control shortcuts in terminals normally require Shift.
+Exceptions include Settings, Keyboard Shortcuts, next/previous tab, font sizing
+and, on Windows, closing a tab and selecting a tab by number. Plugin
 commands can also receive their registered shortcuts without Shift when the
 terminal's own handling does not take precedence.
 Dialogs and input composition take precedence over workspace shortcuts.

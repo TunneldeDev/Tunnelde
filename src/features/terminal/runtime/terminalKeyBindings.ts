@@ -9,9 +9,11 @@ import type { Terminal } from "@xterm/xterm";
 import type { TerminalViewServices } from "./terminalViewServices";
 
 import { shortcutMatches } from "@/lib/keyboard/registry";
+import { terminalWindowTabCommands } from "@/lib/keyboard/tabNavigation";
 import type { RefObject } from "react";
 import { terminalSequenceFor } from "./terminalKeyboard";
 import { terminalUsesEnhancedKeyboard } from "./terminalState";
+
 
 export function bindTerminalKeys({
   instance,
@@ -94,17 +96,21 @@ export function bindTerminalKeys({
   const routeScoped = (event: KeyboardEvent) => {
     const previous = routed.get(event);
     if (previous) return previous;
+    const { runTabCommand, settings } = serviceRef.current;
+    const { keyboardShortcuts, shortcutRules } = settings.read();
     const result =
       event.defaultPrevented ||
       event.isComposing ||
       event.keyCode === 229 ||
       serviceRef.current.dialogOpen()
         ? { handled: false, consumed: false }
-        : executeShortcutCandidates(
-            event,
-            terminalCandidates(event),
-            serviceRef.current.settings.read().shortcutRules,
-          );
+        : runTabCommand && event.target instanceof Element
+          ? dispatchShortcuts(event, true, {
+              keyboardShortcuts,
+              shortcutRules,
+              workbench: { ids: terminalWindowTabCommands, run: runTabCommand },
+            })
+          : executeShortcutCandidates(event, terminalCandidates(event), shortcutRules);
     routed.set(event, result);
     return result;
   };

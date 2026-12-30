@@ -12,6 +12,8 @@ import { useWindowViews, windowViews } from "@/lib/panels/native/windowViews";
 import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { NativePanelView } from "@/components/layout/panels/NativePanelView";
 import { useLocalPanelScope } from "@/lib/panels/local/localWorkspaceScope";
+import { visibleLocalPanelLayout } from "@/lib/panels/local/localWorkspace";
+import { tabNavigationTarget } from "@/lib/keyboard/tabNavigation";
 import { movePanelToWindow } from "@/lib/panels/native/windowMoves";
 import { isTauri } from "@/lib/api/ipc";
 import { toast } from "@/store/ui/toasts";
@@ -61,6 +63,24 @@ function TerminalRenderer({
   active,
 }: NativeViewProps & { model: TerminalWindowModel; active: boolean }) {
   const [binding] = useState(() => createTerminalViewBinding(client, record, model));
+  const local = useLocalPanelScope();
+  const runTabCommand = (id: string) => {
+    if (!local || !active || !record.lease || record.staged || record.moving) return false;
+    const { groups, floating } = visibleLocalPanelLayout(local.workspace.store.getState());
+    const group = groups.find((item) => item.active === record.panelId);
+    if (!group && !floating.includes(record.panelId)) return false;
+    if (id === "tab.close") {
+      // Match the satellite close button: return this view without disconnecting its PTY.
+      void movePanelToWindow(record.panelId, "main", record.lease).catch((error) =>
+        toast(presentError(error), "error"),
+      );
+      return true;
+    }
+    const target = group && tabNavigationTarget(id, group.panels, group.active);
+    if (!target) return false;
+    if (target !== record.panelId) local.workspace.activate(target);
+    return true;
+  };
   useLayoutEffect(() => {
     binding.mount();
     return () => binding.dispose();
@@ -76,6 +96,7 @@ function TerminalRenderer({
       active={active && !record.staged}
       services={{
         ...binding.services,
+        runTabCommand: local && model.platform === "windows" ? runTabCommand : undefined,
         session: model.terminal.session,
         disconnecting: model.terminal.disconnecting,
         closed: model.terminal.closed,

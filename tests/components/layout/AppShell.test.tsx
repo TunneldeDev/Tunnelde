@@ -318,7 +318,8 @@ describe("scoped plugin shortcut conflicts", () => {
 });
 
 describe("AppShell terminal shortcut ownership", () => {
-  function terminal() {
+  function terminal(platform?: string) {
+    if (platform) vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
     const { container } = render(<AppShell />);
     const host = document.createElement("div");
     host.className = "terminal-host";
@@ -363,31 +364,163 @@ describe("AppShell terminal shortcut ownership", () => {
     expect(useWorkspace.getState().tabs.some((tab) => tab.kind === "settings")).toBe(true);
   });
 
-  it("passes shell editing, tmux, SIGQUIT, remote control chords and AltGr through", () => {
-    const input = terminal();
-    const keys: KeyboardEventInit[] = [
-      ...["k", "n", "b", "w", "\\", "1", "2"].map((key) => ({ key })),
-      { key: "K", shiftKey: true },
-      { key: "|", shiftKey: true },
-      { key: "n", altKey: true },
-      { key: "1", altKey: true },
-    ];
-    for (const key of keys) {
-      const event = new KeyboardEvent("keydown", {
-        bubbles: true,
-        cancelable: true,
-        ctrlKey: true,
-        ...key,
-      });
-      fireEvent(input, event);
-      expect(event.defaultPrevented, `Ctrl chord ${key.key}`).toBe(false);
-    }
-    expect(useWorkspace.getState().tabs).toHaveLength(3);
+  it("closes only the active Windows terminal tab before xterm receives the key, even on repeat", () => {
+    const input = terminal("Win32");
+    const xterm = vi.fn();
+    input.addEventListener("keydown", xterm, true);
+    input.focus();
+    const chord = { key: "w", code: "KeyW", ctrlKey: true };
+    expect(fireEvent.keyDown(input, chord)).toBe(false);
+    expect(useWorkspace.getState().activeId).toBe("terminal:b");
+    expect(fireEvent.keyDown(input, { ...chord, repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(input, { ...chord, ctrlKey: false, repeat: true })).toBe(false);
+    expect(xterm).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(input, { key: "w", code: "KeyW" })).toBe(true);
+    expect(xterm).toHaveBeenCalledOnce();
+    expect(useWorkspace.getState().tabs.map((tab) => tab.id)).toEqual(["terminal:b", "terminal:c"]);
     expect(useWorkspace.getState().panes).toHaveLength(2);
-    expect(useNavigation.getState().sidebarVisible).toBe(true);
-    expect(useDialogs.getState().dialog.kind).toBe("none");
-    expect(screen.queryByTestId("command-palette")).toBeNull();
   });
+
+  it("does not close a different tab selected by a higher priority binding on the same key", () => {
+    useSettings.setState({
+      settings: {
+        ...DEFAULT_SETTINGS,
+        keyboardShortcuts: { "tab.focus2": ["Mod+W"] },
+        shortcutRules: { "tab.focus2": { "Mod+W": { priority: 100, propagation: "consume" } } },
+      },
+    });
+    const input = terminal("Win32");
+    expect(fireEvent.keyDown(input, { key: "w", ctrlKey: true })).toBe(false);
+    expect(useWorkspace.getState().activeId).toBe("terminal:b");
+    expect(useWorkspace.getState().tabs).toHaveLength(3);
+  });
+
+  it("switches Windows terminal tabs by number in the current group and yields absent targets", () => {
+    const input = terminal("Win32");
+    expect(fireEvent.keyDown(input, { key: "2", code: "Digit2", ctrlKey: true })).toBe(false);
+    expect(useWorkspace.getState().activeId).toBe("terminal:b");
+    expect(fireEvent.keyDown(input, { key: "2", code: "Digit2", repeat: true })).toBe(false);
+    fireEvent.blur(window);
+    expect(fireEvent.keyDown(input, { key: "2", code: "Digit2", repeat: true })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: "1", ctrlKey: true })).toBe(false);
+    expect(useWorkspace.getState().activeId).toBe("terminal:a");
+    expect(fireEvent.keyDown(input, { key: "3", ctrlKey: true })).toBe(true);
+    expect(useWorkspace.getState().activeId).toBe("terminal:a");
+  });
+
+  it("honors remapping and disabling Windows tab shortcuts without reserving their old chords", () => {
+    useSettings.setState({
+      settings: {
+        ...DEFAULT_SETTINGS,
+        keyboardShortcuts: { "tab.close": ["Mod+Alt+Q"], "tab.focus2": [] },
+      },
+    });
+    const input = terminal("Win32");
+    expect(fireEvent.keyDown(input, { key: "w", ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: "2", ctrlKey: true })).toBe(true);
+    const altGr = new KeyboardEvent("keydown", {
+      key: "@",
+      code: "KeyQ",
+      ctrlKey: true,
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    vi.spyOn(altGr, "getModifierState").mockImplementation((key) => key === "AltGraph");
+    expect(fireEvent(input, altGr)).toBe(true);
+    expect(useWorkspace.getState().activeId).toBe("terminal:a");
+    expect(fireEvent.keyDown(input, { key: "q", ctrlKey: true, altKey: true })).toBe(false);
+    expect(useWorkspace.getState().activeId).toBe("terminal:b");
+  });
+
+  it("allows repeated tab cycling but keeps a held Tab out of the newly focused shell", () => {
+    const input = terminal("Win32");
+    const chord = { key: "Tab", code: "Tab", ctrlKey: true };
+    expect(fireEvent.keyDown(input, chord)).toBe(false);
+    expect(useWorkspace.getState().activeId).toBe("terminal:b");
+    expect(fireEvent.keyDown(input, { ...chord, repeat: true })).toBe(false);
+    expect(useWorkspace.getState().activeId).toBe("terminal:a");
+    expect(fireEvent.keyDown(input, { ...chord, ctrlKey: false, repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(input, { key: "Tab", code: "Tab" })).toBe(true);
+  });
+
+  it("preserves explicit pass-through for a Windows tab command", () => {
+    useSettings.setState({
+      settings: {
+        ...DEFAULT_SETTINGS,
+        shortcutRules: { "tab.focus2": { "Mod+2": { priority: 1, propagation: "continue" } } },
+      },
+    });
+    const input = terminal("Win32");
+    expect(fireEvent.keyDown(input, { key: "2", ctrlKey: true })).toBe(true);
+    expect(useWorkspace.getState().activeId).toBe("terminal:b");
+  });
+
+  it("preserves terminal ownership inside a provider's shadow root", () => {
+    const input = terminal("Win32");
+    const host = input.parentElement!;
+    const provider = host.parentElement!.appendChild(document.createElement("div"));
+    provider.attachShadow({ mode: "open" }).append(host);
+    const copy = vi.fn(() => true);
+    const unbind = bindShortcutProvider(host, (event) =>
+      scopedShortcutCandidates(event, ["terminal.copy"], copy),
+    );
+    const press = (key: string) => fireEvent.keyDown(input, { key, ctrlKey: true, composed: true });
+    try {
+      expect(press("b")).toBe(true);
+      expect(useNavigation.getState().sidebarVisible).toBe(true);
+      expect(press("c")).toBe(false);
+      expect(copy).toHaveBeenCalledOnce();
+      expect(press("w")).toBe(false);
+      expect(useWorkspace.getState().activeId).toBe("terminal:b");
+    } finally {
+      unbind();
+    }
+  });
+
+  it("leaves Windows shell input, IME composition, shortcut recording and dialogs alone", () => {
+    const input = terminal("Win32");
+    for (const key of ["a", "b", "c", "d", "k", "n", "p", "r", "z", "\\"])
+      expect(fireEvent.keyDown(input, { key, ctrlKey: true })).toBe(true);
+    const chord = { key: "w", ctrlKey: true };
+    expect(fireEvent.keyDown(input, { ...chord, isComposing: true })).toBe(true);
+    expect(fireEvent.keyDown(input, { ...chord, keyCode: 229 })).toBe(true);
+    input.dataset.shortcutRecorder = "";
+    expect(fireEvent.keyDown(input, chord)).toBe(true);
+    delete input.dataset.shortcutRecorder;
+    input.setAttribute("role", "dialog");
+    expect(fireEvent.keyDown(input, chord)).toBe(true);
+    expect(useWorkspace.getState().tabs).toHaveLength(3);
+  });
+
+  it.each(["Linux x86_64", "MacIntel"])(
+    "passes shell editing, tmux, SIGQUIT, remote control chords and AltGr through on %s",
+    (platform) => {
+      const input = terminal(platform);
+      const keys: KeyboardEventInit[] = [
+        ...["k", "n", "b", "w", "\\", "1", "2"].map((key) => ({ key })),
+        { key: "K", shiftKey: true },
+        { key: "|", shiftKey: true },
+        { key: "n", altKey: true },
+        { key: "1", altKey: true },
+      ];
+      for (const key of keys) {
+        const event = new KeyboardEvent("keydown", {
+          bubbles: true,
+          cancelable: true,
+          ctrlKey: true,
+          ...key,
+        });
+        fireEvent(input, event);
+        expect(event.defaultPrevented, `Ctrl chord ${key.key}`).toBe(false);
+      }
+      expect(useWorkspace.getState().tabs).toHaveLength(3);
+      expect(useWorkspace.getState().panes).toHaveLength(2);
+      expect(useNavigation.getState().sidebarVisible).toBe(true);
+      expect(useDialogs.getState().dialog.kind).toBe("none");
+      expect(screen.queryByTestId("command-palette")).toBeNull();
+    },
+  );
 
   it("keeps deliberate workspace commands available from the terminal", () => {
     const input = terminal();
@@ -402,6 +535,9 @@ describe("AppShell terminal shortcut ownership", () => {
     act(() => useWorkspace.getState().close(useWorkspace.getState().activeId!));
     fireEvent.keyDown(input, { key: "W", ctrlKey: true, shiftKey: true });
     expect(useWorkspace.getState().panes).toHaveLength(1);
+    const remaining = useWorkspace.getState().tabs;
+    fireEvent.keyDown(input, { key: "W", ctrlKey: true, shiftKey: true, repeat: true });
+    expect(useWorkspace.getState().tabs).toEqual(remaining);
     fireEvent.keyDown(input, { key: "P", ctrlKey: true, shiftKey: true });
     expect(screen.getByTestId("command-palette")).toBeTruthy();
   });
