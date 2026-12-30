@@ -1648,6 +1648,11 @@ always allowed. Selection changes while away show an explicit recovery banner,
 not a silently substituted provider. General public nativeWindows discovery stays
 false.
 
+On Windows a focused terminal routes tab shortcuts through the current window.
+The satellite uses its projected bindings and visible local group. Its close
+shortcut returns the panel to main under the current lease, like the tab button.
+It cannot invoke main workbench commands or disconnect the PTY.
+
 Isolated macOS acceptance used the actual SatelliteApp and a local SSH server:
 one authentication and one shell across native roundtrip, partial command input
 continued in the destination, ANSI/Chinese/emoji screen retained on return, stale

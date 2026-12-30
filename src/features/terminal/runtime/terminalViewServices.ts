@@ -47,6 +47,7 @@ export interface TerminalViewServices {
   closed?: boolean;
   staged?: boolean;
   isolatedShortcuts?: boolean;
+  runTabCommand?(id: string): boolean;
   session: SshSession | null;
   disconnecting: boolean;
   settings: TerminalSettingsSource;

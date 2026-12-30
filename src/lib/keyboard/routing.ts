@@ -1,7 +1,9 @@
 import type { Settings } from "@/lib/api/types";
 import { useSettings } from "@/store/preferences/settings";
 import { usePlugins } from "@/store/plugins";
+import { useWorkspace } from "@/store/workspace";
 import { runWorkbenchCommand } from "./actions";
+import { numberedTabCommands } from "./tabNavigation";
 import {
   bindingsFor,
   isPrimaryCommaShortcut,
@@ -30,6 +32,8 @@ export interface ShortcutResult {
 }
 export type ShortcutConfiguration = Pick<Settings, "keyboardShortcuts" | "shortcutRules"> & {
   mac?: boolean;
+  /** Detached views can dispatch only the commands their own window implements. */
+  workbench?: { ids: readonly string[]; run: (id: string) => boolean };
 };
 const COLLECTION = "tunnelde:collect-shortcuts";
 const results = new WeakMap<KeyboardEvent, ShortcutResult>();
@@ -46,21 +50,33 @@ function shortcutBlocked(event: KeyboardEvent): boolean {
   if (!(event.target instanceof Element)) return false;
   return !!event.target.closest("[role='menu'], .td-select__popup, [data-remote-desktop]");
 }
-const shortcutReleases = new WeakMap<Element, Set<string>>();
+// Closing or switching tabs can move focus to another terminal before keyup.
+// Track the physical press across terminals in the same WebView.
+type ShortcutPress = "release" | "hold" | "cycle";
+const shortcutReleases = new Map<string, ShortcutPress>();
+const clearReleases = () => shortcutReleases.clear();
 const physicalKey = (event: KeyboardEvent) => event.code || event.key.toLowerCase();
-const terminalTarget = (event: KeyboardEvent) =>
-  event
-    .composedPath()
-    .find(
-      (target): target is Element =>
-        target instanceof Element && target.classList.contains("terminal-host"),
-    );
+const inTerminal = (path: EventTarget[]) =>
+  path.some((target) => target instanceof Element && target.classList.contains("terminal-host"));
+const closesTabOrPane = (id: string) => id === "tab.close" || id === "pane.close";
+const cyclesTabs = (id: string) => id === "tab.next" || id === "tab.previous";
+
+function bindWorkbenchAction(id: string, configuration?: ShortcutConfiguration) {
+  if (configuration) return () => configuration.workbench?.run(id) ?? false;
+  if (!closesTabOrPane(id)) return () => runWorkbenchCommand(id);
+  // A higher-priority command on the same chord may have changed focus.
+  const { activeId, activePaneId } = useWorkspace.getState();
+  return () => {
+    const current = useWorkspace.getState();
+    if (activeId !== current.activeId || activePaneId !== current.activePaneId) return false;
+    return runWorkbenchCommand(id);
+  };
+}
 
 /** A consumed press must not leak a release into an enhanced terminal protocol. */
 export function consumeShortcutRelease(event: KeyboardEvent): boolean {
   if (event.type !== "keyup") return false;
-  const terminal = terminalTarget(event);
-  return !!terminal && !!shortcutReleases.get(terminal)?.delete(physicalKey(event));
+  return inTerminal(event.composedPath()) && shortcutReleases.delete(physicalKey(event));
 }
 type Collector = { event: KeyboardEvent; candidates: ShortcutCandidate[] };
 
@@ -71,8 +87,22 @@ export function executeShortcutCandidates(
   candidates: readonly ShortcutCandidate[],
   rules: ShortcutRules = {},
 ): ShortcutResult {
+  const key = physicalKey(event);
+  // Keep cycling while the chord matches. Releasing Ctrl first would otherwise
+  // send Tab (or another held key) to the newly focused shell.
+  const previous = event.repeat && shortcutReleases.get(key);
+  if (
+    previous === "hold" ||
+    (previous === "cycle" && !candidates.some(({ command }) => cyclesTabs(command.id)))
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+    return { handled: true, consumed: true };
+  }
+  shortcutReleases.delete(key);
   let handled = false;
   let consumed = false;
+  let press: ShortcutPress = "release";
   const seen = new Set<string>();
   const ordered = candidates
     .map((candidate, index) => ({
@@ -84,17 +114,21 @@ export function executeShortcutCandidates(
   for (const candidate of ordered) {
     if (seen.has(candidate.command.id)) continue;
     seen.add(candidate.command.id);
-    if (!candidate.run()) continue;
+    // A held close shortcut must not close the newly focused tab or pane.
+    const repeatedClose = event.repeat && closesTabOrPane(candidate.command.id);
+    if (!repeatedClose && !candidate.run()) continue;
     handled = true;
-    if (candidate.rule.propagation !== "continue") consumed = true;
+    if (candidate.rule.propagation === "continue") continue;
+    consumed = true;
+    const id = candidate.command.id;
+    if (closesTabOrPane(id) || numberedTabCommands.includes(id)) press = "hold";
+    else if (cyclesTabs(id) && press !== "hold") press = "cycle";
     if (candidate.rule.propagation === "block") break;
   }
   if (consumed) {
-    const terminal = terminalTarget(event);
-    if (terminal) {
-      let releases = shortcutReleases.get(terminal);
-      if (!releases) shortcutReleases.set(terminal, (releases = new Set()));
-      releases.add(physicalKey(event));
+    if (inTerminal(event.composedPath())) {
+      shortcutReleases.set(key, press);
+      window.addEventListener("blur", clearReleases, { once: true });
     }
     event.preventDefault();
     event.stopPropagation();
@@ -150,12 +184,13 @@ export function dispatchShortcuts(
   const previous = results.get(event);
   if (previous) return previous;
   const empty = { handled: false, consumed: false };
+  const path = event.composedPath();
   // Window capture runs before the recorder's input handler. Leave the event
   // untouched so the recorder can capture occupied bindings and handle Tab/Escape.
   if (
-    event
-      .composedPath()
-      .some((target) => target instanceof Element && target.hasAttribute("data-shortcut-recorder"))
+    path.some(
+      (target) => target instanceof Element && target.hasAttribute("data-shortcut-recorder"),
+    )
   )
     return empty;
   if (
@@ -166,26 +201,26 @@ export function dispatchShortcuts(
     shortcutBlocked(event)
   )
     return empty;
-  if (event.type === "keydown") {
-    const terminal = terminalTarget(event);
-    if (terminal) shortcutReleases.get(terminal)?.delete(physicalKey(event));
-  }
   const settings = configuration ?? useSettings.getState().settings;
   const definitions = shortcutCommands(configuration ? [] : usePlugins.getState().items);
   const candidates: ShortcutCandidate[] = [];
-  const target = event.target;
+  // A terminal provider may mount the host screen in an open shadow root.
+  // Collect local shortcuts from the real input, before the event is retargeted.
+  const terminal = inTerminal(path);
+  const target = terminal ? path[0] : event.target;
+  const textInput = !terminal && isTextTarget(event.target);
   if (target instanceof Element)
     target.dispatchEvent(
       new CustomEvent<Collector>(COLLECTION, { bubbles: true, detail: { event, candidates } }),
     );
-  const terminal = target instanceof Element && !!target.closest(".terminal-host");
   // Preserve automatic local ownership (Ctrl+N creates a file, not a host).
   // Explicit rules and plugin conflicts opt into shared, ordered execution.
   const localMatch = candidates.length > 0;
   const global = definitions.filter(
     (command) =>
       command.scope === "workbench" &&
-      (!isTextTarget(target) || terminal || command.input) &&
+      (!configuration || configuration.workbench?.ids.includes(command.id)) &&
+      (!textInput || command.input) &&
       (!terminal ||
         command.plugin?.command ||
         Object.keys(settings.shortcutRules?.[command.id] ?? {}).some((binding) =>
@@ -196,7 +231,11 @@ export function dispatchShortcuts(
   const globalCandidates = global.flatMap((command) => {
     return bindingsFor(command.id, settings.keyboardShortcuts, configuration?.mac, definitions)
       .filter((key) => shortcutMatches(event, key))
-      .map((binding) => ({ command, binding, run: () => runWorkbenchCommand(command.id) }));
+      .map((binding) => ({
+        command,
+        binding,
+        run: bindWorkbenchAction(command.id, configuration),
+      }));
   });
   const shared =
     globalCandidates.some(

@@ -1,6 +1,7 @@
 import { searchText } from "@/lib/search/query";
 import type { PluginInfo } from "@/lib/api/types";
 import { parseShortcutQuery } from "./query";
+import { numberedTabCommands } from "./tabNavigation";
 
 export type ShortcutOverrides = Record<string, string[]>;
 export type CommandScope = "workbench" | "files" | "editor" | "terminal";
@@ -64,8 +65,8 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
   command("tab.splitDown", "tab.splitDown", "workbench", ["Mod+Shift+Backslash"]),
   command("tab.next", "shortcuts.nextTab", "workbench", ["Mod+Tab"]),
   command("tab.previous", "shortcuts.previousTab", "workbench", ["Mod+Shift+Tab"]),
-  ...Array.from({ length: 9 }, (_, i) =>
-    command(`tab.focus${i + 1}`, "shortcuts.focusTab", "workbench", [`Mod+${i + 1}`]),
+  ...numberedTabCommands.map((id, i) =>
+    command(id, "shortcuts.focusTab", "workbench", [`Mod+${i + 1}`]),
   ),
   command("editor.save", "editor.save", "editor", ["Mod+S"]),
   command("editor.undo", "editor.undo", "editor", ["Mod+Z"]),
@@ -138,6 +139,8 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
 ];
 
 export const isMacKeyboard = () => /Mac|iPhone|iPad/.test(navigator.platform);
+const windowsTerminalTabCommand = (id: string) =>
+  (id === "tab.close" || numberedTabCommands.includes(id)) && navigator.platform.startsWith("Win");
 
 /** Manifest metadata is safe to list without starting a plugin or discovering Node. */
 export function shortcutCommands(plugins: readonly PluginInfo[] = []): ShortcutCommand[] {
@@ -381,6 +384,8 @@ export function shortcutConflicts(
     (item) =>
       item.id !== id &&
       (item.scope === own.scope ||
+        (item.scope === "terminal" && windowsTerminalTabCommand(own.id)) ||
+        (own.scope === "terminal" && windowsTerminalTabCommand(item.id)) ||
         ((item.plugin || own.plugin) &&
           (item.scope === "workbench" || own.scope === "workbench"))) &&
       bindingsFor(item.id, overrides, mac, definitions).some(
@@ -459,6 +464,7 @@ export function terminalAllowsCommand(
 ): boolean {
   if (!event.ctrlKey || event.metaKey) return true;
   if (
+    windowsTerminalTabCommand(id) ||
     id === "page.settings" ||
     id === "keyboard.shortcuts" ||
     id.startsWith("font.") ||

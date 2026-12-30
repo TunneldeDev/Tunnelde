@@ -137,6 +137,28 @@ describe("keyboard settings document-local boundary", () => {
     expect(results()).toEqual([]);
   });
 
+  it("shows both sides of Windows terminal editing and tab shortcut conflicts", () => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("Win32");
+    const owner = fixture();
+    owner.state.setState({
+      overrides: { "terminal.deleteLineStart": ["Ctrl+W"], "terminal.wordLeft": ["Mod+2"] },
+      rules: {
+        "terminal.deleteLineStart": { "Ctrl+W": { priority: 100, propagation: "consume" } },
+      },
+      query: "@is:conflict",
+    });
+    const { container } = owner.mount();
+    const ids = () => [...container.querySelectorAll("code")].map((node) => node.textContent);
+    expect(ids()).toEqual([
+      "tab.close",
+      "tab.focus2",
+      "terminal.wordLeft",
+      "terminal.deleteLineStart",
+    ]);
+    act(() => owner.state.setState({ overrides: {}, rules: {} }));
+    expect(ids()).toEqual([]);
+  });
+
   it("keeps IME preedit local, commits once, and ignores late same-request projections", async () => {
     const owner = fixture();
     owner.state.setState({
