@@ -1,5 +1,5 @@
 import { reportError } from "@/lib/diagnostics";
-import { brandMark } from "@/lib/brand";
+import { ApplicationIconContext, useApplicationIconSource } from "@/lib/prefs/applicationIcon";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { bootstrap } from "@/app/bootstrap";
@@ -22,6 +22,7 @@ import { TransferLinkDialog } from "@/features/sftp/transfers/TransferLinkDialog
 
 export function App() {
   const [started, setStarted] = useState(false);
+  const applicationIcon = useApplicationIconSource();
 
   useEffect(() => {
     let cancelled = false;
@@ -66,13 +67,13 @@ export function App() {
   if (!started) {
     return (
       <div className="splash">
-        <img src={brandMark} width={56} height={56} alt="" />
+        <img src={applicationIcon} width={56} height={56} alt="" />
       </div>
     );
   }
 
   return (
-    <>
+    <ApplicationIconContext.Provider value={applicationIcon}>
       <AppShell />
       <NodeRuntimeGate />
       <PluginPermissionGate />
@@ -81,6 +82,6 @@ export function App() {
       <TransferLinkDialog />
       <PluginChatConnectHost />
       <PluginChatDialogHost />
-    </>
+    </ApplicationIconContext.Provider>
   );
 }

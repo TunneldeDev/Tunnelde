@@ -156,6 +156,7 @@ hello/
 | `engines`           | no                | Version requirements for `tunnelde` and, for Node plugins, `node`        |
 | `tags`              | no                | Searchable bounded tags, such as `["files", "preview"]`                  |
 | `fileIconThemes`    | no                | Declarative filename and extension icon mappings                         |
+| `applicationIcons`  | no                | Declarative PNG application icon groups                                  |
 | `filePreviews`      | no                | Declarative extension-to-renderer mappings                               |
 | `mountedFileReveal` | no                | Opt in to revealing remote paths through this plugin's owned mounts      |
 
@@ -285,6 +286,40 @@ rejected. Icons are host-rendered glyphs or short badges; manifests cannot injec
 scripts, URLs, stylesheets or fonts. Data-only icon packs work in restricted mode and do
 not require Node or file-access permissions. Executable plugins can contribute these same
 metadata entries independently of their runtime.
+
+## Application icons
+
+Pure theme packs can provide application icon groups through `applicationIcons`. The host
+uses these resources for the renderer favicon and in-app branding, the native window and
+tray, and the macOS Dock when the selected slot is available:
+
+```json
+{
+  "runtime": "theme",
+  "applicationIcons": [
+    {
+      "id": "classic",
+      "name": "Classic",
+      "renderer": "icons/classic-256.png",
+      "window": "icons/classic-128.png",
+      "tray": "icons/classic-32.png",
+      "macosTemplate": "icons/classic-template.png"
+    }
+  ]
+}
+```
+
+`renderer` is required. The other slots are optional and fall back to `renderer` when they
+are absent or invalid at runtime. Each PNG must be inside the package, at most 4 MiB and at
+most 1024 pixels on either side. A package may provide up to eight groups. Settings, profiles
+and settings JSON store the selection as `auto` or `<pluginId>:<iconId>`. If the plugin is
+removed or disabled, or its `renderer` becomes invalid, the host falls back to its built-in
+icon while retaining the stored selection.
+
+The experimental `app.icons({})` method lists installed groups and the current selection
+with `app.read`. With `app.write`, `app.setIcon({pluginId, iconId})` checks that the plugin is
+installed and enabled and that its `renderer` is valid. `app.resetIcon({})` uses the same
+permission to restore `auto`. Both write methods return `{selected}`.
 
 <a id="rule-theme-contributions"></a>
 

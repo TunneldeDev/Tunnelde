@@ -58,55 +58,65 @@ pub(in crate::plugins::api) async fn dispatch(
             if patch.get("editorDraftRecovery").is_some() {
                 return Err(AppError::validation("editor.recoveryConsentRequired"));
             }
-            let worker = context.clone();
-            let origin = crate::platform::panel_windows::plugin_views::origin::current();
-            static CAPACITY: OnceLock<Arc<Semaphore>> = OnceLock::new();
-            let operation =
-                Operation::admit(CAPACITY.get_or_init(|| Arc::new(Semaphore::new(4))).clone())?;
-            let ticket = operation.ticket();
-            crate::services::settings::write(app, move |writer| {
-                let state = worker.app.state::<AppState>();
-                ticket.check()?;
-                authorize(&worker, &["settings.write"])?;
-                let prepared = writer.prepare_update(patch)?;
-                let lease = crate::plugins::security::Lease {
-                    id: worker.id.clone(),
-                    fingerprint: worker.fingerprint.clone(),
-                    permissions: worker.permissions.clone(),
-                    generation: worker.generation,
-                };
-                // Waiting for a concurrent commit is an authorization boundary too.
-                let cancellation = prepared.cancellation();
-                let prepared = std::cell::RefCell::new(prepared);
-                let authority = origin
-                    .as_ref()
-                    .map(|origin| origin as &dyn crate::services::operations::Authority);
-                state
-                    .plugins
-                    .security
-                    .with_authorized_fenced_database_then(
-                        &state.db,
-                        &lease,
-                        &["settings.write"],
-                        || {
-                            ticket.check()?;
-                            cancellation.check()
-                        },
-                        authority,
-                        |conn| {
-                            ticket.check()?;
-                            prepared.borrow().persist_on(conn)
-                        },
-                        |revision| {
-                            ticket.commit()?;
-                            prepared.borrow_mut().committed_revision(revision);
-                            Ok(())
-                        },
-                    )?;
-                encode(prepared.into_inner().finish())
-            })
-            .await
+            if patch.get("applicationIcon").is_some() {
+                return Err(AppError::validation("plugin.applicationIcons.useAppApi"));
+            }
+            encode(write_patch(context, &["settings.write"], |_| Ok(patch)).await?)
         }
         _ => Err(AppError::validation("plugin.api.unknownMethod")),
     }
+}
+
+pub(super) async fn write_patch(
+    context: &HostContext,
+    permissions: &'static [&'static str],
+    patch: impl FnOnce(&AppState) -> AppResult<Value> + Send + 'static,
+) -> AppResult<crate::settings::Settings> {
+    let worker = context.clone();
+    let origin = crate::platform::panel_windows::plugin_views::origin::current();
+    static CAPACITY: OnceLock<Arc<Semaphore>> = OnceLock::new();
+    let operation = Operation::admit(CAPACITY.get_or_init(|| Arc::new(Semaphore::new(4))).clone())?;
+    let ticket = operation.ticket();
+    crate::services::settings::write(&context.app, move |writer| {
+        let state = worker.app.state::<AppState>();
+        ticket.check()?;
+        authorize(&worker, permissions)?;
+        let prepared = writer.prepare_update(patch(&state)?)?;
+        let lease = crate::plugins::security::Lease {
+            id: worker.id.clone(),
+            fingerprint: worker.fingerprint.clone(),
+            permissions: worker.permissions.clone(),
+            generation: worker.generation,
+        };
+        // Waiting for a concurrent commit is an authorization boundary too.
+        let cancellation = prepared.cancellation();
+        let prepared = std::cell::RefCell::new(prepared);
+        let authority = origin
+            .as_ref()
+            .map(|origin| origin as &dyn crate::services::operations::Authority);
+        state
+            .plugins
+            .security
+            .with_authorized_fenced_database_then(
+                &state.db,
+                &lease,
+                permissions,
+                || {
+                    ticket.check()?;
+                    cancellation.check()
+                },
+                authority,
+                |conn| {
+                    ticket.check()?;
+                    prepared.borrow().persist_on(conn)
+                },
+                |revision| {
+                    ticket.commit()?;
+                    prepared.borrow_mut().committed_revision(revision);
+                    Ok(())
+                },
+            )?;
+        Ok(prepared.into_inner().finish())
+    })
+    .await
 }

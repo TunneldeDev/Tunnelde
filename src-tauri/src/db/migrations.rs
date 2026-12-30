@@ -119,4 +119,8 @@ CREATE TABLE desktop_host_options (
     options TEXT NOT NULL
 );
 "#,
+    r#"
+ALTER TABLE hosts ADD COLUMN storage_scope TEXT NOT NULL DEFAULT 'main';
+CREATE INDEX idx_hosts_storage_scope ON hosts(storage_scope);
+"#,
 ];

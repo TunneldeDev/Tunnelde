@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,9 +12,10 @@ import { indexHostDecorations } from "@/lib/plugins/hosts/hostList";
 
 import { useHostColumns } from "@/store/hosts/hostColumns";
 
-import { HostTree } from "@/components/layout/hosts/HostTree";
+import { GROUP_MIME, HostTree } from "@/components/layout/hosts/HostTree";
+import { HOST_MIME } from "@/components/layout/hosts/HostRow";
 
-import type { Host } from "@/lib/api/types";
+import type { Group, Host } from "@/lib/api/types";
 
 import { useDialogs } from "@/store/ui/dialogs";
 
@@ -23,6 +24,11 @@ import { useHosts } from "@/store/hosts/hosts";
 import { useWorkspace } from "@/store/workspace";
 
 import { useSettings } from "@/store/preferences/settings";
+import { useNavigation } from "@/store/workspace/navigation";
+import { forwardingSourceIds } from "@/features/forwarding/data/sources";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
+import { api } from "@/lib/api/ipc";
+import { habitStorage } from "@/lib/habits/storage";
 
 import { DEFAULT_SETTINGS } from "@/lib/prefs/defaults";
 
@@ -55,9 +61,20 @@ const host = (id: string, name: string, sortOrder: number): Host => ({
   updatedAt: 0,
 });
 
+const group = (id: string, parentId: string | null = null): Group => ({
+  id,
+  name: id,
+  parentId,
+  sortOrder: 0,
+  createdAt: 0,
+  updatedAt: 0,
+});
+
 const openHostDetails = useWorkspace.getState().openHost;
 
 beforeEach(() => {
+  habitStorage.removeItem("tunnelde.forwarding.sources");
+  habitStorage.removeItem("tunnelde.forwarding.sourceMap");
   usePlugins.setState({ items: [] });
   useHostDecorations.setState({ revision: -1, byHost: new Map() });
   useHostColumns.setState({ revision: -1, columns: [] });
@@ -78,6 +95,8 @@ beforeEach(() => {
     activeId: null,
     split: null,
   });
+  useForwardingHosts.setState({ hosts: [], loaded: true, loading: false });
+  vi.spyOn(api, "forwardingHostImport").mockResolvedValue(host("forward-a", "alpha", 0));
 });
 describe("HostTree keyboard navigation", () => {
   it("completes tags by keyboard, combines them with text, and dismisses suggestions with Escape", () => {
@@ -161,6 +180,41 @@ describe("HostTree keyboard navigation", () => {
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "alpha" } });
     expect(screen.getAllByRole("treeitem")).toHaveLength(1);
     expect(screen.getByRole("treeitem").getAttribute("draggable")).toBe("false");
+  });
+
+  it("persists sibling folder drops through the host panel command", async () => {
+    useHosts.setState({ groups: [group("First"), group("Second")] });
+    const persist = vi.spyOn(api, "groupsReorder").mockResolvedValue(undefined);
+    render(<HostTree />);
+    const row = screen.getByRole("button", { name: /^First / });
+    const dataTransfer = {
+      setData: vi.fn(),
+      getData: (type: string) => (type === GROUP_MIME ? "First" : ""),
+      types: [GROUP_MIME],
+      effectAllowed: "none",
+    };
+    expect(row.getAttribute("draggable")).toBe("true");
+    fireEvent.dragStart(row, { dataTransfer });
+    expect(dataTransfer.setData).toHaveBeenCalledWith(GROUP_MIME, "First");
+    fireEvent.drop(screen.getByRole("button", { name: /^Second / }), { dataTransfer, clientY: 1 });
+    await waitFor(() => expect(persist).toHaveBeenCalledWith(["Second", "First"]));
+    expect(useHosts.getState().groups.map((group) => group.id)).toEqual(["Second", "First"]);
+  });
+
+  it("keeps nested host and folder drag payloads from bubbling to ancestor rows", () => {
+    useHosts.setState({
+      groups: [group("Parent"), group("Child", "Parent")],
+      hosts: [{ ...host("nested", "Nested", 0), groupId: "Child" }],
+    });
+    render(<HostTree />);
+    const dataTransfer = { setData: vi.fn(), effectAllowed: "none" };
+
+    fireEvent.dragStart(screen.getByRole("treeitem"), { dataTransfer });
+    expect(dataTransfer.setData).toHaveBeenLastCalledWith(HOST_MIME, "nested");
+
+    dataTransfer.setData.mockClear();
+    fireEvent.dragStart(screen.getByRole("button", { name: /^Child / }), { dataTransfer });
+    expect(dataTransfer.setData).toHaveBeenLastCalledWith(GROUP_MIME, "Child");
   });
 
   it("scrolls the keyboard target into view", () => {
@@ -265,15 +319,33 @@ describe("HostTree keyboard navigation", () => {
     render(<HostTree />);
     fireEvent.contextMenu(screen.getAllByRole("treeitem")[0]!, { clientX: 20, clientY: 30 });
     const items = useContextMenu.getState().menu!.items;
-    expect(items).toHaveLength(12);
+    expect(items).toHaveLength(13);
     expect(items.flatMap((item, index) => (item.separatorBefore ? [index] : []))).toEqual([
-      4, 8, 11,
+      4, 9, 12,
     ]);
     fireEvent.click(screen.getAllByRole("button", { name: "More" })[0]!);
-    expect(screen.getAllByRole("menuitem")).toHaveLength(12);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(13);
     expect(screen.getAllByRole("separator")).toHaveLength(3);
     fireEvent.keyDown(screen.getAllByRole("menuitem")[0]!, { key: "Escape" });
     expect(useDialogs.getState().openConnect).not.toHaveBeenCalled();
+  });
+
+  it("imports a saved SSH host into forwarding as an independent copy", async () => {
+    render(
+      <>
+        <HostTree />
+        <ContextMenuHost />
+      </>,
+    );
+    fireEvent.contextMenu(screen.getAllByRole("treeitem")[0]!, { clientX: 20, clientY: 30 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Import SSH host" }));
+    await waitFor(() => expect(useForwardingHosts.getState().hosts).toHaveLength(1));
+    expect(forwardingSourceIds()).toEqual(["a"]);
+    expect(useHosts.getState().hosts.map((entry) => entry.id)).toEqual(["a", "b"]);
+    expect(useNavigation.getState().forwardingTarget).toBeNull();
+    expect(useWorkspace.getState().tabs).toContainEqual(
+      expect.objectContaining({ kind: "forwardingHost", forwardingHostId: "forward-a" }),
+    );
   });
 });
 

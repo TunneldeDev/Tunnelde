@@ -17,6 +17,7 @@ import {
   FloatingPanelLayer,
 } from "@/components/layout/sidebar/SidebarDock";
 import { CommandPalette } from "@/components/layout/CommandPalette";
+import { TourHost } from "@/features/tour/TourHost";
 import { FormatterPicker } from "@/features/editor/components/FormatterPicker";
 import { isWorkspaceDrag, readWorkspaceDrop } from "@/lib/session/drag/workspaceDrag";
 import { PaneLayout } from "@/components/layout/panes/PaneLayout";
@@ -273,6 +274,7 @@ export function AppShell() {
         <ShortcutConflictDialog />
         <ContextMenuHost />
         <CommandPalette />
+        <TourHost />
         <RestartPrompt />
         <FormatterPicker />
         <FilePreview />

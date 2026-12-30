@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PanelLayout } from "@/components/ui/layout/PanelLayout";
-import { Menu } from "@/components/ui/overlay/Menu";
+import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
 import {
   createLocalPanelWorkspace,
   visibleLocalPanelLayout,
@@ -34,6 +34,8 @@ import "../panes/tabBar.css";
 export interface PanelWorkspaceEntry {
   id: string;
   title?: string;
+  tooltip?: string;
+  actions?: MenuAction[];
   icon?: ReactNode;
   key: string;
   content: ReactNode;
@@ -80,15 +82,13 @@ function Group({
   id,
   workspace,
   slots,
-  titles,
-  icons,
+  entries,
   nativeWindowDrag,
 }: {
   id: string;
   workspace: LocalPanelWorkspace;
   slots: ReadonlyMap<string, Slot>;
-  titles: ReadonlyMap<string, string>;
-  icons: ReadonlyMap<string, ReactNode>;
+  entries: ReadonlyMap<string, PanelWorkspaceEntry>;
   nativeWindowDrag: boolean;
 }) {
   const { t } = useTranslation();
@@ -205,6 +205,7 @@ function Group({
               key={panel}
               role="tab"
               data-local-tab={panel}
+              title={entries.get(panel)?.tooltip}
               className={`td-tab${group.active === panel ? " is-active" : ""}${before === panel ? " is-drop-before" : ""}`}
               draggable
               onDragStart={(event) => startLocalPanelDrag(workspace, panel, event.dataTransfer)}
@@ -241,9 +242,9 @@ function Group({
                 }
               }}
             >
-              {icons.get(panel) ?? null}
+              {entries.get(panel)?.icon}
               <span className="td-tab__label">
-                {titles.get(panel) ?? sidebarLabel(panel as SidebarView, t)}
+                {entries.get(panel)?.title ?? sidebarLabel(panel as SidebarView, t)}
               </span>
               <button
                 type="button"
@@ -263,6 +264,7 @@ function Group({
           <Menu
             label={t("common.more")}
             items={[
+              ...(entries.get(group.active)?.actions ?? []),
               ...nativePanelMoveActions(group.active, t),
               ...localPanelMoveActions(workspace, group.active, t),
             ]}
@@ -311,12 +313,7 @@ export function PanelWorkspace({
   const shown = visibleLocalPanelLayout(state);
   const [slots] = useState(() => new Map<string, Slot>());
   const ids = useMemo(() => entries.map((entry) => entry.id), [entries]);
-  const titles = new Map(
-    entries.filter((entry) => entry.title !== undefined).map((entry) => [entry.id, entry.title!]),
-  );
-  const icons = new Map(
-    entries.filter((entry) => entry.icon !== undefined).map((entry) => [entry.id, entry.icon!]),
-  );
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
   useLayoutEffect(() => {
     for (const id of ids) if (!slots.has(id)) slots.set(id, createSlot(id));
     for (const [id, slot] of slots)
@@ -346,8 +343,7 @@ export function PanelWorkspace({
                 id={id}
                 workspace={workspace}
                 slots={slots}
-                titles={titles}
-                icons={icons}
+                entries={byId}
                 nativeWindowDrag={nativeWindowDrag}
               />
             )}
@@ -383,6 +379,7 @@ export function PanelWorkspace({
             value={{
               workspace,
               panelId: entry.id,
+              actions: entry.actions,
               floating: slot.floating,
               location: floating ? "floating" : "workspace",
               visible:

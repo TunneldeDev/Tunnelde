@@ -61,6 +61,27 @@ describe("shared search field", () => {
     ).toHaveLength(0);
   });
 
+  it("preserves the palette prefix and forwards scrolling while highlighting the first filter", () => {
+    const onScroll = vi.fn();
+    render(
+      <SearchField
+        aria-label="Search commands"
+        value=">@id:page.welcome"
+        completionQuery="@id:page.welcome"
+        fields={[{ key: "id" }]}
+        onChange={vi.fn()}
+        onScroll={onScroll}
+      />,
+    );
+    const input = screen.getByRole("textbox");
+    const display = input.previousElementSibling!;
+    expect(display.textContent).toBe(">@id:page.welcome");
+    expect(display.querySelector(".td-search__query-value")?.textContent).toBe("page.welcome");
+    fireEvent.scroll(input, { target: { scrollLeft: 72 } });
+    expect(display.scrollLeft).toBe(72);
+    expect(onScroll).toHaveBeenCalledOnce();
+  });
+
   it("offers shared field and bounded value completions while excluding dynamic tags", () => {
     function CompletionFixture() {
       const [value, setValue] = useState("");

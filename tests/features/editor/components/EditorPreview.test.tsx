@@ -90,7 +90,7 @@ describe("Markdown view choices", () => {
 });
 
 describe("Markdown split geometry", () => {
-  it("adjusts and restores the bounded split ratio without serializing document text", () => {
+  it("adjusts and restores the bounded split ratio without serializing document text", async () => {
     const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
     try {
       const controller = createPanelViewState();
@@ -113,8 +113,10 @@ describe("Markdown split geometry", () => {
       expect(separator.getAttribute("aria-valuenow")).toBe("200");
       fireEvent.keyDown(separator, { key: "ArrowLeft" });
       expect(separator.getAttribute("aria-valuenow")).toBe("200");
+      await act(() => vi.dynamicImportSettled());
+      await screen.findByRole("heading", { name: "Private draft" });
       const snapshot = controller.capture();
-      expect(snapshot.fields).toEqual({ "editor.previewRatio": 0.2 });
+      expect(snapshot.fields).toEqual({ "editor.previewRatio": 0.2, "editor.markdownReady": null });
       expect(JSON.stringify(snapshot)).not.toContain("Private draft");
       view.unmount();
       render(

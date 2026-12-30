@@ -23,6 +23,7 @@ it("captures and restores hundreds of actual session disclosures and confirmatio
       <ConnectionModelScope
         model={{ version: 1, sessions, hosts: [], history: [], disconnectingSessionIds: [] }}
         disconnect={vi.fn()}
+        reconnect={vi.fn()}
         disconnectMany={vi.fn()}
       >
         <ConnectionDetails />

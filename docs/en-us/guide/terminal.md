@@ -4,6 +4,16 @@ The terminal uses xterm for cursor modes, escape sequences, rendering, mouse rep
 paste. SSH carries xterm's input stream; ordinary arrows and control keys are not reconstructed as
 text or shell commands. Paste goes through xterm so applications receive their negotiated paste mode.
 
+## Name a terminal tab
+
+If you open two shells on the same host, give them short names such as **Logs** and **Build**.
+Right-click a terminal tab or open **More** for the current tab and choose **Rename terminal tab**.
+In a separate window, use **More** on the tab group or floating panel. Enter a name and press Enter.
+
+Hover over the tab to see the host name. Quick access finds open tabs by alias or host name.
+Choose **Reset** or save an empty alias to show the current host name again. The alias follows
+the tab between windows and disappears when you close it. It leaves the saved host unchanged.
+
 ## Negotiated keyboard input
 
 Applications can query and enable the Kitty keyboard protocol. The terminal engine then encodes

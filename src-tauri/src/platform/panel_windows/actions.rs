@@ -68,6 +68,11 @@ pub(crate) enum ViewAction {
     },
     RefreshKnownHosts {},
     RefreshForwarding {},
+    MoveForwardingHost {
+        drag_id: String,
+        target_id: String,
+        position: hosts::Position,
+    },
     ForgetKnownHost {
         entry: crate::db::known_hosts::KnownHostEntry,
     },
@@ -86,6 +91,9 @@ pub(crate) enum ViewAction {
     },
     ClearTasks {},
     Disconnect {
+        session_id: String,
+    },
+    Reconnect {
         session_id: String,
     },
 }
@@ -175,11 +183,22 @@ pub(crate) enum TerminalCommand {
     ClipboardRead {},
     ClipboardWrite { text: String },
     Font { font: String },
+    SetAlias { alias: String },
     RecordCommand { command: String },
 }
 impl TerminalCommand {
     fn valid(&self) -> bool {
         match self {
+            Self::SetAlias { alias } => {
+                alias.encode_utf16().count() <= 64
+                    && !alias.chars().any(|c| {
+                        c.is_control()
+                            || matches!(
+                                c,
+                                '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+                            )
+                    })
+            }
             Self::ClipboardWrite { text } => text.len() <= 2 * 1024 * 1024,
             Self::RecordCommand { command } => !command.is_empty() && command.len() <= 8192,
             Self::Font { font } => matches!(
@@ -359,13 +378,13 @@ impl ViewAction {
             Self::Hosts { .. } => "hosts",
             Self::Preview { .. } => "filePreview",
             Self::RefreshKnownHosts {} | Self::ForgetKnownHost { .. } => "knownHosts",
-            Self::RefreshForwarding {} => "forwarding",
+            Self::RefreshForwarding {} | Self::MoveForwardingHost { .. } => "forwarding",
             Self::Task { .. }
             | Self::ClearTasks {}
             | Self::Transfer { .. }
             | Self::TransferResume { .. }
             | Self::TransferPrompt { .. } => "tasks",
-            Self::Disconnect { .. } => "connections",
+            Self::Disconnect { .. } | Self::Reconnect { .. } => "connections",
             Self::Output { .. } | Self::CopyOutput { .. } => "output",
         }
     }
@@ -444,7 +463,12 @@ impl ViewAction {
                     && (!matches!(action_id.as_str(), "forceRemove" | "delete")
                         || interaction.is_some())
             }
-            Self::Disconnect { session_id } => bounded(session_id, 128),
+            Self::Disconnect { session_id } | Self::Reconnect { session_id } => {
+                bounded(session_id, 128)
+            }
+            Self::MoveForwardingHost {
+                drag_id, target_id, ..
+            } => bounded(drag_id, 128) && bounded(target_id, 128) && drag_id != target_id,
             Self::RefreshKnownHosts {} | Self::RefreshForwarding {} => true,
             Self::ForgetKnownHost { entry } => {
                 bounded(&entry.host, 4096)

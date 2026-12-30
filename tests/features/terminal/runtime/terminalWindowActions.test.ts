@@ -4,6 +4,7 @@ const mock = vi.hoisted(() => ({
     tabs: [{ id: "terminal:s1", kind: "terminal" }],
     openSftp: vi.fn(),
     openHistory: vi.fn(),
+    setTerminalAlias: vi.fn(),
   },
   ssh: {
     sessions: [{ id: "s1", hostId: "host1" }],
@@ -86,7 +87,8 @@ it("refreshes saved commands without reopening a remote channel for each change"
   mock.ssh.sessions = [{ id: "s1", hostId: "host1" }];
   vi.mocked(shellSuggestionHistory).mockResolvedValue(["git log"]);
   mock.historyList.mockResolvedValue([]);
-  const read = () => executeTerminalWindowAction(lease, { operation: "suggestionHistory" }, vi.fn());
+  const read = () =>
+    executeTerminalWindowAction(lease, { operation: "suggestionHistory" }, vi.fn());
   await expect(read()).resolves.toEqual({ hostId: "host1", commands: ["git log"] });
   mock.historyList.mockResolvedValue([{ hostId: "host1", command: "pwd" }]);
   await expect(read()).resolves.toEqual({ hostId: "host1", commands: ["pwd", "git log"] });
@@ -103,6 +105,18 @@ it("derives the bound session and routes navigation through main", async () => {
   expect(mock.workspace.openSftp).toHaveBeenCalledWith({ id: "s1", hostId: "host1" });
   await executeTerminalWindowAction(lease, { operation: "disconnect" }, show);
   expect(mock.ssh.disconnect).toHaveBeenCalledWith("s1", expect.any(Function));
+});
+it("changes only the alias of the leased terminal without touching the session", async () => {
+  const show = vi.fn();
+  const command = { operation: "setAlias", alias: "Build" } as const;
+  await executeTerminalWindowAction(lease, command, show);
+  expect(mock.workspace.setTerminalAlias).toHaveBeenCalledWith("terminal:s1", "Build");
+  await expect(
+    executeTerminalWindowAction({ ...lease, panelId: "terminal:missing" }, command, show),
+  ).rejects.toThrow("staleOwner");
+  expect(mock.workspace.setTerminalAlias).toHaveBeenCalledOnce();
+  expect(show).not.toHaveBeenCalled();
+  expect(mock.ssh.disconnect).not.toHaveBeenCalled();
 });
 it("refuses another or closed workspace panel before effects", async () => {
   await expect(

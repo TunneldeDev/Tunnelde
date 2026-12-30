@@ -38,6 +38,18 @@ Click the empty area on the right of the path bar, or press Ctrl+L (Cmd+L on mac
 to edit the path. Enter opens the path; Esc cancels editing. Both return keyboard
 focus to that panel's file list.
 
+When browsing a saved SSH host, open **Folder favorites** using the star in the
+path bar. Choose **Favorite current folder** to save the displayed directory,
+then select it from the menu to return. You can remove the current folder there
+or choose **Remove saved folders…** to remove an entry even if its directory no
+longer opens. Use the arrow keys and Enter in the menu, or Esc to close it.
+
+Favorites are shared by file panels connected to the same saved host, including
+in independent windows. They survive reconnects and application restarts. A
+different host, SSH account or address has its own list. Local folders and
+unsaved connections do not have this menu. Resetting **File view habits** in
+Settings clears all remote folder favorites.
+
 Type to select a name, including committed input from an input method. Consecutive
 characters form a prefix; repeated characters can match names such as `yy.exe`.
 Arrow keys, Home and End move the selection; Shift extends a range and Ctrl/Cmd
@@ -108,6 +120,18 @@ Within the same SSH session, optimized copies use the server's supported
 copies use the normal transfer pipeline. Global upload and download limits apply
 to bytes relayed through this computer. Local and server-side copies still obey
 their individual task limits without consuming the global network allowance.
+
+### Items with the same name
+
+When an upload, download, paste or drop finds matching names in the destination,
+the file browser lists those names and shows how many items conflict and how many
+remain. Choose **Skip existing and continue** to process the remaining items.
+Skipped items stay at the source, including items you cut or dragged to move.
+If every item conflicts, skipping leaves the whole selection in place.
+
+**Replace** applies to the listed destinations. It replaces matching files and
+merges matching folders. A conflict at another destination that appears after
+the check is reported as an error. **Cancel** leaves the entire batch untouched.
 
 ## Symbolic links
 

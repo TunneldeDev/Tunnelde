@@ -6,6 +6,7 @@ import { HabitsSettingsView } from "../components/HabitsSettingsView";
 import {
   createContext,
   useContext,
+  useId,
   useLayoutEffect,
   useMemo,
   useState,
@@ -20,7 +21,8 @@ import {
   type PreferenceSurfaceServices,
 } from "../components/PreferenceSurfaceView";
 import { RegionColorsView } from "../components/RegionColorsView";
-import { FileIconThemeSettingView } from "../components/FileIconThemeSettingView";
+import { ApplicationIconSettingView } from "../components/ApplicationIconSettingView";
+import { FileIconThemeSettingFromPlugins } from "../components/FileIconThemeSettingView";
 import { HostListSettingsView } from "../components/HostListSettingsView";
 import { CssEditorView } from "../components/CssEditorView";
 import { UpdateSourceUrlView } from "../components/UpdateSourceUrlView";
@@ -41,7 +43,7 @@ import { UiProviderSettingsView } from "@/features/plugins/components/UiProvider
 import { MountHostDetailsSettingsView } from "@/features/plugins/mounts/components/MountHostDetailsSettingsView";
 import { PluginConfigurationSectionView } from "@/features/plugins/configuration/components/PluginConfigurationSectionView";
 import { RunnerRecoverySectionView } from "@/features/plugins/recovery/components/RunnerRecoverySectionView";
-import { PluginMarkdownView } from "@/features/plugins/views/components/PluginMarkdownView";
+import { DeferredMarkdown } from "@/features/plugins/views/components/DeferredMarkdown";
 import { TerminalPreview } from "@/features/terminal/components/TerminalPreview";
 import { terminalPreferenceProjection } from "@/features/terminal/runtime/terminalViewServices";
 import type { SettingsProjection } from "./model";
@@ -113,19 +115,10 @@ function composition(
             />
           ),
           renderFileIcons: (props) => (
-            <FileIconThemeSettingView
-              {...props}
-              themes={data.plugins
-                .filter((plugin) => plugin.enabled !== false)
-                .flatMap((plugin) =>
-                  (plugin.fileIconThemes ?? []).map((theme) => ({
-                    id: `${plugin.id}:${theme.id}`,
-                    name: theme.name,
-                    plugin: plugin.name,
-                  })),
-                )
-                .sort((a, b) => a.id.localeCompare(b.id))}
-            />
+            <FileIconThemeSettingFromPlugins {...props} plugins={data.plugins} />
+          ),
+          renderApplicationIcons: (props) => (
+            <ApplicationIconSettingView {...props} plugins={data.plugins} />
           ),
         }}
       />
@@ -213,6 +206,16 @@ function composition(
       />
     );
   }
+  function Note({ source }: { source: string }) {
+    const id = useId();
+    return (
+      <DeferredMarkdown
+        panelKey={`settings.note:${id}`}
+        source={source}
+        openLink={(url) => effect("externalLink", url)}
+      />
+    );
+  }
   function Updates() {
     const data = useData();
     return (
@@ -240,12 +243,7 @@ function composition(
               channel={data.page.settings.updateChannel}
               useViewState={useSettingsControlState}
               load={method("releaseHistory")}
-              renderMarkdown={(source) => (
-                <PluginMarkdownView
-                  source={source}
-                  openLink={(url) => effect("externalLink", url)}
-                />
-              )}
+              renderMarkdown={(source) => <Note source={source} />}
             />
           ),
           renderNotes: (state) => (
@@ -255,12 +253,7 @@ function composition(
               services={{
                 load: method("updateHistory"),
                 useViewState: useSettingsControlState,
-                renderMarkdown: (source) => (
-                  <PluginMarkdownView
-                    source={source}
-                    openLink={(url) => effect("externalLink", url)}
-                  />
-                ),
+                renderMarkdown: (source) => <Note source={source} />,
               }}
             />
           ),

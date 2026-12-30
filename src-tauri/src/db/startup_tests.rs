@@ -229,3 +229,53 @@ fn supported_legacy_schema_migrates_and_can_be_reopened_without_losing_rows() {
             .unwrap();
     }
 }
+
+#[test]
+fn beta_one_schema_migrates_after_new_migration_is_appended() {
+    let fixture = Fixture::new();
+    let conn = Connection::open(fixture.path()).unwrap();
+    for migration in migrations::MIGRATIONS.iter().take(10) {
+        conn.execute_batch(migration).unwrap();
+    }
+    // Keep this fixture independent of the current migration ordering. It is
+    // the schema shipped by beta.1 before storage_scope was added.
+    conn.execute_batch(
+        "ALTER TABLE rdp_certificates ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+         CREATE TABLE desktop_host_options (
+             host_id TEXT PRIMARY KEY REFERENCES hosts(id) ON DELETE CASCADE,
+             options TEXT NOT NULL
+         );",
+    )
+    .unwrap();
+    conn.execute_batch(
+        "INSERT INTO rdp_certificates(host, port, fingerprint, revision, updated_at)
+         VALUES ('saved.example', 3389, 'fingerprint', 'revision', 123);",
+    )
+    .unwrap();
+    conn.pragma_update(None, "user_version", 11).unwrap();
+    drop(conn);
+
+    let database = Database::open(&fixture.path()).unwrap();
+    database
+        .with(|conn| {
+            assert_eq!(schema_version(conn)?, migrations::MIGRATIONS.len());
+            assert_eq!(
+                conn.query_row(
+                    "SELECT updated_at FROM rdp_certificates WHERE host = 'saved.example'",
+                    [],
+                    |row| row.get::<_, i64>(0),
+                )?,
+                123
+            );
+            assert_eq!(
+                conn.query_row(
+                    "SELECT COUNT(*) FROM pragma_table_info('hosts') WHERE name = 'storage_scope'",
+                    [],
+                    |row| row.get::<_, i64>(0),
+                )?,
+                1
+            );
+            Ok(())
+        })
+        .unwrap();
+}

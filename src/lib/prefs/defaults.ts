@@ -64,6 +64,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     terminalRightClick: "menu",
     terminalRenderer: "auto",
     fileIconTheme: "auto",
+    applicationIcon: "auto",
     filesShowHidden: false,
     filesFoldersFirst: true,
     filesSortBy: "name",

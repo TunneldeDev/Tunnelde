@@ -422,13 +422,18 @@
 }
 
 .statusbar__link {
-  padding: 2px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 6px;
   border: 0;
-  border-radius: var(--td-radius-xs);
+  border-radius: 0;
   background: transparent;
   color: var(--td-faint);
   font-family: var(--td-mono);
   font-size: 10.5px;
+  line-height: 1;
   transition:
     background var(--td-ease),
     color var(--td-ease);
@@ -445,7 +450,7 @@
   align-items: center;
   flex-shrink: 0;
   gap: 5px;
-  height: 24px;
+  height: 100%;
   padding: 0 6px;
   color: var(--td-muted);
 }

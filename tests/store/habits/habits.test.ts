@@ -5,6 +5,7 @@ import { habitStorage } from "@/lib/habits/storage";
 import { saveActivityVisibility } from "@/lib/habits/activityBar";
 import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
+import { useNavigation } from "@/store/workspace/navigation";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
 import type { AppInfo } from "@/lib/api/types";
 const api = vi.hoisted(() => ({
@@ -39,6 +40,39 @@ afterEach(() => {
   stop = undefined;
 });
 describe("durable user habits", () => {
+  it("only saves a temporary sidebar on handoff and skips unchanged floating geometry", async () => {
+    const original = useNavigation.getState();
+    const workspace = useWorkspace.getState();
+    const previous = { activeSidebar: "hosts" as const, sidebarVisible: false };
+    useNavigation.setState(previous);
+    stop = await startHabits();
+    const cleanup = restoreWorkspaceHabits();
+    try {
+      api.saveHabits.mockClear();
+      const preview = {
+        activeSidebar: "plugins" as const,
+        sidebarVisible: true,
+        sidebarPreview: { view: "plugins" as const, previous },
+      };
+      useNavigation.setState(preview);
+      useWorkspace.getState().openPage("settings");
+      useNavigation.setState({ ...previous, sidebarPreview: undefined });
+      expect(habitStorage.getItem("tunnelde.navigation")).toBeNull();
+      expect(api.saveHabits).not.toHaveBeenCalled();
+      useNavigation.setState(preview);
+      useNavigation.setState({ sidebarPreview: undefined });
+      expect(api.saveHabits).toHaveBeenCalledExactlyOnceWith({
+        "tunnelde.navigation": JSON.stringify({ activeSidebar: "plugins", sidebarVisible: true }),
+      });
+    } finally {
+      cleanup();
+      stop();
+      stop = undefined;
+      useNavigation.setState(original, true);
+      useWorkspace.setState(workspace, true);
+    }
+  });
+
   it("preserves hidden plugin icons before discovery and resets them with panel habits", async () => {
     const key = "tunnelde.panels.hiddenActivityItems";
     const view = "plugin:formatter:chat";

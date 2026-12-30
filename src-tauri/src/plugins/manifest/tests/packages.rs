@@ -62,6 +62,45 @@ fn pure_icon_packages_need_no_executable_permissions_or_color_palettes() {
 }
 
 #[test]
+fn pure_application_icon_packages_require_bounded_local_png_resources() {
+    let dir = temp_dir("application-icons");
+    std::fs::create_dir_all(dir.join("icons")).unwrap();
+    std::fs::write(
+        dir.join("icons/renderer.png"),
+        include_bytes!("../../../../../assets/brand/32x32.png"),
+    )
+    .unwrap();
+    let valid = serde_json::json!({
+        "id":"application-icons", "name":"Application icons", "version":"1.0.0", "apiVersion":1,
+        "runtime":"theme", "applicationIcons":[{"id":"classic", "name":"Classic",
+            "renderer":"icons/renderer.png", "window":"icons/renderer.png"}]
+    });
+    std::fs::write(dir.join(MANIFEST_FILE), serde_json::to_vec(&valid).unwrap()).unwrap();
+    assert_eq!(load(&dir).unwrap().application_icons.len(), 1);
+
+    for bad_path in ["../renderer.png", "icons/renderer.jpg", "icons/missing.png"] {
+        let mut invalid = valid.clone();
+        invalid["applicationIcons"][0]["renderer"] = bad_path.into();
+        std::fs::write(
+            dir.join(MANIFEST_FILE),
+            serde_json::to_vec(&invalid).unwrap(),
+        )
+        .unwrap();
+        assert!(load(&dir).is_err());
+    }
+    std::fs::write(dir.join(MANIFEST_FILE), serde_json::to_vec(&valid).unwrap()).unwrap();
+    for invalid_png in [
+        b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x20\0\0\0\x20".as_slice(),
+        b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\x7f\xff\xff\xff\0\0\0\x20".as_slice(),
+        &vec![0; 4 * 1024 * 1024 + 1],
+    ] {
+        std::fs::write(dir.join("icons/renderer.png"), invalid_png).unwrap();
+        assert!(load(&dir).is_err());
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn rejects_invalid_theme_colors_ids_names_appearances_and_pack_shapes() {
     let dir = temp_dir("theme-invalid");
     let base = theme_manifest();

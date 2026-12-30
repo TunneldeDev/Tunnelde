@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
+import { checkClientStep, checkQuickConnect, checkTour } from "./tour.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const scene = "scripts/qa/command-palette/index.html";
@@ -40,6 +41,12 @@ before(async () => {
     preview: { host: "127.0.0.1", strictPort: false },
   });
 });
+
+test("a tour launched from the palette tracks its anchor and returns focus", () =>
+  checkTour(`${server.resolvedUrls.local[0]}${scene}`, root, checkQuickConnect));
+
+test("the tour reveals a usable connection client and stays open during interaction", () =>
+  checkTour(`${server.resolvedUrls.local[0]}${scene}`, root, checkClientStep));
 
 async function assertFocused(locator, label) {
   assert.equal(await locator.evaluate((node) => node === document.activeElement), true, label);
@@ -238,6 +245,42 @@ async function afterScroll(page) {
   );
 }
 
+test("long search qualifiers track the caret without painting over IME composition", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
+    await page.goto(`${server.resolvedUrls.local[0]}${scene}?keyboard&locale=zh-CN`);
+    await page.getByRole("button", { name: "Open command palette" }).click();
+    const input = page.getByRole("combobox");
+    await input.fill("> " + "folder 目录 ".repeat(24) + "@id:page.welcome");
+    await page.evaluate(() => document.fonts.ready);
+    const display = page.locator(".td-search__query-display");
+    const value = display.locator(".td-search__query-value");
+    assert.equal(await value.textContent(), "page.welcome");
+    for (const key of ["End", "Home", "End"]) {
+      await input.press(key);
+      await afterScroll(page);
+      const scroll = await input.evaluate((node) => node.scrollLeft);
+      assert.equal(scroll > 0, key === "End");
+      const offset = await display.evaluate((node) => node.scrollLeft);
+      assert.ok(Math.abs(scroll - offset) <= 1, `${key}: input ${scroll}, highlight ${offset}`);
+      if (key === "End") {
+        const bounds = await input.boundingBox();
+        const suffix = await value.boundingBox();
+        assert.ok(suffix.x >= bounds.x && suffix.x + suffix.width <= bounds.x + bounds.width + 1);
+      }
+    }
+    await input.dispatchEvent("compositionstart", { data: "中" });
+    assert.equal(await display.isVisible(), false, "Only the native input paints IME text");
+    await input.dispatchEvent("compositionend", { data: "中" });
+    await afterScroll(page);
+    assert.ok(await value.isVisible());
+    await assertFocused(input, "Composition keeps native field focus");
+  } finally {
+    await browser.close();
+  }
+});
+
 for (const viewport of [
   { width: 1280, height: 900 },
   { width: 500, height: 480 },
@@ -277,6 +320,60 @@ async function resultIsVisible(list, result) {
   const row = await result.boundingBox();
   return row.y >= bounds.y - 1 && row.y + row.height <= bounds.y + bounds.height + 1;
 }
+
+test("filter completions stay readable and selectable in short and narrow palettes", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+    await page.goto(`${server.resolvedUrls.local[0]}${scene}?keyboard&locale=zh-CN`);
+    await page.getByRole("button", { name: "Open command palette" }).click();
+    const input = page.getByRole("combobox");
+    await input.fill(">@category:");
+    const list = page.locator(".td-search__completions");
+    const selected = list.getByRole("option", { selected: true });
+    for (const [width, height] of [
+      [640, 360],
+      [360, 640],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await input.press("ArrowUp");
+      await afterScroll(page);
+      await assertFocused(input, "The search field owns completion navigation");
+      assert.equal(
+        await input.getAttribute("aria-activedescendant"),
+        await selected.getAttribute("id"),
+      );
+      assert.ok((await selected.textContent()).includes("端口转发"));
+      assert.ok(await resultIsVisible(list, selected), "Wrapped selection is inside the popup");
+      const geometry = await list.evaluate((node) => ({
+        left: node.getBoundingClientRect().left,
+        right: node.getBoundingClientRect().right,
+        overflow: node.scrollWidth - node.clientWidth,
+      }));
+      assert.ok(geometry.left >= 0 && geometry.right <= width && geometry.overflow <= 1);
+      assert.ok(
+        await selected.evaluate((node) => {
+          const { x, width, bottom } = node.getBoundingClientRect();
+          return node.contains(document.elementFromPoint(x + width / 2, bottom - 2));
+        }),
+        "The dialog does not clip the active option",
+      );
+      await input.press("ArrowDown");
+      await afterScroll(page);
+      assert.ok(await resultIsVisible(list, selected));
+    }
+    await input.press("ArrowUp");
+    await page.setViewportSize({ width: 640, height: 360 });
+    await afterScroll(page);
+    assert.ok(await resultIsVisible(list, selected), "Resizing preserves the active row");
+    await input.press("Enter");
+    assert.equal(await input.inputValue(), '>@category:"Port Forwarding" ');
+    assert.equal(await list.count(), 0);
+    await assertFocused(input, "Accepting a completion keeps the palette open");
+  } finally {
+    await browser.close();
+  }
+});
 
 async function assertPointerSelection(page, input, list) {
   const selected = list.getByRole("option", { selected: true });

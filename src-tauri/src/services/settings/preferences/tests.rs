@@ -79,6 +79,8 @@ fn independent_schema_covers_exactly_the_public_projection() {
         "lastUpdateCheck",
         "skippedVersion",
         "editorDraftRecovery",
+        // Icon selection uses the dedicated application API and its app.write grant.
+        "applicationIcon",
         // Available through settings.get/update; frozen preferences v1 omits it.
         "disconnectOnPanelClose",
         "terminalCommandSuggestions",
@@ -130,6 +132,7 @@ fn only_supplied_fields_change_and_collections_replace() {
 fn invalid_values_unknown_fields_and_silent_normalization_are_rejected() {
     for changes in [
         json!({"uiProviders":{}}),
+        json!({"appearance":{"applicationIcon":"application-icons:classic"}}),
         json!({"appearance":{"unknown":true}}),
         json!({"terminal":{"scrollback":0}}),
         json!({"appearance":{"fontSize":12.5}}),

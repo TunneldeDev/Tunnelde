@@ -54,10 +54,14 @@ use tokio::sync::{Mutex, RwLock};
 
 use crate::error::{AppError, AppResult};
 use crate::plugins::host::PluginHost;
-use crate::plugins::manifest::{PluginCommand, PluginManifest, PluginTheme, PluginView};
+use crate::plugins::manifest::{
+    PluginApplicationIcon, PluginCommand, PluginManifest, PluginTheme, PluginView,
+};
 use crate::plugins::wasm::WasmPlugin;
 
 pub const STATE_EVENT: &str = "plugin://state";
+
+pub(crate) mod application_icons;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -111,6 +115,7 @@ pub struct PluginInfo {
     pub themes: Vec<PluginTheme>,
     pub tags: Vec<String>,
     pub file_icon_themes: Vec<file_icons::FileIconTheme>,
+    pub application_icons: Vec<PluginApplicationIcon>,
     pub file_previews: Vec<crate::preview::providers::Provider>,
     pub mounted_file_reveal: bool,
     pub traffic_adapters: Vec<PluginTrafficAdapter>,

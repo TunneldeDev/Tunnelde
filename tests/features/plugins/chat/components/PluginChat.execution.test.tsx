@@ -328,6 +328,7 @@ describe("controlled plugin chat", () => {
     };
     emit(event, "assistant", 2);
     emit({ ...event, seq: 2, delta: " stale data" }, "assistant", 1);
+    await act(() => vi.dynamicImportSettled());
     expect(screen.getByText("New generation")).toBeTruthy();
     expect(screen.queryByText(/stale data/)).toBeNull();
   });

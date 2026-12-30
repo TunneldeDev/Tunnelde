@@ -4,6 +4,7 @@ import type { TerminalViewPreferences } from "./terminalViewServices";
 export interface TerminalWindowModel extends WindowModelAppearance {
   terminal: {
     session: SshSession;
+    alias?: string;
     closed: boolean;
     disconnecting: boolean;
     preferences: TerminalViewPreferences;
@@ -23,4 +24,5 @@ export type TerminalWindowCommand =
     }
   | { operation: "clipboardWrite"; text: string }
   | { operation: "font"; font: string }
+  | { operation: "setAlias"; alias: string }
   | { operation: "recordCommand"; command: string };

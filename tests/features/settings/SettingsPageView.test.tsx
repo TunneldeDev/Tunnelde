@@ -3,12 +3,14 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
 import { SettingsPageView } from "@/features/settings/SettingsPageView";
+import { ApplicationIconSettingView } from "@/features/settings/components/ApplicationIconSettingView";
 import { PreferenceRowView } from "@/features/settings/components/PreferenceRowView";
 import type {
   SettingsPageData,
   SettingsPageServices,
 } from "@/features/settings/runtime/settingsPageServices";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
+import { installedApplicationIcons } from "@/lib/prefs/applicationIcon";
 import type { SettingsSection } from "@/store/workspace/navigation";
 
 // The production view must be usable without evaluating main-document owners.
@@ -58,6 +60,9 @@ function fixture(section: SettingsSection = "general") {
     updatesBusy: false,
     renderColors: () => <div data-testid="colors" />,
     renderFileIcons: () => <div data-testid="file-icons" />,
+    renderApplicationIcons: (
+      props: Omit<React.ComponentProps<typeof ApplicationIconSettingView>, "icons">,
+    ) => <ApplicationIconSettingView {...props} icons={installedApplicationIcons(data.plugins)} />,
   };
   const services: SettingsPageServices = {
     useData: () => data,
@@ -289,6 +294,34 @@ it("navigates installed plugins and groups, including disabled and unconfigured 
   fireEvent.click(screen.getByRole("button", { name: /^Plugins$/ }));
   expect(renderConfiguration.mock.lastCall?.[0].selection).toBeNull();
   expect(screen.getByTestId("special-plugins")).toBeTruthy();
+});
+
+it("persists an installed application icon and lets the user reset an unavailable selection", async () => {
+  const owner = fixture("appearance");
+  const plugin = {
+    id: "application-icons",
+    name: "Tunnelde Application Icons",
+    enabled: true,
+    applicationIcons: [{ id: "classic", name: "Classic Tunnelde", renderer: "icons/classic.png" }],
+  } as SettingsPageData["plugins"][number];
+  owner.data.plugins = [plugin];
+  const view = render(<SettingsPageView services={owner.services} />);
+  const iconButton = () =>
+    setting("applicationIcon").getByRole("button", { name: "Application icon" });
+  fireEvent.click(iconButton());
+  await act(async () => fireEvent.click(screen.getByRole("option", { name: /Classic Tunnelde/ })));
+  expect(owner.update).toHaveBeenLastCalledWith({ applicationIcon: "application-icons:classic" });
+
+  owner.data.settings.applicationIcon = "application-icons:classic";
+  owner.data.plugins = [{ ...plugin, enabled: false }];
+  view.rerender(<SettingsPageView services={owner.services} />);
+  expect(iconButton().textContent).toContain("Missing icon (application-icons:classic)");
+  fireEvent.click(iconButton());
+  expect(screen.queryByRole("option", { name: /Classic Tunnelde/ })).toBeNull();
+  await act(async () =>
+    fireEvent.click(screen.getByRole("option", { name: "Built-in Tunnelde icon" })),
+  );
+  expect(owner.update).toHaveBeenLastCalledWith({ applicationIcon: "auto" });
 });
 
 it("defaults to two levels and keeps deep content available with one navigation level", () => {

@@ -134,6 +134,20 @@ pub struct PluginTheme {
     pub colors: std::collections::BTreeMap<String, String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PluginApplicationIcon {
+    pub id: String,
+    pub name: String,
+    pub renderer: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tray: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub macos_template: Option<String>,
+}
+
 impl PluginTheme {
     fn valid(&self) -> bool {
         valid_id(&self.id)
@@ -211,6 +225,8 @@ pub struct PluginManifest {
     pub tags: Vec<String>,
     #[serde(default)]
     pub file_icon_themes: Vec<super::file_icons::FileIconTheme>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub application_icons: Vec<PluginApplicationIcon>,
     #[serde(default)]
     pub file_previews: Vec<crate::preview::providers::Provider>,
     #[serde(default)]
@@ -255,18 +271,27 @@ pub fn load(dir: &Path) -> AppResult<PluginManifest> {
 
 /// Resolves the entry script and refuses anything outside the plugin folder.
 pub fn entry_path(dir: &Path, main: &str) -> AppResult<PathBuf> {
+    resource_path(dir, main, "plugin.entry.missing", "plugin.entry.outside")
+}
+
+pub fn resource_path(
+    dir: &Path,
+    relative: &str,
+    missing_code: &str,
+    outside_code: &str,
+) -> AppResult<PathBuf> {
     let root = dir
         .canonicalize()
         .map_err(|error| AppError::Validation(format!("plugin.path: {error}")))?;
-    let entry = root.join(main);
+    let entry = root.join(relative);
     let entry = entry
         .canonicalize()
-        .map_err(|error| AppError::Validation(format!("plugin.entry.missing: {error}")))?;
+        .map_err(|error| AppError::Validation(format!("{missing_code}: {error}")))?;
     if !entry.starts_with(&root) {
-        return Err(AppError::validation("plugin.entry.outside"));
+        return Err(AppError::validation(outside_code));
     }
     if !entry.is_file() {
-        return Err(AppError::validation("plugin.entry.missing"));
+        return Err(AppError::validation(missing_code));
     }
     Ok(entry)
 }

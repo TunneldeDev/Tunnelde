@@ -237,7 +237,7 @@
 
 .statusbar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   padding: 0 8px 0 12px;
   background: var(--td-panel);
@@ -248,7 +248,7 @@
 
 .statusbar__group {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
 }
 
@@ -323,15 +323,21 @@
 .welcome {
   align-items: center;
   justify-content: center;
+  justify-content: safe center;
 }
 
 .welcome__inner {
   display: flex;
+  flex-shrink: 1;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   /* Centered landing composition, not a general page-width cap. */
+  width: 100%;
   max-width: 460px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-inline: 12px;
   padding-bottom: 32px;
   text-align: center;
 }
@@ -354,7 +360,9 @@
 
 .welcome__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   margin-top: 8px;
 }

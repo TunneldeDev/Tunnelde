@@ -1,3 +1,4 @@
+import { useMemo, useSyncExternalStore } from "react";
 import { usePlugins } from "@/store/plugins";
 import { bindShortcutProvider, scopedShortcutCandidates } from "@/lib/keyboard/routing";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -7,6 +8,11 @@ import { useFileIconResolver } from "@/lib/files/icons";
 import { sameSource } from "@/lib/files/dnd";
 import { watchCutCompletion } from "@/lib/files/cutCompletion";
 import { readFileViewPreferences, writeFileViewPreferences } from "@/lib/files/preferences";
+import {
+  directoryFavoritesSnapshot,
+  projectDirectoryFavorites,
+} from "@/lib/files/directoryFavorites";
+import { subscribeHabits } from "@/lib/habits/storage";
 import { matchesPreview, previewKind, previewProviders } from "@/lib/files/preview";
 import { domainEvents } from "@/lib/events/domain";
 import { fileMenuCommands, runFileMenuCommand } from "@/lib/plugins/files/fileMenu";
@@ -22,17 +28,28 @@ import { useSearchRoots } from "@/store/files/searchRoots";
 import { useFileClipboard } from "@/store/files/fileClipboard";
 import { useFilePreview } from "@/store/files/filePreview";
 import { useFileHighlights } from "@/store/files/fileHighlights";
+import { useHabits } from "@/store/habits/habits";
 import { FileBrowserSurface } from "../components/FileBrowserSurface";
 import { FileRemoteDialog } from "../components/FileRemoteDialog";
 import { filePagePreferenceProjection, type FilePageServices } from "./filePageServices";
+import { setOwnedDirectoryFavorite } from "./directoryFavoriteOwner";
 
 /** The main coordinator owns these effects. Shared rendering never imports
  * this module; a native adapter must supply its own authority and read models. */
 export const mainFilePageServices: FilePageServices = {
   useModel() {
+    const sessions = useSsh((state) => state.sessions);
+    const hosts = useHosts((state) => state.hosts);
+    const habitsReady = useHabits((state) => state.ready);
+    const raw = useSyncExternalStore(subscribeHabits, directoryFavoritesSnapshot);
+    const directoryFavorites = useMemo(
+      () => (habitsReady || !isTauri() ? projectDirectoryFavorites(raw, sessions, hosts) : {}),
+      [habitsReady, raw, sessions, hosts],
+    );
     return {
-      sessions: useSsh((state) => state.sessions),
-      hosts: useHosts((state) => state.hosts),
+      sessions,
+      hosts,
+      directoryFavorites,
       clip: useFileClipboard((state) => state.clip),
       settings: filePagePreferenceProjection(useSettings((state) => state.settings)),
       highlights: useFileHighlights((state) => state.bySource),
@@ -45,6 +62,10 @@ export const mainFilePageServices: FilePageServices = {
     settings: filePagePreferenceProjection(useSettings.getState().settings),
     tabs: useWorkspace.getState().tabs,
   }),
+  setDirectoryFavorite(sessionId, path, saved) {
+    const session = useSsh.getState().sessions.find((item) => item.id === sessionId);
+    return setOwnedDirectoryFavorite(session, path, saved);
+  },
   useViewState,
   fs,
   sameFilesystem(left, right) {

@@ -1,0 +1,2 @@
+#!/usr/bin/env sh
+node scripts/ci/development/check-commit-message.mjs "$1"

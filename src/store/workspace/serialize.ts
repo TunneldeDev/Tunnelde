@@ -8,7 +8,9 @@ export function serializeWorkspace({
   activePaneId,
 }: Pick<WorkspaceStore, "tabs" | "panes" | "layout" | "activePaneId">): TabRecord[] {
   const temporary = new Set(
-    tabs.filter((tab) => tab.kind === "host" && !tab.hostId).map((tab) => tab.id),
+    tabs
+      .filter((tab) => (tab.kind === "host" && !tab.hostId) || tab.kind === "forwardingHost")
+      .map((tab) => tab.id),
   );
   if (temporary.size) {
     tabs = tabs.filter((tab) => !temporary.has(tab.id));

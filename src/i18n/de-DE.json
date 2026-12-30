@@ -1,4 +1,288 @@
 {
+  "tour": {
+    "title": "Erste Schritte",
+    "contents": "Inhalt",
+    "search": "Anleitungen nach Funktion oder Aufgabe suchen",
+    "placeholder": "Nach SSH, vertrauenswürdigen Hosts oder Weiterleitung suchen…",
+    "start": "Tour starten",
+    "resume": "Fortsetzen",
+    "fromStart": "Tour neu starten",
+    "description": "Sie können die hervorgehobenen Elemente direkt bedienen. Mit × schließen Sie die Tour und bleiben auf dieser Seite.",
+    "overview": "{{chapters}} Kapitel · {{steps}} Schritte",
+    "stepCount": "Schritte · {{total}}",
+    "progress": "Schritt {{current}} von {{total}}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "nextChapter": "Nächstes Kapitel",
+    "finish": "Abschließen",
+    "exit": "Tour schließen und hier bleiben",
+    "returnToPage": "Tour beenden und zurück",
+    "noTarget": "Dieses Bedienelement ist in diesem Fenster nicht sichtbar. Folgen Sie dem Pfad oben oder setzen Sie die Tour fort.",
+    "fallback": "Der Einstieg ist markiert. Folgen Sie dem Pfad oben, um die Funktion zu öffnen.",
+    "noMatches": "Keine passenden Anleitungen. Suchen Sie nach einem Protokoll, einer Funktion oder einer Aktion.",
+    "results": "Suchergebnisse · {{total}}",
+    "startChapter": "Kapitel starten",
+    "needsHost": "Fügen Sie für diesen Schritt einen SSH-Host hinzu. Sie können auch ohne Verbindung weiterlesen.",
+    "needsSession": "Öffnen Sie ein SSH-Terminal oder den Dateibrowser, um dieses Bedienelement zu sehen. Sie können auch ohne Verbindung fortfahren.",
+    "needsForward": "Fügen Sie einen Weiterleitungshost hinzu oder wählen Sie einen aus, um seine Regeln zu sehen.",
+    "aliases": {
+      "quickConnect": "Schnellverbindung",
+      "sshAddress": "SSH-Verbindung",
+      "auth": "Privater Schlüssel"
+    },
+    "chapters": {
+      "workspace": "Den Arbeitsbereich kennenlernen",
+      "hosts": "Hosts verwalten",
+      "ssh": "Die erste SSH-Verbindung",
+      "desktop": "RDP, VNC und Geräte",
+      "terminal": "Terminal und Sitzungen",
+      "files": "SFTP und Dateibearbeitung",
+      "monitor": "Server überwachen",
+      "forward": "Portweiterleitung",
+      "plugins": "Plugin-Marktplatz",
+      "security": "Vertrauen und Sicherheit",
+      "settings": "Einstellungen anpassen",
+      "maintenance": "Sicherung und Wartung"
+    },
+    "steps": {
+      "activity": {
+        "title": "Die Seitenleiste kennenlernen",
+        "body": "Klicken Sie auf ein Symbol, um „Hosts“, „Weiterleitung“, „Hintergrundaufgaben“ oder „Plugins“ zu öffnen. Per Rechtsklick auf die Leiste können Sie ausgeblendete Symbole wieder einblenden."
+      },
+      "palette": {
+        "title": "Befehle und Dateien finden",
+        "body": "Verwenden Sie > für Befehle, @ für Hosts und % für Dateiinhalte. Ohne Präfix finden Sie Dateien und geöffnete Registerkarten. Suchen Sie im Befehlsmodus nach „Erste Schritte“, um die Tour erneut zu öffnen."
+      },
+      "tabs": {
+        "title": "Registerkarten offen halten und Bereiche teilen",
+        "body": "Doppelklicken Sie auf eine Vorschau-Registerkarte, damit sie geöffnet bleibt. Per Rechtsklick können Sie den Bereich teilen oder die Registerkarte anheften. Ziehen Sie sie zum Verschieben an den Rand eines Bereichs."
+      },
+      "panels": {
+        "title": "Panels andocken oder frei platzieren",
+        "body": "Klicken Sie mit der rechten Maustaste auf das Symbol eines Panels, um die verfügbaren Positionen zu sehen. Docken Sie das Panel im Arbeitsbereich an oder lassen Sie es darüber schweben. Das Ausblenden eines Panels und das Beenden seiner Aufgaben sind getrennte Aktionen."
+      },
+      "quickConnect": {
+        "title": "Einmalige Verbindung herstellen",
+        "body": "Öffnen Sie „Verbindungsarten“ über die Willkommensseite oder die Befehlspalette. Wählen Sie ein Protokoll und prüfen Sie das Ziel oder den seriellen Anschluss vor dem Verbinden."
+      },
+      "addHost": {
+        "title": "Host hinzufügen oder importieren",
+        "body": "Öffnen Sie das Plus-Menü, um einen Host anzulegen, eine SSH-Konfiguration zu importieren oder eine Host-Exportdatei zu laden. Prüfen Sie die Einträge vor dem Import in der Vorschau."
+      },
+      "groups": {
+        "title": "Hosts gruppieren und kennzeichnen",
+        "body": "Legen Sie hier eine Gruppe an. Klappen Sie beim Bearbeiten eines Hosts „Gruppe, Tags und Notizen“ auf, um ihn einer Gruppe zuzuordnen, Tags hinzuzufügen oder ihn als Favoriten zu markieren."
+      },
+      "filterHosts": {
+        "title": "Gespeicherten Host finden",
+        "body": "Geben Sie einen Namen oder eine Adresse ein. Suchen Sie mit @protocol:rdp nach Remotedesktops oder kombinieren Sie mehrere Bedingungen im Filtermenü."
+      },
+      "exportHosts": {
+        "title": "Hosts sicher exportieren",
+        "body": "Wählen Sie die gespeicherten Hosts für den Export aus. Wenn Sie Passwörter oder private Schlüssel einschließen, ist eine Verschlüsselung erforderlich. Bewahren Sie das Exportpasswort getrennt von der Datei auf."
+      },
+      "sshAddress": {
+        "title": "SSH-Ziel eingeben",
+        "body": "Wählen Sie SSH und geben Sie dem Host einen Namen und eine Adresse. Verwenden Sie Port 22, sofern Ihnen die Administration keinen anderen Port genannt hat."
+      },
+      "auth": {
+        "title": "SSH-Authentifizierung wählen",
+        "body": "Geben Sie den Benutzernamen auf dem Server ein. Wählen Sie eine vom Server unterstützte Methode, etwa ein Passwort oder einen privaten Schlüssel. Halten Sie private Schlüssel geheim."
+      },
+      "jump": {
+        "title": "Über einen Jump-Host verbinden",
+        "body": "Klappen Sie „Proxy- und Jump-Hosts“ auf. Wählen Sie einen Proxy oder fügen Sie gespeicherte SSH-Hosts in der Reihenfolge der Verbindung hinzu. Prüfen Sie vor dem Verbinden die Identität jedes Hosts auf der Route."
+      },
+      "save": {
+        "title": "Speichern und Hostschlüssel prüfen",
+        "body": "Speichern Sie den Host oder wählen Sie über den Pfeil „Speichern und verbinden“. Gleichen Sie bei der ersten Verbindung den SSH-Fingerabdruck mit einer vertrauenswürdigen Quelle ab. Brechen Sie bei einer Abweichung ab."
+      },
+      "rdp": {
+        "title": "Mit einem RDP-Desktop verbinden",
+        "body": "Wählen Sie RDP und geben Sie Adresse, Port (meist 3389), Benutzernamen und bei Bedarf die Domäne ein. Prüfen Sie den Fingerabdruck des Zertifikats anhand einer vertrauenswürdigen Quelle, bevor Sie ihm vertrauen."
+      },
+      "display": {
+        "title": "RDP-Anzeige und Geräte einstellen",
+        "body": "Klappen Sie „Erweiterte RDP-Einstellungen“ auf. Dort können Sie die Auflösung und Farbtiefe wählen, die Zwischenablage synchronisieren und Drucker umleiten. Aktivieren Sie nur die benötigten Freigaben."
+      },
+      "vnc": {
+        "title": "VNC-Desktop öffnen",
+        "body": "Wählen Sie VNC und geben Sie die Serveradresse und den Port ein, meist 5900. Bei Bedarf hilft „Ansicht anpassen“. Verwenden Sie ein vertrauenswürdiges Netzwerk oder einen SSH-Tunnel."
+      },
+      "legacy": {
+        "title": "Telnet oder einen seriellen Port verwenden",
+        "body": "Wählen Sie für ein lokales Gerät „Serieller Port“. Gleichen Sie Baudrate und Parität mit dem Gerät ab. Telnet überträgt Daten im Klartext. Verwenden Sie es nur für unkritische Daten."
+      },
+      "clients": {
+        "title": "Verbindungsclient wählen",
+        "body": "Öffnen Sie für eine einmalige Verbindung „Verbindungsarten“ auf der Willkommensseite. Wenn Sie eine andere Anwendung benötigen, öffnen Sie „Externe Verbindungsclients“ unter „Netzwerk und Proxys“."
+      },
+      "shell": {
+        "title": "Terminal öffnen",
+        "body": "Doppelklicken Sie auf einen gespeicherten SSH-Host, um eine Verbindung herzustellen. In der Terminal-Symbolleiste können Sie die Schrift anpassen und Dateien oder den Monitor öffnen. Prüfen Sie vor dem Ausführen eines Befehls den Zielhost."
+      },
+      "history": {
+        "title": "Einen früheren Befehl erneut verwenden",
+        "body": "Öffnen Sie „Geschichte“ in der Terminal-Symbolleiste und suchen Sie nach einem Befehl. Ein Klick übernimmt ihn in die Eingabezeile. Ein Doppelklick führt ihn sofort aus."
+      },
+      "alias": {
+        "title": "Eine Terminal-Registerkarte benennen",
+        "body": "Geben Sie der Terminal-Registerkarte per Rechtsklick einen vorübergehenden Alias. Er gilt bis zum Schließen der Registerkarte. Der gespeicherte Hostname bleibt erhalten."
+      },
+      "sessions": {
+        "title": "Sitzungen verwalten und erneut verbinden",
+        "body": "Klicken Sie in der Statusleiste auf die Anzahl der Verbindungen, um aktive Sitzungen zu sehen. Unter „Kürzlich beendet“ können Sie zu einem gespeicherten SSH-Host eine neue Sitzung starten."
+      },
+      "clipboard": {
+        "title": "Im Terminal kopieren und einfügen",
+        "body": "Legen Sie fest, ob markierter Text automatisch kopiert wird und was ein Rechtsklick bewirkt. Prüfen Sie eingefügte Befehle vor dem Ausführen."
+      },
+      "browse": {
+        "title": "Remotedateien mit SFTP durchsuchen",
+        "body": "Klicken Sie mit der rechten Maustaste auf einen gespeicherten SSH-Host und wählen Sie „Dateien“. Dieselbe Funktion gibt es im verbundenen Terminal. Prüfen Sie, welcher Bereich lokale und welcher entfernte Dateien zeigt."
+      },
+      "transfer": {
+        "title": "Dateien übertragen und Namenskonflikte überspringen",
+        "body": "Wählen Sie Dateien zum Hoch- oder Herunterladen aus oder ziehen Sie sie zwischen den Bereichen. Prüfen Sie das Ziel. Überspringen Sie bei Bedarf gleichnamige Dateien, um sie zu behalten."
+      },
+      "favorite": {
+        "title": "Remoteordner als Favoriten speichern",
+        "body": "Öffnen Sie auf einem gespeicherten SSH-Host einen Remoteordner und fügen Sie ihn über „Ordnerfavoriten“ in der Pfadleiste hinzu. Später finden Sie ihn in den Favoriten desselben Hosts."
+      },
+      "edit": {
+        "title": "Text ansehen und bearbeiten",
+        "body": "Wählen Sie im Kontextmenü der Datei „Text bearbeiten“. Prüfen Sie vor dem Speichern den Pfad. Wurde die Datei an anderer Stelle geändert, prüfen Sie den Konflikt."
+      },
+      "tasks": {
+        "title": "Übertragungen im Hintergrund verfolgen",
+        "body": "Öffnen Sie „Hintergrundaufgaben“, um den Fortschritt oder Fehler zu sehen. Klappen Sie eine Übertragung auf, um zum Quell- oder Zielordner zu springen. Prüfen Sie die Auswahl, bevor Sie Aufgaben entfernen."
+      },
+      "limits": {
+        "title": "Übertragungsgeschwindigkeit begrenzen",
+        "body": "Legen Sie unter „Dateien“ getrennte Limits für Uploads und Downloads fest. Sie gelten auch für laufende Übertragungen. 0 bedeutet unbegrenzt."
+      },
+      "overview": {
+        "title": "Server auf einen Blick vergleichen",
+        "body": "Öffnen Sie in „Hosts“ die „Serverübersicht“. Vergleichen Sie die Werte für CPU, Arbeitsspeicher und Datenträger der verbundenen Hosts. Doppelklicken Sie auf eine Karte, um den Server genauer zu betrachten."
+      },
+      "metrics": {
+        "title": "Einen einzelnen Server überwachen",
+        "body": "Klicken Sie mit der rechten Maustaste auf einen gespeicherten SSH-Host und wählen Sie „Monitor öffnen“. Ordnen Sie die Karten an, um Auslastung, Datenträgeraktivität und Netzwerkverkehr im Zeitverlauf zu vergleichen."
+      },
+      "processes": {
+        "title": "Einen Prozess nach Port suchen",
+        "body": "Öffnen Sie „Prozesse“ in der Terminal-Symbolleiste. Suchen Sie mit @port:443 oder @protocol:tcp nach einem Prozess, der auf Verbindungen wartet. Prüfen Sie vor dem Beenden, um welchen Prozess es sich handelt."
+      },
+      "batch": {
+        "title": "Einen Stapelbefehl prüfen",
+        "body": "Wählen Sie in der „Serverübersicht“ gespeicherte SSH-Hosts aus und klicken Sie auf „Stapelbefehl“. Prüfen Sie vor dem Bestätigen den vollständigen Befehl und jeden Zielhost."
+      },
+      "forwardHost": {
+        "title": "Einen Host für die Weiterleitung einrichten",
+        "body": "Legen Sie im Panel „Weiterleitung“ einen Host an oder importieren Sie einen gespeicherten SSH-Host. Die Weiterleitung verwendet eine eigene Kopie. Wählen Sie den Host aus, um seine Regeln zu öffnen."
+      },
+      "local": {
+        "title": "Auf einen Remote-Dienst zugreifen",
+        "body": "Fügen Sie dem Weiterleitungs-Host eine Regel hinzu und wählen Sie „Greifen Sie auf einen Remote-Dienst zu“. Verwenden Sie zum Lauschen eine lokale Adresse wie 127.0.0.1. Geben Sie als Ziel die aus Sicht des SSH-Servers erreichbare Adresse und den Port des Dienstes ein."
+      },
+      "remote": {
+        "title": "Einen lokalen Dienst freigeben",
+        "body": "Wählen Sie „Teilen Sie einen lokalen Dienst“. Legen Sie den Remote-Port zum Lauschen und das lokale Ziel fest. Verwenden Sie eine Loopback-Adresse, sofern kein Zugriff von anderen Geräten nötig ist."
+      },
+      "runRules": {
+        "title": "Weiterleitungsregeln starten und stoppen",
+        "body": "Prüfen Sie die Adresse, an der die Regel lauscht,, bevor Sie eine Regel oder Gruppe starten. Stoppen Sie laufende Regeln vor dem Bearbeiten. Prüfen Sie die Optionen für automatischen Start und erneute Versuche."
+      },
+      "proxy": {
+        "title": "Proxy-Weiterleitung einrichten",
+        "body": "Wählen Sie einen Weiterleitungshost und erstellen Sie eine Proxy-Gruppe mit einem SOCKS5-, HTTP- oder gemischten Port. Prüfen Sie vor dem Start die Bindeadresse und die Routen."
+      },
+      "market": {
+        "title": "Ein Plugin finden",
+        "body": "Öffnen Sie die Registerkarte „Marktplatz“ und suchen Sie nach Namen oder Tags. Wählen Sie einen Treffer aus und prüfen Sie vor der Installation Quelle, Version und angeforderte Berechtigungen."
+      },
+      "installed": {
+        "title": "Installierte Plugins verwalten",
+        "body": "Unter „Installiert“ können Sie Plugins aktivieren oder deaktivieren. Unter „Aktualisierungen“ sehen Sie verfügbare Versionen. Prüfen Sie vor dem Aktualisieren, ob neue Berechtigungen verlangt werden."
+      },
+      "assistants": {
+        "title": "Einen KI-Assistenten verwenden",
+        "body": "Suchen Sie auf dem „Marktplatz“ einen kompatiblen Assistenten und prüfen Sie seine Berechtigungen. Wählen Sie vor der Initialisierung, ob er lokal oder auf einem SSH-Host läuft. Geben Sie keine Anmeldedaten im Chat ein."
+      },
+      "mounts": {
+        "title": "Einen Ordner mit SSHFS einbinden",
+        "body": "Suchen Sie auf dem „Marktplatz“ ein SSHFS-Plugin. Wählen Sie im Plugin-Panel einen verbundenen Host, ein Remote-Verzeichnis und einen leeren lokalen Mountpunkt aus. Hängen Sie das Verzeichnis aus, bevor Sie die Verbindung trennen."
+      },
+      "permissions": {
+        "title": "Plugin-Zugriff prüfen",
+        "body": "Prüfen Sie in den Plugin-Einstellungen die Sicherheitsfreigaben, den eingeschränkten Modus und die Marktplatzquellen. Erteilen Sie nur Berechtigungen, die Sie verstehen und benötigen."
+      },
+      "trusted": {
+        "title": "Vertrauenswürdige Hosts prüfen",
+        "body": "Klappen Sie „Vertrauenswürdige Hosts“ auf. SSH-Schlüssel und RDP-Zertifikate werden getrennt angezeigt. Prüfen Sie eine geänderte Identität über eine unabhängige Quelle, bevor Sie den alten Eintrag entfernen."
+      },
+      "vault": {
+        "title": "Speicher für Anmeldedaten wählen",
+        "body": "Prüfen Sie, wie gespeicherte Anmeldedaten geschützt sind. Sehen Sie sich vor einem Wechsel des Speichermodus den Umfang der Migration und die betroffenen Einträge an."
+      },
+      "lock": {
+        "title": "Die App schützen und sperren",
+        "body": "Legen Sie ein App-Passwort fest und wählen Sie, wann die App gesperrt wird. Bewahren Sie die Wiederherstellungsdaten vor dem Bestätigen sicher außerhalb der App auf, damit Sie darauf zugreifen können."
+      },
+      "totp": {
+        "title": "Authenticator einrichten",
+        "body": "Koppeln Sie bei aktiviertem App-Schutz einen TOTP-Authenticator und prüfen Sie seinen Code. Bewahren Sie die einmaligen Backup-Codes sicher auf."
+      },
+      "preferences": {
+        "title": "Eine Einstellung finden",
+        "body": "Suchen Sie nach dem Namen oder zeigen Sie nur geänderte Einstellungen an. Wählen Sie eine Kategorie zum Durchsehen. Die meisten Änderungen werden automatisch gespeichert. Prüfen Sie zuerst den aktuellen Wert."
+      },
+      "background": {
+        "title": "Sitzungen im Hintergrund weiterlaufen lassen",
+        "body": "Prüfen Sie die Option zur Freigabe von Fensterressourcen im Hintergrund. Bleibt die App im Infobereich aktiv, können SSH-Sitzungen und Übertragungen weiterlaufen. Sie enden, wenn Sie die App beenden."
+      },
+      "lightweight": {
+        "title": "Ressourcen sparen",
+        "body": "Im Lightweight-Modus übernimmt die CPU die Terminaldarstellung. Ordner werden nicht vorgeladen und Messwerte seltener erfasst. Wenn Sie den Modus deaktivieren, gelten wieder Ihre bisherigen Einstellungen."
+      },
+      "appearance": {
+        "title": "Sprache und Aussehen ändern",
+        "body": "Wählen Sie unter „Allgemein“ die Sprache der Oberfläche. Unter „Aussehen“ stellen Sie Thema, Schrift, Akzentfarbe und Dichte ein."
+      },
+      "shortcuts": {
+        "title": "Tastaturkürzel prüfen",
+        "body": "Suchen Sie den Befehl und erfassen Sie eine Tastenkombination. Prüfen Sie vor dem Ändern der Belegung, wie sie sich bei aktivem Terminal oder Editor verhält."
+      },
+      "network": {
+        "title": "Einen Proxy einrichten",
+        "body": "Wählen Sie die Standardroute oder ein Proxy-Profil für eine bestimmte Funktion. Prüfen Sie die gewählte Route mit „Verbindung testen“."
+      },
+      "habits": {
+        "title": "Gespeicherte Layouts verwalten",
+        "body": "Klappen Sie eine Kategorie auf, um gespeicherte Fenster, Panels und Dateiansichten zu prüfen. Sehen Sie sich vor dem Bestätigen an, was beim Zurücksetzen geändert wird."
+      },
+      "profiles": {
+        "title": "Ein Einstellungsprofil speichern",
+        "body": "Speichern Sie Ihre aktuellen Einstellungen als Profil mit einem Namen. Wechseln Sie zwischen Profilen oder prüfen Sie vor dem Import aus einer Datei, welche Einstellungen sich ändern."
+      },
+      "backup": {
+        "title": "Sichern und wiederherstellen",
+        "body": "Wählen Sie Einstellungen oder gespeicherte Hosts, einen Speicherdienst und eine Passphrase für die Sicherung. Bewahren Sie die Passphrase sicher auf und prüfen Sie den Inhalt vor dem Wiederherstellen."
+      },
+      "storage": {
+        "title": "Lokale Daten finden und verschieben",
+        "body": "Klappen Sie „Speicherorte“ auf, um die Ordner für Daten und Protokolle zu sehen. Sichern Sie Ihre Daten vor dem Wechsel und prüfen Sie den Migrationsplan vor dem Neustart."
+      },
+      "output": {
+        "title": "Ein Problem untersuchen",
+        "body": "Öffnen Sie „Ausgabe“ in der Statusleiste. Wählen Sie einen Kanal, filtern Sie nach Protokollstufe und prüfen Sie die letzten Meldungen. Entfernen Sie vertrauliche Informationen, bevor Sie Protokolle teilen."
+      },
+      "updates": {
+        "title": "Nach Updates suchen",
+        "body": "Prüfen Sie den gewählten Update-Kanal und den Veröffentlichungsverlauf. Suchen Sie nach Updates, wenn Sie bereit sind, und speichern Sie Ihre Arbeit vor dem Neustart."
+      }
+    }
+  },
   "diagnostic": {
     "copyFailed": "Die Details konnten nicht kopiert werden. Sie können den Text manuell auswählen und kopieren.",
     "unsaved": "Nicht gespeichert",
@@ -500,6 +784,8 @@
     "transferDownloadLimitKib": "Gesamt-Download-Geschwindigkeitsbegrenzung",
     "transferSpeedLimitHint": "KiB/s für alle gleichzeitigen Dateiübertragungen. 0 bedeutet unbegrenzt. Änderungen gelten für laufende Übertragungen, auch wenn die Übertragungsoptimierung deaktiviert ist.",
     "fileIconTheme": "Dateisymbol-Design",
+    "applicationIcon": "Anwendungssymbol",
+    "applicationIconHint": "Wählen Sie ein installiertes Plugin-Symbol für das Anwendungsfenster, den Tray und die Markenanzeige.",
     "fileIconThemeHint": "Installierte Symboldesigns gelten für lokale und Remote-Dateien. Automatisch verwendet das erste verfügbare Theme, ohne Plugin-Code auszuführen.",
     "transferCompression": "Übertragungsdaten automatisch komprimieren",
     "transferCompressionHint": "Daten automatisch komprimieren, wenn dadurch der Netzwerkverkehr reduziert wird. Kleine Übertragungen und nicht unterstützte Hosts verwenden die Standardübertragung. Es ist keine Remote-Installation erforderlich. Gilt, wenn eine Übertragung beginnt oder fortgesetzt wird.",
@@ -843,9 +1129,11 @@
     "renameStatusReason": "SFTP {{statusCode}}: {{reason}}",
     "serverUnspecifiedFailure": "Der SFTP-Server hat den Dateivorgang ohne bestimmten Grund abgelehnt (Status 4). Überprüfen Sie die Pfade, Berechtigungen und das Anwendungsprotokoll.",
     "overwriteUnsupported": "Der Server unterstützt das sichere Ersetzen dieses Elements nicht. Wählen Sie einen anderen Zielnamen.",
-    "overwriteTitle": "Vorhandene Elemente ersetzen?",
-    "overwriteBody": "Diese Elemente sind bereits in {{path}} vorhanden: {{names}}. Übereinstimmende Dateien ersetzen und Ordner zusammenführen?",
+    "overwriteTitle": "Elemente mit demselben Namen",
+    "overwriteBody": "Namenskonflikte: {{conflicts}}. Weitere Elemente: {{remaining}}. Beim Ersetzen werden gleichnamige Dateien überschrieben und gleichnamige Ordner zusammengeführt. Bereits in {{path}} vorhanden: {{names}}.",
     "overwrite": "Ersetzen",
+    "skipExisting": "Gleichnamige Elemente überspringen und fortfahren",
+    "skipExistingSummary": "Übersprungene gleichnamige Elemente: {{skipped}}. Zu verarbeitende Elemente: {{remaining}}.",
     "cancelling": "Stornieren…",
     "edit": "Text bearbeiten",
     "samePath": "Ein Element kann nicht kopiert oder in sich selbst verschoben werden",
@@ -871,6 +1159,15 @@
     "childFolders": "Unterordner von {{path}}",
     "noSubfolders": "Keine Unterordner",
     "recentPaths": "Zuletzt verwendete Ordner",
+    "directoryFavorites": "Ordnerfavoriten",
+    "favoriteCurrentDirectory": "Aktuellen Ordner zu den Favoriten hinzufügen",
+    "unfavoriteCurrentDirectory": "Aktuellen Ordner aus den Favoriten entfernen",
+    "removeFavoriteDirectories": "Gespeicherte Ordner entfernen…",
+    "removeFavoriteDirectory": "{{path}} aus den Favoriten entfernen",
+    "backToFavorites": "Zurück zu den Favoriten",
+    "noFavoriteDirectories": "Noch keine Ordnerfavoriten",
+    "favoriteLimit": "Die Ordnerfavoriten sind voll. Entfernen Sie einen Eintrag und versuchen Sie es erneut.",
+    "favoriteSaveFailed": "Die Änderung an den Ordnerfavoriten konnte nicht gespeichert werden.",
     "connectRemote": "Fernbedienung verbinden…",
     "searchRemote": "Gespeicherte Hosts durchsuchen…",
     "noSavedHosts": "Fügen Sie einen Host hinzu, um eine direkte Verbindung zu seinen Dateien herzustellen.",
@@ -1332,7 +1629,7 @@
     "search": "Suchverlauf",
     "empty": "Noch keine Befehle",
     "count": "{{count}}-Befehle",
-    "insert": "Einfügen",
+    "run": "Befehl ausführen",
     "delete": "Löschen",
     "open": "Öffnen",
     "copyPath": "Pfad kopieren",
@@ -1406,6 +1703,10 @@
     "moveGroup": "In die Gruppe verschieben"
   },
   "tab": {
+    "renameTerminal": "Terminal-Tab umbenennen",
+    "terminalAlias": "Tab-Alias",
+    "aliasHint": "Gilt nur für diesen Tab. Leer lassen, um den Hostnamen anzuzeigen.",
+    "invalidAlias": "Verwende bis zu 64 Zeichen in einer Zeile ohne Steuerzeichen.",
     "splitRight": "Rechts teilen",
     "splitDown": "Aufteilen",
     "closeOthers": "Andere schließen",
@@ -1522,6 +1823,7 @@
     "noUpdates": "Alle installierten Plugins sind auf dem neuesten Stand",
     "notFound": "Dieses Plugin ist nicht mehr in den aktivierten Katalogen enthalten.",
     "sourceConflict": "Diese ID wurde von einer anderen Quelle installiert. Deinstallieren Sie es, bevor Sie den Herausgeber wechseln.",
+    "manageInstalled": "Installiertes Plugin verwalten",
     "sourceUnavailable": "Aktivieren Sie die Originalquelle, um nach Updates zu suchen.",
     "stale": "Offline-Katalog · zuletzt aktualisiert {{time}}",
     "cancel": "Download abbrechen",
@@ -1684,7 +1986,7 @@
     "tags": {
       "invalid": "Ungültige Plugin-Tags."
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "Das Dateisymboldesign ist ungültig oder überschreitet seine Grenzen."
     },
     "tabBar": {
@@ -1878,6 +2180,7 @@
       "log": "Plugin-Meldungen in das Anwendungsprotokoll schreiben.",
       "logsRead": "Lesen Sie die Diagnose- und Betriebsprotokolle von Anwendungen und anderen Plugins. Protokolle können vertrauliche Informationen enthalten.",
       "appRead": "Anwendungs- und Betriebssysteminformationen lesen.",
+    "appWrite": "Anwendungssymbol ändern.",
       "settingsRead": "Anwendungseinstellungen lesen.",
       "settingsWrite": "Anwendungseinstellungen ändern.",
       "hostsRead": "Konfigurierte Host-Metadaten lesen.",
@@ -2108,6 +2411,46 @@
     "movedHint": "Dieses Panel ist im Arbeitsbereich geöffnet"
   },
   "shortcuts": {
+    "preview": {
+      "title": "Vorschau für Tastaturkürzel",
+      "hint": "Kürzel suchen, aufzeichnen oder auswählen. Die Vorschau führt keine Befehle aus, sendet keine Tasten und ändert keine Belegungen.",
+      "key": "Tastaturkürzel",
+      "focus": "Fokus",
+      "window": "Fenster",
+      "main": "Hauptfenster",
+      "detached": "Separates Fenster",
+      "terminal": "Terminal ohne Auswahl",
+      "selection": "Terminal mit Auswahl",
+      "workbench": "Werkbank",
+      "text": "Texteingabe",
+      "files": "Dateiliste · eine Auswahl",
+      "emptyFiles": "Dateiliste · keine Auswahl",
+      "editor": "Editor · Text",
+      "remote": "Remotedesktop",
+      "empty": "Kürzel aufzeichnen oder nach einer Tastenkombination oder einem Befehl mit Kürzel suchen.",
+      "order": "Befehlsreihenfolge",
+      "terminalPass": "Die ursprüngliche Taste wird an das Terminal weitergegeben.",
+      "terminalConsumed": "Die ursprüngliche Taste wird nicht an das Terminal weitergegeben.",
+      "terminalMaybe": "Ob die Taste an das Terminal gelangt, hängt vom Laufzeitzustand ab.",
+      "consumed": "Ein Befehl fängt die ursprüngliche Taste ab.",
+      "pass": "Das fokussierte Steuerelement erhält die ursprüngliche Taste.",
+      "maybe": "Ob ein Befehl die Taste abfängt, entscheidet sich zur Laufzeit.",
+      "remoteInput": "Die Werkbank greift nicht ein. Die RDP- oder VNC-Sitzung entscheidet über die Weiterleitung.",
+      "noMatch": "In diesem Kontext passt kein Befehl.",
+      "localOnly": "Lokale Kürzel haben Vorrang vor Standardkürzeln der Werkbank.",
+      "protected": "Das Terminal reserviert diese Kombination für sich.",
+      "input": "Bei der Texteingabe sind manche Kürzel der Werkbank nicht verfügbar.",
+      "noSelection": "Kopieren wird übersprungen, da kein Text ausgewählt ist.",
+      "mouseMode": "Kein Text ausgewählt. Ob Kopieren die Taste annimmt, hängt vom Mausverfolgungsmodus ab.",
+      "keyboardMode": "Hängt vom Tastaturprotokoll des Terminals ab.",
+      "history": "Hängt vom Verlauf für Rückgängig und Wiederholen im Editor ab.",
+      "fileType": "Hängt davon ab, ob das Editor-Plugin den Dateityp unterstützt.",
+      "tabs": "Hängt vom aktiven Tab und den sichtbaren Tabs seiner Gruppe ab.",
+      "blocked": "Übersprungen, weil ein vorheriger Befehl die weitere Verarbeitung sperrt.",
+      "conditional": "Nur wenn kein vorheriger Befehl die weitere Verarbeitung sperrt.",
+      "isolated": "Gezeigt werden nur Kürzel der Ansicht. Das separate Fenster kann Tasten eigenständig verarbeiten.",
+      "runtime": "Gilt für einen Tastendruck in einer bereiten Ansicht. Dialoge, Vorschläge und verfügbare Tabs können das Ergebnis ändern. Aktionen können fehlschlagen."
+    },
     "title": "Tastaturkürzel",
     "hint": "Suchbefehle und Aufzeichnungsverknüpfungen. Änderungen werden automatisch gespeichert. Datei-, Editor- und Terminalverknüpfungen gelten nur in ihrer eigenen Ansicht. Kontroll-Shell-Akkorde bleiben in Terminals verfügbar.",
     "search": "Suchbefehle oder Verknüpfungen",
@@ -2408,7 +2751,12 @@
     "unknown": "Das Plugin hat keinen Grund gemeldet. Für Details öffnen Sie das Protokoll."
   },
   "forward": {
-    "noHostsHint": "Fügen Sie einen Host hinzu, um die Portweiterleitung zu konfigurieren und zu verwalten.",
+    "noHostsHint": "Importieren Sie hier einen SSH-Host, um Weiterleitungen zu konfigurieren, ohne Ihre Hostliste zu ändern.",
+    "noImportedHosts": "Keine Weiterleitungshosts",
+    "noAvailableHosts": "Erstellen Sie zuerst einen SSH-Host unter Hosts und importieren Sie ihn anschließend hier.",
+    "importSshHost": "SSH-Host importieren",
+    "importHint": "Wählen Sie einen oder mehrere gespeicherte SSH-Hosts zum Kopieren in die Weiterleitung aus. Jede Kopie hat eigene Verbindungseinstellungen, Regeln und Gruppen.",
+    "backToHosts": "Alle Weiterleitungshosts",
     "disconnectTitle": "Weiterleitung trennen?",
     "disconnectBody_one": "{{count}}-Weiterleitungsverbindung auf {{host}} trennen und deren Weiterleitung stoppen? Terminal- und Dateisitzungen bleiben verbunden.",
     "disconnectBody_other": "{{count}}-Weiterleitungsverbindungen auf {{host}} trennen und deren Weiterleitungen stoppen? Terminal- und Dateisitzungen bleiben verbunden.",
@@ -2506,7 +2854,8 @@
     "groupNotEmpty": "Verschieben Sie die Regeln, bevor Sie diese Gruppe löschen. Stoppen Sie die Ausführung von Regeln, bevor Sie sie verschieben.",
     "groupLimit": "Der Grenzwert für die Weiterleitungsgruppe wurde erreicht.",
     "sessionScope": "Diese SSH-Sitzung gehört nicht zur dedizierten Verbindung der Regel. Plugins sollten „forwards.startManaged“ oder „forwards.startManyManaged“ verwenden.",
-    "startGroup": "Startgruppe {{name}}"
+    "startGroup": "Startgruppe {{name}}",
+    "importSelected": "Import ausgewählt ({{count}})"
   },
   "mounts": {
     "shared": {
@@ -2617,6 +2966,11 @@
       "transport": "Diesem SSHFS-Build fehlt der erforderliche stdin/stdout-Transport. Wählen Sie einen Build, der die Slave- oder passive Option ankündigt."
     },
     "disconnected": "Sitzung getrennt"
+  },
+  "applicationIcons": {
+    "builtIn": "Integriertes Tunnelde-Symbol",
+    "missing": "Symbol fehlt ({{id}})",
+    "apply": "Dieses Symbol verwenden"
   },
   "fileIcons": {
     "automatic": "Automatisch",
@@ -3176,6 +3530,7 @@
     "history": "Statusverlauf",
     "historyHint": "Der Verlauf wird nur für diese App-Ausführung gespeichert: bis zu 30 beendete Sitzungen und 20 Ereignisse pro Sitzung. Es werden keine Terminalinhalte erfasst.",
     "recent": "Kürzlich beendet",
+    "reconnect": "Erneut verbinden",
     "events": {
       "connected": "Verbindung hergestellt",
       "disconnecting": "Schließen angefordert",
@@ -3414,7 +3769,7 @@
     },
     "files": {
       "title": "Gewohnheiten bei der Dateiansicht",
-      "hint": "Klare Spaltenbreiten pro Standort, Sortierung, Gruppierung, Teilungsverhältnisse und Vorschaudarstellung. Öffnen Sie die Ansichten erneut, um sie anzuwenden."
+      "hint": "Spaltenbreiten, Sortierung und Gruppierung je Speicherort sowie Teilungsverhältnisse und Vorschau zurücksetzen. Öffnen Sie die Ansichten erneut, um die Änderungen zu übernehmen. Favoriten für entfernte Ordner werden sofort gelöscht."
     },
     "workspace": {
       "title": "Pfade und Panels öffnen",

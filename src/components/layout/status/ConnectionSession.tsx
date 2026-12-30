@@ -3,18 +3,23 @@ import { Button } from "@/components/ui/form/Button";
 import { ConnectionDisclosure } from "./ConnectionDisclosure";
 import { usePanelViewState } from "@/lib/panels/state/viewState";
 import type { SshSession } from "@/lib/api/types";
-import { useConnectionPanelModel } from "@/lib/panels/models/connectionModel";
-import type { SessionHistory } from "@/store/session/sshHistory";
+import type {
+  ConnectionHistory,
+  useConnectionPanelModel,
+} from "@/lib/panels/models/connectionModel";
+import { useState } from "react";
 
 export function ConnectionSession({
+  model,
   session,
   history,
   ended = false,
   grouped = false,
   selection,
 }: {
+  model: ReturnType<typeof useConnectionPanelModel>;
   session: SshSession;
-  history?: SessionHistory;
+  history?: ConnectionHistory;
   ended?: boolean;
   grouped?: boolean;
   selection?: { checked: boolean; disabled: boolean; onChange: () => void };
@@ -25,7 +30,8 @@ export function ConnectionSession({
     false,
     (value): value is boolean => typeof value === "boolean",
   );
-  const model = useConnectionPanelModel();
+  const [requesting, setRequesting] = useState(false);
+  const connecting = requesting || history?.reconnect === "connecting";
   const pending = model.disconnectingSessionIds.includes(session.id);
   const purpose = t(
     session.purpose === "forwarding"
@@ -40,7 +46,7 @@ export function ConnectionSession({
   const date = (at: number) => new Date(at).toLocaleString(i18n.language);
   return (
     <li className="connection-list__item" aria-label={`${session.title} · ${session.id}`}>
-      <div className="connection-list__heading">
+      <div className="connection-list__heading" data-ended={ended || undefined}>
         {selection && !ended && (
           <input
             type="checkbox"
@@ -55,6 +61,22 @@ export function ConnectionSession({
           <strong>{grouped ? purpose : session.title}</strong>
           <code>{session.address}</code>
         </div>
+        {ended && history?.reconnect && (
+          <Button
+            size="sm"
+            disabled={pending || connecting}
+            onClick={async () => {
+              setRequesting(true);
+              try {
+                await model.reconnect(session.id);
+              } finally {
+                setRequesting(false);
+              }
+            }}
+          >
+            {t(connecting ? "connect.connecting" : "connections.reconnect")}
+          </Button>
+        )}
         {!ended && (
           <Button
             size="sm"
@@ -94,7 +116,24 @@ export function ConnectionSession({
       <ConnectionDisclosure
         stateKey={`session:${session.id}:details`}
         heading={t("connections.details")}
-        summary={`${grouped ? "" : `${purpose} · `}${t(ended ? "connections.ended" : pending ? "connections.disconnecting" : "connections.connected")}`}
+        summary={
+          <>
+            {grouped ? "" : `${purpose} · `}
+            {t(
+              ended
+                ? "connections.ended"
+                : pending
+                  ? "connections.disconnecting"
+                  : "connections.connected",
+            )}
+            {ended && history?.endedAt != null && (
+              <time dateTime={new Date(history.endedAt).toISOString()}>
+                {" "}
+                · {date(history.endedAt)}
+              </time>
+            )}
+          </>
+        }
       >
         <dl>
           <dt>{t("connections.address")}</dt>

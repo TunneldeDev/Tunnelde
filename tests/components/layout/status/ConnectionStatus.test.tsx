@@ -225,6 +225,7 @@ it("uses the satellite model for composable search and batch effects and retains
           disconnectingSessionIds: [],
         }}
         disconnect={single}
+        reconnect={vi.fn()}
         disconnectMany={many}
       >
         <ConnectionDetails />

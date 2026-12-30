@@ -32,6 +32,7 @@ export function SettingsNavigation({
           aria-current={node.id === currentId ? (level === 1 ? "page" : "location") : undefined}
           aria-controls={node.controls}
           data-navigation-level={level}
+          data-settings-destination={node.id}
           onClick={node.onSelect}
         >
           {node.label}

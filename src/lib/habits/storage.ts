@@ -1,5 +1,6 @@
 /** Version-independent local cache. Only the main document mirrors it to SQLite. */
 export const HABITS_CHANGED = "tunnelde:habits-changed";
+export const FILE_VIEW_HABIT_PREFIX = "tunnelde:file-view:v1:";
 export function subscribeHabits(listener: () => void) {
   window.addEventListener(HABITS_CHANGED, listener);
   window.addEventListener("storage", listener);
@@ -11,10 +12,12 @@ export function subscribeHabits(listener: () => void) {
 
 export const isHabitKey = (key: string) =>
   key.startsWith("tunnelde.panels.") ||
-  key.startsWith("tunnelde:file-view:v1:") ||
+  key.startsWith(FILE_VIEW_HABIT_PREFIX) ||
   key.startsWith("tunnelde:file-split:") ||
   key === "tunnelde.filePreview.presentation" ||
   key === "tunnelde.navigation" ||
+  key === "tunnelde.forwarding.sources" ||
+  key === "tunnelde.forwarding.sourceMap" ||
   key === "tunnelde.workspace.floating" ||
   key === "tunnelde.backgroundTasks.bounds" ||
   key === "tunnelde.transferPanel.bounds";

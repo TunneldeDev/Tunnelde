@@ -26,6 +26,11 @@ export interface PreferenceRowServices {
     descriptionId: string;
     onChange(value: string): void;
   }): ReactNode;
+  renderApplicationIcons(props: {
+    value: string;
+    descriptionId: string;
+    onChange(value: string): void;
+  }): ReactNode;
 }
 export function PreferenceRowView({
   definition,
@@ -160,6 +165,13 @@ export function PreferenceRowView({
         ) : null}
         {definition.kind === "fileIcons"
           ? services.renderFileIcons({ value: String(value), descriptionId, onChange: setValue })
+          : null}
+        {definition.kind === "applicationIcons"
+          ? services.renderApplicationIcons({
+              value: String(value),
+              descriptionId,
+              onChange: setValue,
+            })
           : null}
         {definition.kind === "accent" ? (
           <ColorPicker

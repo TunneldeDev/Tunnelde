@@ -22,8 +22,9 @@ vi.mock("react-i18next", async (importOriginal) => ({
   ...(await importOriginal<typeof ReactI18next>()),
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-vi.mock("@/lib/api/errors", () => ({
-  presentError: (error: { message: string }) => error.message,
+vi.mock(import("@/lib/api/errors"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  presentError: (error: unknown) => (error as Error).message,
 }));
 
 import {

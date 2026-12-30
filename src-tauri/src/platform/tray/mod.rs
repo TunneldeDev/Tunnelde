@@ -4,7 +4,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::state::AppState;
 
-const TRAY_ID: &str = "tunnelde";
+pub(crate) const TRAY_ID: &str = "tunnelde";
 
 struct Labels {
     show: &'static str,
@@ -44,19 +44,21 @@ fn menu(app: &AppHandle, locale: &str) -> tauri::Result<Menu<tauri::Wry>> {
     )
 }
 
-pub fn setup(app: &AppHandle) -> tauri::Result<()> {
-    let locale = app.state::<AppState>().locale();
-
+pub(super) fn built_in_icon() -> tauri::Result<tauri::image::Image<'static>> {
     #[cfg(target_os = "macos")]
     let icon_bytes: &[u8] = include_bytes!("../../../../assets/brand/trayTemplate@2x.png");
     #[cfg(not(target_os = "macos"))]
     let icon_bytes: &[u8] = include_bytes!("../../../../assets/brand/32x32.png");
+    tauri::image::Image::from_bytes(icon_bytes)
+}
 
+pub fn setup(app: &AppHandle) -> tauri::Result<()> {
+    let locale = app.state::<AppState>().locale();
     let builder = TrayIconBuilder::with_id(TRAY_ID);
     #[cfg(target_os = "macos")]
-    let builder = builder.icon_templated(tauri::image::Image::from_bytes(icon_bytes)?);
+    let builder = builder.icon_templated(built_in_icon()?);
     #[cfg(not(target_os = "macos"))]
-    let builder = builder.icon(tauri::image::Image::from_bytes(icon_bytes)?);
+    let builder = builder.icon(built_in_icon()?);
 
     builder
         .tooltip("Tunnelde")

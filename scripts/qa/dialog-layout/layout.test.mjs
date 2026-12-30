@@ -91,6 +91,8 @@ async function dialogGeometry(page) {
         : [],
       dialogScrollWidth: dialog.scrollWidth,
       dialogClientWidth: dialog.clientWidth,
+      bodyScrollWidth: body.scrollWidth,
+      bodyClientWidth: body.clientWidth,
       bodyScrollHeight: body.scrollHeight,
       bodyClientHeight: body.clientHeight,
       titleScrollWidth: title.scrollWidth,
@@ -182,6 +184,51 @@ test("tall dialog keeps body independently scrollable and footer usable", async 
       .getByRole("button", { name: "Arrêter l'arborescence des processus" })
       .click();
     assert.equal(await page.getByRole("dialog").count(), 1);
+  } finally {
+    await page.close();
+    await browser.close();
+  }
+});
+
+test("file conflict actions and long paths fit at narrow widths in either theme", async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 320, height: 560 } });
+  try {
+    await page.goto(`${server.resolvedUrls.local[0]}${scene}?file-conflict`);
+    const opener = page.getByRole("button", { name: "Open file conflict" });
+    const dialog = page.getByRole("dialog", { name: "Elemente mit demselben Namen" });
+    const cancel = dialog.getByRole("button", { name: "Abbrechen" });
+    const skip = dialog.getByRole("button", {
+      name: "Gleichnamige Elemente überspringen und fortfahren",
+    });
+    const replace = dialog.getByRole("button", { name: "Ersetzen" });
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+      await opener.click();
+      await dialog.waitFor();
+      await dialog.evaluate(async (node) =>
+        Promise.all(node.getAnimations().map((animation) => animation.finished)),
+      );
+      const geometry = await dialogGeometry(page);
+      assertBounds(geometry, `file conflict 320x560 ${theme}`);
+      assert.ok(geometry.bodyScrollWidth <= geometry.bodyClientWidth + 1);
+      assert.ok(geometry.bodyScrollHeight > geometry.bodyClientHeight);
+      assert.equal(geometry.footerButtons.length, 3);
+      await capture(page, `file-conflict-320x560-${theme}`);
+      assert.equal(await cancel.evaluate((node) => node === document.activeElement), true);
+      await cancel.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      assert.equal(await opener.evaluate((node) => node === document.activeElement), true);
+      assert.equal(await page.getByRole("status").textContent(), "");
+    }
+    await opener.click();
+    await skip.click();
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("status").textContent(), "skip");
+    await opener.click();
+    await replace.click();
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("status").textContent(), "replace");
   } finally {
     await page.close();
     await browser.close();

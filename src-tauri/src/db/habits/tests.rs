@@ -23,7 +23,14 @@ fn survives_database_reopen_without_browser_cache() {
     let directory =
         std::env::temp_dir().join(format!("tunnelde-habits-test-{}", uuid::Uuid::new_v4()));
     let path = directory.join("habits.db");
-    let values = Habits::from([("tunnelde.panels.tasks.pinned".into(), "true".into())]);
+    let values = Habits::from([
+        ("tunnelde.panels.tasks.pinned".into(), "true".into()),
+        ("tunnelde.forwarding.sources".into(), r#"["ssh-a"]"#.into()),
+        (
+            "tunnelde.forwarding.sourceMap".into(),
+            r#"{"ssh-a":"forward-a"}"#.into(),
+        ),
+    ]);
     {
         let database = crate::db::Database::open(&path).unwrap();
         database.with(|conn| save(conn, &values)).unwrap();
@@ -36,6 +43,11 @@ fn survives_database_reopen_without_browser_cache() {
 #[test]
 fn rejects_unrelated_and_oversized_data() {
     assert!(validate(&Habits::from([("password".into(), "secret".into())])).is_err());
+    assert!(validate(&Habits::from([(
+        "tunnelde.forwarding.password".into(),
+        "secret".into()
+    )]))
+    .is_err());
     assert!(validate(&Habits::from([(
         "tunnelde.navigation".into(),
         "x".repeat(65537)

@@ -1,5 +1,6 @@
 import { SHORTCUT_SEARCH_FIELDS } from "@/lib/search/definitions";
-import { Keyboard, Pencil, Plus, RotateCcw, Settings2, X } from "lucide-react";
+import { Eye, Keyboard, Pencil, Plus, RotateCcw, Settings2, X } from "lucide-react";
+import { ShortcutInspector } from "./ShortcutInspector";
 import { ShortcutSearchToolbar } from "./ShortcutSearchToolbar";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -66,7 +67,15 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
     { request: queryRequest, value: ownerQuery },
   );
   const query = queryDraft.request === queryRequest ? queryDraft.value : ownerQuery;
+  const inspector = useRef<HTMLDivElement>(null);
+  const [previewOpen, setPreviewOpen] = useViewState("settings:shortcuts:preview", false);
+  const [previewKey, setPreviewKey] = useViewState<{ binding: string; request: number } | null>(
+    "settings:shortcuts:previewKey",
+    null,
+  );
+  const selectPreview = (binding: string) => setPreviewKey({ binding, request: queryRequest });
   const setQuery = (value: string) => {
+    setPreviewKey(null);
     if (value === query) return;
     setQueryDraft({ request: queryRequest, value });
     services.setQuery(value, queryRequest);
@@ -102,6 +111,7 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
   };
   const [recordRequest, setRecordRequest] = useState<number | null>(null);
   const recording = recordRequest === queryRequest;
+  const [recordedPress, setRecordedPress] = useState<string | null>(null);
   const [editing, setEditing] = useViewState<{ id: string; index: number } | null>(
     "settings:shortcuts:editing",
     null,
@@ -151,6 +161,14 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
         key={queryRequest}
         className="shortcuts__toolbar"
         inputRef={input}
+        data-shortcut-recorder={previewOpen || recordedPress ? "" : undefined}
+        onKeyDown={(event) => {
+          if (recordedPress === (event.code || event.key) && event.repeat) event.preventDefault();
+        }}
+        onKeyUp={({ code, key }) => {
+          if (recordedPress === (code || key)) setRecordedPress(null);
+        }}
+        onBlur={() => setRecordedPress(null)}
         value={query}
         onChange={setQuery}
         placeholder={t("shortcuts.search" as ParseKeys)}
@@ -166,7 +184,7 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
               leading={<Keyboard size={14} />}
               aria-pressed={recording}
               aria-describedby={hintId}
-              data-shortcut-recorder={recording ? "" : undefined}
+              data-shortcut-recorder
               onClick={(event) => {
                 setRecordRequest(recording ? null : queryRequest);
                 if (!recording) event.currentTarget.focus();
@@ -188,6 +206,8 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
                   const binding = recordShortcut(key);
                   if (!binding) return;
                   setQuery(recordShortcutQuery(query, displayShortcut(binding)));
+                  // Focus returns to search before keyup. Keep auto-repeat out of the dispatcher.
+                  setRecordedPress(key.code || key.key);
                 }
                 setRecordRequest(null);
                 requestSearchFocus((request) => request + 1);
@@ -248,6 +268,21 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
       <p className="shortcuts__filter-hint" id={hintId} aria-live="polite">
         {t(recording ? "shortcuts.searchRecordHint" : "shortcuts.filters.hint")}
       </p>
+      <div ref={inspector}>
+        <ShortcutInspector
+          open={previewOpen}
+          setOpen={setPreviewOpen}
+          selected={previewKey?.request === queryRequest ? previewKey.binding : null}
+          select={selectPreview}
+          search={filters.key ?? filters.text}
+          rows={filtered}
+          label={label}
+          useViewState={useViewState}
+          definitions={definitions}
+          overrides={overrides}
+          rules={rules}
+        />
+      </div>
       <div className="shortcuts__list" role="list" aria-label={t("shortcuts.title" as ParseKeys)}>
         {filtered.length === 0 && (
           <p className="shortcuts__hint">{t("shortcuts.empty" as ParseKeys)}</p>
@@ -281,6 +316,21 @@ export function KeyboardShortcutsView({ services }: { services: KeyboardShortcut
                       <kbd>{displayShortcut(key)}</kbd>
                       <Pencil size={11} aria-hidden="true" />
                     </button>
+                    <IconButton
+                      size="sm"
+                      data-shortcut-recorder
+                      label={[t("shortcuts.preview.title"), label(item), displayShortcut(key)].join(
+                        " · ",
+                      )}
+                      onClick={() => {
+                        selectPreview(key);
+                        setPreviewOpen(true);
+                        inspector.current?.querySelector("summary")?.focus({ preventScroll: true });
+                        inspector.current?.scrollIntoView?.({ block: "start" });
+                      }}
+                    >
+                      <Eye size={12} />
+                    </IconButton>
                     <IconButton
                       size="sm"
                       label={`${t("common.delete")}: ${label(item)} ${displayShortcut(key)}`}

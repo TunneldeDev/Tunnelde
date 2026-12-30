@@ -24,6 +24,7 @@ import {
 } from "@/lib/session/workspace/sidebarDock";
 import { useNavigation, type SidebarView } from "@/store/workspace/navigation";
 import { useWorkspace } from "@/store/workspace";
+import { isTemporaryReveal } from "@/store/workspace/persistence";
 import { PluginSidebarPanel } from "@/features/plugins/components/PluginSidebarPanel";
 import { usePlugins } from "@/store/plugins";
 import {
@@ -275,7 +276,12 @@ export function SidebarContents() {
               <HostTree />
             </ProviderSurface>
           ) : view === "serverOverview" ? (
-            <ServerOverview active={active} />
+            <ServerOverview
+              active={
+                active &&
+                !tabs.some((tab) => tab.id === sidebarTabId(view) && isTemporaryReveal(tab))
+              }
+            />
           ) : view === "forwarding" ? (
             <ForwardingPanel />
           ) : view === "connections" ? (

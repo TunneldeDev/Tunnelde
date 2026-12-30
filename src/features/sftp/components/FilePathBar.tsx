@@ -8,6 +8,7 @@ import { presentError } from "@/lib/api/errors";
 import { fs, sourceKey } from "@/lib/files/fs";
 import { pathCrumbs } from "@/lib/files/navigation";
 import { visibleFiles, type FileViewPreferences } from "@/lib/files/view";
+import { DirectoryFavoritesMenu, type DirectoryFavoritesActions } from "./DirectoryFavoritesMenu";
 
 function ChildFolders({
   path,
@@ -81,6 +82,7 @@ export function FilePathBar({
   busy,
   view,
   history,
+  favorites,
   onDraft,
   onEditing,
   onFinishEditing,
@@ -96,6 +98,7 @@ export function FilePathBar({
   busy: boolean;
   view: FileViewPreferences;
   history: string[];
+  favorites?: DirectoryFavoritesActions;
   onDraft: (value: string | null) => void;
   onEditing: (editing: boolean) => void;
   onFinishEditing: () => void;
@@ -108,11 +111,11 @@ export function FilePathBar({
   const input = useRef<HTMLInputElement>(null);
   const breadcrumbs = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const historyPointer = useRef(false);
+  const menuPointer = useRef(false);
   const crumbs = useMemo(() => pathCrumbs(path, source), [path, source]);
   useLayoutEffect(() => {
     if (editing) {
-      historyPointer.current = false;
+      menuPointer.current = false;
       input.current?.focus();
       input.current?.select();
     } else if (breadcrumbs.current) {
@@ -120,63 +123,57 @@ export function FilePathBar({
     }
   }, [editing, path]);
   const cancel = useCallback(() => {
-    historyPointer.current = false;
+    menuPointer.current = false;
     onDraft(null);
     onEditing(false);
   }, [onDraft, onEditing]);
-  const ownHistoryMenu = useCallback(() => {
-    const menuId = root.current
-      ?.querySelector<HTMLButtonElement>(".sftp-path__history-trigger[aria-controls]")
-      ?.getAttribute("aria-controls");
-    return menuId ? document.getElementById(menuId) : null;
-  }, []);
-  const inHistoryMenu = useCallback(
-    (target: EventTarget | null) => {
-      if (!(target instanceof Element)) return false;
-      const menu = ownHistoryMenu();
-      return !!menu && menu.contains(target);
-    },
-    [ownHistoryMenu],
+  const ownMenus = useCallback(
+    () =>
+      Array.from(root.current?.querySelectorAll(".sftp-path__action[aria-controls]") ?? [])
+        .map((button) => document.getElementById(button.getAttribute("aria-controls")!))
+        .filter((menu) => menu !== null),
+    [],
+  );
+  const inPathMenu = useCallback(
+    (target: EventTarget | null) =>
+      target instanceof Node && ownMenus().some((menu) => menu.contains(target)),
+    [ownMenus],
   );
   useEffect(() => {
     if (!editing) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
-      if (!(target instanceof Node) || root.current?.contains(target) || inHistoryMenu(target))
-        return;
+      if (!(target instanceof Node) || root.current?.contains(target) || inPathMenu(target)) return;
       cancel();
     };
-    const finishHistoryPointer = () => {
-      if (!historyPointer.current) return;
-      historyPointer.current = false;
+    const finishMenuPointer = () => {
+      if (!menuPointer.current) return;
+      menuPointer.current = false;
       requestAnimationFrame(() => {
-        if (ownHistoryMenu()) return;
+        if (ownMenus().length) return;
         cancel();
       });
     };
     document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("pointerup", finishHistoryPointer, true);
-    document.addEventListener("pointercancel", finishHistoryPointer, true);
-    document.addEventListener("mouseup", finishHistoryPointer, true);
+    document.addEventListener("pointerup", finishMenuPointer, true);
+    document.addEventListener("pointercancel", finishMenuPointer, true);
+    document.addEventListener("mouseup", finishMenuPointer, true);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("pointerup", finishHistoryPointer, true);
-      document.removeEventListener("pointercancel", finishHistoryPointer, true);
-      document.removeEventListener("mouseup", finishHistoryPointer, true);
+      document.removeEventListener("pointerup", finishMenuPointer, true);
+      document.removeEventListener("pointercancel", finishMenuPointer, true);
+      document.removeEventListener("mouseup", finishMenuPointer, true);
     };
-  }, [cancel, editing, inHistoryMenu, ownHistoryMenu]);
+  }, [cancel, editing, inPathMenu, ownMenus]);
   return (
     <div className="sftp-pane__path">
       <div
         ref={root}
         className="sftp-path"
         onBlur={(event) => {
-          if (preserveDraftOnBlur?.()) return;
-          if (historyPointer.current) {
-            return;
-          }
+          if (!editing || preserveDraftOnBlur?.() || menuPointer.current) return;
           const next = event.relatedTarget;
-          if (next instanceof Node && (event.currentTarget.contains(next) || inHistoryMenu(next)))
+          if (next instanceof Node && (event.currentTarget.contains(next) || inPathMenu(next)))
             return;
           cancel();
         }}
@@ -185,7 +182,7 @@ export function FilePathBar({
             event.key !== "Escape" ||
             event.nativeEvent.isComposing ||
             event.nativeEvent.keyCode === 229 ||
-            inHistoryMenu(event.target)
+            inPathMenu(event.target)
           )
             return;
           event.preventDefault();
@@ -251,36 +248,54 @@ export function FilePathBar({
             />
           </>
         )}
-        {editing && history.length > 0 ? (
+        {favorites || (editing && history.length > 0) ? (
           <span
-            className="sftp-path__history"
+            className="sftp-path__actions"
             onMouseDownCapture={(event) => {
               if (
+                editing &&
                 event.target instanceof Element &&
-                event.target.closest(".sftp-path__history-trigger")
+                event.target.closest(".sftp-path__action")
               ) {
-                historyPointer.current = true;
+                menuPointer.current = true;
                 event.preventDefault();
               }
             }}
           >
-            <Menu
-              label={t("sftp.recentPaths")}
-              trigger={<History size={13} />}
-              className="sftp-path__history-trigger"
-              menuClassName="sftp-path__history-menu"
-              items={[...new Set(history)]
-                .reverse()
-                .slice(0, 20)
-                .map((value) => ({
-                  label: value,
-                  onSelect: () => {
-                    onNavigate(value);
-                    onEditing(false);
-                    onFinishEditing();
+            {favorites ? (
+              <DirectoryFavoritesMenu
+                path={path}
+                favorites={{
+                  ...favorites,
+                  navigate: (value) => {
+                    favorites.navigate(value);
+                    if (editing) {
+                      onEditing(false);
+                      onFinishEditing();
+                    }
                   },
-                }))}
-            />
+                }}
+              />
+            ) : null}
+            {editing && history.length > 0 ? (
+              <Menu
+                label={t("sftp.recentPaths")}
+                trigger={<History size={13} />}
+                className="sftp-path__action sftp-path__history-trigger"
+                menuClassName="sftp-path__history-menu"
+                items={[...new Set(history)]
+                  .reverse()
+                  .slice(0, 20)
+                  .map((value) => ({
+                    label: value,
+                    onSelect: () => {
+                      onNavigate(value);
+                      onEditing(false);
+                      onFinishEditing();
+                    },
+                  }))}
+              />
+            ) : null}
           </span>
         ) : null}
       </div>

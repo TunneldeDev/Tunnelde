@@ -33,6 +33,8 @@ import { cn } from "@/lib/text/format";
 import { closeTab } from "@/lib/session/workspace/tabActions";
 
 import { useContextMenu } from "@/store/ui/contextMenu";
+import { TerminalAliasDialog } from "@/features/terminal/components/TerminalAliasDialog";
+import { terminalTabTitle } from "@/store/workspace/terminalAlias";
 
 import { useSettings } from "@/store/preferences/settings";
 
@@ -100,6 +102,7 @@ export function TabStrip({
     topCornerPane(layout, "left") === pane.id;
   const nativeWindowDrag = isTauri() && compact && !pane.floating;
   const [before, setBefore] = useState<string | null>(null);
+  const [editingAlias, setEditingAlias] = useState<string | null>(null);
   const [dropActive, setDropActive] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
 
@@ -131,9 +134,14 @@ export function TabStrip({
     tab.kind === "sidebar"
       ? sidebarLabel(sidebarViewOf(tab.id) ?? "hosts", t)
       : NAMED.includes(tab.kind)
-        ? tab.title
+        ? terminalTabTitle(tab.title, tab.terminalAlias)
         : t(NAV_KEYS[tab.kind as keyof typeof NAV_KEYS]);
 
+  const aliasTab = items.find((tab) => tab.kind === "terminal" && tab.id === editingAlias);
+  const aliasActions = (tab?: WorkspaceTab): MenuAction[] =>
+    tab?.kind === "terminal"
+      ? [{ label: t("tab.renameTerminal"), onSelect: () => setEditingAlias(tab.id) }]
+      : [];
   const requestClose = (tab: WorkspaceTab) => closeTab(tab);
   const activeTab = items.find((tab) => tab.id === pane.activeId);
   // The public contribution kind is independent of the workbench's store kind.
@@ -316,6 +324,7 @@ export function TabStrip({
                     label: t(tab.pinned ? "tab.unpin" : "tab.pin"),
                     onSelect: () => togglePin(tab.id),
                   },
+                  ...aliasActions(tab),
                   { label: t("tab.close"), onSelect: () => requestClose(tab) },
                   { label: t("tab.closeOthers"), onSelect: () => closeOthers(tab.id) },
                   {
@@ -462,6 +471,7 @@ export function TabStrip({
                 if (activeTab) requestClose(activeTab);
               },
             },
+            ...aliasActions(activeTab),
             {
               label: t("tab.splitRight"),
               separatorBefore: true,
@@ -508,6 +518,15 @@ export function TabStrip({
           ]}
         />
       </div>
+      {aliasTab && (
+        <TerminalAliasDialog
+          key={aliasTab.id}
+          title={aliasTab.title}
+          alias={aliasTab.terminalAlias}
+          save={(value) => useWorkspace.getState().setTerminalAlias(aliasTab.id, value)}
+          close={() => setEditingAlias(null)}
+        />
+      )}
     </div>
   );
 }

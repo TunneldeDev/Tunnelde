@@ -32,6 +32,7 @@ pub const PERMISSIONS: &[&str] = &[
     "log",
     "logs.read",
     "app.read",
+    "app.write",
     "storage.locations.read",
     "storage.locations.write",
     "storage.recovery.read",

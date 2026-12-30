@@ -88,11 +88,12 @@ describe("file preview", () => {
     vi.mocked(api.sftpReadText).mockResolvedValue({ content: "# Preview title", size: 15 });
     useFilePreview.getState().show("/srv/readme.md", 0, 0, { kind: "remote", sessionId: "ssh-2" });
     render(<FilePreview />);
+    await act(() => vi.dynamicImportSettled());
     expect(await screen.findByRole("heading", { name: "Preview title" })).toBeTruthy();
     expect(api.sftpReadText).toHaveBeenCalledWith("ssh-2", "/srv/readme.md", undefined);
     expect(api.searchPreviewLocal).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Show source" }));
-    const source = screen.getByRole("textbox");
+    const source = await screen.findByRole("textbox");
     expect(EditorView.findFromDOM(source)!.state.doc.toString()).toBe("# Preview title");
     expect(source.closest(".file-preview__code")).toBeTruthy();
   });

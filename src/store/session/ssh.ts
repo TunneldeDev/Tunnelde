@@ -32,6 +32,11 @@ function observeDisconnection(entry: Disconnection, onError?: (error: unknown) =
 let sessionVersion = 0;
 let snapshotVersion = 0;
 
+export interface SshAcquisition {
+  key: string;
+  connect: (request: SshConnectRequest) => Promise<SshSession>;
+}
+
 interface SshStore {
   sessions: SshSession[];
   history: SessionHistory[];
@@ -44,7 +49,7 @@ interface SshStore {
   connect: (
     request: SshConnectRequest,
     onError?: (error: unknown) => void,
-    acquisition?: { key: string; connect: (request: SshConnectRequest) => Promise<SshSession> },
+    acquisition?: SshAcquisition,
   ) => Promise<SshSession | null>;
   disconnect: (sessionId: string, onError?: (error: unknown) => void) => Promise<void>;
   disconnectMany: (
@@ -76,6 +81,7 @@ export const useSsh = create<SshStore>((set, get) => ({
         session.hostId === hostId ? { ...session, title } : session,
       ),
     }));
+    useWorkspace.getState().renameHost(hostId, title);
   },
 
   refresh: async () => {

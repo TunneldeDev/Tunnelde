@@ -112,6 +112,41 @@ pub(crate) fn resolve(app: &AppHandle, id: &str) -> AppResult<Host> {
     }
 }
 
+/// Forwarding profiles live in the same database connection and credential
+/// lifecycle, but use a separate storage scope. They are intentionally absent
+/// from the Hosts snapshot and never reference a mutable Hosts row.
+pub(crate) fn forwarding_snapshot(db: &Database) -> AppResult<Vec<Host>> {
+    db.with(db::hosts::list_forwarding_hosts)
+}
+
+pub(crate) fn import_forwarding_host(db: &Database, source_id: &str) -> AppResult<Host> {
+    db.with(|conn| {
+        let source =
+            db::hosts::find_host_in_scope(conn, source_id, Some(db::hosts::HostScope::Main))?;
+        if source.protocol != "ssh" {
+            return Err(AppError::validation("host.invalidProtocol"));
+        }
+        let draft = crate::models::HostDraft {
+            group_id: None,
+            name: source.name,
+            host: source.host,
+            port: source.port,
+            protocol: source.protocol,
+            username: source.username,
+            auth_method: source.auth_method,
+            key_path: source.key_path,
+            serial_device: None,
+            baud_rate: None,
+            serial_options: None,
+            favorite: false,
+            color: source.color,
+            tags: source.tags,
+            note: source.note,
+        };
+        db::hosts::create_forwarding_host(conn, &draft)
+    })
+}
+
 /// A snapshot is read under one database lock; no transport or UI state leaks.
 #[cfg(test)]
 pub(crate) fn snapshot(db: &Database) -> AppResult<Snapshot> {
@@ -211,6 +246,34 @@ impl<E: Effects, A: WriteAdmission> Hosts<'_, E, A> {
         self.admission.with(|conn| {
             let transaction = conn.unchecked_transaction()?;
             db::hosts::reorder_hosts(&transaction, ids)?;
+            transaction.commit()?;
+            Ok(())
+        })?;
+        self.effects.changed();
+        Ok(())
+    }
+
+    pub fn reorder_forwarding(&self, ids: &[String]) -> AppResult<()> {
+        if ids.len() > 500 {
+            return Err(AppError::validation("host.orderTooLarge"));
+        }
+        self.admission.with(|conn| {
+            let transaction = conn.unchecked_transaction()?;
+            db::hosts::reorder_hosts_in_scope(&transaction, ids, db::hosts::HostScope::Forwarding)?;
+            transaction.commit()?;
+            Ok(())
+        })?;
+        self.effects.changed();
+        Ok(())
+    }
+
+    pub fn reorder_groups(&self, ids: &[String]) -> AppResult<()> {
+        if ids.len() > 500 {
+            return Err(AppError::validation("group.orderTooLarge"));
+        }
+        self.admission.with(|conn| {
+            let transaction = conn.unchecked_transaction()?;
+            db::hosts::reorder_groups(&transaction, ids)?;
             transaction.commit()?;
             Ok(())
         })?;

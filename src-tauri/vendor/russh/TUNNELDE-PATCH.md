@@ -16,7 +16,10 @@ reply but replaces that helper with `Encrypted::receive_close`, and tracks
 confirmed local closes in `Encrypted::closing_channels` so exactly one
 acknowledgment is accepted.
 
-Local changes are limited to `src/session.rs`, `src/client/encrypted.rs`,
+Local changes also add `FromStr` parsing for the four algorithm `Name` types
+while retaining `TryFrom<&str>` compatibility. Current Clippy versions require
+the standard parsing trait alongside those existing conversions. The transport
+patch is limited to `src/session.rs`, `src/client/encrypted.rs`,
 `src/server/encrypted.rs` and the extra `Encrypted` test initializers in
 `src/client/mod.rs` and `src/server/session.rs`:
 

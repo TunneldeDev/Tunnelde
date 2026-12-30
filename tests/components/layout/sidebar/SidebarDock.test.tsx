@@ -23,11 +23,13 @@ import { usePlugins } from "@/store/plugins";
 import { plugin } from "../../../fixtures/plugins";
 import { useWorkspace, workspaceRecords } from "@/store/workspace";
 import { useHosts } from "@/store/hosts/hosts";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
 import type { Host } from "@/lib/api/types";
 import { SIDEBAR_MIME, TAB_MIME } from "@/lib/session/workspace/sidebarDock";
 import { BackgroundTasks, BackgroundTaskStatusButton } from "@/features/tasks/BackgroundTasks";
 import { useBackgroundTaskPanel } from "@/store/backgroundTaskPanel";
 import { OutputStatusButton } from "@/features/output/OutputStatusButton";
+import { habitStorage } from "@/lib/habits/storage";
 vi.mock("@/features/terminal/components/TerminalPage", () => ({ TerminalPage: () => null }));
 
 const { mounted, unmounted } = vi.hoisted(() => ({ mounted: vi.fn(), unmounted: vi.fn() }));
@@ -105,6 +107,9 @@ beforeEach(async () => {
   await i18n.changeLanguage("en-US");
   usePlugins.setState({ items: [] });
   useBackgroundTaskPanel.setState({ open: false, pinned: false, bounds: null });
+  habitStorage.removeItem("tunnelde.forwarding.sources");
+  habitStorage.removeItem("tunnelde.forwarding.sourceMap");
+  useForwardingHosts.setState({ hosts: [], loaded: true, loading: false });
   useNavigation.setState({
     activeSidebar: "hosts",
     sidebarVisible: true,
@@ -132,13 +137,18 @@ describe("sidebar panel docking", () => {
     "moves forwarding to the %s edge and restores its state",
     async (_edge, x, y, direction, side) => {
       useHosts.setState({ hosts: [{ id: "one", name: "Server one" }] as Host[] });
+      useForwardingHosts.setState({
+        hosts: [{ id: "forward-one", name: "Server one" } as Host],
+        loaded: true,
+        loading: false,
+        load: async () => true,
+      });
       const rendered = render(<Shell />);
       const icon = screen.getByRole("button", { name: "Forwarding" });
       fireEvent.click(icon);
-      const host = screen.getByRole("button", { name: /Server one/ });
-      fireEvent.click(host);
+      fireEvent.click(screen.getByRole("button", { name: "Server one" }));
       await act(async () => {});
-      const panel = host.closest("[data-sidebar-panel]");
+      const panel = document.querySelector<HTMLDivElement>('[data-sidebar-panel="forwarding"]');
       const title = panel!.querySelector(".sidebar-drag-title")!;
       const data = transfer("sidebar:forwarding");
       fireEvent.dragStart(title, { dataTransfer: data });
@@ -162,19 +172,16 @@ describe("sidebar panel docking", () => {
       expect(state.layout.direction).toBe(direction);
       const owner = state.panes.find((pane) => pane.tabIds.includes("sidebar:forwarding"))!;
       expect(state.layout[side]).toEqual({ kind: "pane", paneId: owner.id });
-      await waitFor(() => expect(host.closest('[data-docked="true"]')).toBeTruthy());
-      expect(host.getAttribute("aria-expanded")).toBe("true");
+      await waitFor(() => expect(panel!.closest('[data-docked="true"]')).toBeTruthy());
       const layout = state.layout;
       fireEvent.click(icon);
       expect(icon.getAttribute("aria-expanded")).toBe("false");
       fireEvent.click(icon);
-      expect(screen.getByRole("button", { name: /Server one/ })).toBe(host);
-      expect(host.getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getByRole("button", { name: "Server one" })).toBeTruthy();
       expect(useWorkspace.getState().layout).toEqual(layout);
       expect(workspaceRecords().some((record) => record.id === "sidebar:forwarding")).toBe(true);
       drop(screen.getByRole("navigation", { name: "Workspace" }), 20, 60, "sidebar:forwarding");
-      await waitFor(() => expect(host.closest(".sidebar-view")).toBeTruthy());
-      expect(host.getAttribute("aria-expanded")).toBe("true");
+      await waitFor(() => expect(panel!.closest(".sidebar-view")).toBeTruthy());
     },
   );
 

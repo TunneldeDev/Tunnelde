@@ -21,7 +21,7 @@ test("branch protection requires the remaining application checks without remove
       "Rust",
       "Repository hygiene",
       "Windows application check",
-      "macOS application check",
+      "macOS cross-compilation",
       "PR policy",
     ])
       assert(checks.includes(name), `${path}: missing ${name}`);
@@ -49,15 +49,16 @@ test("pull-request CI selects platform jobs for non-draft reviewable heads", () 
     "web-tests",
     "rust",
     "rust-debugger",
-    "macos-app-check",
+    "macos-cross-check",
     "windows-app-check",
   ]) {
     assert.equal(ci.jobs[name].needs, "changes");
-    const output = name.endsWith("-app-check")
-      ? "platform"
-      : name.startsWith("web")
-        ? "web"
-        : "native";
+    const output =
+      name.endsWith("-app-check") || name === "macos-cross-check"
+        ? "platform"
+        : name.startsWith("web")
+          ? "web"
+          : "native";
     assert.equal(ci.jobs[name].if, `needs.changes.outputs.${output} == 'true'`);
   }
 });
