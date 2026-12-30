@@ -3,7 +3,7 @@ import { presentError } from "@/lib/api/errors";
 import { launchConnection } from "@/lib/api/connections/clients";
 import type { Host } from "@/lib/api/types";
 import { useDialogs } from "@/store/ui/dialogs";
-import { useSsh } from "@/store/session/ssh";
+import { useSsh, type SshAcquisition } from "@/store/session/ssh";
 import { useWorkspace } from "@/store/workspace";
 import { toast } from "@/store/ui/toasts";
 
@@ -25,6 +25,7 @@ export function externalConnectionRequest(host: Host) {
 export async function connectHostDirectly(
   host: Host,
   after: "terminal" | "sftp" | "monitor" | "processes" = "terminal",
+  acquisition?: SshAcquisition,
 ): Promise<void> {
   if (host.protocol === "rdp" || host.protocol === "vnc") {
     const workspace = useWorkspace.getState();
@@ -82,10 +83,16 @@ export async function connectHostDirectly(
       rows: 32,
     },
     (error) => {
+      // An asynchronous failure must not evict a dialog opened in the meantime.
+      if (useDialogs.getState().dialog.kind !== "none") {
+        toast(presentError(error), "error");
+        return;
+      }
       prompt = new Promise<void>((resolve) =>
         useDialogs.getState().openConnect(host, after, "connect", presentError(error), resolve),
       );
     },
+    acquisition,
   );
   if (!session) {
     await prompt;

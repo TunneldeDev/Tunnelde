@@ -93,6 +93,9 @@ pub(crate) enum ViewAction {
     Disconnect {
         session_id: String,
     },
+    Reconnect {
+        session_id: String,
+    },
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -370,7 +373,7 @@ impl ViewAction {
             | Self::Transfer { .. }
             | Self::TransferResume { .. }
             | Self::TransferPrompt { .. } => "tasks",
-            Self::Disconnect { .. } => "connections",
+            Self::Disconnect { .. } | Self::Reconnect { .. } => "connections",
             Self::Output { .. } | Self::CopyOutput { .. } => "output",
         }
     }
@@ -449,7 +452,9 @@ impl ViewAction {
                     && (!matches!(action_id.as_str(), "forceRemove" | "delete")
                         || interaction.is_some())
             }
-            Self::Disconnect { session_id } => bounded(session_id, 128),
+            Self::Disconnect { session_id } | Self::Reconnect { session_id } => {
+                bounded(session_id, 128)
+            }
             Self::MoveForwardingHost {
                 drag_id, target_id, ..
             } => bounded(drag_id, 128) && bounded(target_id, 128) && drag_id != target_id,

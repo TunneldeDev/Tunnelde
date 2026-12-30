@@ -36,7 +36,7 @@ function resolveGroup(target: HostPanelTarget) {
     throw new Error("pluginView.hostChanged");
   return data.groups.find((group) => group.id === target.id)!;
 }
-function dialogAvailable() {
+export function dialogAvailable() {
   if (
     useDialogs.getState().dialog.kind !== "none" ||
     useHostPanelDialogs.getState().sshImport ||

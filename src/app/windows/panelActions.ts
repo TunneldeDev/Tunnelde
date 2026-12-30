@@ -6,6 +6,7 @@ import { executeFileWindowAction } from "@/features/sftp/runtime/fileWindowActio
 import { executeTerminalWindowAction } from "@/features/terminal/runtime/terminalWindowActions";
 import { executePluginListCommand } from "@/features/plugins/panel/actions";
 import { executeHostPanelCommand } from "@/features/hosts/panel/execute";
+import { reconnectEndedSession } from "@/features/hosts/panel/reconnect";
 import { executePreviewWindowAction } from "@/features/sftp/preview/windowActions";
 import { createTransferWindowActions } from "@/features/sftp/transfers/transferWindowActions";
 import { forwardingStore } from "@/features/forwarding/data/store";
@@ -114,6 +115,12 @@ export function startPanelActions(client: PanelWindowClient, failure: (error: un
             first: errors[0] === undefined ? undefined : presentError(errors[0]).slice(0, 4096),
           };
         }
+        case "reconnect":
+          await reconnectEndedSession(
+            request.sessionId,
+            lease.windowId === "main" ? undefined : () => client.show(),
+          );
+          return null;
         case "disconnect": {
           let failure: unknown,
             failed = false;

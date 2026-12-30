@@ -225,6 +225,7 @@ export function ConnectionDetails() {
                     {own.map((session) => (
                       <ConnectionSession
                         key={session.id}
+                        model={model}
                         session={session}
                         grouped
                         selection={{
@@ -258,6 +259,7 @@ export function ConnectionDetails() {
                 {recent.map((entry) => (
                   <ConnectionSession
                     key={entry.session.id}
+                    model={model}
                     session={entry.session}
                     history={entry}
                     ended

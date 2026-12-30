@@ -3284,6 +3284,7 @@
     "history": "Status history",
     "historyHint": "History is kept only for this app run: up to 30 ended sessions and 20 events per session. No terminal content is recorded.",
     "recent": "Recently ended",
+    "reconnect": "Reconnect",
     "events": {
       "connected": "Connection established",
       "disconnecting": "Close requested",

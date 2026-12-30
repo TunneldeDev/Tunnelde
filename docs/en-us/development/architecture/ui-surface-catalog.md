@@ -447,6 +447,10 @@ Task entry points determine presentation: the activity bar toggles the sidebar p
 
 Monitoring dashboard: keep each resource’s chart, current reading and hardware details in one card. Columns follow the panel container, not the window: below 640px use one column, otherwise a 12-column grid. Card bodies scroll independently; long device names, addresses and unavailable readings must not cause overflow. Normal mode shows business data; Edit layout reveals ordering, full/half width, reset and corner resize controls. Earlier/later buttons and arrow keys supplement drag ordering. Resize previews once per frame, saves on release and rolls back on Escape or interruption. Store a versioned layout per host and clear it with panel habits. Layout changes retain sampling, chart DOM and history.
 
+## Recently ended SSH terminals
+
+Connection details offers Reconnect on ended terminal rows whose saved SSH host still matches the original account and endpoint. The action stays disabled during connection setup. Direct connections use native destination review. When direct connection is off or authentication requires input, main owns the usual connection dialog. A successful connection opens a new terminal and preserves the ended record.
+
 ## Server overview
 
 Open Server overview from the host panel or its view menu. Both docked and detached panels open the same main-window dialog. The search row counts saved SSH hosts and connected hosts. Title help explains the session scope. Each card shows the host, group, address and ordinary SSH session status. Long addresses can wrap after the username. Narrow footers group connection actions below the batch command. Short windows scroll the search row and cards together. Filtering clears the selection. A batch requires a second review of its destinations or the individual sessions to close.

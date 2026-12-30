@@ -239,9 +239,26 @@ fn transfer_consent_is_checked_on_admission_and_claim_not_just_in_react() {
         .is_err());
 }
 #[test]
+fn reconnect_accepts_only_an_ended_session_reference_from_connections() {
+    let request: ViewAction =
+        serde_json::from_value(json!({"kind":"reconnect","sessionId":"ended"})).unwrap();
+    assert_eq!(request.panel(), "connections");
+    request.validate().unwrap();
+    for session_id in [String::new(), "x".repeat(129)] {
+        assert!(ViewAction::Reconnect { session_id }.validate().is_err());
+    }
+    let mut f = Fixture::new();
+    assert!(f
+        .registry
+        .request_action("source", &f.source, &f.lease, request, f.now)
+        .is_err());
+}
+#[test]
 fn closed_grammar_and_panel_binding_cannot_be_used_as_an_arbitrary_command_proxy() {
     for value in [
         json!({"kind":"invoke", "command":"host_delete"}),
+        json!({"kind":"reconnect","sessionId":"ended","hostId":"spoof"}),
+        json!({"kind":"reconnect","sessionId":"ended","password":"spoof"}),
         json!({"kind":"clearTasks", "hostId":"spoof"}),
         json!({"kind":"task","key":"k","ticket":"t","actionId":"pause","windowId":"main"}),
     ] {
