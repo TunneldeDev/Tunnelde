@@ -2,9 +2,13 @@ import { useTranslation } from "react-i18next";
 import { usePanelViewState } from "@/lib/panels/state/viewState";
 import { Button } from "@/components/ui/form/Button";
 import { PluginMarkdown } from "@/features/plugins/views/components/PluginMarkdown";
-import { CodePreview } from "./CodePreview";
+import { deferredRenderer } from "@/lib/panels/state/deferredRenderer";
 import type { PreviewSyntaxSource } from "./usePreviewSyntax";
 import type { PreviewFile } from "@/store/files/filePreview";
+
+const CodePreview = deferredRenderer(() =>
+  import("./CodePreview").then((module) => module.CodePreview),
+);
 
 export function TextContent({
   file,
@@ -12,6 +16,7 @@ export function TextContent({
   encoding,
   markdown,
   syntax,
+  onReady,
   active = true,
 }: {
   file: PreviewFile;
@@ -19,6 +24,7 @@ export function TextContent({
   encoding?: string;
   markdown: boolean;
   syntax?: PreviewSyntaxSource;
+  onReady?(): void;
   active?: boolean;
 }) {
   const { t } = useTranslation();
@@ -45,10 +51,17 @@ export function TextContent({
       ) : null}
       {renderMarkdown ? (
         <div className="file-preview__markdown" data-panel-scroll="preview.markdown">
-          <PluginMarkdown source={content} />
+          <PluginMarkdown source={content} panelKey="preview.renderer" onReady={onReady} />
         </div>
       ) : (
-        <CodePreview file={file} content={content} syntax={syntax} active={active} />
+        <CodePreview
+          panelKey="preview.renderer"
+          file={file}
+          content={content}
+          syntax={syntax}
+          active={active}
+          onReady={onReady}
+        />
       )}
     </>
   );

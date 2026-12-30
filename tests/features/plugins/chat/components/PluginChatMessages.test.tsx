@@ -1,12 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
 import { PluginChatMessages } from "@/features/plugins/chat/components/PluginChatMessages";
 
 describe("shared assistant activity view", () => {
   it.each(["Tunnelde AI", "Codex", "Claude Code", "Pi"])(
     "%s keeps intermediate work collapsed and final text visible",
-    (title) => {
+    async (title) => {
       render(
         <PluginChatMessages
           title={title}
@@ -33,6 +33,7 @@ describe("shared assistant activity view", () => {
       );
       const activity = screen.getByText("Activity").closest("details")!;
       expect(activity.open).toBe(false);
+      await act(() => vi.dynamicImportSettled());
       expect(screen.getByText("Two machines are connected.").closest("details")).toBeNull();
       fireEvent.click(screen.getByText("Activity"));
       expect(activity.open).toBe(true);

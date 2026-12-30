@@ -41,12 +41,13 @@ function toggle(details: HTMLDetailsElement, open: boolean) {
   fireEvent(details, new Event("toggle"));
 }
 
-it("loads history only on expansion and renders older Markdown only when expanded", () => {
+it("loads history only on expansion and renders older Markdown only when expanded", async () => {
   render(<UpdateStatus />);
   expect(load).not.toHaveBeenCalled();
   const outer = screen.getByText("Release notes · v0.27.1 → v0.29.0").closest("details")!;
   toggle(outer, true);
   expect(load).toHaveBeenCalled();
+  await act(() => vi.dynamicImportSettled());
   expect(screen.getByRole("heading", { name: "Target fixes" })).toBeTruthy();
   act(() =>
     useUpdates.setState({
@@ -79,14 +80,14 @@ it("loads history only on expansion and renders older Markdown only when expande
   ).toBe(false);
 });
 
-it("shows partial history with retry, without presenting it as an update failure", () => {
+it("shows partial history with retry, without presenting it as an update failure", async () => {
   useUpdates.setState({
     history: { key: updateHistoryKey(update), loading: false, data: null, error: "failed" },
   });
   render(<UpdateStatus />);
   toggle(screen.getByText("Release notes · v0.27.1 → v0.29.0").closest("details")!, true);
   expect(screen.getByText(/Release history could not be loaded completely/)).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Target fixes" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Target fixes" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(load).toHaveBeenCalledWith(true);
   expect(screen.getByText("Version 0.29.0 is available")).toBeTruthy();

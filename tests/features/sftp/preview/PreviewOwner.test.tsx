@@ -45,6 +45,7 @@ it("keeps public preview metadata and the exact remote read above an absent pres
     </StrictMode>,
   );
   expect((await screen.findByRole("textbox")).textContent).toBe("same host-owned text");
+  await waitFor(() => expect(filePreviewObservation().preview?.snapshot.state).toBe("ready"));
   const owner = previewOwners.snapshot()!;
   const attempt = owner.context.snapshot.attemptId;
   const readCount = vi.mocked(api.sftpReadText).mock.calls.length;

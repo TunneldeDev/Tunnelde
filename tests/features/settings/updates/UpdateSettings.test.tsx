@@ -205,7 +205,7 @@ describe("updates inside settings", () => {
     expect(useNavigation.getState().settingsSection).toBe("updates");
   });
 
-  it("renders collapsible Markdown notes and offers installation even after skipping a notification", () => {
+  it("renders collapsible Markdown notes and offers installation even after skipping a notification", async () => {
     useUpdates.setState({ state: state({ skipped: true }) });
     render(<UpdateStatus />);
     const details = screen.getByText("Release notes · v0.26.1 → v0.26.2").closest("details")!;
@@ -213,6 +213,7 @@ describe("updates inside settings", () => {
     expect(details.querySelector("h2")).toBeNull();
     details.open = true;
     fireEvent(details, new Event("toggle"));
+    await act(() => vi.dynamicImportSettled());
     expect(details.querySelector("h2")?.textContent).toBe("Fixes");
     expect(mock.loadHistory).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Download and install" }));

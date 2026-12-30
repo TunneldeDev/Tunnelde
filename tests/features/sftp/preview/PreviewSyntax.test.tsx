@@ -62,6 +62,7 @@ it.each<PreviewFile["source"]>([{ kind: "local" }, { kind: "remote", sessionId: 
         source={read.source}
       />,
     );
+    await act(() => vi.dynamicImportSettled());
     await waitFor(() =>
       expect(ui.container.querySelector(".cm-editor-token-keyword")?.textContent).toBe("const"),
     );
@@ -166,7 +167,7 @@ it("leaves text usable when no authorized provider is running", async () => {
       source={read.source}
     />,
   );
-  expect(screen.getByRole("textbox").textContent).toBe("const plain = true;");
+  expect((await screen.findByRole("textbox")).textContent).toBe("const plain = true;");
   await new Promise((resolve) => setTimeout(resolve, 250));
   expect(api.pluginRun).not.toHaveBeenCalled();
 });

@@ -1,7 +1,7 @@
 import { EditorView } from "@codemirror/view";
 import { EditorSelection } from "@codemirror/state";
 import "@/i18n/i18n";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/state/viewState";
 import { PreviewBody } from "@/features/sftp/preview/PreviewBody";
@@ -13,7 +13,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-it("qualifies Markdown presentation by read attempt, and transports no text in the view capsule", () => {
+it("qualifies Markdown presentation by read attempt, and transports no text in the view capsule", async () => {
   const first = createPanelViewState();
   const body = <TextContent file={file} content="confidential source" markdown />;
   const view = render(
@@ -22,6 +22,7 @@ it("qualifies Markdown presentation by read attempt, and transports no text in t
     </PanelViewStateScope>,
   );
   fireEvent.click(screen.getByRole("button"));
+  await act(() => vi.dynamicImportSettled());
   expect(screen.getByRole("textbox").textContent).toBe("confidential source");
   const capsule = first.capture();
   expect(capsule).toMatchObject({
@@ -35,7 +36,7 @@ it("qualifies Markdown presentation by read attempt, and transports no text in t
       <PreviewBody attemptId="one">{body}</PreviewBody>
     </PanelViewStateScope>,
   );
-  expect(screen.getByRole("textbox")).toBeTruthy();
+  expect(await screen.findByRole("textbox")).toBeTruthy();
   destination.unmount();
   render(
     <PanelViewStateScope controller={createPanelViewState(capsule)}>
@@ -44,7 +45,7 @@ it("qualifies Markdown presentation by read attempt, and transports no text in t
   );
   expect(screen.queryByRole("textbox")).toBeNull();
 });
-it("marks text scroll/caret for the common panel restoration without focusing an inert staged body", () => {
+it("marks text scroll/caret for the common panel restoration without focusing an inert staged body", async () => {
   render(
     <div inert>
       <TextContent
@@ -54,7 +55,7 @@ it("marks text scroll/caret for the common panel restoration without focusing an
       />
     </div>,
   );
-  const field = screen.getByRole("textbox");
+  const field = await screen.findByRole("textbox");
   expect(EditorView.findFromDOM(field)!.state.selection.main.from).toBe(8);
   expect(field.getAttribute("data-panel-focus")).toBe("preview.text");
   expect(EditorView.findFromDOM(field)!.scrollDOM.getAttribute("data-panel-scroll")).toBe(
@@ -168,7 +169,7 @@ it("freezes a playing source, stages silently and resumes only after commit or r
   remote.rerender(tree(destination, true));
   expect(play).toHaveBeenCalledOnce();
 });
-it("keeps caret, scroll and another control's focus when native metadata recreates the file object", () => {
+it("keeps caret, scroll and another control's focus when native metadata recreates the file object", async () => {
   const tree = (target: PreviewFile) => (
     <>
       <input aria-label="Provider draft" />
@@ -176,7 +177,7 @@ it("keeps caret, scroll and another control's focus when native metadata recreat
     </>
   );
   const ui = render(tree(file));
-  const text = screen.getByRole("textbox", { name: "Preview file" });
+  const text = await screen.findByRole("textbox", { name: "Preview file" });
   const editor = EditorView.findFromDOM(text)!;
   editor.dispatch({ selection: EditorSelection.single(4, 9) });
   editor.scrollDOM.scrollTop = 37;
@@ -189,7 +190,7 @@ it("keeps caret, scroll and another control's focus when native metadata recreat
   expect(editor.scrollDOM.scrollTop).toBe(37);
 });
 
-it("restores the read-only code selection and scroll without transporting source text", () => {
+it("restores the read-only code selection and scroll without transporting source text", async () => {
   const source = createPanelViewState();
   const tree = (controller: typeof source) => (
     <PanelViewStateScope controller={controller}>
@@ -199,14 +200,14 @@ it("restores the read-only code selection and scroll without transporting source
     </PanelViewStateScope>
   );
   const ui = render(tree(source));
-  const editor = EditorView.findFromDOM(screen.getByRole("textbox"))!;
+  const editor = EditorView.findFromDOM(await screen.findByRole("textbox"))!;
   editor.dispatch({ selection: EditorSelection.single(9, 6) });
   editor.scrollDOM.scrollTop = 75;
   const capsule = source.capture();
   expect(JSON.stringify(capsule)).not.toContain("second");
   ui.unmount();
   render(tree(createPanelViewState(capsule)));
-  const restored = EditorView.findFromDOM(screen.getByRole("textbox"))!;
+  const restored = EditorView.findFromDOM(await screen.findByRole("textbox"))!;
   expect(restored.state.selection.main.anchor).toBe(9);
   expect(restored.state.selection.main.head).toBe(6);
   expect(restored.scrollDOM.scrollTop).toBe(75);
