@@ -144,8 +144,12 @@ try {
   console.error(report.failure);
   process.exitCode = 1;
 } finally {
-  terminal?.stop();
-  await desktop.cleanup();
+  // Preserve the failure screenshot before stopping an active SSH peer.
+  try {
+    await desktop.cleanup();
+  } finally {
+    terminal?.stop();
+  }
   if (inApplication && installedBinary) await cleanupUpdated(installedBinary);
   try {
     await cp(desktop.logDir ?? join(desktop.dataDir, "logs"), join(evidence, "application-logs"), {

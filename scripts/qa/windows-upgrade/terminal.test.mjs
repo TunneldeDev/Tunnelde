@@ -6,6 +6,7 @@ function evidence() {
   return {
     before: "original",
     after: "original",
+    close: { tabs: 0, sessions: 0 },
     window: { restored: true, minimizedSeconds: 330.1 },
     events: ["shell", "echo", "keepalive", "echo", "closed"].map((name) => ({ name })),
   };
@@ -25,6 +26,11 @@ test("rejects early restore, an idle cutoff, a leaked Ctrl+W, and missing peer e
     { restored: false, minimizedSeconds: 345 },
   ])
     assert.throws(() => checkTerminalEvidence({ ...evidence(), window }), /minimize/);
+  for (const close of [
+    { tabs: 1, sessions: 0 },
+    { tabs: 0, sessions: 1 },
+  ])
+    assert.throws(() => checkTerminalEvidence({ ...evidence(), close }), /still open/);
   for (const name of ["idle-timeout", "ctrl-w"]) {
     const invalid = evidence();
     invalid.events.splice(2, 0, { name });

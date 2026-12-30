@@ -19,7 +19,7 @@ async function until(check, message) {
   assert.fail(message);
 }
 
-export function checkTerminalEvidence({ window, before, after, events }) {
+export function checkTerminalEvidence({ window, before, after, events, close }) {
   assert(window.restored && window.minimizedSeconds >= seconds, "Incomplete minimize/restore");
   assert(before && before === after, "The original terminal session did not survive");
   const count = (name) => events.filter((event) => event.name === name).length;
@@ -33,6 +33,7 @@ export function checkTerminalEvidence({ window, before, after, events }) {
   );
   assert.equal(count("ctrl-w"), 0, "Ctrl+W reached the shell");
   assert.equal(count("closed"), 1, "SSH shell did not close");
+  assert.deepEqual(close, { tabs: 0, sessions: 0 }, "Tab or session still open after Ctrl+W");
 }
 
 // Seed the disposable host before the normal installer restart. Its credential
@@ -165,10 +166,11 @@ async function checkInstalledTerminal(desktop, hostId, fixture, env, result) {
   await focus();
   await page.keyboard.press("Control+w");
   await until(async () => {
+    result.close = { tabs: await tab.count(), sessions: (await sessions()).length };
     assert(!result.events.some((event) => event.name === "ctrl-w"), "Ctrl+W reached the shell");
     return (
-      (await tab.count()) === 0 &&
-      (await sessions()).length === 0 &&
+      result.close.tabs === 0 &&
+      result.close.sessions === 0 &&
       result.events.some((event) => event.name === "closed")
     );
   }, "Focused Ctrl+W did not close the tab and its SSH session");
