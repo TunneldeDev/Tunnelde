@@ -1,5 +1,5 @@
 import type { AuthMethod, Host, HostProtocol, SerialOptions } from "@/lib/api/types";
-import { defaultSerial } from "./HostProtocolFields";
+import { defaultPorts, defaultSerial } from "./HostProtocolFields";
 export interface HostFormState {
   name: string;
   protocol: HostProtocol;
@@ -23,7 +23,7 @@ export const EMPTY: HostFormState = {
   name: "",
   protocol: "ssh",
   host: "",
-  port: "22",
+  port: defaultPorts.ssh,
   username: "",
   authMethod: "password",
   groupId: "",
@@ -37,6 +37,10 @@ export const EMPTY: HostFormState = {
   note: "",
   color: null,
 };
+
+export function newHostForm(groupId?: string | null, protocol: HostProtocol = "ssh"): HostFormState {
+  return { ...EMPTY, groupId: groupId ?? "", protocol, port: defaultPorts[protocol] };
+}
 
 export function fromHost(host: Host): HostFormState {
   return {

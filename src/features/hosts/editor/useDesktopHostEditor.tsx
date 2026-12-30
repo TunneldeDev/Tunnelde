@@ -123,7 +123,7 @@ export function useDesktopHostEditor(
     )
   ) : protocol === "rdp" ? (
     <details ref={advanced} className="host-form__advanced">
-      <summary>{t("rdp.advancedSettings")}</summary>
+      <summary data-tour="rdp-display">{t("rdp.advancedSettings")}</summary>
       <RdpAdvancedSettings
         value={normalizeRdpOptions(rdp)}
         onChange={(value) => setRdp({ ...rdp, ...value })}

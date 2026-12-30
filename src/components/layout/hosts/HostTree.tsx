@@ -302,6 +302,7 @@ function HostTreeView() {
       <PanelHeader view="hosts">
         <Menu
           label={t("hostTransfer.addMenu")}
+          className="hosts-sidebar__add"
           trigger={<Plus size={15} />}
           items={[
             { label: t("sidebar.newHost"), onSelect: () => openHostDialog() },
@@ -316,17 +317,24 @@ function HostTreeView() {
         <IconButton
           size="sm"
           label={t("hostTransfer.exportTitle")}
+          data-tour="export-hosts"
           disabled={!hosts.some((host) => !host.source)}
           onClick={() => void run({ operation: "exportAll" })}
         >
           <FileOutput size={15} />
         </IconButton>
-        <IconButton size="sm" label={t("sidebar.newGroup")} onClick={() => openGroupDialog()}>
+        <IconButton
+          data-tour="groups"
+          size="sm"
+          label={t("sidebar.newGroup")}
+          onClick={() => openGroupDialog()}
+        >
           <FolderPlus size={15} />
         </IconButton>
         <IconButton
           size="sm"
           label={t("serverOverview.title")}
+          data-tour="overview"
           onClick={() => void run({ operation: "serverOverview" })}
         >
           <LayoutDashboard size={15} />

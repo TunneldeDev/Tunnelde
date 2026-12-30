@@ -232,6 +232,7 @@ export function TerminalPageView({
         />
         <IconButton
           label={t("history.title")}
+          data-tour="history"
           disabled={!session || closed}
           onClick={() => {
             if (session) {
@@ -243,6 +244,7 @@ export function TerminalPageView({
         </IconButton>
         <IconButton
           label={t("sftp.title")}
+          data-tour="files"
           disabled={!session || closed}
           onClick={() => {
             if (session) {
@@ -254,6 +256,7 @@ export function TerminalPageView({
         </IconButton>
         <IconButton
           label={t("monitor.open")}
+          data-tour="monitor"
           disabled={!session || closed}
           onClick={() => session && services.openMonitor(session)}
         >
@@ -261,6 +264,7 @@ export function TerminalPageView({
         </IconButton>
         <IconButton
           label={t("processes.title")}
+          data-tour="processes"
           disabled={!session || closed}
           onClick={() => session && services.openProcesses(session)}
         >

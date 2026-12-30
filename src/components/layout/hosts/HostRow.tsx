@@ -329,6 +329,7 @@ export const HostRow = memo(function HostRow({
       aria-selected={focused}
       id={`host-${host.id}`}
       data-host-id={host.id}
+      data-tour={ssh && !host.source ? "ssh-host" : undefined}
       tabIndex={-1}
     >
       {columns ? (

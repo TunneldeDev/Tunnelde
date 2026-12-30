@@ -10,7 +10,7 @@ import {
   markHostEditor,
   type HostEditState,
 } from "@/store/workspace/hostEditor";
-import { type HostFormState, EMPTY, fromHost } from "./model";
+import { type HostFormState, newHostForm, fromHost } from "./model";
 import { Field, Input, Switch, Textarea } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
 import { PasswordInput } from "@/components/ui/form/PasswordInput";
@@ -43,7 +43,7 @@ export function HostEditor({ tabId, edit }: { tabId: string; edit: HostEditState
   const [replacing, setReplacing] = useState(false);
   const [typingTag, setTypingTag] = useState(false);
   const [baseline] = useState<HostFormState>(() =>
-    host ? fromHost(host) : { ...EMPTY, groupId: groupId ?? "" },
+    host ? fromHost(host) : newHostForm(groupId, edit.protocol),
   );
   const [originalRoute, setOriginalRoute] = useState<ConnectionRoute>({ proxy: "", jumpHosts: [] });
 

@@ -188,6 +188,7 @@ export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: 
             </IconButton>
             {!single ? (
               <IconButton
+                data-tour="transfer"
                 label={t(transferKey(source, panes[other(id)].source))}
                 size="sm"
                 disabled={

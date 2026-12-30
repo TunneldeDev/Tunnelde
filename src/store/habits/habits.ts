@@ -3,7 +3,7 @@ import { api } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
 import { habitEntries, habitStorage, HABITS_CHANGED, isHabitKey } from "@/lib/habits/storage";
 import { panelPresentation, restorePanelHabits } from "../workspace/panelPresentation";
-import { useNavigation, type BuiltinSidebarView } from "../workspace/navigation";
+import { savedSidebar, useNavigation, type BuiltinSidebarView } from "../workspace/navigation";
 import { useWorkspace } from "../workspace";
 import { useSettings } from "../preferences/settings";
 import { useFilePreview } from "../files/filePreview";
@@ -119,7 +119,9 @@ export async function startHabits(): Promise<() => void> {
   };
   window.addEventListener(HABITS_CHANGED, changed);
   window.addEventListener("storage", storage);
-  const stopNavigation = useNavigation.subscribe((state, previous) => {
+  const stopNavigation = useNavigation.subscribe((current, last) => {
+    const state = savedSidebar(current);
+    const previous = savedSidebar(last);
     if (
       state.activeSidebar !== previous.activeSidebar ||
       state.sidebarVisible !== previous.sidebarVisible
@@ -166,18 +168,18 @@ export function restoreWorkspaceHabits() {
   }
   return useWorkspace.subscribe((state, previous) => {
     if (state.panes === previous.panes) return;
-    habitStorage.setItem(
-      "tunnelde.workspace.floating",
-      JSON.stringify(
-        Object.fromEntries(
-          state.panes.flatMap((p) =>
-            p.floating
-              ? [[p.id, { bounds: p.floating.bounds, returnPaneId: p.floating.returnPaneId }]]
-              : [],
-          ),
+    const geometry = JSON.stringify(
+      Object.fromEntries(
+        state.panes.flatMap((p) =>
+          p.floating
+            ? [[p.id, { bounds: p.floating.bounds, returnPaneId: p.floating.returnPaneId }]]
+            : [],
         ),
       ),
     );
+    // Switching tabs can replace the pane list without moving any floating panels.
+    const key = "tunnelde.workspace.floating";
+    if ((habitStorage.getItem(key) ?? "{}") !== geometry) habitStorage.setItem(key, geometry);
   });
 }
 

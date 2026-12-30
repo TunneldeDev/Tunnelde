@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { IconButton } from "@/components/ui/form/Button";
 import { cn } from "@/lib/text/format";
@@ -17,6 +17,10 @@ interface DialogProps {
   footer?: ReactNode;
   width?: number;
   className?: string;
+  /** Optional anchored presentation. The backdrop still owns all outside clicks. */
+  backdrop?: ReactNode;
+  backdropClassName?: string;
+  style?: CSSProperties;
   dismissible?: boolean;
 }
 
@@ -34,6 +38,9 @@ function DialogContent({
   footer,
   width = 420,
   className,
+  backdrop,
+  backdropClassName,
+  style,
   dismissible = true,
 }: DialogProps) {
   const panel = useRef<HTMLElement>(null);
@@ -135,13 +142,15 @@ function DialogContent({
   return (
     <FullscreenPortal>
       <div
-        className="td-backdrop"
+        className={cn("td-backdrop", backdropClassName)}
+        style={backdrop ? { background: "transparent" } : undefined}
         onMouseDown={(event) => {
           if (dismissible && event.target === event.currentTarget) {
             onClose();
           }
         }}
       >
+        {backdrop}
         <section
           ref={panel}
           tabIndex={-1}
@@ -149,7 +158,7 @@ function DialogContent({
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          style={{ width }}
+          style={{ width, ...style }}
         >
           <header className="td-dialog__head">
             <div className="td-help-label">

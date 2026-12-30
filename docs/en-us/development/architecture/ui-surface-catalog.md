@@ -681,3 +681,17 @@ Transfer and move progress count only the items selected to run.
 ### Forwarding host management
 
 Forwarding host rows expose Edit and Delete in a visible overflow menu and the context menu. The host detail toolbar shares the same actions. Editing uses the forwarding-scoped host editor. Deletion requires confirmation, removes the forwarding copy and closes its detail page, then clears the import mapping so the source can be imported again. Menus remain available in narrow panels. Failed deletion preserves the host and its source mapping.
+
+### Getting started tour
+
+Welcome, the activity bar gear menu and the `tour.open` workbench command open one
+on-demand guide. The dialog uses a chapter list, a compact picker at narrow widths
+and a searchable list of steps. Arrow keys and Enter navigate results. A step shows
+the feature path, instructions and chapter progress. The overlay follows visible
+controls as content loads and resizes. Missing targets show a prerequisite or an entry point.
+
+The guide can reveal a mounted view, open a blank host form or show a settings category.
+It leaves existing drafts and independent windows alone. The overlay owns input and
+does not dispatch actions to highlighted controls. Exiting restores temporary navigation.
+Choosing **Try it here** keeps the view open. Only the last step ID survives closing the
+guide within the same window. Locking the application closes the guide.

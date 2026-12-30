@@ -41,7 +41,7 @@ export function ConnectionRouteEditor({
   };
   return (
     <details ref={details} className="host-form__advanced">
-      <summary>
+      <summary data-tour="route">
         {t("network.route")}
         {value.jumpHosts.length ? ` · ${value.jumpHosts.length}` : ""}
       </summary>

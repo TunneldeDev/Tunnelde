@@ -3,6 +3,8 @@ import "virtual:production-styles";
 import "@/i18n/i18n";
 import { createRoot } from "react-dom/client";
 import { CommandPalette } from "@/components/layout/CommandPalette";
+import { TourHost } from "@/features/tour/TourHost";
+import { WelcomePage } from "@/features/welcome/WelcomePage";
 import { useQuickAccess } from "@/store/quickAccess";
 import { useWorkspace } from "@/store/workspace";
 import { usePlugins } from "@/store/plugins";
@@ -11,6 +13,8 @@ import { setLanguage } from "@/i18n/i18n";
 
 const params = new URLSearchParams(location.search);
 const keyboard = params.has("keyboard");
+const guide = params.has("guide");
+if (guide && keyboard) await setLanguage(params.get("locale") === "zh-CN" ? "zh-CN" : "en-US");
 if (keyboard) {
   usePlugins.setState({
     items: [
@@ -62,8 +66,16 @@ function Scene() {
       </button>
       <output aria-label="Active page">{active}</output>
       <CommandPalette />
+      {guide && (
+        <>
+          <WelcomePage />
+          <TourHost />
+        </>
+      )}
     </>
   );
 }
 
-createRoot(document.getElementById("root")!).render(<Scene />);
+const root = document.getElementById("root")!;
+if (params.has("guide")) root.classList.add("app");
+createRoot(root).render(<Scene />);

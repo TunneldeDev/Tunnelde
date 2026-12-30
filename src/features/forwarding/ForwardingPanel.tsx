@@ -32,6 +32,7 @@ export function ForwardingPanel() {
   const loadForwardingHosts = useForwardingHosts((state) => state.load);
   const sessions = useForwardingSessions();
   const target = useNavigation((state) => state.forwardingTarget);
+  const preview = useNavigation((state) => state.sidebarPreview?.view === "forwarding");
   const snapshot = useForwardingSnapshot();
   const importedHostIds = useForwardingSourceIds();
   const [importOpen, setImportOpen] = useState(false);
@@ -41,7 +42,7 @@ export function ForwardingPanel() {
     void loadForwardingHosts();
   }, [loadForwardingHosts]);
   useEffect(() => {
-    if (!target || target.revision <= consumedTarget.current || hostsLoading) return;
+    if (preview || !target || target.revision <= consumedTarget.current || hostsLoading) return;
     const hostId = hosts.some((host) => host.id === target.hostId)
       ? target.hostId
       : forwardingSourceTarget(target.hostId);
@@ -57,12 +58,12 @@ export function ForwardingPanel() {
     consumedTarget.current = target.revision;
     useWorkspace.getState().openForwardingHost(host);
     useNavigation.setState({ forwardingTarget: null });
-  }, [hosts, hostsLoading, sourceHosts, target]);
+  }, [hosts, hostsLoading, preview, sourceHosts, target]);
   useEffect(() => {
-    if (sourceHostsLoading || hostsLoading || migratedLegacySources.current) return;
+    if (preview || sourceHostsLoading || hostsLoading || migratedLegacySources.current) return;
     migratedLegacySources.current = true;
     void migrateLegacyForwardingSources(sourceHosts);
-  }, [hostsLoading, sourceHosts, sourceHostsLoading]);
+  }, [hostsLoading, preview, sourceHosts, sourceHostsLoading]);
   const configuredHostIds = useMemo(() => new Set(importedHostIds), [importedHostIds]);
   const sshHosts = useMemo(
     () => sourceHosts.filter((host) => !host.source && (host.protocol ?? "ssh") === "ssh"),
@@ -98,7 +99,13 @@ export function ForwardingPanel() {
             >
               {t("sidebar.newHost")}
             </Button>
-            <Button variant="secondary" size="sm" leading={<Plus size={13} />} onClick={openImport}>
+            <Button
+              data-tour="import-forward"
+              variant="secondary"
+              size="sm"
+              leading={<Plus size={13} />}
+              onClick={openImport}
+            >
               {t("forward.importSshHost")}
             </Button>
           </>
