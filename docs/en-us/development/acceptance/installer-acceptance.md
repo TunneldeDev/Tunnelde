@@ -29,6 +29,18 @@ live methods, including a conditional settings update, stale-write rejection
 without a state change, and restoration. Leave it
 disabled for historical releases that predate the CLI.
 
+For a target with Windows terminal shortcuts, enable `check_terminal` to test
+the installed WebView2 and SSH transport. Use a source that supports the terminal
+DOM renderer and host activation preferences. The fixture uses a temporary
+loopback-only echo server with a fresh key, a random password and a 30-second
+idle cutoff. It opens the terminal through the host list, checks the initial echo,
+observes the installed window minimized for 330 seconds, then verifies echo on
+the same SSH session. With the terminal focused, Ctrl+W must close the tab and
+session without sending the control byte to the peer. The artifact includes the
+restored terminal screenshot and peer events. This optional check covers the
+default disconnect behavior on a hosted desktop. Real networks, machine sleep
+and detached windows require separate checks.
+
 Evidence is uploaded for 14 days, including results, installer output, application
 logs and screenshots. It contains synthetic QA data only. The harness refuses
 ordinary workstations and self-hosted runners because even a custom NSIS install
