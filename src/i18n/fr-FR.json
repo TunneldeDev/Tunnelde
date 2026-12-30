@@ -877,6 +877,15 @@
     "childFolders": "Sous-dossiers de {{path}}",
     "noSubfolders": "Aucun sous-dossier",
     "recentPaths": "Dossiers récents",
+    "directoryFavorites": "Dossiers favoris",
+    "favoriteCurrentDirectory": "Ajouter le dossier actuel aux favoris",
+    "unfavoriteCurrentDirectory": "Retirer le dossier actuel des favoris",
+    "removeFavoriteDirectories": "Retirer des dossiers enregistrés…",
+    "removeFavoriteDirectory": "Retirer {{path}} des favoris",
+    "backToFavorites": "Retour aux favoris",
+    "noFavoriteDirectories": "Aucun dossier favori pour le moment",
+    "favoriteLimit": "La liste des dossiers favoris est pleine. Retirez un favori et réessayez.",
+    "favoriteSaveFailed": "Impossible d’enregistrer la modification des dossiers favoris.",
     "connectRemote": "Connecter la télécommande…",
     "searchRemote": "Rechercher des hôtes enregistrés…",
     "noSavedHosts": "Ajouter un hôte pour se connecter directement à ses fichiers.",
@@ -3447,7 +3456,7 @@
     },
     "files": {
       "title": "Habitudes d'affichage des fichiers",
-      "hint": "Effacez les largeurs de colonnes par emplacement, le tri, le regroupement, les taux de division et la présentation d'aperçu. Rouvrez les vues pour les appliquer."
+      "hint": "Réinitialise la largeur des colonnes par emplacement, le tri, le regroupement, les proportions des volets et le mode d’aperçu. Rouvrez les vues pour appliquer ces changements. Les dossiers distants favoris sont effacés immédiatement."
     },
     "workspace": {
       "title": "Chemins et panneaux ouverts",

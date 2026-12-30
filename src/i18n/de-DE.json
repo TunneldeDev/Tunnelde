@@ -875,6 +875,15 @@
     "childFolders": "Unterordner von {{path}}",
     "noSubfolders": "Keine Unterordner",
     "recentPaths": "Zuletzt verwendete Ordner",
+    "directoryFavorites": "Ordnerfavoriten",
+    "favoriteCurrentDirectory": "Aktuellen Ordner zu den Favoriten hinzufügen",
+    "unfavoriteCurrentDirectory": "Aktuellen Ordner aus den Favoriten entfernen",
+    "removeFavoriteDirectories": "Gespeicherte Ordner entfernen…",
+    "removeFavoriteDirectory": "{{path}} aus den Favoriten entfernen",
+    "backToFavorites": "Zurück zu den Favoriten",
+    "noFavoriteDirectories": "Noch keine Ordnerfavoriten",
+    "favoriteLimit": "Die Ordnerfavoriten sind voll. Entfernen Sie einen Eintrag und versuchen Sie es erneut.",
+    "favoriteSaveFailed": "Die Änderung an den Ordnerfavoriten konnte nicht gespeichert werden.",
     "connectRemote": "Fernbedienung verbinden…",
     "searchRemote": "Gespeicherte Hosts durchsuchen…",
     "noSavedHosts": "Fügen Sie einen Host hinzu, um eine direkte Verbindung zu seinen Dateien herzustellen.",
@@ -3432,7 +3441,7 @@
     },
     "files": {
       "title": "Gewohnheiten bei der Dateiansicht",
-      "hint": "Klare Spaltenbreiten pro Standort, Sortierung, Gruppierung, Teilungsverhältnisse und Vorschaudarstellung. Öffnen Sie die Ansichten erneut, um sie anzuwenden."
+      "hint": "Spaltenbreiten, Sortierung und Gruppierung je Speicherort sowie Teilungsverhältnisse und Vorschau zurücksetzen. Öffnen Sie die Ansichten erneut, um die Änderungen zu übernehmen. Favoriten für entfernte Ordner werden sofort gelöscht."
     },
     "workspace": {
       "title": "Pfade und Panels öffnen",

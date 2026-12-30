@@ -2,6 +2,10 @@ import i18n from "@/i18n/i18n";
 import { api } from "@/lib/api/ipc";
 import { HABIT_CATEGORIES, type HabitCategory, type HabitDetail } from "@/lib/habits/types";
 import { habitEntries } from "@/lib/habits/storage";
+import {
+  countStoredDirectoryFavorites,
+  DIRECTORY_FAVORITES_KEY,
+} from "@/lib/files/directoryFavorites";
 import { useEditors } from "../editors";
 import { useSettings } from "../preferences/settings";
 import { workspaceRecords } from "../workspace";
@@ -100,6 +104,13 @@ export async function loadHabitDetails(category: HabitCategory): Promise<HabitDe
     for (const key of [...new Set([...Object.keys(saved), ...Object.keys(current)])]
       .filter(accepts)
       .sort()) {
+      if (key === DIRECTORY_FAVORITES_KEY) {
+        const title = i18n.t("sftp.directoryFavorites");
+        if (key in saved) add(title, countStoredDirectoryFavorites(saved[key]!), "saved");
+        if (key in current && current[key] !== saved[key])
+          add(title, countStoredDirectoryFavorites(current[key]!), "current");
+        continue;
+      }
       if (key in saved) add(describe(key), parse(saved[key]!), "saved");
       if (key in current && current[key] !== saved[key])
         add(describe(key), parse(current[key]!), "current");

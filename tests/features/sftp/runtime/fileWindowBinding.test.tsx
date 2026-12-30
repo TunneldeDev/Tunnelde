@@ -90,6 +90,7 @@ function fixture(staged = false, initial?: unknown) {
         fileSessionIds: [],
       },
       sessions: [],
+      directoryFavorites: {},
       clip: null,
       preferences: filePagePreferenceProjection(DEFAULT_SETTINGS),
       shortcuts: { keyboardShortcuts: {}, shortcutRules: {} },

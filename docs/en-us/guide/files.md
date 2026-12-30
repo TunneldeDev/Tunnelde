@@ -38,6 +38,18 @@ Click the empty area on the right of the path bar, or press Ctrl+L (Cmd+L on mac
 to edit the path. Enter opens the path; Esc cancels editing. Both return keyboard
 focus to that panel's file list.
 
+When browsing a saved SSH host, open **Folder favorites** using the star in the
+path bar. Choose **Favorite current folder** to save the displayed directory,
+then select it from the menu to return. You can remove the current folder there
+or choose **Remove saved folders…** to remove an entry even if its directory no
+longer opens. Use the arrow keys and Enter in the menu, or Esc to close it.
+
+Favorites are shared by file panels connected to the same saved host, including
+in independent windows. They survive reconnects and application restarts. A
+different host, SSH account or address has its own list. Local folders and
+unsaved connections do not have this menu. Resetting **File view habits** in
+Settings clears all remote folder favorites.
+
 Type to select a name, including committed input from an input method. Consecutive
 characters form a prefix; repeated characters can match names such as `yy.exe`.
 Arrow keys, Home and End move the selection; Shift extends a range and Ctrl/Cmd

@@ -875,6 +875,15 @@
     "childFolders": "{{path}} 的子資料夾",
     "noSubfolders": "沒有子資料夾",
     "recentPaths": "最近的資料夾",
+    "directoryFavorites": "資料夾收藏",
+    "favoriteCurrentDirectory": "收藏目前的資料夾",
+    "unfavoriteCurrentDirectory": "取消收藏目前的資料夾",
+    "removeFavoriteDirectories": "移除已收藏的資料夾…",
+    "removeFavoriteDirectory": "取消收藏 {{path}}",
+    "backToFavorites": "返回資料夾收藏",
+    "noFavoriteDirectories": "尚無收藏的資料夾",
+    "favoriteLimit": "資料夾收藏已滿。請移除一項後再試。",
+    "favoriteSaveFailed": "無法儲存資料夾收藏的變更。",
     "connectRemote": "連線遠端...",
     "searchRemote": "搜尋已儲存的主機...",
     "noSavedHosts": "新增主機以直接連接到其檔案。",
@@ -3433,7 +3442,7 @@
     },
     "files": {
       "title": "文件檢視習慣",
-      "hint": "清除每個位置的列寬、排序、分組、分割比例和預覽演示。重新開啟視圖以套用。"
+      "hint": "清除各位置的欄寬、排序、分組、分割比例和預覽方式，重新開啟檢視後生效。遠端資料夾收藏會立即清除。"
     },
     "workspace": {
       "title": "開放路徑和麵板",

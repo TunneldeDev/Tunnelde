@@ -967,6 +967,15 @@
     "childFolders": "Subfolders of {{path}}",
     "noSubfolders": "No subfolders",
     "recentPaths": "Recent folders",
+    "directoryFavorites": "Folder favorites",
+    "favoriteCurrentDirectory": "Favorite current folder",
+    "unfavoriteCurrentDirectory": "Remove current folder from favorites",
+    "removeFavoriteDirectories": "Remove saved folders…",
+    "removeFavoriteDirectory": "Remove {{path}} from favorites",
+    "backToFavorites": "Back to favorites",
+    "noFavoriteDirectories": "No favorite folders yet",
+    "favoriteLimit": "Folder favorites are full. Remove a favorite and try again.",
+    "favoriteSaveFailed": "Could not save the change to folder favorites.",
     "connectRemote": "Connect remote…",
     "searchRemote": "Search saved hosts…",
     "noSavedHosts": "Add a host to connect directly to its files.",
@@ -3525,7 +3534,7 @@
     },
     "files": {
       "title": "File view habits",
-      "hint": "Clear per-location column widths, sorting, grouping, split ratios and preview presentation. Reopen views to apply."
+      "hint": "Clear per-location column widths, sorting, grouping, split ratios and preview presentation. Reopen views to apply. Remote folder favorites are cleared immediately."
     },
     "workspace": {
       "title": "Open paths and panels",

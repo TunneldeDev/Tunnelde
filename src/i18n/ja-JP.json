@@ -875,6 +875,15 @@
     "childFolders": "{{path}} のサブフォルダー",
     "noSubfolders": "サブフォルダーはありません",
     "recentPaths": "最近使用したフォルダー",
+    "directoryFavorites": "お気に入りフォルダー",
+    "favoriteCurrentDirectory": "現在のフォルダーをお気に入りに追加",
+    "unfavoriteCurrentDirectory": "現在のフォルダーをお気に入りから削除",
+    "removeFavoriteDirectories": "登録済みのフォルダーを削除…",
+    "removeFavoriteDirectory": "お気に入りから {{path}} を削除",
+    "backToFavorites": "お気に入りに戻る",
+    "noFavoriteDirectories": "お気に入りのフォルダーはありません",
+    "favoriteLimit": "お気に入りがいっぱいです。不要な項目を削除してから再試行してください。",
+    "favoriteSaveFailed": "お気に入りフォルダーの変更を保存できませんでした。",
     "connectRemote": "リモート接続…",
     "searchRemote": "保存されたホストを検索します…",
     "noSavedHosts": "ファイルに直接接続するホストを追加します。",
@@ -3432,7 +3441,7 @@
     },
     "files": {
       "title": "ファイル表示の習慣",
-      "hint": "場所ごとの列幅、並べ替え、グループ化、分割比率、プレビュープレゼンテーションをクリアします。ビューを再度開いて適用します。"
+      "hint": "場所ごとの列幅、並べ替え、グループ化、分割比率、プレビューの表示方法をリセットします。ビューを開き直すと適用されます。リモートのお気に入りフォルダーはすぐに削除されます。"
     },
     "workspace": {
       "title": "オープンパスとパネル",

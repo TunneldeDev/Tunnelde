@@ -43,7 +43,8 @@ export function useSftpPageModel({
   const { t, i18n } = useTranslation();
   const isSingle = !!single;
   const visiblePaneIds = single ? SINGLE_PANE_IDS : PANE_IDS;
-  const { sessions, hosts, clip, settings, highlights, resolveFileIcon } = services.useModel();
+  const { sessions, hosts, directoryFavorites, clip, settings, highlights, resolveFileIcon } =
+    services.useModel();
   const session = sessions.find((item) => item.id === sessionId) ?? null;
   const {
     fs,
@@ -493,6 +494,7 @@ export function useSftpPageModel({
     copyText,
     currentView,
     dateFormatter,
+    directoryFavorites,
     discoverMountedFileActions,
     dropTarget,
     fileMenuCommands,

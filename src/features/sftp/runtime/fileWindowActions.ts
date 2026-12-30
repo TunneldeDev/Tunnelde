@@ -15,6 +15,7 @@ import { useFileWindowRegistrations } from "./fileWindowRegistration";
 import { fileWindowViews } from "./fileWindowPublication";
 import { writeFileViewPreferences } from "@/lib/files/preferences";
 import { pickFileWindowRemote } from "./fileWindowPicker";
+import { panelDirectorySessions, setOwnedDirectoryFavorite } from "./directoryFavoriteOwner";
 const invalid = () => {
   throw new Error("panel.window.staleOwner");
 };
@@ -73,6 +74,16 @@ export async function executeFileWindowAction(
   };
   switch (command.operation) {
     case "preference": {
+      if ("directoryFavorite" in command.data) {
+        const change = command.data.directoryFavorite;
+        if (!change || typeof change.sessionId !== "string") return invalid();
+        source({ kind: "remote", sessionId: change.sessionId });
+        const session = panelDirectorySessions(tab, registration.sessions).find(
+          (item) => item.id === change.sessionId,
+        );
+        await setOwnedDirectoryFavorite(session, change.path, change.saved);
+        return null;
+      }
       if (!Object.hasOwn(fileWindowViews(tab.id), command.data.key)) invalid();
       const v = command.data.view;
       if (

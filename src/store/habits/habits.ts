@@ -27,7 +27,12 @@ const sidebars: BuiltinSidebarView[] = [
   "filePreview",
   "connections",
 ];
-let save: (() => Promise<void>) | undefined;
+let save: ((join?: boolean) => Promise<void>) | undefined;
+
+/** Wait for the main document's scheduled write after an explicit habit change. */
+export function saveChangedHabits() {
+  return save?.(true);
+}
 export const fontKeys = ["uiFontSize", "monoFontSize", "monoFont", "fontSelections"] as const;
 export const appearanceKeys = [
   "theme",
@@ -82,7 +87,8 @@ export async function startHabits(): Promise<() => void> {
     useHabits.setState({ ready: false, error: presentError(error) });
     return () => {};
   }
-  const flush = (): Promise<void> => {
+  const flush = (join = false): Promise<void> => {
+    if (join && running) return running;
     queued = true;
     if (running) return running;
     running = (async () => {

@@ -4,9 +4,13 @@ import type { FileSystem } from "@/lib/files/fs";
 import type { FileIconResolver } from "@/lib/files/icons";
 import type { PasteClip } from "@/lib/files/dnd";
 import type { FileViewPreferences } from "@/lib/files/view";
+import type { DirectoryFavoritesBySession } from "@/lib/files/directoryFavorites";
 import type { FilesChanged } from "@/lib/events/domain";
 import type { FileMenuContribution } from "@/lib/plugins/files/fileMenu";
-import type { discoverMountedFileActions, revealMountedFile } from "@/lib/plugins/files/mountFileMenu";
+import type {
+  discoverMountedFileActions,
+  revealMountedFile,
+} from "@/lib/plugins/files/mountFileMenu";
 import type { useWorkspace } from "@/store/workspace";
 import type { useFileHighlights } from "@/store/files/fileHighlights";
 import type { ConfirmOptions } from "@/store/ui/dialogs";
@@ -33,6 +37,7 @@ type Workspace = ReturnType<typeof useWorkspace.getState>;
 export interface FilePageModel {
   sessions: SshSession[];
   hosts: Host[];
+  directoryFavorites: DirectoryFavoritesBySession;
   clip: PasteClip | null;
   settings: FilePagePreferences;
   highlights: ReturnType<typeof useFileHighlights.getState>["bySource"];
@@ -94,6 +99,7 @@ export interface FilePageServices {
   windowLabel(): string;
   readPreferences(key: string, defaults: FileViewPreferences): FileViewPreferences;
   writePreferences(key: string, view: FileViewPreferences): void;
+  setDirectoryFavorite(sessionId: string, path: string, saved: boolean): Promise<void>;
   bindShortcuts: typeof bindShortcutProvider;
   shortcutCandidates: typeof scopedShortcutCandidates;
   openLatestLog(): Promise<void>;
