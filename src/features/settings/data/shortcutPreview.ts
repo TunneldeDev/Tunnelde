@@ -94,6 +94,14 @@ const outcomes = {
   terminal: { yes: "terminalConsumed", no: "terminalPass", maybe: "terminalMaybe" },
   control: { yes: "consumed", no: "pass", maybe: "maybe" },
 } as const;
+// Detached terminal tab actions are supplied by the Windows terminal adapter.
+// Keep this list local until the adapter's shared navigation module lands in dev.
+const detachedTerminalTabCommands = [
+  "tab.close",
+  "tab.next",
+  "tab.previous",
+  ...Array.from({ length: 9 }, (_, index) => `tab.focus${index + 1}`),
+];
 
 interface PreviewInput {
   binding: string;
@@ -136,10 +144,15 @@ export function previewShortcut({
     overrides,
     mac,
   );
+  const detachedDefinitions =
+    isolated && focus.terminal
+      ? definitions.filter(({ id }) => detachedTerminalTabCommands.includes(id))
+      : definitions;
+  const workbenchFocus = isolated && focus.terminal ? { ...focus, terminal: false } : focus;
   const global =
-    isolated || target === "remote"
+    target === "remote" || (isolated && !focus.terminal)
       ? { matches: [], reserved: false, localOnly: false }
-      : workbenchMatches(key, definitions, settings, focus, local, mac);
+      : workbenchMatches(key, detachedDefinitions, settings, workbenchFocus, local, mac);
   const ordered = orderShortcuts([...local, ...global.matches], rules);
 
   // The editor advertises plugin commands only for matching file extensions.

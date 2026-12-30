@@ -101,6 +101,21 @@ it("agrees with the terminal provider and workbench on default and unbound short
   expect(compare("w", false)).toEqual([]);
 });
 
+it("shows detached Windows terminal tab actions instead of reporting passthrough", () => {
+  const { settings } = useSettings.getState();
+  const result = previewShortcut({
+    binding: "Ctrl+W",
+    target: "terminal",
+    detached: true,
+    definitions: registry.shortcutCommands([]),
+    overrides: settings.keyboardShortcuts,
+    rules: settings.shortcutRules,
+  });
+  expect(
+    result.steps.filter((step) => step.status === "accepted").map((step) => step.command.id),
+  ).toEqual(["tab.close"]);
+});
+
 it("tracks changes to the shared terminal policy without a separate platform table", () => {
   const policy = registry.terminalAllowsCommand;
   const permission = vi.spyOn(registry, "terminalAllowsCommand");
