@@ -602,6 +602,12 @@ The bottom-left connection count appears beside the saved host count. Click it f
 session count and each session's purpose (terminal, background or forwarding), address,
 connection time and session ID. Multiple connections to the same host appear separately.
 
+To open a fresh terminal after a disconnect, click the connection count, expand
+**Recently ended** and choose **Reconnect**. This is available during the current app
+run for saved SSH terminals whose username, address and port still match. Follow any
+sign-in or host key prompts in the main window. The new session starts with an empty
+terminal and does not replay commands from the previous session.
+
 ## SSHFS plugins
 
 The desktop provides native mount APIs that compatible plugins can use. Install a

@@ -3191,6 +3191,7 @@
     "history": "Statusverlauf",
     "historyHint": "Der Verlauf wird nur für diese App-Ausführung gespeichert: bis zu 30 beendete Sitzungen und 20 Ereignisse pro Sitzung. Es werden keine Terminalinhalte erfasst.",
     "recent": "Kürzlich beendet",
+    "reconnect": "Erneut verbinden",
     "events": {
       "connected": "Verbindung hergestellt",
       "disconnecting": "Schließen angefordert",

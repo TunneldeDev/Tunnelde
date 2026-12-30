@@ -3203,6 +3203,7 @@
     "history": "Histórico de status",
     "historyHint": "O histórico é mantido apenas para esta execução do aplicativo: até 30 sessões encerradas e 20 eventos por sessão. Nenhum conteúdo do terminal é registrado.",
     "recent": "Encerradas recentemente",
+    "reconnect": "Reconectar",
     "events": {
       "connected": "Conexão estabelecida",
       "disconnecting": "Fechamento solicitado",

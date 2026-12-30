@@ -162,8 +162,10 @@ schedule bounded native checkpoints. Never acknowledge a spinner/empty shell.
 The private native control grammar is closed. Model publication is coordinator-
 only; reads require an exact current lease or an active staged-destination offer.
 Metadata/events contain no model, credential draft or document token. Satellite
-application IPC is default-deny. Closed task/disconnect action requests are
-admitted using the exact source document/lease, then claimed once by main. Task
+application IPC is default-deny. Task, disconnect and reconnect requests are
+admitted using the exact source document/lease, then claimed once by main.
+Reconnect carries only the ended session ID. Main rechecks history and the saved
+destination after revealing its window and owns all trust and credential prompts. Task
 callbacks never leave the singleton registry; incarnation tickets fence replaced
 sources without invalidating buttons on every progress frame. Queued work may be
 cancelled or expire; claimed resource work retains its migration fence until main

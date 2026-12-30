@@ -140,6 +140,14 @@ function ConnectionView(props: NativeViewProps) {
               ...new Set([...model.connection.disconnectingSessionIds, ...pending]),
             ],
           }}
+          reconnect={async (id) => {
+            if (!record.lease || record.staged) return;
+            try {
+              await client.action(record.lease, { kind: "reconnect", sessionId: id });
+            } catch (error) {
+              notifyError(error, { domain: "connections", operation: "reconnect" });
+            }
+          }}
           disconnectMany={(ids) =>
             disconnectConnectionBatch(ids, async (id) => {
               if (!record.lease || record.staged) throw new Error("panel.window.staleOwner");

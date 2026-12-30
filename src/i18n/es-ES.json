@@ -3202,6 +3202,7 @@
     "history": "Historial de estado",
     "historyHint": "El historial se conserva solo durante esta ejecución de la aplicación: hasta 30 sesiones finalizadas y 20 eventos por sesión. No se registra el contenido del terminal.",
     "recent": "Recientemente finalizadas",
+    "reconnect": "Reconectar",
     "events": {
       "connected": "Conexión establecida",
       "disconnecting": "Solicitud de cierre",

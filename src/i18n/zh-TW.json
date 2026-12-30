@@ -3192,6 +3192,7 @@
     "history": "狀態歷史記錄",
     "historyHint": "僅保留此應用程式運行的歷史記錄：最多 30 個已結束的會話和每個會話 20 個事件。不記錄終端內容。",
     "recent": "最近結束",
+    "reconnect": "重新連線",
     "events": {
       "connected": "連線已建立",
       "disconnecting": "請求關閉",

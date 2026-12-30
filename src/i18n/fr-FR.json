@@ -3202,6 +3202,7 @@
     "history": "Historique des états",
     "historyHint": "L'historique est conservé uniquement pour cette exécution d'application : jusqu'à 30 sessions terminées et 20 événements par session. Aucun contenu du terminal n'est enregistré.",
     "recent": "Récemment terminé",
+    "reconnect": "Se reconnecter",
     "events": {
       "connected": "Connexion établie",
       "disconnecting": "Clôture demandée",
