@@ -109,6 +109,18 @@ copies use the normal transfer pipeline. Global upload and download limits apply
 to bytes relayed through this computer. Local and server-side copies still obey
 their individual task limits without consuming the global network allowance.
 
+### Items with the same name
+
+When an upload, download, paste or drop finds matching names in the destination,
+the file browser lists those names and shows how many items conflict and how many
+remain. Choose **Skip existing and continue** to process the remaining items.
+Skipped items stay at the source, including items you cut or dragged to move.
+If every item conflicts, skipping leaves the whole selection in place.
+
+**Replace** applies to the listed destinations. It replaces matching files and
+merges matching folders. A conflict at another destination that appears after
+the check is reported as an error. **Cancel** leaves the entire batch untouched.
+
 ## Symbolic links
 
 When a source contains a symbolic link, choose **Preserve link**, **Copy target contents**
