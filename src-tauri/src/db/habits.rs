@@ -11,6 +11,8 @@ fn valid_key(key: &str) -> bool {
         || matches!(
             key,
             "tunnelde.filePreview.presentation"
+                | "tunnelde.forwarding.sources"
+                | "tunnelde.forwarding.sourceMap"
                 | "tunnelde.navigation"
                 | "tunnelde.workspace.floating"
                 | "tunnelde.backgroundTasks.bounds"
