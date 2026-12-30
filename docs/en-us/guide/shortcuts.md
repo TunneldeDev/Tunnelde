@@ -39,6 +39,30 @@ Input method composition
 and AltGr are preserved. Widget navigation such as arrow keys, Tab and Escape
 is not remapped by the application shortcut editor.
 
+## Preview where a shortcut goes
+
+Expand **Shortcut preview** under the search controls. Type a combination such as
+`Ctrl+C`, use **Record shortcut**, or choose the eye next to an existing binding.
+You can also search by command and choose one of its bindings in the preview.
+Filters narrow the choices. The result still includes matching commands outside
+the filtered list. Recording an unassigned combination works too.
+
+Change **Focus** to compare an active terminal with or without a text selection,
+the workbench, a text input, a ready file list with one or no selections, the editor
+text area, or a remote desktop. For example, with the Windows and Linux defaults,
+`Ctrl+C` copies selected terminal text. With no selection the copy command declines
+and the original key can reach the terminal. The preview runs no commands, sends
+no input and never edits bindings.
+
+Read the commands in priority order. A skipped command cannot consume the key.
+A conditional command or a later step may depend on a plugin's file types, undo
+history, terminal modes or available tabs. The result describes one press at the
+shortcut router. It cannot predict dialogs, suggestions, the remote application's
+response or whether an operation will succeed. On the RDP or VNC surface the
+workbench yields to the desktop's input handler. For detached terminals and file
+lists the preview covers only the view’s own shortcuts. Separate window handling
+is outside that preview.
+
 ## Advanced shortcut behavior
 
 Use the settings button at the right of a command to edit each binding separately.

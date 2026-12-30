@@ -229,6 +229,20 @@ renderer favicon and in-app branding. Narrow settings layouts keep the select co
 long plugin names inside the body width. Disabled, removed or invalid resources use the
 built-in icon without clearing the stored selection.
 
+## Shortcut preview
+
+Settings → Keyboard Shortcuts places `components/ShortcutInspector.tsx` between
+search controls and the list. Its disclosure follows the current search or
+recording. Each binding has a separate preview button that focuses the disclosure
+while the key itself still opens the editor. Shortcut, focus and applicable window
+selectors wrap into a single column in narrow panels. The result announces
+original key handling, ordered commands, priority, propagation, skips and unknown
+runtime conditions. Empty choices, unbound chords and remote desktop input are
+distinct states. Main and detached Settings render the same owner projection.
+The preview uses all definitions and active rules without invoking actions,
+sending keyboard events or opening plugin runtimes. Detached file and terminal
+scenarios cover view-local providers only.
+
 ## Settings navigation depth
 
 General exposes `settingsNavigationDepth` with string values `1`, `2`, `3` and
