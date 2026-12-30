@@ -85,6 +85,12 @@ Command category details and completion labels follow the current application la
 
 Shared search fields scroll highlighted filter values with the caret, including after a command palette mode prefix. While an input method composes text, only the native input displays the query. Highlighting resumes at the same horizontal position when composition ends.
 
+Settings search opens matching installed plugin disclosures automatically. Direct matches
+on plugin names or IDs precede matches in descriptive text. A plugin without
+declared settings shows its name, ID and empty-settings explanation as one result.
+Click the disclosure heading to collapse or reopen it. For plugins with settings,
+the result count reflects matching fields.
+
 The marketplace lists installed plugins first, including disabled ones. It matches both plugin ID and source before pagination and keeps catalogue order within each group. Installing or removing a plugin updates integrated and floating lists.
 
 When a marketplace detail conflicts with an installed package's source, including a local ZIP installation, it offers a direct action to open the installed plugin's details. Those details show the installed package identity and retain enablement and confirmed uninstall controls; the conflicting catalogue cannot install, update or run that package.

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useSettingsNavigation } from "@/features/settings/runtime/useSettingsNavigation";
-import { act, fireEvent, render, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
 import { SettingsPageView } from "@/features/settings/SettingsPageView";
@@ -259,4 +259,112 @@ it("opens nested controlled and native details before measuring their destinatio
     expect(scroller.scrollTop).toBe(positions["settings-plugin-source-community"]! - 12),
   );
   expect(page.container.querySelector("details")?.open).toBe(true);
+});
+
+it("finds installed Quick Commands without settings in the main and plugin searches", () => {
+  const owner = fixture();
+  owner.data.plugins = [{ id: "quick-commands", name: "Quick Commands", enabled: false }];
+  owner.configuration.observe = vi.fn(async () => {});
+  render(<SettingsPageView services={owner.services} />);
+  const settings = screen.getByRole("textbox", { name: "Search settings" });
+  const noSettings = i18n.t("configuration.noSettings");
+  const matchingSettingsCount = () =>
+    Number(screen.getByText(/^\d+ matching settings$/).textContent?.split(" ")[0]);
+  fireEvent.change(settings, { target: { value: "quick -@plugin:quick" } });
+  const otherQuickMatches = matchingSettingsCount();
+  expect(screen.queryByRole("region", { name: "Plugin configuration" })).toBeNull();
+
+  for (const query of [
+    "quick",
+    "QUICK COMMANDS",
+    "QUICK-COMMANDS",
+    "@plugin:Quick",
+    "@PLUGIN:COMMANDS",
+    '@plugin:"quick comm"',
+    "@section:plugins @plugin:quick",
+    "@plugin:missing,quick -@is:modified",
+    "@plugin:quick -@group:general -@id:name",
+  ]) {
+    fireEvent.change(settings, { target: { value: query } });
+    const results = screen.getByRole("region", { name: "Plugin configuration" });
+    const summary = within(results).getByText("Quick Commands").closest("summary")!;
+    expect(summary.closest("details")).toHaveProperty("open", true);
+    expect(within(results).getByText("quick-commands")).toBeTruthy();
+    expect(within(results).getByText(noSettings)).toBeTruthy();
+    expect(matchingSettingsCount()).toBe(query === "quick" ? otherQuickMatches + 1 : 1);
+    if (query === "quick")
+      expect(document.querySelector(".settings-results")?.nextElementSibling).toBe(results);
+    expect(screen.queryByText("No matches")).toBeNull();
+  }
+
+  const results = screen.getByRole("region", { name: "Plugin configuration" });
+  const summary = within(results).getByText("Quick Commands").closest("summary")!;
+  fireEvent.click(summary);
+  expect(summary.closest("details")).toHaveProperty("open", false);
+  fireEvent.click(summary);
+  expect(summary.closest("details")).toHaveProperty("open", true);
+
+  fireEvent.click(screen.getByRole("checkbox", { name: /modified/i }));
+  expect(screen.getByText("0 matching settings")).toBeTruthy();
+  expect(screen.getByText("No matches", { selector: ".settings-empty p" })).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Plugin configuration" })).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: /modified/i }));
+
+  for (const query of [
+    "@plugin:quick @group:general",
+    "@plugin:quick @id:quick-commands",
+    "@plugin:quick @section:appearance",
+    "@plugin:quick @is:modified",
+    "@plugin:quick -@plugin:commands",
+    "@plugin:missing",
+  ]) {
+    fireEvent.change(settings, { target: { value: query } });
+    expect(screen.getByText("0 matching settings")).toBeTruthy();
+    expect(screen.getByText("No matches", { selector: ".settings-empty p" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Plugin configuration" })).toBeNull();
+  }
+
+  fireEvent.change(settings, { target: { value: "" } });
+  const local = screen.getByRole("textbox", { name: "Search plugin settings" });
+  fireEvent.change(local, { target: { value: "@plugin:Quick" } });
+  const localResults = screen.getByRole("region", { name: "Plugin configuration" });
+  expect(within(localResults).getByText(noSettings)).toBeTruthy();
+  expect(within(localResults).queryByText("No matches")).toBeNull();
+  fireEvent.change(local, { target: { value: "@plugin:quick @id:name" } });
+  expect(within(localResults).getByText("No matches")).toBeTruthy();
+  expect(owner.configuration.observe).not.toHaveBeenCalled();
+  expect(owner.configuration.client.get).not.toHaveBeenCalled();
+});
+
+it("keeps a plugin draft when a name match moves its section above other results", async () => {
+  const owner = fixture();
+  render(<SettingsPageView services={owner.services} />);
+  const settings = screen.getByRole("textbox", { name: "Search settings" });
+  fireEvent.change(settings, { target: { value: "@plugin:example" } });
+  const field = await screen.findByRole("textbox", { name: "Display name" });
+  fireEvent.change(field, { target: { value: "pending edit" } });
+  for (const query of ["example", "@plugin:example"]) {
+    fireEvent.change(settings, { target: { value: query } });
+    expect(screen.getByRole("textbox", { name: "Display name" })).toBe(field);
+    expect((field as HTMLInputElement).value).toBe("pending edit");
+  }
+  expect(owner.configuration.client.update).not.toHaveBeenCalled();
+});
+
+it("counts matching declared fields without adding another result for their plugin", async () => {
+  const owner = fixture();
+  render(<SettingsPageView services={owner.services} />);
+  const settings = screen.getByRole("textbox", { name: "Search settings" });
+  fireEvent.change(settings, { target: { value: "@plugin:EXAM" } });
+  expect(screen.getByText("2 matching settings")).toBeTruthy();
+  expect(await screen.findByRole("textbox", { name: "Display name" })).toBeTruthy();
+
+  fireEvent.change(settings, { target: { value: "@plugin:example @group:general @id:name" } });
+  expect(screen.getByText("1 matching settings")).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Display name" })).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Extra options" })).toBeNull();
+
+  fireEvent.change(settings, { target: { value: "@plugin:example @is:modified" } });
+  expect(screen.getByText("0 matching settings")).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "Display name" })).toBeNull();
 });
