@@ -348,10 +348,11 @@ describe("Markdown editor preview", () => {
     act(() => view.dispatch({ selection: { anchor: 2 } }));
     fireEvent.click(screen.getByRole("button", { name: "Markdown view" }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Side preview" }));
+    await act(() => vi.dynamicImportSettled());
+    await screen.findByRole("heading", { name: "Draft heading" });
     expect(screen.getByRole("region", { name: "Preview Markdown" }).textContent).toContain(
       "Last paragraph",
     );
-    expect(screen.getByRole("heading", { name: "Draft heading" })).toBeTruthy();
     expect(screen.getByRole("table")).toBeTruthy();
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
     expect(screen.getByRole("separator")).toBeTruthy();

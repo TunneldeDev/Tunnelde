@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useLayoutEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -74,10 +74,15 @@ function markdownComponents(openLink: (url: string) => void): Components {
 export const PluginMarkdownView = memo(function PluginMarkdownView({
   source,
   openLink,
+  onReady,
 }: {
   source: string;
   openLink(url: string): void;
+  onReady?(): void;
 }) {
+  useLayoutEffect(() => {
+    onReady?.();
+  }, [onReady]);
   return (
     <div className="plugin-markdown">
       <ReactMarkdown

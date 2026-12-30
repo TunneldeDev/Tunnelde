@@ -127,9 +127,10 @@ describe("plugin workspace details", () => {
     expect(screen.getByText("Declarative (no Node.js required)")).toBeTruthy();
     expect(screen.getByText("Plugin API version")).toBeTruthy();
   });
-  it("renders installed README contents as Markdown rather than displaying the source markers", () => {
+  it("renders installed README contents as Markdown rather than displaying the source markers", async () => {
     usePlugins.setState({ items: [{ ...plugin, readme: formatterReadme }] });
     render(<PluginDetailPage sourceId="local" pluginId={plugin.id} />);
+    await act(() => vi.dynamicImportSettled());
     expect(screen.getByRole("heading", { level: 1, name: "JSON Formatter" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Commands" })).toBeTruthy();
     expect(screen.queryByText("## Commands")).toBeNull();

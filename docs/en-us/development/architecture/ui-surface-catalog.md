@@ -413,6 +413,9 @@ removal list remains available. The star and recent-folders buttons keep their
 width at narrow sizes. Long menu labels wrap and the menu scrolls within the
 window. Arrow keys move focus, Enter activates a choice and Escape dismisses the
 menu while preserving any unsubmitted path draft.
+## Loading code and Markdown previews
+
+Each window loads CodeMirror and Markdown independently on first use. Concurrent requests share the renderer import. A loading indicator holds panel handoff until the content mounts and the read-only editor restores its selection. Retry loads the failed renderer again while retaining the original file read. Settings links continue through the window's own external-link action.
 
 ## File panel directory tree
 

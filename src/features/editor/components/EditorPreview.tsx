@@ -114,7 +114,7 @@ export function EditorPreview({
           tabIndex={0}
           data-panel-scroll="editor.markdown"
         >
-          <PluginMarkdown source={source} />
+          <PluginMarkdown source={source} panelKey="editor.markdownReady" />
         </section>
       ) : null}
     </div>

@@ -656,6 +656,10 @@ with a source switch. Local text is bounded to 512 KiB and remote text to the ex
 use the selected pane's SSH session. Close returns focus to the file list; the footer
 can open a local file with the OS or edit the selected text file.
 
+The first time you view source code or rendered Markdown in a window, a loading
+message may appear briefly. If the viewer fails to load, choose **Retry** in the
+preview to try again without reopening the file.
+
 Install a compatible preview provider from the marketplace for images, audio,
 video, PDF and other supported formats. Provider runtime and permission requirements
 are shown in its details. Multiple matching providers appear in a selector; unsupported
