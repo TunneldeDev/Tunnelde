@@ -20,6 +20,9 @@ Startup reads the native durable record before rehydrating already-created panel
 A failed native read must never overwrite existing data with defaults. Show the error in the management page.
 The main document serializes writes of the latest snapshot. Independent documents notify it through same-origin storage events and do not receive generic settings/database authority.
 Native validation bounds key namespaces, entry count, individual values and total size. Never log habit bodies, directory paths, document contents or credentials.
+Forwarding imports store source host IDs in `tunnelde.forwarding.sources` and their
+forwarding copy IDs in `tunnelde.forwarding.sourceMap`. These two private keys persist
+alongside panel preferences. Deleting a copy removes its mapping so the source can be imported again.
 Remote directory favorites use a separate record in the private file-view namespace.
 The main document validates the live session against the saved host ID and SSH
 address before storing absolute directory paths. Independent file windows receive
