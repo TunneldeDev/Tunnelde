@@ -50,7 +50,8 @@ jobs:
         run: npm install --prefix "$env:RUNNER_TEMP/upgrade-tools" --ignore-scripts --no-audit --no-fund playwright@1.64.1
       - name: Install the loopback SSH fixture dependency
         if: inputs.check_terminal
-        run: python -m pip install --disable-pip-version-check --only-binary=:all: paramiko==5.0.0
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: paramiko==5.0.0
       - name: Install old release, seed data, install new release and verify
         if: github.event_name == 'workflow_dispatch'
         env:
