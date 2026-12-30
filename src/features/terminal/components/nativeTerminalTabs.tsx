@@ -54,9 +54,6 @@ export function useSatelliteTerminalTabs(client: PanelWindowClient | null) {
   const current = useWindowViews((state) => target && state.entries.get(target.lease.panelId));
   const entry = target && titles[target.lease.panelId];
   const valid = target && current && owns(current, target) && entry?.key === target.key;
-  useEffect(() => {
-    if (target && !valid) setTarget(null);
-  }, [target, valid]);
   return {
     tab(record: WindowViewRecord) {
       const data = titles[record.panelId];
