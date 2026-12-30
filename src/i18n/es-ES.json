@@ -877,6 +877,15 @@
     "childFolders": "Subcarpetas de {{path}}",
     "noSubfolders": "Sin subcarpetas",
     "recentPaths": "Carpetas recientes",
+    "directoryFavorites": "Carpetas favoritas",
+    "favoriteCurrentDirectory": "Añadir la carpeta actual a favoritas",
+    "unfavoriteCurrentDirectory": "Quitar la carpeta actual de favoritas",
+    "removeFavoriteDirectories": "Quitar carpetas guardadas…",
+    "removeFavoriteDirectory": "Quitar {{path}} de favoritas",
+    "backToFavorites": "Volver a favoritas",
+    "noFavoriteDirectories": "Todavía no hay carpetas favoritas",
+    "favoriteLimit": "La lista de carpetas favoritas está llena. Quita una carpeta y vuelve a intentarlo.",
+    "favoriteSaveFailed": "No se pudo guardar el cambio en las carpetas favoritas.",
     "connectRemote": "Conectar control remoto…",
     "searchRemote": "Buscar hosts guardados…",
     "noSavedHosts": "Agregue un host para conectarse directamente a sus archivos.",
@@ -3447,7 +3456,7 @@
     },
     "files": {
       "title": "Hábitos de visualización de archivos",
-      "hint": "Borrar los anchos de columna por ubicación, ordenar, agrupar, dividir las proporciones y previsualizar la presentación. Vuelva a abrir vistas para aplicar."
+      "hint": "Restablece el ancho de las columnas por ubicación, la ordenación, la agrupación, las proporciones de los paneles y el modo de vista previa. Vuelve a abrir las vistas para aplicar los cambios. Las carpetas remotas favoritas se borran de inmediato."
     },
     "workspace": {
       "title": "Rutas y paneles abiertos",

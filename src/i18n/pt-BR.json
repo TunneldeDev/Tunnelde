@@ -877,6 +877,15 @@
     "childFolders": "Subpastas de {{path}}",
     "noSubfolders": "Sem subpastas",
     "recentPaths": "Pastas recentes",
+    "directoryFavorites": "Pastas favoritas",
+    "favoriteCurrentDirectory": "Adicionar a pasta atual aos favoritos",
+    "unfavoriteCurrentDirectory": "Remover a pasta atual dos favoritos",
+    "removeFavoriteDirectories": "Remover pastas salvas…",
+    "removeFavoriteDirectory": "Remover {{path}} dos favoritos",
+    "backToFavorites": "Voltar aos favoritos",
+    "noFavoriteDirectories": "Ainda não há pastas favoritas",
+    "favoriteLimit": "A lista de pastas favoritas está cheia. Remova um favorito e tente novamente.",
+    "favoriteSaveFailed": "Não foi possível salvar a alteração nas pastas favoritas.",
     "connectRemote": "Conectar remoto…",
     "searchRemote": "Pesquisar hosts salvos…",
     "noSavedHosts": "Adicione um host para conectar-se diretamente aos seus arquivos.",
@@ -3448,7 +3457,7 @@
     },
     "files": {
       "title": "Hábitos de visualização de arquivos",
-      "hint": "Limpe larguras de coluna por localização, ordenação, agrupamento, proporções de divisão e visualização da apresentação. Reabra as visualizações para aplicar."
+      "hint": "Redefine a largura das colunas por local, a ordenação, o agrupamento, as proporções dos painéis e o modo de visualização. Reabra as exibições para aplicar as alterações. As pastas remotas favoritas são apagadas imediatamente."
     },
     "workspace": {
       "title": "Caminhos e painéis abertos",

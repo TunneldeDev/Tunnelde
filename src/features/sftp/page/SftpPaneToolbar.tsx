@@ -3,6 +3,7 @@ import { IconButton } from "@/components/ui/form/Button";
 import { SearchField } from "@/components/ui/form/SearchField";
 import { Select } from "@/components/ui/form/Select";
 import { parentOf } from "@/lib/files/dnd";
+import { sourceKey } from "@/lib/files/fs";
 import { pathForEditing } from "@/lib/files/navigation";
 import { FILE_COLUMNS, type FileKindFilter } from "@/lib/files/view";
 import { FILE_SEARCH_FIELDS } from "@/lib/search/definitions";
@@ -30,9 +31,12 @@ export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: 
   const {
     beginFilePaneDrag,
     bodies,
+    directoryFavorites,
     fs,
+    initialized,
     keyForSource,
     panes,
+    panesRef,
     patch,
     renderedEntries,
     services,
@@ -42,7 +46,7 @@ export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: 
     t,
     updateView,
   } = pageModel;
-  const { navigate, travel, focusFilter } = selection;
+  const { navigate, navigateToDirectory, travel, focusFilter } = selection;
   const {
     chooseSource,
     filePaneOptions,
@@ -59,6 +63,28 @@ export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: 
   const selectedCount = selected.length;
   const previewTarget = selectedCount === 1 && !selected[0]?.isDir ? selected[0] : undefined;
   const draft = state.draft ?? pathForEditing(state.listing?.path ?? "", source);
+  const sessionId = source.kind === "remote" ? source.sessionId : null;
+  const favorites =
+    sessionId !== null && Object.hasOwn(directoryFavorites, sessionId)
+      ? {
+          paths: directoryFavorites[sessionId]!,
+          currentDirectoryAvailable: initialized && !state.busy && !state.error && !!state.listing,
+          navigate: (path: string) => {
+            if (sourceKey(panesRef.current[id].source) === sourceKey(source))
+              navigateToDirectory(id, path);
+          },
+          async setSaved(path: string, saved: boolean) {
+            const current = panesRef.current[id];
+            if (
+              sourceKey(current.source) !== sourceKey(source) ||
+              (saved &&
+                (current.state.busy || current.state.error || current.state.listing?.path !== path))
+            )
+              throw new Error("sftp.favoriteSaveFailed");
+            await services.setDirectoryFavorite(sessionId, path, saved);
+          },
+        }
+      : undefined;
   return (
     <>
       <header className="sftp-pane__head">
@@ -273,7 +299,7 @@ export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: 
           list={fs.list}
           captureKey={`file:${id}`}
           preserveDraftOnBlur={services.preserveDraftOnBlur}
-          key={keyForSource(source)}
+          key={sourceKey(source)}
           source={source}
           path={state.listing?.path ?? ""}
           draft={draft}
@@ -281,6 +307,7 @@ export function SftpPaneToolbar({ id, model: pageModel, selection, mutations }: 
           busy={state.busy}
           view={view}
           history={state.history}
+          favorites={favorites}
           onDraft={(value) => patch(id, { draft: value })}
           onEditing={(editing) =>
             patch(id, { pathEditing: editing, ...(!editing ? { draft: null } : {}) })

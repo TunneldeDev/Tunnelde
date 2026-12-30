@@ -144,9 +144,21 @@ export function createFileWindowBinding(
     },
     useModel() {
       const model = useStore(store, (s) => s.model.files);
+      const editable = useWindowViews((state) => {
+        const row = state.entries.get(record.panelId);
+        return (
+          row?.controller === record.controller &&
+          row.key === record.key &&
+          !!row.lease &&
+          !row.staged &&
+          !row.moving &&
+          !row.failed
+        );
+      });
       return {
         sessions: model.sessions,
         hosts: [],
+        directoryFavorites: editable ? model.directoryFavorites : {},
         clip: model.clip,
         settings: model.preferences,
         highlights: useMemo(() => new Map(model.highlights), [model.highlights]),
@@ -382,6 +394,12 @@ export function createFileWindowBinding(
     writePreferences(key, view) {
       preferences.set(key, view);
       send({ operation: "preference", data: { key, view } });
+    },
+    async setDirectoryFavorite(sessionId, path, saved) {
+      await action({
+        operation: "preference",
+        data: { directoryFavorite: { sessionId, path, saved } },
+      });
     },
     bindShortcuts(element, provide) {
       // Main participates in the workbench router; satellites must not invoke

@@ -48,7 +48,7 @@ function fixture() {
     publish = vi.fn(),
     openLocalEditor = vi.fn();
   const services: FilePageServices = {
-    useModel: () => model,
+    useModel: () => ({ ...model, directoryFavorites: {} }),
     getState: () => ({ ...model, tabs: [] }),
     useViewState(_key, initial) {
       return useState(initial);
@@ -97,6 +97,7 @@ function fixture() {
     windowLabel: () => "isolated",
     readPreferences: (_key, defaults) => defaults,
     writePreferences: vi.fn(),
+    setDirectoryFavorite: vi.fn(),
     bindShortcuts: () => () => {},
     shortcutCandidates: () => [],
     openLatestLog: effect,

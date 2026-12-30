@@ -388,6 +388,18 @@ Right-click the activity bar or press Shift+F10 on a button to choose which buil
 
 Settings → Usage habits: `features/settings/components/HabitsSettingsView.tsx`. Content fills the Settings body; use the section heading, save status, descriptive category checkbox cards and a footer action toolbar. Wrap actions at narrow widths and scroll tall content. Keep errors and reset consequences visible; explicitly review selected categories before resetting. Background tasks default to the bottom right; status entry opens reset this anchor, while other presentations retain user geometry. See [User habits](user-habits.md) for category, upgrade retention and reset rules.
 
+## Remote folder favorites
+
+The star beside the file path is available when the selected source is connected
+to a matching saved SSH host. A filled star marks the displayed folder as a
+favorite. The same menu works in the breadcrumb and path-input states, including
+in independent windows. It offers the current-folder action, a removal list and
+direct navigation. Failed navigation uses the file listing error state, and the
+removal list remains available. The star and recent-folders buttons keep their
+width at narrow sizes. Long menu labels wrap and the menu scrolls within the
+window. Arrow keys move focus, Enter activates a choice and Escape dismisses the
+menu while preserving any unsubmitted path draft.
+
 ## File panel directory tree
 
 The tree button beside each path bar toggles a directory tree alongside details or columns.

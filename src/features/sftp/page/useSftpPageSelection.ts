@@ -97,8 +97,7 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
     if (index !== undefined) selectAt(id, index);
   };
 
-  const navigate = (id: PaneId, path: string) => {
-    const destination = pathForNavigation(path, panesRef.current[id].source);
+  const navigateToDirectory = (id: PaneId, destination: string) => {
     patch(id, {
       creating: null,
       renaming: null,
@@ -109,6 +108,8 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
     });
     void load(id, destination);
   };
+  const navigate = (id: PaneId, path: string) =>
+    navigateToDirectory(id, pathForNavigation(path, panesRef.current[id].source));
 
   const activateColumn = (id: PaneId, index: number) => {
     const state = panesRef.current[id].state;
@@ -165,6 +166,7 @@ export function useSftpPageSelection(model: ReturnType<typeof useSftpPageModel>)
     activateColumn,
     focusFilter,
     navigate,
+    navigateToDirectory,
     previewBrowser,
     selectAt,
     selectByText,

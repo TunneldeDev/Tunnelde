@@ -967,6 +967,15 @@
     "childFolders": "{{path}} 的子文件夹",
     "noSubfolders": "没有子文件夹",
     "recentPaths": "最近访问的文件夹",
+    "directoryFavorites": "目录收藏",
+    "favoriteCurrentDirectory": "收藏当前目录",
+    "unfavoriteCurrentDirectory": "取消收藏当前目录",
+    "removeFavoriteDirectories": "移除已收藏的目录…",
+    "removeFavoriteDirectory": "取消收藏 {{path}}",
+    "backToFavorites": "返回目录收藏",
+    "noFavoriteDirectories": "暂无收藏的目录",
+    "favoriteLimit": "目录收藏已满。请移除一项后重试。",
+    "favoriteSaveFailed": "无法保存目录收藏的更改。",
     "connectRemote": "连接远端…",
     "searchRemote": "搜索已保存的主机…",
     "noSavedHosts": "添加主机后，即可直接连接文件管理。",
@@ -3525,7 +3534,7 @@
     },
     "files": {
       "title": "文件视图习惯",
-      "hint": "清除各位置的列宽、排序、分组、分栏比例和预览方式；重新打开视图后生效。"
+      "hint": "清除各位置的列宽、排序、分组、分栏比例和预览方式，重新打开视图后生效。远程目录收藏会立即清除。"
     },
     "workspace": {
       "title": "打开的路径和面板",
