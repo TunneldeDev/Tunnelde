@@ -7,6 +7,13 @@
 /* Keep status notifications below the tour without covering later consent dialogs. */
 body:has(.tour-overlay) .td-toasts {
   z-index: 39;
+  pointer-events: none;
+}
+
+body:has(.tour-spotlight[data-on-right]) .td-toasts {
+  left: 14px;
+  right: auto;
+  max-width: 260px;
 }
 
 .td-dialog.tour-directory,
@@ -32,7 +39,6 @@ body:has(.tour-overlay) .td-toasts {
 
 .tour-contents__tools,
 .tour-contents__actions,
-.tour-instruction__progress,
 .tour-path,
 .tour-index__heading,
 .tour-index__nav button,
@@ -235,9 +241,29 @@ body:has(.tour-overlay) .td-toasts {
   line-height: 1.5;
 }
 
+.tour-overlay:has(.tour-spotlight) {
+  pointer-events: none;
+}
+
+.tour-mask,
+.tour-step {
+  pointer-events: auto;
+}
+
+.tour-mask {
+  position: fixed;
+  inset: 0;
+}
+
 .tour-spotlight {
   position: fixed;
   pointer-events: none;
+}
+
+.tour-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
   border-radius: var(--td-radius);
   box-shadow:
     0 0 0 2px var(--td-accent),
@@ -258,6 +284,7 @@ body:has(.tour-overlay) .td-toasts {
 
 .tour-instruction {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   font-size: 12.5px;
   line-height: 1.6;
@@ -267,9 +294,20 @@ body:has(.tour-overlay) .td-toasts {
   margin: 0;
 }
 
+.tour-instruction__progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.tour-instruction .tour-instruction__progress .td-btn {
+  justify-self: end;
+}
+
 .tour-track {
   display: flex;
-  flex: 1;
+  grid-column: 1 / -1;
   gap: 4px;
 }
 
@@ -300,8 +338,18 @@ body:has(.tour-overlay) .td-toasts {
 
 .tour-instruction .td-btn {
   justify-self: start;
+  min-width: 0;
   max-width: 100%;
+  height: auto;
+  min-height: 24px;
   color: var(--td-accent-strong);
+}
+
+.tour-instruction .td-btn__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: start;
 }
 
 @container (max-width: 550px) {
@@ -364,9 +412,9 @@ body:has(.tour-overlay) .td-toasts {
   }
 }
 
-@media (min-width: 590px) and (max-width: 726px) {
+@media (max-width: 920px) {
   .td-dialog.tour-step {
-    max-width: 294px;
+    max-width: min(286px, calc(100vw - 24px));
   }
 }
 

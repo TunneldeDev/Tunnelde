@@ -9,10 +9,12 @@ You can also press **F1** and search for **Getting started** in the command pale
 
 - Choose a chapter or search for a task such as **SSH**, **trusted hosts** or **port forwarding**.
   Use ↑ and ↓ to select a result and Enter to jump to the highlighted control.
-- Use ← and → to move between steps. **Contents** returns to the chapter list or your search.
-  Esc clears an active search, then closes the guide. Reopen it in the same window to resume.
-- **Try it here** leaves the current view open for you. Closing the tour normally restores the
-  previous view. When a connection or rule is missing, follow the suggested starting point.
+- Use ← and → while the guide has focus. **Contents** returns to the chapter list or your search.
+  Click a highlighted control or use Tab to reach it. The guide stays open while you work.
+- Close with **×** or Esc to stay on the current page. Esc clears the guide's search or dismisses
+  an open menu first. Choose **Exit and go back** to return to your original page. Reopen the guide in
+  the same window to resume.
+- When a connection or rule is missing, follow the suggested starting point.
   The guide never connects, runs a command, trusts a host or installs a plugin for you.
 
 - [Application updates](updates.md)

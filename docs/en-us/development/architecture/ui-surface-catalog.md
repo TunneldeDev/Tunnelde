@@ -697,7 +697,10 @@ the feature path, instructions and chapter progress. The overlay follows visible
 controls as content loads and resizes. Missing targets show a prerequisite or an entry point.
 
 The guide can reveal a mounted view, open a blank host form or show a settings category.
-It leaves existing drafts and independent windows alone. The overlay owns input and
-does not dispatch actions to highlighted controls. Exiting restores temporary navigation.
-Choosing **Try it here** keeps the view open. Only the last step ID survives closing the
-guide within the same window. Locking the application closes the guide.
+It leaves existing drafts and independent windows alone. A section scrolls into view with
+its controls. Expanding a disclosure updates the highlighted area. Pointer input reaches
+the highlighted controls directly. Tab cycles between them and the guide. The dimmed area
+blocks clicks without dismissing the guide. The guide never dispatches actions on its own.
+Closing with ×, Esc or Finish keeps the current view. **Exit and go back**
+restores the starting tab if it is still available and preserves edits. Only the last step
+ID survives closing the guide within the same window. Locking the application closes the guide.

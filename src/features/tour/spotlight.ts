@@ -10,7 +10,7 @@ interface Box extends Size {
 export interface Spotlight {
   target: HTMLElement;
   ring: Box;
-  card: { left: number; top: number };
+  card: { left: number; top: number; maxHeight?: number };
   fallback: boolean;
 }
 
@@ -23,6 +23,7 @@ export function sameSpotlight(a: Spotlight | null, b: Spotlight | null) {
       a.fallback === b.fallback &&
       a.card.left === b.card.left &&
       a.card.top === b.card.top &&
+      a.card.maxHeight === b.card.maxHeight &&
       a.ring.left === b.ring.left &&
       a.ring.top === b.ring.top &&
       a.ring.width === b.ring.width &&
@@ -33,13 +34,14 @@ export function sameSpotlight(a: Spotlight | null, b: Spotlight | null) {
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
 /** Place the callout in the nearest free band, keeping the entire card on screen. */
-export function placeSpotlight(box: Box, card: Size, viewport: Size) {
+export function placeSpotlight(box: Box, card: Size, viewport: Size, control?: Box) {
   const edge = 12;
-  const gap = 14;
-  const left = Math.max(3, box.left - 4);
-  const top = Math.max(3, box.top - 4);
-  const right = Math.min(viewport.width - 3, box.left + box.width + 4);
-  const bottom = Math.min(viewport.height - 3, box.top + box.height + 4);
+  // The opening is the actual hit area. The decorative padding lives in CSS.
+  const gap = 18;
+  const left = Math.max(0, box.left);
+  const top = Math.max(0, box.top);
+  const right = Math.min(viewport.width, box.left + box.width);
+  const bottom = Math.min(viewport.height, box.top + box.height);
   const maxX = viewport.width - card.width - edge;
   const maxY = viewport.height - card.height - edge;
   const x = clamp((left + right - card.width) / 2, edge, maxX);
@@ -52,14 +54,44 @@ export function placeSpotlight(box: Box, card: Size, viewport: Size) {
   if (bottom + gap <= maxY) return { ring, card: { left: x, top: bottom + gap } };
   if (top - gap - card.height >= edge)
     return { ring, card: { left: x, top: top - gap - card.height } };
-  // For a pane that fills the screen, highlight the visible part beside the card.
-  const above = viewport.height - bottom < top;
-  const exposed = above
-    ? { ...ring, top: Math.max(top, edge + card.height + gap) }
-    : { ...ring, height: Math.min(ring.height, maxY - gap - top) };
-  if (above) exposed.height = bottom - exposed.top;
+  // On short screens, a wide row of choices can span both vertical
+  // placements. Keep the current option fully accessible beside the card.
+  const below = maxY - gap;
+  const above = edge + card.height + gap;
+  if (control && control.top + control.height > below && control.top < above) {
+    const start = edge + card.width + gap;
+    const end = maxX - gap;
+    if (control.left >= start)
+      return { ring: { ...ring, left: start, width: right - start }, card: { left: edge, top: y } };
+    if (control.left + control.width <= end)
+      return { ring: { ...ring, width: end - left }, card: { left: maxX, top: y } };
+    // In a short pane a full-width control leaves no side band. Let the
+    // instruction body scroll, with the title and navigation still visible.
+    const startY = Math.max(top, control.top);
+    const endY = Math.min(bottom, control.top + control.height);
+    const before = Math.floor(startY - edge - gap);
+    const after = Math.floor(viewport.height - endY - edge - gap);
+    if (Math.max(before, after) >= 176) {
+      if (before >= after)
+        return {
+          ring: { ...ring, top: startY, height: bottom - startY },
+          card: { left: x, top: edge, maxHeight: before },
+        };
+      return {
+        ring: { ...ring, height: endY - top },
+        card: { left: x, top: endY + gap, maxHeight: after },
+      };
+    }
+  }
+  // A long section can span both card positions. Keep the first action visible.
+  const useTop = control
+    ? control.top + control.height > below && control.top >= above
+    : viewport.height - bottom < top;
+  const exposed = useTop
+    ? { ...ring, top: above, height: bottom - above }
+    : { ...ring, height: below - top };
   if (exposed.height < 12) return null;
-  return { ring: exposed, card: { left: x, top: above ? edge : maxY } };
+  return { ring: exposed, card: { left: x, top: useTop ? edge : maxY } };
 }
 
 /** A retained tab may have a layout box while hidden, staged, or clipped by a scrollport. */

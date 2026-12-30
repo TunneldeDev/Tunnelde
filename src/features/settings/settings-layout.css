@@ -1,5 +1,6 @@
 .settings {
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .settings-update {

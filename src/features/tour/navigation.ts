@@ -158,9 +158,14 @@ function openPage(
 /** Only navigation is automatic. No synthetic clicks, connections or confirmation actions. */
 export function createTourNavigation() {
   let visit: Visit | undefined;
+  const origin = useWorkspace.getState().activeId;
   function restore() {
     visit?.end?.(false);
     visit?.restore();
+    visit = undefined;
+  }
+  function keep() {
+    visit?.end?.(true);
     visit = undefined;
   }
   return {
@@ -199,11 +204,22 @@ export function createTourNavigation() {
       }
       return visit?.tabId;
     },
-    // Explicitly hand the current view to the user and leave it open.
-    keep() {
-      visit?.end?.(true);
-      visit = undefined;
+    // Settings inputs can contain unsaved local state that the tab does not track.
+    // Once edited, treat this like an existing page on all subsequent visits.
+    edited() {
+      if (visit?.key === "settings" && !visit.existing) keep();
     },
+    returnToPage() {
+      restore();
+      const state = useWorkspace.getState();
+      if (
+        origin &&
+        state.activeId !== origin &&
+        state.tabs.some((tab) => tab.id === origin && !tab.hidden)
+      )
+        state.activate(origin);
+    },
+    keep,
     restore,
   };
 }

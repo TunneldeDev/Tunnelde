@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
-import { checkTour } from "./tour.mjs";
+import { checkClientStep, checkQuickConnect, checkTour } from "./tour.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const scene = "scripts/qa/command-palette/index.html";
@@ -43,7 +43,10 @@ before(async () => {
 });
 
 test("a tour launched from the palette tracks its anchor and returns focus", () =>
-  checkTour(`${server.resolvedUrls.local[0]}${scene}`, root));
+  checkTour(`${server.resolvedUrls.local[0]}${scene}`, root, checkQuickConnect));
+
+test("the tour reveals a usable connection client and stays open during interaction", () =>
+  checkTour(`${server.resolvedUrls.local[0]}${scene}`, root, checkClientStep));
 
 async function assertFocused(locator, label) {
   assert.equal(await locator.evaluate((node) => node === document.activeElement), true, label);

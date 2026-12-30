@@ -107,7 +107,7 @@ describe("the tour directory and coach", () => {
     expect(useTour.getState().open).toBe(false);
   });
 
-  it("presents the selected protocol in a new form, cleans up on exit and hands off on request", async () => {
+  it("leaves the protocol form open by default and restores the original page on request", async () => {
     const geometry = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
     geometry.mockImplementation(function (this: HTMLElement) {
       return this.matches(".host-form__protocol")
@@ -129,14 +129,19 @@ describe("the tour directory and coach", () => {
     guide().jump(i18n.t("tour.steps.rdp.title"));
     expect(screen.getByRole("radio", { name: "RDP" }).getAttribute("aria-checked")).toBe("true");
     expect((screen.getByLabelText(i18n.t("host.port")) as HTMLInputElement).value).toBe("3389");
-    expect(guide().scope.getByText(i18n.t("tour.tryIt"))).toBeTruthy();
-    guide().click(i18n.t("tour.exit"));
+    guide().click(i18n.t("tour.returnToPage"));
     expect(state().tabs.map(({ id }) => id)).toEqual(["page:welcome"]);
     act(() => openTour());
     guide().jump(i18n.t("tour.steps.vnc.title"));
     expect((screen.getByLabelText(i18n.t("host.port")) as HTMLInputElement).value).toBe("5900");
-    guide().click(i18n.t("tour.tryIt"));
+    const vnc = screen.getByRole("radio", { name: "VNC" });
+    vnc.focus();
+    expect(document.activeElement).toBe(vnc);
+    fireEvent.mouseDown(screen.getByRole("dialog").parentElement!);
+    expect(useTour.getState().open).toBe(true);
+    guide().click(i18n.t("tour.exit"));
     expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(vnc));
     expect(state().tabs.at(-1)?.hostEdit).toMatchObject({ protocol: "vnc", dirty: false });
     expect(credential).not.toHaveBeenCalled();
     expect(route).not.toHaveBeenCalled();
@@ -159,7 +164,7 @@ describe("the tour directory and coach", () => {
     guide().jump(i18n.t("tour.steps.updates.title"));
     guide().click(i18n.t("tour.finish"));
     expect(useTour.getState()).toMatchObject({ open: false, last: null });
-    expect(state().activeId).toBe("page:welcome");
+    expect(state().activeId).toBe("page:settings");
   });
 
   it("shows a prerequisite for a new workspace and follows a late mount without clicking it", async () => {
@@ -185,10 +190,47 @@ describe("the tour directory and coach", () => {
         </button>
       </>,
     );
-    await screen.findByText(i18n.t("tour.tryIt"));
-    expect(screen.queryByText(i18n.t("tour.needsForward"))).toBeNull();
-    guide().click(i18n.t("tour.tryIt"));
+    await waitFor(() => expect(screen.queryByText(i18n.t("tour.needsForward"))).toBeNull());
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Add")));
     expect(click).not.toHaveBeenCalled();
+  });
+
+  it("keeps the lesson open while using highlighted settings and protects edits on return", async () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.matches("#settings-security-protection, input")
+        ? new DOMRect(50, 120, 180, 50)
+        : new DOMRect();
+    });
+    openTour();
+    render(
+      <>
+        <div className="app" data-content-tab-id="page:settings">
+          <fieldset id="settings-security-protection">
+            <legend>Protection</legend>
+            <input aria-label="New password" type="password" />
+          </fieldset>
+        </div>
+        <TourHost />
+      </>,
+    );
+    await screen.findByRole("dialog");
+    guide().jump(i18n.t("tour.steps.lock.title"));
+    const input = screen.getByLabelText("New password");
+    const next = guide().scope.getByRole("button", { name: i18n.t("tour.next") });
+    fireEvent.keyDown(next, { key: "Tab" });
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(next);
+    fireEvent.keyDown(next, { key: "Tab" });
+    expect(document.activeElement).toBe(input);
+    fireEvent.input(input, { target: { value: "draft" } });
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+    expect(useTour.getState()).toMatchObject({ open: true, last: "lock" });
+    guide().click(i18n.t("tour.returnToPage"));
+    expect(state().activeId).toBe("page:welcome");
+    expect(state().tabs.some((tab) => tab.id === "page:settings")).toBe(true);
   });
 });
