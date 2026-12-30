@@ -1422,6 +1422,10 @@
     "moveGroup": "Mover al grupo"
   },
   "tab": {
+    "renameTerminal": "Renombrar pestaña del terminal",
+    "terminalAlias": "Alias de pestaña",
+    "aliasHint": "Solo se aplica a esta pestaña. Deja el campo vacío para mostrar el nombre del host.",
+    "invalidAlias": "Usa hasta 64 caracteres en una línea, sin caracteres de control.",
     "splitRight": "Dividir a la derecha",
     "splitDown": "Dividir",
     "closeOthers": "Cerrar otros",

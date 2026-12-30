@@ -63,6 +63,7 @@ export function NativeWorkspaceFrame({
             <Menu
               label={t("common.more")}
               items={[
+                ...(scope.actions ?? []),
                 ...nativePanelMoveActions(scope.panelId, t),
                 ...localPanelMoveActions(scope.workspace, scope.panelId, t),
               ]}

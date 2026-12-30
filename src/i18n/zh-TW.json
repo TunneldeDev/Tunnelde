@@ -1420,6 +1420,10 @@
     "moveGroup": "移至群組"
   },
   "tab": {
+    "renameTerminal": "重新命名終端機分頁",
+    "terminalAlias": "分頁別名",
+    "aliasHint": "僅套用至此分頁，留空即可顯示主機名稱。",
+    "invalidAlias": "請輸入不超過 64 個字元的單行文字，不可包含控制字元。",
     "splitRight": "右分割",
     "splitDown": "分裂",
     "closeOthers": "關閉其他",

@@ -17,6 +17,7 @@ import { hydrateWorkspace } from "./hydrate";
 import { insert, materializeSidebar } from "./insert";
 import { dropTab, pane, settle, withActiveTab } from "./layout";
 import { FIRST_PANE, PAGE_TITLES, type WorkspaceStore, type WorkspaceTab } from "./model";
+import { validTerminalAlias } from "./terminalAlias";
 import { remoteDesktopTab, closeRemoteDesktop } from "./remoteDesktop";
 import { vncTab } from "./vnc";
 export { persistWorkspace, workspaceRecords } from "./persistence";
@@ -554,9 +555,25 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
         ),
       })),
 
+    setTerminalAlias: (id, value) => {
+      if (!validTerminalAlias(value)) throw new Error("invalid:terminalAlias");
+      const terminalAlias = value.trim() || undefined;
+      set((state) => {
+        const tab = state.tabs.find((item) => item.id === id && item.kind === "terminal");
+        if (!tab || tab.terminalAlias === terminalAlias) return state;
+        return {
+          tabs: state.tabs.map((item) => (item === tab ? { ...item, terminalAlias } : item)),
+        };
+      });
+    },
+
     renameHost: (hostId, title) =>
       set((state) => ({
-        tabs: state.tabs.map((tab) => (tab.id === `host:${hostId}` ? { ...tab, title } : tab)),
+        tabs: state.tabs.map((tab) =>
+          tab.id === `host:${hostId}` || (tab.kind === "terminal" && tab.hostId === hostId)
+            ? { ...tab, title }
+            : tab,
+        ),
       })),
 
     ensureWelcome: () =>

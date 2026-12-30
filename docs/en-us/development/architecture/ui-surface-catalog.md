@@ -513,6 +513,13 @@ Floating windows and splitters share pointer ownership: preview at most once per
 
 System monitoring selects native remote collectors for Linux, Windows and macOS. Unknown or first-interval CPU/network/disk values render as unavailable with chart gaps; a failed core collector preserves the last successful dashboard and shows an error. Windows load average remains unavailable.
 
+## Terminal tab aliases
+
+The main tab context menu and the active tab's More menu open the same alias dialog.
+Detached groups and floating panels expose it through More. Enter saves, Escape cancels,
+and Reset returns to the current host name. The header keeps the real endpoint visible.
+Quick access searches the alias and host name. Closing the tab drops its alias.
+
 ## Terminal command suggestions
 
 Command suggestions are on by default under Settings → Terminal → Input. After a recognized prompt

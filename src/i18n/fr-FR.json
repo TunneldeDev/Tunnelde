@@ -1422,6 +1422,10 @@
     "moveGroup": "Déplacer vers le groupe"
   },
   "tab": {
+    "renameTerminal": "Renommer l’onglet du terminal",
+    "terminalAlias": "Alias de l’onglet",
+    "aliasHint": "S’applique uniquement à cet onglet. Laissez le champ vide pour afficher le nom de l’hôte.",
+    "invalidAlias": "Utilisez une seule ligne de 64 caractères maximum, sans caractères de contrôle.",
     "splitRight": "Diviser à droite",
     "splitDown": "Fractionner",
     "closeOthers": "Fermer les autres",

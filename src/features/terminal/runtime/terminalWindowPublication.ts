@@ -36,13 +36,14 @@ export function startTerminalWindowPublication(
         while (queued && !disposed) {
           queued = false;
           const state = useWorkspace.getState();
-          const ids = new Set(
-            state.tabs.filter((tab) => tab.kind === "terminal").map((tab) => tab.id),
+          const tabs = new Map(
+            state.tabs.filter((tab) => tab.kind === "terminal").map((tab) => [tab.id, tab]),
           );
-          for (const id of [...sessions.keys()]) if (!ids.has(id)) sessions.delete(id);
-          for (const id of [...publishers.keys()]) if (!ids.has(id)) publishers.delete(id);
+          for (const id of [...sessions.keys()]) if (!tabs.has(id)) sessions.delete(id);
+          for (const id of [...publishers.keys()]) if (!tabs.has(id)) publishers.delete(id);
           for (const panel of usePanelWindows.getState().snapshot.terminalViews ?? []) {
-            const session = ids.has(panel.panelId) && terminalDisplaySession(panel.panelId);
+            const tab = tabs.get(panel.panelId);
+            const session = tab && terminalDisplaySession(panel.panelId);
             if (!session || disposed) continue;
             let publisher = publishers.get(panel.panelId);
             if (!publisher) {
@@ -57,6 +58,7 @@ export function startTerminalWindowPublication(
               ...appearance(),
               terminal: {
                 session: { ...session },
+                alias: tab.terminalAlias,
                 closed: !useSsh.getState().sessions.some((item) => item.id === session.id),
                 disconnecting: useSsh.getState().disconnectingSessionIds.includes(session.id),
                 preferences: terminalPreferenceProjection(settings),

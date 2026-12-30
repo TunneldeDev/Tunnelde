@@ -1419,6 +1419,10 @@
     "moveGroup": "グループに移動"
   },
   "tab": {
+    "renameTerminal": "ターミナルタブの名前を変更",
+    "terminalAlias": "タブの別名",
+    "aliasHint": "このタブにのみ適用されます。空欄にするとホスト名を表示します。",
+    "invalidAlias": "制御文字を含まない 64 文字以内の 1 行で入力してください。",
     "splitRight": "右分割",
     "splitDown": "スプリットダウン",
     "closeOthers": "他を閉じる",

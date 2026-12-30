@@ -1423,6 +1423,10 @@
     "moveGroup": "Mover para grupo"
   },
   "tab": {
+    "renameTerminal": "Renomear aba do terminal",
+    "terminalAlias": "Apelido da aba",
+    "aliasHint": "Aplica-se apenas a esta aba. Deixe em branco para mostrar o nome do host.",
+    "invalidAlias": "Use até 64 caracteres em uma única linha, sem caracteres de controle.",
     "splitRight": "Dividir à direita",
     "splitDown": "Dividir",
     "closeOthers": "Fechar outros",
