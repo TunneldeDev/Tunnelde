@@ -4,26 +4,16 @@ import { usePlugins } from "@/store/plugins";
 import { useWorkspace } from "@/store/workspace";
 import { runWorkbenchCommand } from "./actions";
 import { numberedTabCommands } from "./tabNavigation";
-import {
-  bindingsFor,
-  isPrimaryCommaShortcut,
-  isTextTarget,
-  shortcutCommands,
-  shortcutMatches,
-  terminalAllowsCommand,
-  type ShortcutCommand,
-} from "./registry";
-
-import { shortcutRule, type ShortcutRules } from "./rules";
+import { isPrimaryCommaShortcut, isTextTarget, shortcutCommands } from "./registry";
+import { matchingBindings, orderShortcuts, workbenchMatches, type ShortcutMatch } from "./plan";
+import type { ShortcutRules } from "./rules";
 export {
   shortcutRule,
   type ShortcutPropagation,
   type ShortcutRule,
   type ShortcutRules,
 } from "./rules";
-export interface ShortcutCandidate {
-  command: ShortcutCommand;
-  binding: string;
+export interface ShortcutCandidate extends ShortcutMatch {
   run: () => boolean;
 }
 export interface ShortcutResult {
@@ -88,8 +78,6 @@ export function executeShortcutCandidates(
   rules: ShortcutRules = {},
 ): ShortcutResult {
   const key = physicalKey(event);
-  // Keep cycling while the chord matches. Releasing Ctrl first would otherwise
-  // send Tab (or another held key) to the newly focused shell.
   const previous = event.repeat && shortcutReleases.get(key);
   if (
     previous === "hold" ||
@@ -103,27 +91,18 @@ export function executeShortcutCandidates(
   let handled = false;
   let consumed = false;
   let press: ShortcutPress = "release";
-  const seen = new Set<string>();
-  const ordered = candidates
-    .map((candidate, index) => ({
-      ...candidate,
-      index,
-      rule: shortcutRule(candidate.command, candidate.binding, rules),
-    }))
-    .sort((a, b) => b.rule.priority - a.rule.priority || a.index - b.index);
-  for (const candidate of ordered) {
-    if (seen.has(candidate.command.id)) continue;
-    seen.add(candidate.command.id);
+  for (const candidate of orderShortcuts(candidates, rules)) {
     // A held close shortcut must not close the newly focused tab or pane.
     const repeatedClose = event.repeat && closesTabOrPane(candidate.command.id);
-    if (!repeatedClose && !candidate.run()) continue;
+    if (repeatedClose || !candidate.run()) continue;
     handled = true;
-    if (candidate.rule.propagation === "continue") continue;
-    consumed = true;
-    const id = candidate.command.id;
-    if (closesTabOrPane(id) || numberedTabCommands.includes(id)) press = "hold";
-    else if (cyclesTabs(id) && press !== "hold") press = "cycle";
-    if (candidate.rule.propagation === "block") break;
+    if (candidate.consumes) consumed = true;
+    if (candidate.consumes) {
+      if (closesTabOrPane(candidate.command.id) || numberedTabCommands.includes(candidate.command.id))
+        press = "hold";
+      else if (cyclesTabs(candidate.command.id) && press !== "hold") press = "cycle";
+    }
+    if (candidate.stops) break;
   }
   if (consumed) {
     if (inTerminal(event.composedPath())) {
@@ -167,13 +146,13 @@ export function scopedShortcutCandidates(
   mac?: boolean,
 ): ShortcutCandidate[] {
   const shortcuts = overrides ?? useSettings.getState().settings.keyboardShortcuts;
-  return shortcutCommands(overrides ? [] : usePlugins.getState().items)
-    .filter((command) => ids.includes(command.id))
-    .flatMap((command) => {
-      return bindingsFor(command.id, shortcuts, mac, [command])
-        .filter((key) => shortcutMatches(event, key))
-        .map((binding) => ({ command, binding, run: () => run(command.id) }));
-    });
+  const commands = shortcutCommands(overrides ? [] : usePlugins.getState().items);
+  return matchingBindings(
+    event,
+    commands.filter((command) => ids.includes(command.id)),
+    shortcuts,
+    mac,
+  ).map((match) => ({ ...match, run: () => run(match.command.id) }));
 }
 
 export function dispatchShortcuts(
@@ -184,13 +163,12 @@ export function dispatchShortcuts(
   const previous = results.get(event);
   if (previous) return previous;
   const empty = { handled: false, consumed: false };
-  const path = event.composedPath();
   // Window capture runs before the recorder's input handler. Leave the event
   // untouched so the recorder can capture occupied bindings and handle Tab/Escape.
   if (
-    path.some(
-      (target) => target instanceof Element && target.hasAttribute("data-shortcut-recorder"),
-    )
+    event
+      .composedPath()
+      .some((target) => target instanceof Element && target.hasAttribute("data-shortcut-recorder"))
   )
     return empty;
   if (
@@ -206,47 +184,33 @@ export function dispatchShortcuts(
   const candidates: ShortcutCandidate[] = [];
   // A terminal provider may mount the host screen in an open shadow root.
   // Collect local shortcuts from the real input, before the event is retargeted.
+  const path = event.composedPath();
   const terminal = inTerminal(path);
   const target = terminal ? path[0] : event.target;
-  const textInput = !terminal && isTextTarget(event.target);
   if (target instanceof Element)
     target.dispatchEvent(
       new CustomEvent<Collector>(COLLECTION, { bubbles: true, detail: { event, candidates } }),
     );
-  // Preserve automatic local ownership (Ctrl+N creates a file, not a host).
-  // Explicit rules and plugin conflicts opt into shared, ordered execution.
-  const localMatch = candidates.length > 0;
-  const global = definitions.filter(
-    (command) =>
-      command.scope === "workbench" &&
-      (!configuration || configuration.workbench?.ids.includes(command.id)) &&
-      (!textInput || command.input) &&
-      (!terminal ||
-        command.plugin?.command ||
-        Object.keys(settings.shortcutRules?.[command.id] ?? {}).some((binding) =>
-          shortcutMatches(event, binding),
-        ) ||
-        terminalAllowsCommand(event, command.id, settings.keyboardShortcuts)),
-  );
-  const globalCandidates = global.flatMap((command) => {
-    return bindingsFor(command.id, settings.keyboardShortcuts, configuration?.mac, definitions)
-      .filter((key) => shortcutMatches(event, key))
-      .map((binding) => ({
-        command,
-        binding,
-        run: bindWorkbenchAction(command.id, configuration),
-      }));
-  });
-  const shared =
-    globalCandidates.some(
-      (item) =>
-        item.command.plugin?.command || settings.shortcutRules?.[item.command.id]?.[item.binding],
-    ) ||
-    candidates.some(
-      (item) => item.command.plugin || settings.shortcutRules?.[item.command.id]?.[item.binding],
+  if (includeWorkbench || (!configuration && candidates.length > 0)) {
+    const global = workbenchMatches(
+      event,
+      definitions.filter(
+        (command) =>
+          command.scope === "workbench" &&
+          (!configuration || configuration.workbench?.ids.includes(command.id)),
+      ),
+      settings,
+      { text: !terminal && isTextTarget(event.target), terminal },
+      candidates,
+      configuration?.mac,
     );
-  if ((includeWorkbench || (!configuration && candidates.length > 0)) && (!localMatch || shared))
-    candidates.push(...globalCandidates);
+    for (const match of global.matches) {
+      candidates.push({
+        ...match,
+        run: bindWorkbenchAction(match.command.id, configuration),
+      });
+    }
+  }
   const result = executeShortcutCandidates(event, candidates, settings.shortcutRules);
   results.set(event, result);
   return result;

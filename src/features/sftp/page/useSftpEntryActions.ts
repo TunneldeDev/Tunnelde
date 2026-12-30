@@ -1,6 +1,7 @@
 import { presentError } from "@/lib/api/errors";
 import type { FileEntry } from "@/lib/api/types";
 import { canPaste, parentOf } from "@/lib/files/dnd";
+import { fileShortcutIds } from "@/lib/keyboard/scopes";
 import { isTextTarget } from "@/lib/keyboard/registry";
 import { useContextMenu } from "@/store/ui/contextMenu";
 import { toast } from "@/store/ui/toasts";
@@ -280,35 +281,15 @@ export function useSftpEntryActions({
         !/^F\d{1,2}$/.test(event.key)
       )
         return [];
-      const actions = [
-        "filter",
-        "path",
-        ...(!text
-          ? [
-              "hidden",
-              "back",
-              "forward",
-              "refresh",
-              ...(!tree && !state.busy && state.listing
-                ? [
-                    "undo",
-                    "redo",
-                    "parent",
-                    "selectAll",
-                    "paste",
-                    "newFile",
-                    "newFolder",
-                    ...(selected.length ? ["copy", "cut", "delete", "forceDelete"] : []),
-                    ...(selected.length === 1 ? ["rename"] : []),
-                    ...(primary ? ["open", "preview"] : []),
-                  ]
-                : []),
-            ]
-          : []),
-      ];
       return services.shortcutCandidates(
         event,
-        actions.map((action) => `files.${action}`),
+        fileShortcutIds({
+          text,
+          tree,
+          ready: !state.busy && !!state.listing,
+          selected: selected.length,
+          primary: !!primary,
+        }),
         (command) => {
           const action = command.slice(6);
           setActive(id);
