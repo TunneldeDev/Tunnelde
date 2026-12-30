@@ -183,11 +183,22 @@ pub(crate) enum TerminalCommand {
     ClipboardRead {},
     ClipboardWrite { text: String },
     Font { font: String },
+    SetAlias { alias: String },
     RecordCommand { command: String },
 }
 impl TerminalCommand {
     fn valid(&self) -> bool {
         match self {
+            Self::SetAlias { alias } => {
+                alias.encode_utf16().count() <= 64
+                    && !alias.chars().any(|c| {
+                        c.is_control()
+                            || matches!(
+                                c,
+                                '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+                            )
+                    })
+            }
             Self::ClipboardWrite { text } => text.len() <= 2 * 1024 * 1024,
             Self::RecordCommand { command } => !command.is_empty() && command.len() <= 8192,
             Self::Font { font } => matches!(

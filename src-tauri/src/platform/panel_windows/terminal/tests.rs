@@ -178,6 +178,38 @@ async fn terminal_ui_actions_are_closed_and_bound_to_the_exact_panel_not_a_sessi
 }
 
 #[tokio::test]
+async fn tab_alias_is_bounded_display_text_for_the_bound_terminal_only() {
+    use super::super::actions::ViewAction;
+    let (mut registry, main, _, _, lease, _receiver) = fixture();
+    let now = Instant::now();
+    let request = |alias: &str| {
+        serde_json::from_value::<ViewAction>(json!({
+            "kind": "terminal", "command": { "operation": "setAlias", "alias": alias }
+        }))
+        .unwrap()
+    };
+    for alias in ["", "构建 · staging", &"🖥".repeat(32)] {
+        registry
+            .request_action(MAIN, &main, &lease, request(alias), now)
+            .unwrap();
+    }
+    for alias in ["a\nb", "\u{202e}x", "a\u{2028}b", &"🖥".repeat(33)] {
+        assert!(registry
+            .request_action(MAIN, &main, &lease, request(alias), now)
+            .is_err());
+    }
+    let other = registry.add_panel(MAIN, &main, "connections").unwrap();
+    assert!(registry
+        .request_action(MAIN, &main, &other, request("other"), now)
+        .is_err());
+    assert!(serde_json::from_value::<ViewAction>(json!({
+        "kind": "terminal",
+        "command": { "operation": "setAlias", "alias": "x", "sessionId": "other" }
+    }))
+    .is_err());
+}
+
+#[tokio::test]
 async fn successful_terminal_disconnect_acknowledges_after_its_own_panel_retires() {
     use super::super::actions::{ActionResult, TerminalCommand, ViewAction};
     let (mut registry, main, _, _, lease, _receiver) = fixture();

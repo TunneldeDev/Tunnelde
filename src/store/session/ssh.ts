@@ -81,6 +81,7 @@ export const useSsh = create<SshStore>((set, get) => ({
         session.hostId === hostId ? { ...session, title } : session,
       ),
     }));
+    useWorkspace.getState().renameHost(hostId, title);
   },
 
   refresh: async () => {

@@ -27,6 +27,9 @@ export async function executeTerminalWindowAction(
   const session = terminalDisplaySession(lease.panelId);
   if (!session) throw new Error("ssh.sessionMissing");
   switch (command.operation) {
+    case "setAlias":
+      useWorkspace.getState().setTerminalAlias(lease.panelId, command.alias);
+      return null;
     case "disconnect": {
       let failure: unknown;
       await useSsh.getState().disconnect(session.id, (error) => {

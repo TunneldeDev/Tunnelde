@@ -1419,6 +1419,10 @@
     "moveGroup": "그룹으로 이동"
   },
   "tab": {
+    "renameTerminal": "터미널 탭 이름 바꾸기",
+    "terminalAlias": "탭 별칭",
+    "aliasHint": "이 탭에만 적용됩니다. 비워 두면 호스트 이름이 표시됩니다.",
+    "invalidAlias": "제어 문자 없이 한 줄에 64자 이내로 입력하세요.",
     "splitRight": "오른쪽 분할",
     "splitDown": "분할",
     "closeOthers": "기타 닫기",

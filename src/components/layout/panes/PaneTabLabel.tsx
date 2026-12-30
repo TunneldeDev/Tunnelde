@@ -95,7 +95,7 @@ export function TabLabel({ tab }: { tab: WorkspaceTab }) {
   if (NAMED.includes(tab.kind)) {
     return (
       <>
-        {tab.title}
+        {tab.terminalAlias ?? tab.title}
         {dirty || tab.hostEdit?.dirty ? " •" : ""}
       </>
     );

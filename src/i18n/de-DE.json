@@ -1419,6 +1419,10 @@
     "moveGroup": "In die Gruppe verschieben"
   },
   "tab": {
+    "renameTerminal": "Terminal-Tab umbenennen",
+    "terminalAlias": "Tab-Alias",
+    "aliasHint": "Gilt nur für diesen Tab. Leer lassen, um den Hostnamen anzuzeigen.",
+    "invalidAlias": "Verwende bis zu 64 Zeichen in einer Zeile ohne Steuerzeichen.",
     "splitRight": "Rechts teilen",
     "splitDown": "Aufteilen",
     "closeOthers": "Andere schließen",

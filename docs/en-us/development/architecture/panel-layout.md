@@ -1633,6 +1633,12 @@ bounded in-memory handoff buffer, not persistent terminal-history storage.
 
 ### Production terminal native-window adapter
 
+Main keeps a terminal alias on the open workspace tab and projects it separately from the
+session title. The satellite sends only `setAlias` and a single line of up to 64 UTF-16 code
+units under that tab's lease. An empty alias clears it. A staged, moving or retired renderer
+cannot submit edits. Workspace serialization and the public workspace title keep the default
+name. Quick access presents the alias and the host name as display text.
+
 Builtin terminal tabs now use the same production renderer in main and satellite
 windows. Main binds an existing PTY before first render, publishes explicit
 read-only session/preferences, and retains display metadata after shell exit until

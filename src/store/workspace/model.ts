@@ -12,6 +12,8 @@ export interface WorkspaceTab {
   id: string;
   kind: TabKind;
   title: string;
+  /** Local to this open terminal tab. Never serialized or used as session identity. */
+  terminalAlias?: string;
   hostId: string | null;
   pinned: boolean;
   /** One replaceable navigation preview per pane; independent of pinned tabs. */
@@ -162,6 +164,7 @@ export interface WorkspaceStore {
   removeHost: (hostId: string) => void;
   renameHost: (hostId: string, title: string) => void;
   renameTab: (tabId: string, title: string) => void;
+  setTerminalAlias: (tabId: string, alias: string) => void;
   ensureWelcome: () => void;
 }
 
