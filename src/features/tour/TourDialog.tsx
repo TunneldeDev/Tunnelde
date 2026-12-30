@@ -1,9 +1,10 @@
-import { ArrowLeft, ArrowRight, BookOpen, Check, List, MapPin, Navigation } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, List, MapPin, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { pathLabel, steps, type Lesson, type StepId } from "./catalog";
+import { primaryControl, tourTabStops } from "./controls";
 import { createTourNavigation } from "./navigation";
 import { closeTour, useTour } from "./state";
 import { sameSpotlight, type Spotlight } from "./spotlight";
@@ -14,6 +15,32 @@ import "./tour.css";
 interface ActiveStep {
   step: Lesson;
   tabId?: string;
+}
+
+function TourSpotlight({ light }: { light: Spotlight }) {
+  // Let the browser deliver real input through the opening. Keep the decorative
+  // padding and the entire dimmed area covered, including during a drag.
+  const { left, top, width, height } = light.ring;
+  const x2 = left + width;
+  const y2 = top + height;
+  const clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    ${left}px ${top}px, ${x2}px ${top}px, ${x2}px ${y2}px, ${left}px ${y2}px, ${left}px ${top}px)`;
+  return (
+    <>
+      <div
+        className="tour-mask"
+        aria-hidden="true"
+        style={{ clipPath }}
+        onMouseDown={(event) => event.preventDefault()}
+      />
+      <div
+        className="tour-spotlight"
+        aria-hidden="true"
+        data-on-right={left >= 290 || undefined}
+        style={light.ring}
+      />
+    </>
+  );
 }
 
 function entryHint(step: Lesson, light: Spotlight | null) {
@@ -47,12 +74,12 @@ function Instruction({
   tabId,
   light,
   onChange,
-  onTry,
+  onReturn,
   onJump,
 }: ActiveStep & {
   light: Spotlight | null;
   onChange: (value: Spotlight | null) => void;
-  onTry: () => void;
+  onReturn: () => void;
   onJump: (lesson: Lesson) => void;
 }) {
   const { t } = useTranslation();
@@ -64,26 +91,41 @@ function Instruction({
   useLayoutEffect(() => {
     const panel = root.current?.closest(".td-dialog");
     if (!panel) return;
+    const body = panel.querySelector(".td-dialog__body");
+    if (body) body.scrollTop = 0;
     const next = panel.querySelector<HTMLElement>(".td-btn--primary");
     next?.focus({ preventScroll: true });
+  }, [step]);
+  useLayoutEffect(() => {
+    const panel = root.current?.closest(".td-dialog");
+    if (!panel) return;
     // Lazy page controls can auto-focus after the dialog has already mounted.
     const recover = (event: FocusEvent) => {
-      if (!(event.target instanceof Element) || panel.contains(event.target)) return;
+      if (
+        !(event.target instanceof Element) ||
+        panel.contains(event.target) ||
+        light?.target.contains(event.target) ||
+        event.target.closest('[role="dialog"], [role="menu"], .td-select__popup')
+      )
+        return;
       if (
         event.target.closest(".app") &&
         panel === Array.from(document.querySelectorAll(".td-dialog")).at(-1)
       )
-        next?.focus({ preventScroll: true });
+        panel.querySelector<HTMLElement>(".td-btn--primary")?.focus({ preventScroll: true });
     };
     document.addEventListener("focusin", recover);
     return () => document.removeEventListener("focusin", recover);
-  }, [step]);
+  }, [light?.target]);
   return (
     <div className="tour-instruction" ref={root}>
       <div className="tour-instruction__progress">
         <span className="tour-count">
           {t("tour.progress", { current: step.index + 1, total: chapter.steps.length })}
         </span>
+        <Button size="sm" variant="ghost" leading={<Undo2 size={13} />} onClick={onReturn}>
+          {t("tour.returnToPage")}
+        </Button>
         <div className="tour-track" aria-hidden="true">
           {chapter.steps.map((item, index) => (
             <span key={item.id} className={index <= step.index ? "is-reached" : undefined} />
@@ -99,11 +141,6 @@ function Instruction({
         <p>{t(`tour.steps.${step.id}.body`)}</p>
       </div>
       {help && <p className="tour-instruction__hint">{t(help.hint)}</p>}
-      {light && !light.fallback && (step.destination || step.tab) && (
-        <Button size="sm" variant="ghost" leading={<Navigation size={13} />} onClick={onTry}>
-          {t("tour.tryIt")}
-        </Button>
-      )}
       {prerequisite && (
         <Button
           size="sm"
@@ -155,13 +192,7 @@ export default function TourDialog() {
           !target.isConnected
         )
           return;
-        const control = target.matches("button, input, summary, textarea, [tabindex]")
-          ? target
-          : (target.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
-            target.querySelector<HTMLElement>(
-              "button:not(:disabled), input:not(:disabled), summary",
-            ));
-        control?.focus({ preventScroll: true });
+        target.focus({ preventScroll: true });
       });
     },
     [navigation],
@@ -180,10 +211,35 @@ export default function TourDialog() {
     setActive(null);
     setLight(null);
   };
-  const finish = () => useTour.setState({ open: false, last: null });
-  const tryHere = () => {
-    exitFocus.current = light?.target ?? null;
+  useLayoutEffect(() => {
+    const target = light?.target;
+    if (!target) return;
+    target.addEventListener("input", navigation.edited);
+    target.addEventListener("change", navigation.edited);
+    return () => {
+      target.removeEventListener("input", navigation.edited);
+      target.removeEventListener("change", navigation.edited);
+    };
+  }, [light?.target, navigation]);
+  const exit = () => {
+    if (light && step?.destination) {
+      const controls = tourTabStops(light);
+      const preferred = primaryControl(light.target);
+      exitFocus.current =
+        controls.find((node) => node === document.activeElement) ??
+        controls.find((node) => node === preferred) ??
+        controls[0] ??
+        null;
+    }
     navigation.keep();
+    closeTour();
+  };
+  const finish = () => {
+    useTour.setState({ last: null });
+    exit();
+  };
+  const returnToPage = () => {
+    navigation.returnToPage();
     closeTour();
   };
 
@@ -220,8 +276,10 @@ export default function TourDialog() {
       className={step ? "tour-step" : "tour-directory"}
       backdropClassName="tour-overlay"
       closeLabel={step ? t("tour.exit") : t("common.close")}
-      onClose={closeTour}
-      backdrop={light && <div className="tour-spotlight" aria-hidden="true" style={light.ring} />}
+      onClose={exit}
+      dismissOnBackdrop={false}
+      additionalTabStops={light ? () => tourTabStops(light) : undefined}
+      backdrop={light && <TourSpotlight light={light} />}
       style={light ? { position: "fixed", ...light.card } : undefined}
       footer={
         step && (
@@ -260,7 +318,7 @@ export default function TourDialog() {
           {...active}
           light={light}
           onChange={updateLight}
-          onTry={tryHere}
+          onReturn={returnToPage}
           onJump={show}
         />
       ) : (
