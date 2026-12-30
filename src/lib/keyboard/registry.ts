@@ -39,6 +39,7 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
   command("connection.methods", "connectionMethods.title", "workbench", []),
   command("sidebar.toggle", "shortcuts.toggleSidebar", "workbench", ["Mod+B"]),
   command("page.welcome", "nav.welcome", "workbench", []),
+  command("tour.open", "tour.title", "workbench", []),
   command("page.about", "nav.about", "workbench", []),
   command("sidebar.knownHosts", "settings.knownHosts", "workbench", []),
   command("sidebar.forwarding", "forward.panelTitle", "workbench", []),

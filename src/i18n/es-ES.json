@@ -1,4 +1,288 @@
 {
+  "tour": {
+    "title": "Primeros pasos",
+    "contents": "Contenido",
+    "search": "Busca tutoriales por función o tarea",
+    "placeholder": "Busca SSH, hosts confiables, reenvío…",
+    "start": "Iniciar recorrido",
+    "resume": "Continuar",
+    "fromStart": "Reiniciar recorrido",
+    "description": "Elige un capítulo o ve directamente a un paso. Tú decides cuándo conectarte, guardar o instalar.",
+    "overview": "{{chapters}} capítulos · {{steps}} pasos",
+    "stepCount": "Pasos · {{total}}",
+    "progress": "Paso {{current}} de {{total}}",
+    "back": "Anterior",
+    "next": "Siguiente",
+    "nextChapter": "Siguiente capítulo",
+    "finish": "Finalizar",
+    "exit": "Salir del recorrido",
+    "tryIt": "Probar esta función",
+    "noTarget": "Este control no está visible en esta ventana. Sigue la ruta indicada arriba o continúa el recorrido.",
+    "fallback": "El punto de acceso está resaltado. Sigue la ruta indicada arriba para llegar a la función.",
+    "noMatches": "No hay tutoriales que coincidan. Prueba con un protocolo, una función o una acción.",
+    "results": "Resultados de búsqueda · {{total}}",
+    "startChapter": "Iniciar capítulo",
+    "needsHost": "Añade un host SSH para seguir este paso. Puedes seguir leyendo sin conectarte.",
+    "needsSession": "Abre un terminal SSH o el explorador de archivos para ver este control. Puedes continuar sin conexión.",
+    "needsForward": "Añade o selecciona un host de reenvío para ver sus reglas.",
+    "aliases": {
+      "quickConnect": "Conexión rápida",
+      "sshAddress": "Conexión SSH",
+      "auth": "Clave privada"
+    },
+    "chapters": {
+      "workspace": "Conoce el espacio de trabajo",
+      "hosts": "Organiza tus hosts",
+      "ssh": "Tu primera conexión SSH",
+      "desktop": "RDP, VNC y dispositivos",
+      "terminal": "Terminal y sesiones",
+      "files": "SFTP y edición de archivos",
+      "monitor": "Supervisión de servidores",
+      "forward": "Reenvío de puertos",
+      "plugins": "Mercado de complementos",
+      "security": "Confianza y seguridad",
+      "settings": "Personaliza la configuración",
+      "maintenance": "Copias de seguridad y mantenimiento"
+    },
+    "steps": {
+      "activity": {
+        "title": "Explora la barra lateral",
+        "body": "Pulsa un icono para abrir «Hosts», «Reenviando», «Tareas en segundo plano» o «Complementos». Haz clic con el botón derecho en la barra para volver a mostrar los iconos ocultos."
+      },
+      "palette": {
+        "title": "Encuentra un comando o un archivo",
+        "body": "Usa > para los comandos, @ para los hosts y % para el contenido de los archivos. Sin prefijo puedes buscar archivos y pestañas abiertas. Busca «Primeros pasos» en el modo de comandos para volver a abrir esta guía."
+      },
+      "tabs": {
+        "title": "Conserva pestañas y divide paneles",
+        "body": "Haz doble clic en una pestaña de vista previa para mantenerla abierta. Haz clic con el botón derecho en una pestaña para fijarla o dividir el panel. Para moverla, arrástrala hasta el borde de un panel."
+      },
+      "panels": {
+        "title": "Acopla o deja flotantes los paneles",
+        "body": "Haz clic con el botón derecho en el icono de un panel para ver dónde puedes moverlo. Acóplalo al espacio de trabajo o déjalo flotando sobre él. Ocultar un panel y detener sus tareas son acciones independientes."
+      },
+      "quickConnect": {
+        "title": "Conectarse de forma puntual",
+        "body": "Abre «Métodos de conexión» desde la bienvenida o la paleta de comandos. Elige un protocolo y comprueba el destino o el puerto serie antes de conectarte."
+      },
+      "addHost": {
+        "title": "Añade o importa un host",
+        "body": "Abre el menú del botón + para crear un host, importar una configuración SSH o cargar un archivo de exportación. Revisa las entradas en la vista previa antes de importarlas."
+      },
+      "groups": {
+        "title": "Agrupa y etiqueta tus hosts",
+        "body": "Crea un grupo aquí. Al editar un host, despliega «Grupo, etiquetas y notas» para asignarle un grupo, añadir etiquetas o marcarlo como favorito."
+      },
+      "filterHosts": {
+        "title": "Encuentra un host guardado",
+        "body": "Escribe un nombre o una dirección. Prueba @protocol:rdp para buscar escritorios remotos o usa el menú de filtros para combinar condiciones."
+      },
+      "exportHosts": {
+        "title": "Exporta hosts de forma segura",
+        "body": "Elige qué hosts guardados quieres exportar. Si incluyes contraseñas o claves privadas, debes cifrar la exportación. Guarda la contraseña de exportación separada del archivo."
+      },
+      "sshAddress": {
+        "title": "Indica el destino de la conexión SSH",
+        "body": "Elige SSH, ponle un nombre al host e introduce su dirección. Usa el puerto 22 salvo que tu administrador te haya indicado otro."
+      },
+      "auth": {
+        "title": "Elige cómo autenticarte por SSH",
+        "body": "Introduce el nombre de usuario remoto. Elige un método de autenticación admitido por el servidor, como una contraseña o una clave privada. Mantén tus claves privadas en secreto."
+      },
+      "jump": {
+        "title": "Conéctate a través de un host de salto",
+        "body": "Despliega «Proxy y hosts de salto». Elige un proxy o añade los hosts SSH guardados en el orden de conexión. Verifica la identidad de cada host de la ruta antes de conectarte."
+      },
+      "save": {
+        "title": "Guarda y verifica la clave del host",
+        "body": "Guarda el host o usa la flecha para elegir «Guardar y conectar». En la primera conexión, comprueba la huella SSH con una fuente de confianza. Cancela la conexión si no coincide."
+      },
+      "rdp": {
+        "title": "Conéctate a un escritorio RDP",
+        "body": "Elige RDP e introduce la dirección, el puerto (normalmente 3389), el nombre de usuario y el dominio si es necesario. Comprueba la huella del certificado con una fuente de confianza antes de aceptarlo."
+      },
+      "display": {
+        "title": "Ajusta la pantalla y los dispositivos de RDP",
+        "body": "Despliega «Configuración avanzada de RDP» para elegir la resolución y la profundidad de color, sincronizar el portapapeles y redirigir impresoras. Activa solo las opciones que necesites."
+      },
+      "vnc": {
+        "title": "Abre un escritorio VNC",
+        "body": "Elige VNC e introduce la dirección del servidor y el puerto, normalmente 5900. Usa «Ajustar a la vista» si lo necesitas. Conéctate por una red de confianza o mediante un túnel SSH."
+      },
+      "legacy": {
+        "title": "Usa Telnet o un puerto serie",
+        "body": "Para un dispositivo local, elige «Puerto serie» y ajusta los baudios y la paridad a los del dispositivo. Telnet transmite datos en texto claro. Evita usarlo para información sensible."
+      },
+      "clients": {
+        "title": "Elige un cliente de conexión",
+        "body": "Abre «Métodos de conexión» en la página de bienvenida para una conexión puntual. Si necesitas otra aplicación, configura «Clientes de conexión externos» en «Red y proxies»."
+      },
+      "shell": {
+        "title": "Abre un terminal",
+        "body": "Haz doble clic en un host SSH guardado para conectarte. Usa la barra del terminal para ajustar la fuente, abrir archivos o supervisar el host. Comprueba el destino antes de ejecutar comandos."
+      },
+      "history": {
+        "title": "Reutiliza un comando",
+        "body": "Abre «Historia» en la barra del terminal y busca un comando. Con un clic lo copias en la línea de entrada. Con un doble clic lo ejecutas al instante."
+      },
+      "alias": {
+        "title": "Ponle un nombre a una pestaña del terminal",
+        "body": "Haz clic con el botón derecho en una pestaña del terminal para asignarle un alias temporal. El alias dura hasta que cierras la pestaña. El nombre del host guardado se conserva."
+      },
+      "sessions": {
+        "title": "Gestiona sesiones y vuelve a conectarte",
+        "body": "Pulsa el contador de conexiones de la barra de estado para ver las sesiones activas. Desde «Recientemente finalizadas» puedes volver a conectarte a un host SSH guardado e iniciar una sesión nueva."
+      },
+      "clipboard": {
+        "title": "Copia y pega en el terminal",
+        "body": "Elige si el texto se copia al seleccionarlo y qué ocurre al hacer clic con el botón derecho. Revisa los comandos que pegues antes de ejecutarlos."
+      },
+      "browse": {
+        "title": "Explora archivos remotos con SFTP",
+        "body": "Haz clic con el botón derecho en un host SSH guardado y elige «Archivos». También puedes abrirlos desde un terminal conectado. Comprueba qué panel es local y cuál es remoto."
+      },
+      "transfer": {
+        "title": "Sube y descarga archivos y omite conflictos",
+        "body": "Selecciona los archivos que quieras subir o descargar, o arrástralos entre paneles. Comprueba el destino. Omite los archivos con el mismo nombre para conservar los que ya existen."
+      },
+      "favorite": {
+        "title": "Guarda una carpeta remota como favorita",
+        "body": "Abre una carpeta remota de un host SSH guardado y añádela a «Carpetas favoritas» desde la barra de ruta. Podrás volver a abrirla desde los favoritos de ese mismo host."
+      },
+      "edit": {
+        "title": "Previsualiza y edita texto",
+        "body": "Elige «Editar texto» en el menú contextual del archivo. Comprueba la ruta antes de guardar. Si el archivo se ha modificado en otro lugar, revisa el conflicto."
+      },
+      "tasks": {
+        "title": "Sigue las transferencias en segundo plano",
+        "body": "Abre «Tareas en segundo plano» para ver el progreso y los fallos. Despliega una transferencia para ir a la carpeta de origen o de destino. Revisa las tareas seleccionadas antes de quitarlas."
+      },
+      "limits": {
+        "title": "Limita la velocidad de transferencia",
+        "body": "En «Archivos», fija límites de velocidad para la subida y la descarga por separado. También se aplican a las transferencias en curso. Usa 0 para quitar el límite."
+      },
+      "overview": {
+        "title": "Compara servidores de un vistazo",
+        "body": "Abre «Vista de servidores» desde «Hosts». Compara las métricas de CPU, memoria y disco de los hosts conectados. Haz doble clic en una tarjeta para ver los detalles del servidor."
+      },
+      "metrics": {
+        "title": "Supervisa un servidor",
+        "body": "Haz clic con el botón derecho en un host SSH guardado y elige «Abrir monitor». Organiza las tarjetas para comparar la carga, la actividad del disco y el tráfico de red a lo largo del tiempo."
+      },
+      "processes": {
+        "title": "Encuentra un proceso por puerto",
+        "body": "Abre «Procesos» en la barra del terminal. Prueba @port:443 o @protocol:tcp para encontrar un proceso a la escucha. Verifica de qué proceso se trata antes de detenerlo."
+      },
+      "batch": {
+        "title": "Revisa un comando por lotes",
+        "body": "En «Vista de servidores», selecciona hosts SSH guardados y elige «Comando por lotes». Comprueba el comando completo y cada host de destino antes de confirmar."
+      },
+      "forwardHost": {
+        "title": "Prepara un host para el reenvío",
+        "body": "Crea un host en este panel o importa un host SSH guardado. El reenvío usa una copia independiente. Selecciona el host para abrir sus reglas."
+      },
+      "local": {
+        "title": "Accede a un servicio remoto",
+        "body": "Añade una regla al host de reenvío y elige «Accede a un servicio remoto». Usa una dirección de escucha local como 127.0.0.1 e indica la dirección y el puerto del servicio tal como los ve el servidor SSH."
+      },
+      "remote": {
+        "title": "Comparte un servicio local",
+        "body": "Elige «Compartir un servicio local». Indica el puerto de escucha remoto y el destino local. Usa una dirección de bucle invertido salvo que otros dispositivos necesiten acceso."
+      },
+      "runRules": {
+        "title": "Inicia y detén reglas de reenvío",
+        "body": "Comprueba la dirección de escucha antes de iniciar una regla o un grupo. Detén las reglas en ejecución antes de editarlas. Revisa las opciones de inicio automático y de reintento."
+      },
+      "proxy": {
+        "title": "Configurar el reenvío de proxy",
+        "body": "Elige un host de reenvío y crea un grupo proxy con un puerto SOCKS5, HTTP o mixto. Revisa la dirección de escucha y las reglas de enrutamiento antes de iniciarlo."
+      },
+      "market": {
+        "title": "Encuentra un complemento",
+        "body": "Abre la pestaña «Mercado» y busca por nombre o etiqueta. Selecciona un resultado para comprobar el origen, la versión y los permisos solicitados antes de instalar el complemento."
+      },
+      "installed": {
+        "title": "Gestiona los complementos instalados",
+        "body": "Usa «Instalado» para activar o desactivar complementos. Abre «Actualizaciones» para ver las versiones disponibles. Comprueba si se solicitan permisos nuevos antes de actualizar."
+      },
+      "assistants": {
+        "title": "Usa un asistente de IA",
+        "body": "Busca un asistente compatible en «Mercado» y revisa sus permisos. Antes de inicializarlo, elige si se ejecutará en local o en un host SSH. No compartas credenciales en el chat."
+      },
+      "mounts": {
+        "title": "Monta una carpeta con SSHFS",
+        "body": "Busca un complemento de SSHFS en «Mercado». En su panel, selecciona un host conectado, un directorio remoto y un punto de montaje local vacío. Desmonta el directorio antes de desconectarte."
+      },
+      "permissions": {
+        "title": "Revisa los permisos de los complementos",
+        "body": "Revisa las autorizaciones, el modo restringido y las fuentes del mercado en la configuración de complementos. Concede solo los permisos que entiendas y necesites."
+      },
+      "trusted": {
+        "title": "Revisa los hosts confiables",
+        "body": "Despliega «Hosts confiables». Las claves SSH y los certificados RDP aparecen por separado. Si cambia la identidad de un host, verifícala por un medio independiente antes de eliminar el registro anterior."
+      },
+      "vault": {
+        "title": "Elige cómo almacenar las credenciales",
+        "body": "Revisa cómo se protegen las credenciales guardadas. Antes de cambiar el modo de almacenamiento, consulta la vista previa de la migración y comprueba las entradas afectadas."
+      },
+      "lock": {
+        "title": "Protege y bloquea la aplicación",
+        "body": "Configura una contraseña para la aplicación y elige cuándo se bloqueará. Antes de confirmar, guarda los datos de recuperación en un lugar seguro fuera de la aplicación para poder consultarlos."
+      },
+      "totp": {
+        "title": "Configura un autenticador",
+        "body": "Con la protección de la aplicación activada, vincula un autenticador TOTP, verifica su código y guarda en un lugar seguro los códigos de respaldo de un solo uso."
+      },
+      "preferences": {
+        "title": "Encuentra un ajuste",
+        "body": "Busca por nombre o muestra solo los ajustes modificados. Elige una categoría para explorarla. La mayoría de los cambios se guardan automáticamente. Comprueba primero el valor actual."
+      },
+      "background": {
+        "title": "Mantén las sesiones activas en segundo plano",
+        "body": "Revisa la opción de liberar recursos de la ventana en segundo plano. Las sesiones SSH y las transferencias pueden continuar con la aplicación en la bandeja del sistema. Al salir de la aplicación, finalizan."
+      },
+      "lightweight": {
+        "title": "Reduce el consumo de recursos",
+        "body": "El modo ligero usa la CPU para renderizar el terminal, desactiva la precarga de carpetas y reduce la frecuencia de monitoreo. Al desactivarlo, se recuperan tus preferencias anteriores."
+      },
+      "appearance": {
+        "title": "Cambia el idioma y la apariencia",
+        "body": "Elige el idioma de la interfaz en «Generalidades». Usa «Apariencia» para elegir el tema, la fuente, el color de acento y la densidad."
+      },
+      "shortcuts": {
+        "title": "Comprueba los atajos de teclado",
+        "body": "Busca un comando y registra una combinación de teclas. Antes de cambiar el atajo, comprueba cómo funciona con el foco en el terminal o en el editor."
+      },
+      "network": {
+        "title": "Configura un proxy",
+        "body": "Elige la ruta predeterminada o un perfil de proxy para una función concreta. Usa «Conexión de prueba» para comprobar la ruta elegida."
+      },
+      "habits": {
+        "title": "Gestiona los diseños guardados",
+        "body": "Despliega una categoría para ver las ventanas, los paneles y las vistas de archivos que se han guardado. Comprueba qué se cambiará antes de confirmar el restablecimiento."
+      },
+      "profiles": {
+        "title": "Guarda un perfil de configuración",
+        "body": "Guarda tus preferencias actuales en un perfil con nombre. Cambia de perfil o revisa los cambios antes de importar la configuración desde un archivo."
+      },
+      "backup": {
+        "title": "Haz y restaura copias de seguridad",
+        "body": "Elige qué guardar (los ajustes o los hosts guardados), un servicio de almacenamiento y una frase de contraseña para la copia. Guarda la frase en un lugar seguro y revisa la copia antes de restaurarla."
+      },
+      "storage": {
+        "title": "Localiza y mueve los datos locales",
+        "body": "Despliega «Ubicaciones de almacenamiento» para ver las carpetas de datos y registros. Haz una copia de seguridad antes de mover los datos y revisa el plan de migración antes de reiniciar."
+      },
+      "output": {
+        "title": "Diagnostica un problema",
+        "body": "Abre «Salida» desde la barra de estado. Elige un canal, filtra por nivel de registro y revisa los mensajes recientes. Elimina la información sensible antes de compartir los registros."
+      },
+      "updates": {
+        "title": "Busca actualizaciones",
+        "body": "Revisa el canal de actualización seleccionado y el historial de versiones. Busca actualizaciones cuando quieras y guarda tu trabajo antes de reiniciar."
+      }
+    }
+  },
   "diagnostic": {
     "copyFailed": "No se pudieron copiar los detalles. Puede seleccionar y copiar el texto manualmente.",
     "unsaved": "No guardado",

@@ -71,7 +71,7 @@ afterEach(() => {
   cleanup();
   act(() => {
     useWorkspace.setState(originalWorkspace, true);
-    useNavigation.setState({ forwardingTarget: null });
+    useNavigation.setState({ forwardingTarget: null, sidebarPreview: undefined });
   });
   habitStorage.removeItem("tunnelde.forwarding.sources");
   habitStorage.removeItem("tunnelde.forwarding.sourceMap");
@@ -101,6 +101,26 @@ it("opens a forwarding host in a separate workspace tab", async () => {
       forwardingHostId: "forwarding",
     }),
   );
+});
+
+it("defers legacy imports and pending navigation while previewing the panel", async () => {
+  habitStorage.setItem("tunnelde.forwarding.sources", JSON.stringify(["source"]));
+  useNavigation.setState({
+    sidebarPreview: {
+      view: "forwarding",
+      previous: { activeSidebar: "hosts", sidebarVisible: true },
+    },
+    forwardingTarget: { hostId: forwardingHost.id, sessionId: "live", revision: 1 },
+  });
+  render(<ForwardingPanel />);
+  await screen.findByRole("button", { name: "Forwarding host" });
+  expect(mocks.api.forwardingHostImport).not.toHaveBeenCalled();
+  expect(useWorkspace.getState().tabs).toEqual(originalWorkspace.tabs);
+  act(() => useNavigation.setState({ sidebarPreview: undefined }));
+  await waitFor(() =>
+    expect(mocks.api.forwardingHostImport).toHaveBeenCalledExactlyOnceWith("source"),
+  );
+  expect(useWorkspace.getState().activeId).toBe("forwarding-host:forwarding");
 });
 
 it("imports an SSH host as an independent forwarding copy", async () => {

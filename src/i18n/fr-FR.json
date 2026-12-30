@@ -1,4 +1,288 @@
 {
+  "tour": {
+    "title": "Premiers pas",
+    "contents": "Sommaire",
+    "search": "Rechercher un tutoriel par fonctionnalité ou par tâche",
+    "placeholder": "Rechercher SSH, hôtes de confiance, redirection…",
+    "start": "Démarrer la visite",
+    "resume": "Reprendre",
+    "fromStart": "Recommencer la visite",
+    "description": "Choisissez un chapitre ou passez directement à une étape. Vous décidez quand vous connecter, enregistrer ou installer.",
+    "overview": "{{chapters}} chapitres · {{steps}} étapes",
+    "stepCount": "Étapes · {{total}}",
+    "progress": "Étape {{current}} sur {{total}}",
+    "back": "Précédent",
+    "next": "Suivant",
+    "nextChapter": "Chapitre suivant",
+    "finish": "Terminer",
+    "exit": "Quitter la visite",
+    "tryIt": "Essayer cette fonctionnalité",
+    "noTarget": "Cet élément n’est pas visible dans cette fenêtre. Suivez le chemin indiqué ci-dessus ou poursuivez la visite.",
+    "fallback": "Le point d’accès est mis en évidence. Suivez le chemin indiqué ci-dessus pour atteindre la fonctionnalité.",
+    "noMatches": "Aucun tutoriel ne correspond à votre recherche. Essayez un protocole, une fonctionnalité ou une action.",
+    "results": "Résultats de recherche · {{total}}",
+    "startChapter": "Démarrer le chapitre",
+    "needsHost": "Ajoutez un hôte SSH pour suivre cette étape. Vous pouvez continuer à lire sans vous connecter.",
+    "needsSession": "Ouvrez un terminal SSH ou le navigateur de fichiers pour voir cet élément. Vous pouvez continuer sans connexion.",
+    "needsForward": "Ajoutez ou sélectionnez un hôte de redirection pour voir ses règles.",
+    "aliases": {
+      "quickConnect": "Connexion rapide",
+      "sshAddress": "Connexion SSH",
+      "auth": "Clé privée"
+    },
+    "chapters": {
+      "workspace": "Découvrir l’espace de travail",
+      "hosts": "Organiser les hôtes",
+      "ssh": "Votre première connexion SSH",
+      "desktop": "RDP, VNC et périphériques",
+      "terminal": "Terminal et sessions",
+      "files": "SFTP et édition de fichiers",
+      "monitor": "Surveiller les serveurs",
+      "forward": "Redirection de port",
+      "plugins": "Marché des plugins",
+      "security": "Confiance et sécurité",
+      "settings": "Personnaliser les paramètres",
+      "maintenance": "Sauvegarde et maintenance"
+    },
+    "steps": {
+      "activity": {
+        "title": "Découvrir la barre latérale",
+        "body": "Cliquez sur une icône pour ouvrir « Hôtes », « Transfert », « Tâches en arrière-plan » ou « Plugins ». Un clic droit sur la barre permet de réafficher les icônes masquées."
+      },
+      "palette": {
+        "title": "Trouver une commande ou un fichier",
+        "body": "Utilisez > pour les commandes, @ pour les hôtes et % pour le contenu des fichiers. Sans préfixe, vous pouvez rechercher des fichiers et des onglets ouverts. Recherchez « Premiers pas » en mode commande pour rouvrir ce guide."
+      },
+      "tabs": {
+        "title": "Garder des onglets ouverts et diviser les volets",
+        "body": "Double-cliquez sur un onglet d’aperçu pour le garder ouvert. Un clic droit sur un onglet permet de l’épingler ou de diviser le volet. Pour le déplacer, faites-le glisser vers le bord d’un volet."
+      },
+      "panels": {
+        "title": "Ancrer les panneaux ou les rendre flottants",
+        "body": "Cliquez avec le bouton droit sur l’icône d’un panneau pour voir où le déplacer. Ancrez-le dans l’espace de travail ou laissez-le flotter par-dessus. Vous pouvez masquer le panneau et arrêter ses tâches séparément."
+      },
+      "quickConnect": {
+        "title": "Établir une connexion ponctuelle",
+        "body": "Ouvrez « Méthodes de connexion » depuis l’accueil ou la palette de commandes. Choisissez un protocole et vérifiez la destination ou le port série avant la connexion."
+      },
+      "addHost": {
+        "title": "Ajouter ou importer un hôte",
+        "body": "Ouvrez le menu du bouton + pour créer un hôte, importer une configuration SSH ou charger un fichier d’export d’hôtes. Vérifiez les entrées dans l’aperçu avant de les importer."
+      },
+      "groups": {
+        "title": "Grouper et étiqueter les hôtes",
+        "body": "Créez un groupe ici. Dans l’éditeur d’hôte, développez « Groupe, étiquettes et notes » pour choisir un groupe, ajouter des balises ou mettre l’hôte en favori."
+      },
+      "filterHosts": {
+        "title": "Retrouver un hôte enregistré",
+        "body": "Saisissez un nom ou une adresse. Essayez @protocol:rdp pour trouver les bureaux distants ou combinez plusieurs critères dans le menu des filtres."
+      },
+      "exportHosts": {
+        "title": "Exporter des hôtes en toute sécurité",
+        "body": "Sélectionnez les hôtes enregistrés à exporter. Si vous incluez des mots de passe ou des clés privées, vous devez chiffrer l’export. Conservez le mot de passe d’export séparément du fichier."
+      },
+      "sshAddress": {
+        "title": "Saisir une destination SSH",
+        "body": "Choisissez SSH, donnez un nom à l’hôte et saisissez son adresse. Gardez le port 22 sauf si votre administrateur vous en a indiqué un autre."
+      },
+      "auth": {
+        "title": "Choisir un mode d’authentification SSH",
+        "body": "Saisissez le nom d’utilisateur distant. Choisissez une méthode prise en charge par le serveur, par exemple un mot de passe ou une clé privée. Gardez vos clés privées secrètes."
+      },
+      "jump": {
+        "title": "Se connecter via un hôte de saut",
+        "body": "Développez « Hôtes proxy et de saut ». Choisissez un proxy ou ajoutez des hôtes SSH enregistrés dans l’ordre de connexion. Vérifiez l’identité de chaque hôte sur le trajet avant de vous connecter."
+      },
+      "save": {
+        "title": "Enregistrer et vérifier la clé de l’hôte",
+        "body": "Enregistrez l’hôte ou utilisez la flèche pour choisir « Enregistrer et se connecter ». À la première connexion, comparez l’empreinte SSH avec celle d’une source de confiance. Annulez si elles diffèrent."
+      },
+      "rdp": {
+        "title": "Se connecter à un bureau RDP",
+        "body": "Choisissez RDP et renseignez l’adresse, le port (généralement 3389), le nom d’utilisateur et, si nécessaire, le domaine. Vérifiez l’empreinte du certificat auprès d’une source de confiance avant de l’accepter."
+      },
+      "display": {
+        "title": "Régler l’affichage et les périphériques RDP",
+        "body": "Développez « Paramètres RDP avancés » pour régler la résolution et la profondeur des couleurs, synchroniser le presse-papiers et rediriger les imprimantes. Activez uniquement les partages dont vous avez besoin."
+      },
+      "vnc": {
+        "title": "Ouvrir un bureau VNC",
+        "body": "Sélectionnez VNC et saisissez l’adresse du serveur et son port, généralement 5900. Utilisez « Adapter à la vue » si besoin. Passez par un réseau de confiance ou un tunnel SSH."
+      },
+      "legacy": {
+        "title": "Utiliser Telnet ou un port série",
+        "body": "Pour un périphérique local, choisissez « Port série » et réglez le débit en bauds et la parité sur ceux du périphérique. Telnet transmet les données en clair. Évitez de l’utiliser pour des informations sensibles."
+      },
+      "clients": {
+        "title": "Choisir un client de connexion",
+        "body": "Pour une connexion ponctuelle, ouvrez « Méthodes de connexion » sur la page d’accueil. Si vous avez besoin d’une autre application, configurez les « Clients de connexion externes » dans « Réseau et proxys »."
+      },
+      "shell": {
+        "title": "Ouvrir un terminal",
+        "body": "Double-cliquez sur un hôte SSH enregistré pour vous connecter. La barre d’outils du terminal permet de choisir la police, d’ouvrir les fichiers et d’accéder au moniteur. Vérifiez l’hôte de destination avant d’exécuter des commandes."
+      },
+      "history": {
+        "title": "Réutiliser une commande",
+        "body": "Ouvrez « Historique » dans la barre d’outils du terminal et recherchez une commande. Un clic la place dans la ligne de saisie. Un double-clic l’exécute immédiatement."
+      },
+      "alias": {
+        "title": "Nommer un onglet de terminal",
+        "body": "Cliquez avec le bouton droit sur un onglet de terminal pour lui donner un nom temporaire. L’alias disparaît à la fermeture de l’onglet. Le nom de l’hôte enregistré est conservé."
+      },
+      "sessions": {
+        "title": "Gérer les sessions et se reconnecter",
+        "body": "Cliquez sur le nombre de connexions dans la barre d’état pour voir les sessions actives. Dans « Récemment terminé », reconnectez-vous à un hôte SSH enregistré pour démarrer une nouvelle session."
+      },
+      "clipboard": {
+        "title": "Copier et coller dans le terminal",
+        "body": "Choisissez si le texte sélectionné est copié automatiquement et définissez l’action du clic droit. Vérifiez les commandes collées avant de les exécuter."
+      },
+      "browse": {
+        "title": "Parcourir les fichiers distants avec SFTP",
+        "body": "Cliquez avec le bouton droit sur un hôte SSH enregistré et choisissez « Fichiers ». Vous pouvez aussi ouvrir « Fichiers » depuis un terminal connecté. Repérez le volet local et le volet distant."
+      },
+      "transfer": {
+        "title": "Transférer des fichiers et ignorer les doublons",
+        "body": "Sélectionnez les fichiers à envoyer ou à télécharger, ou faites-les glisser d’un volet à l’autre. Vérifiez la destination. Ignorez les fichiers de même nom pour conserver ceux qui existent déjà."
+      },
+      "favorite": {
+        "title": "Retrouver un dossier distant",
+        "body": "Ouvrez un dossier distant sur un hôte SSH enregistré et ajoutez-le aux « Dossiers favoris » depuis la barre de chemin. Vous pourrez le rouvrir depuis les favoris du même hôte."
+      },
+      "edit": {
+        "title": "Prévisualiser et modifier du texte",
+        "body": "Choisissez « Modifier le texte » dans le menu contextuel du fichier. Vérifiez le chemin avant d’enregistrer. Si le fichier a été modifié ailleurs, examinez le conflit."
+      },
+      "tasks": {
+        "title": "Suivre les transferts en arrière-plan",
+        "body": "Ouvrez « Tâches en arrière-plan » pour voir la progression ou les erreurs. Développez un transfert pour accéder au dossier source ou au dossier de destination. Vérifiez les tâches sélectionnées avant de les retirer."
+      },
+      "limits": {
+        "title": "Limiter la vitesse des transferts",
+        "body": "Dans « Fichiers », réglez séparément les limites d’envoi et de téléchargement. Elles s’appliquent aussi aux transferts en cours. Saisissez 0 pour retirer la limite."
+      },
+      "overview": {
+        "title": "Comparer les serveurs en un coup d’œil",
+        "body": "Ouvrez « Vue des serveurs » depuis « Hôtes ». Comparez les mesures de processeur, de mémoire et de disque des hôtes connectés. Double-cliquez sur une carte pour examiner le serveur."
+      },
+      "metrics": {
+        "title": "Surveiller un serveur",
+        "body": "Cliquez avec le bouton droit sur un hôte SSH enregistré et sélectionnez « Ouvrir le moniteur ». Disposez les cartes pour comparer l’évolution de la charge, de l’activité du disque et du trafic réseau."
+      },
+      "processes": {
+        "title": "Trouver un processus par port",
+        "body": "Ouvrez « Processus » dans la barre d’outils du terminal. Essayez @port:443 ou @protocol:tcp pour trouver un processus à l’écoute. Vérifiez son identité avant de l’arrêter."
+      },
+      "batch": {
+        "title": "Vérifier une commande groupée",
+        "body": "Dans « Vue des serveurs », sélectionnez des hôtes SSH enregistrés et choisissez « Commande groupée ». Vérifiez la commande complète et chaque hôte cible avant de confirmer."
+      },
+      "forwardHost": {
+        "title": "Préparer un hôte de redirection",
+        "body": "Créez un hôte dans ce panneau ou importez un hôte SSH enregistré. La redirection utilise une copie distincte. Sélectionnez l’hôte pour ouvrir ses règles."
+      },
+      "local": {
+        "title": "Accéder à un service distant",
+        "body": "Ajoutez une règle à l’hôte de redirection et choisissez « Accéder à un service distant ». Utilisez une adresse d’écoute locale comme 127.0.0.1. Indiquez l’adresse et le port du service tels qu’ils sont accessibles depuis le serveur SSH."
+      },
+      "remote": {
+        "title": "Partager un service local",
+        "body": "Choisissez « Partager un service local ». Indiquez le port d’écoute distant et la destination locale. Utilisez une adresse de bouclage sauf si d’autres appareils doivent y accéder."
+      },
+      "runRules": {
+        "title": "Démarrer et arrêter des règles de redirection",
+        "body": "Vérifiez l’adresse d’écoute avant de démarrer une règle ou un groupe. Arrêtez les règles en cours d’exécution avant de les modifier. Vérifiez les options de démarrage automatique et de nouvelle tentative."
+      },
+      "proxy": {
+        "title": "Configurer le transfert proxy",
+        "body": "Sélectionnez un hôte de transfert et créez un groupe de proxys avec un port SOCKS5, HTTP ou mixte. Vérifiez l’adresse d’écoute et les règles de routage avant le démarrage."
+      },
+      "market": {
+        "title": "Trouver un plugin",
+        "body": "Ouvrez l’onglet « Marché » et recherchez par nom ou par étiquette. Sélectionnez un résultat pour vérifier la source, la version et les permissions demandées avant d’installer le plugin."
+      },
+      "installed": {
+        "title": "Gérer les plugins installés",
+        "body": "Utilisez « Installé » pour activer ou désactiver un plugin. Ouvrez « Mises à jour » pour voir les versions disponibles. Vérifiez les nouvelles permissions éventuelles avant de mettre à jour."
+      },
+      "assistants": {
+        "title": "Utiliser un assistant IA",
+        "body": "Dans « Marché », recherchez un assistant compatible et vérifiez ses permissions. Avant de l’initialiser, choisissez de l’exécuter en local ou sur un hôte SSH. Ne partagez pas vos identifiants dans la conversation."
+      },
+      "mounts": {
+        "title": "Monter un dossier avec SSHFS",
+        "body": "Recherchez un plugin SSHFS dans « Marché ». Dans son panneau, sélectionnez un hôte connecté, un répertoire distant et un point de montage local vide. Démontez le répertoire avant de vous déconnecter."
+      },
+      "permissions": {
+        "title": "Vérifier les accès des plugins",
+        "body": "Dans les paramètres des plugins, vérifiez les autorisations accordées, le mode restreint et les sources du marché. Accordez uniquement les accès que vous comprenez et dont vous avez besoin."
+      },
+      "trusted": {
+        "title": "Vérifier les hôtes de confiance",
+        "body": "Développez « Hôtes de confiance ». Les clés SSH et les certificats RDP sont affichés séparément. Si une identité change, vérifiez-la auprès d’une source indépendante avant de retirer l’ancienne entrée."
+      },
+      "vault": {
+        "title": "Choisir le stockage des identifiants",
+        "body": "Vérifiez comment les identifiants enregistrés sont protégés. Avant de changer le mode de stockage, consultez l’aperçu de la migration et vérifiez les entrées concernées."
+      },
+      "lock": {
+        "title": "Protéger et verrouiller l’application",
+        "body": "Définissez un mot de passe pour l’application et choisissez quand la verrouiller. Avant de confirmer, conservez les informations de récupération en lieu sûr hors de l’application pour pouvoir y accéder."
+      },
+      "totp": {
+        "title": "Configurer l’authentificateur",
+        "body": "Une fois la protection de l’application activée, associez un authentificateur TOTP, vérifiez son code et conservez vos codes de secours à usage unique en lieu sûr."
+      },
+      "preferences": {
+        "title": "Trouver un paramètre",
+        "body": "Recherchez un paramètre par son nom ou affichez uniquement ceux qui ont été modifiés. Choisissez une catégorie à parcourir. La plupart des changements sont enregistrés automatiquement. Vérifiez d’abord la valeur actuelle."
+      },
+      "background": {
+        "title": "Garder les sessions actives en arrière-plan",
+        "body": "Vérifiez l’option qui libère les ressources de la fenêtre en arrière-plan. Si l’application reste dans la zone de notification, les sessions SSH et les transferts peuvent continuer. Ils s’arrêtent si vous la quittez."
+      },
+      "lightweight": {
+        "title": "Réduire la consommation de ressources",
+        "body": "Le mode léger confie le rendu du terminal au processeur, désactive le préchargement des dossiers et espace les relevés de surveillance. Vos préférences s’appliquent à nouveau dès que vous le désactivez."
+      },
+      "appearance": {
+        "title": "Changer la langue et l’apparence",
+        "body": "Choisissez la langue de l’interface dans « Général ». Dans « Apparence », choisissez le thème, la police, la couleur d’accentuation et la densité."
+      },
+      "shortcuts": {
+        "title": "Vérifier les raccourcis clavier",
+        "body": "Recherchez une commande et saisissez une combinaison de touches. Avant de modifier le raccourci, testez-le quand le terminal ou l’éditeur est actif."
+      },
+      "network": {
+        "title": "Configurer un proxy",
+        "body": "Choisissez l’itinéraire par défaut ou un profil proxy pour une fonctionnalité précise. Utilisez « Tester la connexion » pour vérifier l’itinéraire choisi."
+      },
+      "habits": {
+        "title": "Gérer les dispositions enregistrées",
+        "body": "Développez une catégorie pour voir les fenêtres, les panneaux et les vues de fichiers mémorisés. Vérifiez les effets de la réinitialisation avant de confirmer."
+      },
+      "profiles": {
+        "title": "Enregistrer un profil de paramètres",
+        "body": "Enregistrez vos préférences actuelles dans un profil nommé. Changez de profil ou vérifiez les changements avant d’importer des paramètres depuis un fichier."
+      },
+      "backup": {
+        "title": "Sauvegarder et restaurer",
+        "body": "Choisissez les éléments à sauvegarder (paramètres ou hôtes enregistrés), un service de stockage et une phrase secrète de sauvegarde. Conservez cette phrase en lieu sûr et vérifiez la sauvegarde avant de la restaurer."
+      },
+      "storage": {
+        "title": "Localiser et déplacer les données locales",
+        "body": "Développez « Emplacements de stockage » pour voir les dossiers des données et des journaux. Sauvegardez vos données avant de les déplacer et vérifiez le plan de migration avant de redémarrer."
+      },
+      "output": {
+        "title": "Diagnostiquer un problème",
+        "body": "Ouvrez « Sortie » depuis la barre d’état. Choisissez un canal, filtrez par niveau de journalisation et consultez les messages récents. Retirez les informations sensibles avant de partager les journaux."
+      },
+      "updates": {
+        "title": "Rechercher des mises à jour",
+        "body": "Vérifiez le canal de mise à jour sélectionné et l’historique des versions. Lancez la recherche quand vous le souhaitez et enregistrez votre travail avant de redémarrer."
+      }
+    }
+  },
   "diagnostic": {
     "copyFailed": "Impossible de copier les détails. Vous pouvez sélectionner et copier le texte manuellement.",
     "unsaved": "Non enregistré",

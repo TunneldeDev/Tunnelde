@@ -4,6 +4,17 @@
 
 ## Getting started
 
+Open **Getting started** on the Welcome page or from the activity bar’s gear menu.
+You can also press **F1** and search for **Getting started** in the command palette.
+
+- Choose a chapter or search for a task such as **SSH**, **trusted hosts** or **port forwarding**.
+  Use ↑ and ↓ to select a result and Enter to jump to the highlighted control.
+- Use ← and → to move between steps. **Contents** returns to the chapter list or your search.
+  Esc clears an active search, then closes the guide. Reopen it in the same window to resume.
+- **Try it here** leaves the current view open for you. Closing the tour normally restores the
+  previous view. When a connection or rule is missing, follow the suggested starting point.
+  The guide never connects, runs a command, trusts a host or installs a plugin for you.
+
 - [Application updates](updates.md)
 - [Settings and profiles](settings.md)
 - [Keyboard shortcuts](shortcuts.md)

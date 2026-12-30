@@ -1,5 +1,5 @@
 import i18n from "@/i18n/i18n";
-import type { Host } from "@/lib/api/types";
+import type { Host, HostProtocol } from "@/lib/api/types";
 import { useDialogs } from "@/store/ui/dialogs";
 import { useWorkspace, type WorkspaceTab } from "./index";
 import { insert } from "./insert";
@@ -12,15 +12,23 @@ export function openHostEditor(
   section?: HostEditState["section"],
   scope: HostEditState["scope"] = "main",
 ) {
+  return insertHostEditor({ initial: host, groupId, section, scope });
+}
+
+export function openHostDraft(protocol: HostProtocol) {
+  return insertHostEditor({ initial: null, scope: "main", protocol });
+}
+
+function insertHostEditor(
+  seed: Pick<HostEditState, "initial" | "groupId" | "section" | "scope" | "protocol">,
+) {
+  const host = seed.initial;
   const saved = host && !host.source ? host : null;
   const id = saved ? "host:" + saved.id : "host-draft:" + crypto.randomUUID();
   useWorkspace.setState((state) => {
     const previous = state.tabs.find((tab) => tab.id === id);
     const edit = previous?.hostEdit ?? {
-      initial: host,
-      groupId,
-      section,
-      scope,
+      ...seed,
       dirty: false,
       saving: false,
       restorePreview: previous?.preview ?? true,

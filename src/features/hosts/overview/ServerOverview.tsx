@@ -178,6 +178,7 @@ export function ServerOverview({
         </div>
         <Button
           variant="secondary"
+          data-tour="batch"
           disabled={!selected.length}
           onClick={() => setCommands(selected)}
         >

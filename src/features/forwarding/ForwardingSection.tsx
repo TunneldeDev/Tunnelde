@@ -91,6 +91,7 @@ function SavedForwardingSection({
                 size="sm"
                 leading={<Plus size={14} />}
                 disabled={busy}
+                data-tour="add-forward"
                 onClick={() => controller.add()}
               >
                 {t("forward.add")}

@@ -123,6 +123,7 @@ export function ProxySection(props: {
         {groupDraft || routeDraft ? null : (
           <div className="forwarding__tools">
             <Button
+              data-tour="add-proxy"
               size="sm"
               variant="secondary"
               leading={<Plus size={14} />}

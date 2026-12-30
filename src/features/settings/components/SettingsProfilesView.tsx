@@ -253,6 +253,7 @@ export function SettingsProfilesView({
         <IconButton
           size="sm"
           label={t("backup.title")}
+          data-tour="backup"
           disabled={disabled || !nativeAvailable}
           onClick={() => setBackupOpen(true)}
         >

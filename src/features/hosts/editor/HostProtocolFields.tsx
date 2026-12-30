@@ -15,7 +15,7 @@ export const defaultSerial: SerialOptions = {
   parity: "n",
   flowControl: "N",
 };
-const defaultPorts = { ssh: "22", rdp: "3389", vnc: "5900", telnet: "23", serial: "" };
+export const defaultPorts = { ssh: "22", rdp: "3389", vnc: "5900", telnet: "23", serial: "" };
 interface Props {
   prefix: string;
   form: HostFormState;

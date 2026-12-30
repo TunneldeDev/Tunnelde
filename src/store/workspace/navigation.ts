@@ -32,9 +32,24 @@ export type BuiltinSidebarView =
   | "connections";
 export type SidebarView = BuiltinSidebarView | PluginSidebarView;
 
-export const useNavigation = create<{
-  sidebarVisible: boolean;
+interface SidebarLocation {
   activeSidebar: SidebarView;
+  sidebarVisible: boolean;
+}
+
+interface SidebarState extends SidebarLocation {
+  sidebarPreview?: { view: SidebarView; previous: SidebarLocation };
+}
+
+/** A preview borrows the sidebar without changing the user's saved selection. */
+export function savedSidebar(state: SidebarState): SidebarLocation {
+  const preview = state.sidebarPreview;
+  return preview && state.sidebarVisible && state.activeSidebar === preview.view
+    ? preview.previous
+    : state;
+}
+
+interface NavigationState extends SidebarState {
   visitedSidebars: SidebarView[];
   settingsSection: SettingsSection;
   settingsRequest: number;
@@ -46,7 +61,9 @@ export const useNavigation = create<{
   showForwarding: (hostId: string, sessionId: string) => void;
   rememberSidebar: (view: SidebarView) => void;
   selectSettings: (section: SettingsSection) => void;
-}>((set) => ({
+}
+
+export const useNavigation = create<NavigationState>((set) => ({
   sidebarVisible: true,
   activeSidebar: "hosts",
   visitedSidebars: ["hosts"],
