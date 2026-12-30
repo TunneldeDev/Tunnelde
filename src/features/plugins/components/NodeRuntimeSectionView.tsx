@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
-import { presentError } from "@/lib/api/errors";
+import { translateError } from "@/lib/api/errors";
 import type { NodeRuntimeInfo } from "@/lib/api/types";
 import type { ConfirmOptions } from "@/store/ui/dialogs";
 export interface NodeRuntimeProgress {
@@ -111,7 +111,7 @@ export function NodeRuntimeSectionView({
         ) : null}
         {info?.issue && !error ? (
           <p className="settings-hint">
-            {presentError({ code: "validation", message: info.issue })}
+            {translateError({ code: "validation", message: info.issue })}
           </p>
         ) : null}
         <div id="settings-plugin-node-actions" className="settings-actions settings-anchor">
