@@ -1,5 +1,6 @@
 export const numberedTabCommands = Array.from({ length: 9 }, (_, i) => `tab.focus${i + 1}`);
 export const tabNavigationCommands = ["tab.next", "tab.previous", ...numberedTabCommands];
+export const terminalWindowTabCommands = ["tab.close", ...tabNavigationCommands];
 
 /** Each window supplies the visible tabs in the focused group, in display order. */
 export function tabNavigationTarget(

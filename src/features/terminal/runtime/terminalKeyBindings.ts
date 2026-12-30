@@ -9,12 +9,11 @@ import type { Terminal } from "@xterm/xterm";
 import type { TerminalViewServices } from "./terminalViewServices";
 
 import { shortcutMatches } from "@/lib/keyboard/registry";
-import { tabNavigationCommands } from "@/lib/keyboard/tabNavigation";
+import { terminalWindowTabCommands } from "@/lib/keyboard/tabNavigation";
 import type { RefObject } from "react";
 import { terminalSequenceFor } from "./terminalKeyboard";
 import { terminalUsesEnhancedKeyboard } from "./terminalState";
 
-const tabCommands = ["tab.close", ...tabNavigationCommands];
 
 export function bindTerminalKeys({
   instance,
@@ -109,7 +108,7 @@ export function bindTerminalKeys({
           ? dispatchShortcuts(event, true, {
               keyboardShortcuts,
               shortcutRules,
-              workbench: { ids: tabCommands, run: runTabCommand },
+              workbench: { ids: terminalWindowTabCommands, run: runTabCommand },
             })
           : executeShortcutCandidates(event, terminalCandidates(event), shortcutRules);
     routed.set(event, result);
