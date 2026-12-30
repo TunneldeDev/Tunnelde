@@ -115,9 +115,30 @@ async fn successful_startup_commits_without_running_cleanup() {
     assert!(gate.commit().is_err(), "publication may commit only once");
 }
 
+#[cfg(windows)]
+async fn unused_mount_point() -> String {
+    // Windows probes the drive letter. A directory under %TEMP% would identify
+    // the live system volume. Only observe unused letters, never assign one.
+    for letter in ('A'..='Z').rev() {
+        let root = format!("{letter}:\\");
+        if !mount_visible(&root).await.unwrap() && windows_device_mapping(&root).is_none() {
+            return root;
+        }
+    }
+    panic!("startup cleanup fixture requires an unassigned drive letter");
+}
+
+#[cfg(not(windows))]
+async fn unused_mount_point() -> String {
+    let path = std::env::temp_dir().join(format!("tunnelde-start-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir(&path).unwrap();
+    path.to_string_lossy().into()
+}
+
 async fn fixture() -> (MountRegistry, MountInfo, Arc<AtomicBool>) {
-    // Ordinary child + never-mounted empty directory: process settlement test,
-    // NOT evidence that SSHFS/FUSE mounted successfully on this platform.
+    // Exercise process settlement with an ordinary child and no SSHFS/FUSE mount.
+    let mount_point = unused_mount_point().await;
+    assert!(!lifecycle::filesystem_present(&mount_point).await.unwrap());
     let mut cmd = if cfg!(windows) {
         let mut cmd = command("powershell.exe");
         cmd.args([
@@ -133,14 +154,12 @@ async fn fixture() -> (MountRegistry, MountInfo, Arc<AtomicBool>) {
         cmd
     };
     let child = cmd.kill_on_drop(true).spawn().unwrap();
-    let path = std::env::temp_dir().join(format!("tunnelde-start-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir(&path).unwrap();
     let info = MountInfo {
         id: uuid::Uuid::new_v4().to_string(),
         owner: "owner".into(),
         session_id: "parent-must-survive".into(),
         remote_path: "/qa".into(),
-        mount_point: path.to_string_lossy().into(),
+        mount_point,
         read_only: true,
         cleanup_error: None,
     };
@@ -181,6 +200,7 @@ async fn fixture() -> (MountRegistry, MountInfo, Arc<AtomicBool>) {
 #[tokio::test]
 async fn lost_startup_output_retains_fence_until_real_child_reaped_and_record_removed() {
     let (registry, info, settled) = fixture().await;
+    #[cfg(not(windows))]
     let path = info.mount_point.clone();
     let mounts = registry.mounts.clone();
     let capacity = Arc::new(Semaphore::new(1));
@@ -210,11 +230,13 @@ async fn lost_startup_output_retains_fence_until_real_child_reaped_and_record_re
     assert!(settled.load(Ordering::SeqCst));
     assert!(registry.list(None).await.is_empty());
     assert_eq!(capacity.available_permits(), 1);
+    #[cfg(not(windows))]
     std::fs::remove_dir(path).unwrap();
 }
 #[tokio::test]
 async fn accepted_output_stays_registered_until_explicit_cleanup() {
     let (registry, info, settled) = fixture().await;
+    #[cfg(not(windows))]
     let path = info.mount_point.clone();
     let id = info.id.clone();
     let budget = Budget::new(1, ERRORS);
@@ -230,5 +252,6 @@ async fn accepted_output_stays_registered_until_explicit_cleanup() {
     registry.retire_startup(accepted).await;
     assert!(registry.list(None).await.is_empty());
     assert!(settled.load(Ordering::SeqCst));
+    #[cfg(not(windows))]
     std::fs::remove_dir(path).unwrap();
 }
