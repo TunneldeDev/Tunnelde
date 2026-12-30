@@ -232,17 +232,27 @@ export function createFileWindowBinding(
           const release = () => {
             void client.control({ action: "endInteraction", lease, id }).catch(() => {});
           };
+          const assertOwner = () => {
+            const active = owned();
+            if (active.generation !== lease.generation || active.windowId !== lease.windowId)
+              throw new Error("panel.window.staleOwner");
+          };
           try {
-            owned();
+            assertOwner();
           } catch {
             release();
             return;
           }
-          const onConfirm = async () => {
-            owned();
-            await options.onConfirm();
+          const guard = (action: typeof options.onConfirm) => async () => {
+            assertOwner();
+            await action();
           };
-          useDialogs.getState().confirm({ ...options, onConfirm });
+          const onConfirm = guard(options.onConfirm);
+          const alternative = options.alternative && {
+            ...options.alternative,
+            onSelect: guard(options.alternative.onSelect),
+          };
+          useDialogs.getState().confirm({ ...options, onConfirm, alternative });
           const stop = useDialogs.subscribe((state) => {
             if (state.dialog.kind === "confirm" && state.dialog.onConfirm === onConfirm) return;
             stop();

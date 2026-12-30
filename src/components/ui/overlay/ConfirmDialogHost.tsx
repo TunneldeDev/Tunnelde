@@ -13,6 +13,7 @@ export function ConfirmDialogHost() {
       danger={dialog.danger}
       preformatted={dialog.preformatted}
       focusCancel={dialog.focusCancel}
+      alternative={dialog.alternative}
       onConfirm={dialog.onConfirm}
       onClose={() => {
         const current = useDialogs.getState().dialog;

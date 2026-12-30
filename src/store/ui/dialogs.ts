@@ -2,6 +2,11 @@ import { create } from "zustand";
 
 import type { Group, Host } from "@/lib/api/types";
 
+interface ConfirmAction {
+  label: string;
+  onSelect: () => void | Promise<void>;
+}
+
 export interface ConfirmOptions {
   title: string;
   body: string;
@@ -9,6 +14,7 @@ export interface ConfirmOptions {
   danger?: boolean;
   preformatted?: boolean;
   focusCancel?: boolean;
+  alternative?: ConfirmAction;
   onConfirm: () => void | Promise<void>;
 }
 

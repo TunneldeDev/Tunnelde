@@ -70,10 +70,7 @@ export function useSftpPageMutations(
     clipSelection,
     pasteInto,
     transferSelected,
-    approveTargets,
     handleDrop,
-    runBatch,
-    startTransfer,
   } = useSftpTransferActions({
     fs,
     watchCutCompletion,
@@ -411,7 +408,6 @@ export function useSftpPageMutations(
 
   return {
     applyEntry,
-    approveTargets,
     chooseSource,
     clipSelection,
     commitCreate,
@@ -427,10 +423,8 @@ export function useSftpPageMutations(
     refreshSource,
     removeSelection,
     retainOtherPane,
-    runBatch,
     startCreate,
     startRename,
-    startTransfer,
     toggleHidden,
     transferSelected,
   };

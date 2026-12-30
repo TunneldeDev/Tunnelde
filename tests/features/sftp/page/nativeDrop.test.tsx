@@ -83,14 +83,20 @@ it.each(["local", "remote"] as const)(
   },
 );
 
-it.each([false, true])(
-  "checks the target before confirming an external overwrite, closed=%s",
-  async (closed) => {
+it.each([
+  { closed: false, overwrite: true },
+  { closed: true, overwrite: true },
+  { closed: false, overwrite: false },
+  { closed: true, overwrite: false },
+])(
+  "checks the target before running an external drop decision (closed=$closed, overwrite=$overwrite)",
+  async ({ closed, overwrite }) => {
     const nativeDrop = vi.spyOn(mainFilePageServices, "onNativeDrop").mockResolvedValue(() => {});
-    const item = { ...localListing.entries[0]!, path: "/tmp/tunnelde-drop/notes.txt" };
+    const conflict = { ...localListing.entries[0]!, path: "/tmp/tunnelde-drop/notes.txt" };
+    const fresh = { ...conflict, path: "/tmp/tunnelde-drop/fresh.txt", name: "fresh.txt" };
     fsMock.list.mockImplementation(async (source, path) =>
       source.kind === "local" && path === "/tmp/tunnelde-drop"
-        ? { path, entries: [item] }
+        ? { path, entries: [conflict, fresh] }
         : listingFor(source),
     );
     const view = render(<SftpPage sessionId="session-1" />);
@@ -102,29 +108,41 @@ it.each([false, true])(
     const originalHitTest = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
     Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => pane });
     try {
-      await act(async () => nativeDrop.mock.calls[0]![0]([item.path], 10, 10));
+      await act(async () => nativeDrop.mock.calls[0]![0]([conflict.path, fresh.path], 10, 10));
       const confirm = vi.mocked(useDialogs.getState().confirm);
       await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
       expect(fsMock.transfer).not.toHaveBeenCalled();
       if (closed) view.unmount();
-      act(() => confirm.mock.calls[0]![0].onConfirm());
+      const choice = confirm.mock.calls[0]![0];
+      await act(async () => (overwrite ? choice.onConfirm() : choice.alternative!.onSelect()));
       if (closed) {
         expect(fsMock.transfer).not.toHaveBeenCalled();
         expect(useToasts.getState().items.at(-1)?.message).toBe(
           "The panel state changed. Reopen it or try again.",
         );
       } else {
-        await waitFor(() =>
+        const batch = { id: expect.any(String), count: overwrite ? 2 : 1 };
+        expect(fsMock.transfer).toHaveBeenCalledTimes(batch.count);
+        expect(fsMock.transfer).toHaveBeenCalledWith(
+          { kind: "local" },
+          fresh.path,
+          { kind: "local" },
+          "C:\\work\\fresh.txt",
+          false,
+          false,
+          batch,
+        );
+        if (overwrite) {
           expect(fsMock.transfer).toHaveBeenCalledWith(
             { kind: "local" },
-            item.path,
+            conflict.path,
             { kind: "local" },
             "C:\\work\\notes.txt",
             false,
             true,
-            expect.objectContaining({ id: expect.any(String), count: expect.any(Number) }),
-          ),
-        );
+            batch,
+          );
+        }
       }
       expect(fsMock.rename).not.toHaveBeenCalled();
     } finally {

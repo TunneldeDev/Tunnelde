@@ -623,6 +623,16 @@ source and target location actions that open their captured parent directory thr
 the shared file pane.
 
 
+### File transfer conflicts
+
+The file browser uses the shared confirmation dialog for matching destination names
+during upload, download, paste and drop in both the main and independent windows.
+The dialog shows the destination, names and counts. Cancel receives initial focus.
+Skip existing and continue is the primary action, and Replace is marked as destructive.
+Long names and footer actions wrap at narrow widths. An informational toast shows
+the skipped and remaining counts, including zero when every item conflicts.
+Transfer and move progress count only the items selected to run.
+
 ### File history commands
 
 - Location: file browser list context menu and toolbar history.
