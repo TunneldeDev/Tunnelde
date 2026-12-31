@@ -243,6 +243,27 @@ test("non-product-only changes do not create a stable promotion", async () => {
   }
 });
 
+test("QA tools alone skip promotion but product changes and moves still count", async () => {
+  const f = fixture();
+  const files = [
+    { filename: "docs/en-us/development/acceptance/installer-acceptance.md", status: "modified" },
+    { filename: "scripts/qa/macos-upgrade/driver.m", status: "modified" },
+  ];
+  f.github.rest.repos.compareCommitsWithBasehead = async () => ({
+    data: { status: "ahead", total_commits: 1, commits: [source], files },
+  });
+  assert.equal((await planDevelopment(f)).version, undefined);
+  files.push({ filename: "src/terminal.ts", status: "modified" });
+  assert.equal((await planDevelopment(f)).version, "0.26.2");
+  files.pop();
+  files.push({
+    filename: "scripts/qa/terminal.ts",
+    previous_filename: "src/terminal.ts",
+    status: "renamed",
+  });
+  assert.equal((await planDevelopment(f)).version, "0.26.2");
+});
+
 test("refuses to discard main changes outside generated metadata", async () => {
   const f = fixture();
   f.files[SOURCE_PATH] = JSON.stringify({ ...marker, baseSha: baseline });
