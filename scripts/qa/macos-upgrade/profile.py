@@ -6,11 +6,11 @@ from pathlib import Path
 import sqlite3
 import sys
 import uuid
-from credential import credential_identity
+from credential import hosted_identity
 
 
 def read_records(connection, host, *, identity_only=False):
-    identity = credential_identity(connection, host)
+    identity = hosted_identity(connection, host)
     if identity_only:
         return {"credentialIdentity": identity, "readOnly": True}
     profiles = connection.execute("SELECT value FROM settings WHERE key='settings.profiles.v1'").fetchone()

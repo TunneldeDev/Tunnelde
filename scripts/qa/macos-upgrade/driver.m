@@ -180,12 +180,16 @@ int main(int argc, const char *argv[]) {
       }
       return emit(@{@"processes": owned});
     }
-    if (([action isEqual:@"credential"] || [action isEqual:@"credential-item"]) && argc == 3) {
+    if (([action isEqual:@"credential"] || [action isEqual:@"credential-item"] ||
+         [action isEqual:@"credential-device"]) && argc == 3) {
       NSString *identifier = [NSString stringWithUTF8String:argv[2]];
       NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:identifier];
       if (!uuid || ![uuid.UUIDString.lowercaseString isEqual:identifier]) return 2;
-      NSString *account = [action isEqual:@"credential-item"]
-          ? [@"tunnelde.credential.v1:" stringByAppendingString:identifier] : identifier;
+      NSString *account = identifier;
+      if ([action isEqual:@"credential-item"])
+        account = [@"tunnelde.credential.v1:" stringByAppendingString:identifier];
+      if ([action isEqual:@"credential-device"])
+        account = [@"tunnelde.vault.device.v1:" stringByAppendingString:identifier];
       LAContext *authentication = [LAContext new];
       authentication.interactionNotAllowed = YES;
       NSDictionary *query = @{(__bridge NSString *)kSecClass: (__bridge id)kSecClassGenericPassword,

@@ -6,7 +6,16 @@ test("credential metadata lookup accepts only a resolved UUID and explicit ident
   const id = "9694d335-6ed3-44c6-9a69-3618c092ccc5";
   assert.deepEqual(credentialCommand({ kind: "legacy", id }), ["credential", id]);
   assert.deepEqual(credentialCommand({ kind: "immutable", id }), ["credential-item", id]);
+  const vaultId = "f348be40-465b-4e92-8153-ad5a780f089d";
+  assert.deepEqual(credentialCommand({ kind: "immutable", id, vaultId }), [
+    "credential-device",
+    vaultId,
+  ]);
   for (const identity of [
+    { kind: "immutable", id, vaultId: "" },
+    { kind: "immutable", id, vaultId: null },
+    { kind: "immutable", id: "unresolved", vaultId },
+    { kind: "legacy", id, vaultId: "tunnelde.vault.device.v1:" + vaultId },
     null,
     {},
     { kind: "other", id },

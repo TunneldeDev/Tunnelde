@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import unittest
 from credential import credential_identity
@@ -39,6 +40,32 @@ class CredentialIdentityTests(unittest.TestCase):
         full = read_records(self.db, HOST)
         self.assertEqual(full["credentialIdentity"], identity)
         self.assertEqual(full["profiles"], [{"name": "fixture"}])
+
+    def test_unified_fixture_requires_published_host_record_and_device_identity(self):
+        self.tables()
+        self.binding()
+        self.db.execute("INSERT INTO credential_operations VALUES (?,'host',?,'published')", (ITEM, HOST))
+        self.db.executescript("""
+            CREATE TABLE vault_security(id, configuration);
+            CREATE TABLE vault_records(identity, ciphertext);
+        """)
+        config = {"id": REV, "mode": "unified", "version": 1, "enabled": False,
+                  "device": None, "migration": None}
+        self.db.execute("INSERT INTO vault_security VALUES (1,?)", (json.dumps(config),))
+        with self.assertRaises(ValueError):
+            read_records(self.db, HOST, identity_only=True)
+        self.db.execute("INSERT INTO vault_records VALUES (?, 'opaque')", ("tunnelde.credential.v1:" + ITEM,))
+        self.assertEqual(read_records(self.db, HOST, identity_only=True),
+                         {"credentialIdentity": {"kind": "immutable", "id": ITEM, "vaultId": REV},
+                          "readOnly": True})
+        for patch in [{"id": "../other"}, {"mode": "unknown"}, {"enabled": True},
+                      {"device": "other"}, {"migration": {}}, {"version": 2}]:
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                self.db.execute("UPDATE vault_security SET configuration=?", (json.dumps({**config, **patch}),))
+                read_records(self.db, HOST, identity_only=True)
+        self.db.execute("UPDATE vault_security SET configuration=?", (json.dumps({**config, "mode": "original"}),))
+        self.assertEqual(read_records(self.db, HOST, identity_only=True)["credentialIdentity"],
+                         {"kind": "immutable", "id": ITEM})
 
     def test_legacy_without_schema_or_binding(self):
         self.assertEqual(credential_identity(self.db, HOST), {"kind": "legacy", "id": HOST})

@@ -58,9 +58,16 @@ export function verifySeedHost(host) {
 
 export function credentialCommand(identity) {
   assert(identity && ["legacy", "immutable"].includes(identity.kind));
-  assert.equal(typeof identity.id, "string");
-  assert.match(identity.id, /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
-  assert.equal(identity.id.length, 36);
+  const uuid = (value) => {
+    assert.equal(typeof value, "string");
+    assert.match(value, /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
+    assert.equal(value.length, 36);
+  };
+  uuid(identity.id);
+  if (Object.hasOwn(identity, "vaultId")) {
+    uuid(identity.vaultId);
+    return ["credential-device", identity.vaultId];
+  }
   return [identity.kind === "immutable" ? "credential-item" : "credential", identity.id];
 }
 
