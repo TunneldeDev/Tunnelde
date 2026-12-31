@@ -3,6 +3,7 @@
 use std::fs::{File, OpenOptions};
 use std::io;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use super::layout::Paths;
 use crate::error::{AppError, AppResult};
@@ -28,6 +29,23 @@ impl Ownership {
     }
 }
 
+fn lock_deadline() -> Instant {
+    Instant::now() + Duration::from_secs(2)
+}
+
+fn retry_busy<T>(deadline: Instant, mut attempt: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    loop {
+        match attempt() {
+            Err(error)
+                if error.kind() == io::ErrorKind::WouldBlock && Instant::now() < deadline =>
+            {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            result => return result,
+        }
+    }
+}
+
 /// Keep the ordering in one entry point used by desktop startup and its tests.
 pub(crate) fn initialize(
     home: std::path::PathBuf,
@@ -36,9 +54,12 @@ pub(crate) fn initialize(
 ) -> AppResult<(Paths, Ownership)> {
     // Even creating the home/sentinel can mutate another instance's category.
     // Reserve it first, then atomically hand off to the complete resource claim.
-    let bootstrap = resources::Claim::home(&home)?;
+    // A restart can launch us before the old process exits. Both locks must
+    // actually be acquired, with one shared grace period before reading data.
+    let deadline = lock_deadline();
+    let bootstrap = resources::Claim::home(&home, deadline)?;
     std::fs::create_dir_all(&home)?;
-    let lease = Lease::acquire(&home).map_err(|error| {
+    let lease = retry_busy(deadline, || Lease::acquire(&home)).map_err(|error| {
         if error.kind() == io::ErrorKind::WouldBlock {
             AppError::internal(
                 "Another Tunnelde process is using this data directory. Quit it before starting this instance.",
