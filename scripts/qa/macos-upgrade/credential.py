@@ -42,3 +42,36 @@ def credential_identity(connection, host):
     if legacy == 1:
         return {"kind": "legacy", "id": host}
     raise ValueError("Synthetic credential was forgotten")
+
+
+def hosted_identity(connection, host):
+    """Resolve the seeded host and the keychain reference of a fresh hosted profile."""
+    binding = credential_identity(connection, host)
+    if not connection.execute("SELECT 1 FROM sqlite_master WHERE name='vault_security'").fetchone():
+        return binding
+    # Select only public configuration metadata. The fixture never enables
+    # app protection, rotates the device entry, or initiates a migration.
+    rows = connection.execute("""
+        SELECT json_extract(configuration, '$.version'), json_extract(configuration, '$.mode'),
+               json_extract(configuration, '$.id'), json_type(configuration, '$.enabled'),
+               json_extract(configuration, '$.device'), json_type(configuration, '$.migration')
+        FROM vault_security WHERE id=1
+    """).fetchall()
+    if len(rows) != 1:
+        raise ValueError("Expected one hosted vault configuration")
+    version, mode, identifier, enabled, device, migration = rows[0]
+    if (version != 1 or mode not in ("original", "unified") or enabled != "false"
+            or migration != "null"):
+        raise ValueError("Unexpected hosted vault configuration")
+    canonical_uuid(identifier, 4)
+    if mode == "original":
+        return binding
+    if device != "tunnelde.vault.device.v1:" + identifier:
+        raise ValueError("Expected the persisted device entry of the fresh vault")
+    account = ("tunnelde.credential.v1:" if binding["kind"] == "immutable" else "") + binding["id"]
+    present = connection.execute(
+        "SELECT 1 FROM vault_records WHERE identity=? AND length(ciphertext)>0", (account,)
+    ).fetchall()
+    if present != [(1,)]:
+        raise ValueError("Expected one populated synthetic host record")
+    return {**binding, "vaultId": identifier}

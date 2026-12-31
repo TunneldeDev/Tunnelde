@@ -133,6 +133,19 @@ test("required summaries only skip drafts and explicitly unselected checks", () 
   }
 });
 
+test("public macOS OTA selects only hosted Apple Silicon or Intel runners", () => {
+  const { on, jobs, concurrency, permissions } = workflow("macos-public-ota");
+  const intel = on.workflow_dispatch.inputs.use_intel_macos_runner;
+  assert.equal(intel?.type, "boolean");
+  assert.equal(intel.default, false);
+  assert.equal(
+    jobs.original["runs-on"],
+    "${{ inputs.use_intel_macos_runner && 'macos-15-intel' || 'macos-15' }}",
+  );
+  assert.match(concurrency.group, /inputs\.use_intel_macos_runner/);
+  assert.deepEqual(permissions, { contents: "read" });
+});
+
 test("public package acceptance remains manual and executes its platform checks", () => {
   for (const name of ["windows-ota", "installer-upgrade", "packaged-cli"]) {
     const config = workflow(name);

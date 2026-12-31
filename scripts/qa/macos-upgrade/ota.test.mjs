@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { credentialCommand, hasField, hasText, verifySeedHost } from "./ota.mjs";
+import { credentialCommand, hasField, hasText, newHostSelection, verifySeedHost } from "./ota.mjs";
 
 test("credential metadata lookup accepts only a resolved UUID and explicit identity kind", () => {
   const id = "9694d335-6ed3-44c6-9a69-3618c092ccc5";
   assert.deepEqual(credentialCommand({ kind: "legacy", id }), ["credential", id]);
   assert.deepEqual(credentialCommand({ kind: "immutable", id }), ["credential-item", id]);
+  const vaultId = "f348be40-465b-4e92-8153-ad5a780f089d";
+  assert.deepEqual(credentialCommand({ kind: "immutable", id, vaultId }), [
+    "credential-device",
+    vaultId,
+  ]);
   for (const identity of [
+    { kind: "immutable", id, vaultId: "" },
+    { kind: "immutable", id, vaultId: null },
+    { kind: "immutable", id: "unresolved", vaultId },
+    { kind: "legacy", id, vaultId: "tunnelde.vault.device.v1:" + vaultId },
     null,
     {},
     { kind: "other", id },
@@ -67,4 +76,18 @@ test("partial AX traversal cannot establish control readiness or dialog completi
   const partial = { traversalCompleted: false, nodes: [] };
   assert.throws(() => hasText(partial, "Updates"), /AX traversal/);
   assert.throws(() => hasField(partial, "Password"), /AX traversal/);
+});
+
+test("New host accepts the title-only sidebar button and prefers the described toolbar action", () => {
+  const button = { role: "AXButton", AXTitle: "New host", AXDescription: "", AXEnabled: true };
+  const toolbar = { ...button, AXDescription: "New host" };
+  const tree = (...nodes) => ({ traversalCompleted: true, nodes });
+  assert.equal(newHostSelection(tree(button)), "title-only");
+  assert.equal(newHostSelection(tree(button, toolbar)), "described");
+  assert.equal(newHostSelection(tree(toolbar)), "described");
+  assert.equal(newHostSelection(tree(button, { ...toolbar, AXEnabled: false })), "title-only");
+  assert.throws(() => newHostSelection(tree(button, button)), /New host/);
+  assert.throws(() => newHostSelection(tree(toolbar, toolbar)), /New host/);
+  assert.throws(() => newHostSelection(tree({ ...button, role: "AXStaticText" })), /New host/);
+  assert.throws(() => newHostSelection({ ...tree(button), traversalCompleted: false }), /AX traversal/);
 });

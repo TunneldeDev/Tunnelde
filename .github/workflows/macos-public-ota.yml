@@ -7,6 +7,10 @@ on:
         description: Type original-public-ota to run the original app in this disposable hosted account
         required: true
         type: string
+      use_intel_macos_runner:
+        description: Test the Intel package on a hosted Intel Mac
+        type: boolean
+        default: false
       mode:
         description: Inspect original controls, or perform the actual signed update
         required: true
@@ -26,14 +30,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: macos-public-ota-${{ github.ref }}
+  group: macos-public-ota-${{ github.ref }}-${{ inputs.use_intel_macos_runner }}
   cancel-in-progress: false
 
 jobs:
   original:
     name: Original public app GUI and update
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-15
+    runs-on: ${{ inputs.use_intel_macos_runner && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
