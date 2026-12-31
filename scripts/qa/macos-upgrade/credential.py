@@ -54,18 +54,20 @@ def hosted_identity(connection, host):
     rows = connection.execute("""
         SELECT json_extract(configuration, '$.version'), json_extract(configuration, '$.mode'),
                json_extract(configuration, '$.id'), json_type(configuration, '$.enabled'),
-               json_type(configuration, '$.device'), json_type(configuration, '$.migration')
+               json_extract(configuration, '$.device'), json_type(configuration, '$.migration')
         FROM vault_security WHERE id=1
     """).fetchall()
     if len(rows) != 1:
         raise ValueError("Expected one hosted vault configuration")
     version, mode, identifier, enabled, device, migration = rows[0]
     if (version != 1 or mode not in ("original", "unified") or enabled != "false"
-            or device != "null" or migration != "null"):
+            or migration != "null"):
         raise ValueError("Unexpected hosted vault configuration")
     canonical_uuid(identifier, 4)
     if mode == "original":
         return binding
+    if device != "tunnelde.vault.device.v1:" + identifier:
+        raise ValueError("Expected the persisted device entry of the fresh vault")
     account = ("tunnelde.credential.v1:" if binding["kind"] == "immutable" else "") + binding["id"]
     present = connection.execute(
         "SELECT 1 FROM vault_records WHERE identity=? AND length(ciphertext)>0", (account,)

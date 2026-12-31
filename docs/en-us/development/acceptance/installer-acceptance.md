@@ -198,13 +198,17 @@ with a random password in the disposable account's credential store. The passwor
 is neither passed in arguments nor captured in AX trees. Credential checks read
 only an opaque persistent item's reference and record its SHA-256, never its
 secret. The GUI must select exactly the requested public target before installation.
-For hosts saved by newer versions, the read-only profile reader resolves the
-published immutable credential binding before the native metadata lookup. Legacy
-hosts retain their original account. Tombstones, corrupt bindings and unpublished
-items fail; the runner neither falls back nor reads secret values. Both the
-binding identity and persistent item reference must survive the update.
-The runner never starts the target: it observes the updater's automatic relaunch,
-checks PID/start identity, installed version/code signature/reference binary hash,
+The read-only profile reader resolves each published host binding before the
+native metadata lookup. Original storage uses the host's immutable or legacy
+Keychain entry. On a fresh unified vault, it checks for a populated host record
+and looks up the persistent reference of the vault's device entry. The runner
+never requests the device key or the host password. An unresolved binding,
+missing record, unexpected protection or migration state fails the check.
+The binding, vault identity and applicable persistent reference must survive
+the update. The initial check runs before installation of the optional plugin.
+Both full retention snapshots require the installed plugin files.
+The runner observes the updater's automatic relaunch without starting the target.
+It checks PID/start identity, installed version/code signature/reference binary hash,
 and actual native database path. It compares settings, profile and host records,
 credential-item identity, stable CLI behavior and normal target Quit. The
 restarted process is not its child; observed exit does not supply an exit code.

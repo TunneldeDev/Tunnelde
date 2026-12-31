@@ -50,7 +50,7 @@ class CredentialIdentityTests(unittest.TestCase):
             CREATE TABLE vault_records(identity, ciphertext);
         """)
         config = {"id": REV, "mode": "unified", "version": 1, "enabled": False,
-                  "device": None, "migration": None}
+                  "device": "tunnelde.vault.device.v1:" + REV, "migration": None}
         self.db.execute("INSERT INTO vault_security VALUES (1,?)", (json.dumps(config),))
         with self.assertRaises(ValueError):
             read_records(self.db, HOST, identity_only=True)
@@ -59,11 +59,12 @@ class CredentialIdentityTests(unittest.TestCase):
                          {"credentialIdentity": {"kind": "immutable", "id": ITEM, "vaultId": REV},
                           "readOnly": True})
         for patch in [{"id": "../other"}, {"mode": "unknown"}, {"enabled": True},
+                      {"device": None}, {"device": "tunnelde.vault.device.v1:" + HOST},
                       {"device": "other"}, {"migration": {}}, {"version": 2}]:
             with self.subTest(patch=patch), self.assertRaises(ValueError):
                 self.db.execute("UPDATE vault_security SET configuration=?", (json.dumps({**config, **patch}),))
                 read_records(self.db, HOST, identity_only=True)
-        self.db.execute("UPDATE vault_security SET configuration=?", (json.dumps({**config, "mode": "original"}),))
+        self.db.execute("UPDATE vault_security SET configuration=?", (json.dumps({**config, "mode": "original", "device": None}),))
         self.assertEqual(read_records(self.db, HOST, identity_only=True)["credentialIdentity"],
                          {"kind": "immutable", "id": ITEM})
 
