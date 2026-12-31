@@ -1,5 +1,6 @@
 use super::*;
 use std::process::{Child, Command, Stdio};
+use std::time::Duration;
 
 pub(super) struct Fixture(pub(super) PathBuf);
 impl Fixture {
@@ -231,6 +232,25 @@ fn real_process_owner_blocks_overlaps_until_exit_or_crash() {
         let reused = f.acquire(&[root]).unwrap();
         drop(reused);
     }
+}
+
+#[test]
+fn restart_waits_for_a_retiring_process_to_release_the_same_home() {
+    let f = Fixture::new();
+    let home = f.0.join("home");
+    let mut previous = Worker::start_mode(&f, &home, true);
+    // The updater starts its successor before the old process has fully exited.
+    let startup = std::thread::scope(|scope| {
+        scope.spawn(move || {
+            std::thread::sleep(Duration::from_millis(150));
+            previous.finish();
+        });
+        crate::storage::ownership::initialize(home.clone(), f.0.join("next-logs"), None)
+    });
+    let (_, owner) = startup.unwrap();
+    assert!(Lease::acquire(&home).is_err_and(|e| e.kind() == io::ErrorKind::WouldBlock));
+    drop(owner);
+    Lease::acquire(&home).unwrap();
 }
 
 #[test]
