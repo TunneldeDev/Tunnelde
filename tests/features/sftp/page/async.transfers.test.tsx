@@ -80,6 +80,7 @@ describe("SftpPage asynchronous interactions", () => {
 
   it("shows a background task for a move within the same remote filesystem", async () => {
     fsMock.list.mockImplementation(async (source: FsSource, path?: string | null) => {
+      if (source.kind === "remote" && path === "/srv/app/archive") return { path, entries: [] };
       if (source.kind === "remote")
         return {
           path: path ?? "/srv/app",
@@ -87,7 +88,7 @@ describe("SftpPage asynchronous interactions", () => {
             ...remoteListing.entries,
             {
               name: "archive",
-              path: "/srv/archive",
+              path: "/srv/app/archive",
               isDir: true,
               isHidden: false,
               size: 0,

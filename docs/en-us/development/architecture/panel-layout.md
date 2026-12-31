@@ -48,6 +48,8 @@ rather than implementing another pointer listener or persistence mechanism.
 
 ## Integrated workbench panels
 
+New tabs use the shared insertion boundary's replaceable preview default. A forwarding host opens in that preview slot. Double-clicking its tab or selecting Keep open retains it. Resource-owning sessions, file editors and materialized sidebars explicitly request retained tabs. Existing restored tabs preserve their saved preview state.
+
 `WorkbenchPanel` is the default container for built-in and contributed sidebar
 views. It composes shared chrome, movement controls, a presentation store and the
 floating geometry primitive. Business code supplies content and optional
@@ -160,8 +162,10 @@ schedule bounded native checkpoints. Never acknowledge a spinner/empty shell.
 The private native control grammar is closed. Model publication is coordinator-
 only; reads require an exact current lease or an active staged-destination offer.
 Metadata/events contain no model, credential draft or document token. Satellite
-application IPC is default-deny. Closed task/disconnect action requests are
-admitted using the exact source document/lease, then claimed once by main. Task
+application IPC is default-deny. Task, disconnect and reconnect requests are
+admitted using the exact source document/lease, then claimed once by main.
+Reconnect carries only the ended session ID. Main rechecks history and the saved
+destination after revealing its window and owns all trust and credential prompts. Task
 callbacks never leave the singleton registry; incarnation tickets fence replaced
 sources without invalidating buttons on every progress frame. Queued work may be
 cancelled or expire; claimed resource work retains its migration fence until main
@@ -835,7 +839,7 @@ shared data/action transports and provider handles still require their own gates
 > Capture an unsaved draft without triggering save/reconnect; do not restore it to another host or replay an in-flight save.
 >
 > - !check [web-tests](../../../../tests/features/forwarding/ForwardingViewState.test.tsx)
->   - !case `captures external host selection and incomplete rule fields without saving or reconnecting`
+>   - !case `opens a dedicated workspace tab without storing selection in the forwarding list panel`
 >   - !case `does not restore another host's rule or group draft into the destination host`
 >   - !case `rejects group work in flight rather than replaying its save in a destination`
 
@@ -1629,6 +1633,12 @@ bounded in-memory handoff buffer, not persistent terminal-history storage.
 
 ### Production terminal native-window adapter
 
+Main keeps a terminal alias on the open workspace tab and projects it separately from the
+session title. The satellite sends only `setAlias` and a single line of up to 64 UTF-16 code
+units under that tab's lease. An empty alias clears it. A staged, moving or retired renderer
+cannot submit edits. Workspace serialization and the public workspace title keep the default
+name. Quick access presents the alias and the host name as display text.
+
 Builtin terminal tabs now use the same production renderer in main and satellite
 windows. Main binds an existing PTY before first render, publishes explicit
 read-only session/preferences, and retains display metadata after shell exit until
@@ -1645,6 +1655,11 @@ interface provider currently blocks outgoing native moves; returning to main is
 always allowed. Selection changes while away show an explicit recovery banner,
 not a silently substituted provider. General public nativeWindows discovery stays
 false.
+
+On Windows a focused terminal routes tab shortcuts through the current window.
+The satellite uses its projected bindings and visible local group. Its close
+shortcut returns the panel to main under the current lease, like the tab button.
+It cannot invoke main workbench commands or disconnect the PTY.
 
 Isolated macOS acceptance used the actual SatelliteApp and a local SSH server:
 one authentication and one shell across native roundtrip, partial command input

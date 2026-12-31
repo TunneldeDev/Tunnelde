@@ -1,4 +1,6 @@
-import { matchesCommand, type ShortcutOverrides } from "@/lib/keyboard/registry";
+import type { ShortcutKey } from "@/lib/keyboard/plan";
+import type { ShortcutRules } from "@/lib/keyboard/rules";
+import { matchesCommand, shortcutMatches, type ShortcutOverrides } from "@/lib/keyboard/registry";
 
 const sequences = {
   "terminal.lineStart": { bytes: "\x01", enhanced: true },
@@ -8,6 +10,39 @@ const sequences = {
   "terminal.deleteLineStart": { bytes: "\x15", enhanced: true },
   "terminal.deleteLineEnd": { bytes: "\x0b", enhanced: true },
 } as const;
+
+export const terminalShortcutIds = [
+  "terminal.selectAll",
+  "terminal.paste",
+  "terminal.copy",
+  ...Object.keys(sequences),
+];
+
+/** Without a selection some TUIs own copy. A preview has no live mouse mode. */
+export function terminalCopyAllowed(
+  event: ShortcutKey,
+  mac: boolean,
+  selected: boolean,
+  mouseTracking?: boolean,
+): boolean | undefined {
+  if (selected) return true;
+  if (!mac && event.ctrlKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === "c")
+    return false;
+  return mouseTracking === undefined ? undefined : !mouseTracking;
+}
+
+export function terminalBindingCustomized(
+  event: ShortcutKey,
+  id: string,
+  settings: { keyboardShortcuts: ShortcutOverrides; shortcutRules: ShortcutRules },
+) {
+  return (
+    Object.hasOwn(settings.keyboardShortcuts, id) ||
+    Object.keys(settings.shortcutRules?.[id] ?? {}).some((binding) =>
+      shortcutMatches(event, binding),
+    )
+  );
+}
 
 /** Translate desktop editing gestures to terminal input, not bracketed paste.
  * Defaults are macOS-only; overrides remain available on every platform.

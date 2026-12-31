@@ -8,9 +8,15 @@ import {
 import type { Terminal } from "@xterm/xterm";
 import type { TerminalViewServices } from "./terminalViewServices";
 
-import { shortcutMatches } from "@/lib/keyboard/registry";
+import { isMacKeyboard } from "@/lib/keyboard/registry";
+import { terminalWindowTabCommands } from "@/lib/keyboard/tabNavigation";
 import type { RefObject } from "react";
-import { terminalSequenceFor } from "./terminalKeyboard";
+import {
+  terminalBindingCustomized,
+  terminalCopyAllowed,
+  terminalSequenceFor,
+  terminalShortcutIds,
+} from "./terminalKeyboard";
 import { terminalUsesEnhancedKeyboard } from "./terminalState";
 
 export function bindTerminalKeys({
@@ -34,21 +40,11 @@ export function bindTerminalKeys({
   isDisposed: () => boolean;
   isEnded: () => boolean;
 }) {
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const mac = isMacKeyboard();
   const terminalCandidates = (event: KeyboardEvent) =>
     scopedShortcutCandidates(
       event,
-      [
-        "terminal.selectAll",
-        "terminal.paste",
-        "terminal.copy",
-        "terminal.lineStart",
-        "terminal.lineEnd",
-        "terminal.wordLeft",
-        "terminal.wordRight",
-        "terminal.deleteLineStart",
-        "terminal.deleteLineEnd",
-      ],
+      terminalShortcutIds,
       (id) => {
         if (isDisposed()) return false;
         if (id === "terminal.selectAll") {
@@ -56,11 +52,13 @@ export function bindTerminalKeys({
           return true;
         }
         if (id === "terminal.copy") {
-          const plainControlC =
-            event.ctrlKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === "c";
           if (
-            (plainControlC && !mac && !instance.hasSelection()) ||
-            (!instance.hasSelection() && instance.modes.mouseTrackingMode !== "none")
+            !terminalCopyAllowed(
+              event,
+              mac,
+              instance.hasSelection(),
+              instance.modes?.mouseTrackingMode !== "none",
+            )
           )
             return false;
           copy();
@@ -72,11 +70,7 @@ export function bindTerminalKeys({
           return true;
         }
         const settings = serviceRef.current.settings.read();
-        const customized =
-          Object.hasOwn(settings.keyboardShortcuts, id) ||
-          Object.keys(settings.shortcutRules?.[id] ?? {}).some((binding) =>
-            shortcutMatches(event, binding),
-          );
+        const customized = terminalBindingCustomized(event, id, settings);
         const sequence = terminalSequenceFor(
           id,
           terminalUsesEnhancedKeyboard(instance),
@@ -94,17 +88,21 @@ export function bindTerminalKeys({
   const routeScoped = (event: KeyboardEvent) => {
     const previous = routed.get(event);
     if (previous) return previous;
+    const { runTabCommand, settings } = serviceRef.current;
+    const { keyboardShortcuts, shortcutRules } = settings.read();
     const result =
       event.defaultPrevented ||
       event.isComposing ||
       event.keyCode === 229 ||
       serviceRef.current.dialogOpen()
         ? { handled: false, consumed: false }
-        : executeShortcutCandidates(
-            event,
-            terminalCandidates(event),
-            serviceRef.current.settings.read().shortcutRules,
-          );
+        : runTabCommand && event.target instanceof Element
+          ? dispatchShortcuts(event, true, {
+              keyboardShortcuts,
+              shortcutRules,
+              workbench: { ids: terminalWindowTabCommands, run: runTabCommand },
+            })
+          : executeShortcutCandidates(event, terminalCandidates(event), shortcutRules);
     routed.set(event, result);
     return result;
   };
@@ -144,15 +142,19 @@ export function bindTerminalKeys({
       event.getModifierState("AltGraph")
     )
       return true;
+    const { runTabCommand, settings } = serviceRef.current;
+    const { keyboardShortcuts, shortcutRules } = settings.read();
     const result = serviceRef.current.isolatedShortcuts
       ? routeScoped(event)
       : event.target instanceof Element
-        ? dispatchShortcuts(event)
-        : executeShortcutCandidates(
-            event,
-            terminalCandidates(event),
-            serviceRef.current.settings.read().shortcutRules,
-          );
+        ? runTabCommand
+          ? dispatchShortcuts(event, true, {
+              keyboardShortcuts,
+              shortcutRules,
+              workbench: { ids: terminalWindowTabCommands, run: runTabCommand },
+            })
+          : dispatchShortcuts(event)
+        : executeShortcutCandidates(event, terminalCandidates(event), shortcutRules);
     if (!result.handled && acceptSuggestion(event)) return false;
     return !result.consumed;
   });

@@ -602,6 +602,12 @@ The bottom-left connection count appears beside the saved host count. Click it f
 session count and each session's purpose (terminal, background or forwarding), address,
 connection time and session ID. Multiple connections to the same host appear separately.
 
+To open a fresh terminal after a disconnect, click the connection count, expand
+**Recently ended** and choose **Reconnect**. This is available during the current app
+run for saved SSH terminals whose username, address and port still match. Follow any
+sign-in or host key prompts in the main window. The new session starts with an empty
+terminal and does not replay commands from the previous session.
+
 ## SSHFS plugins
 
 The desktop provides native mount APIs that compatible plugins can use. Install a
@@ -649,6 +655,10 @@ with a source switch. Local text is bounded to 512 KiB and remote text to the ex
 2 MiB read limit. Unsupported or binary files report a preview error. Remote previews
 use the selected pane's SSH session. Close returns focus to the file list; the footer
 can open a local file with the OS or edit the selected text file.
+
+The first time you view source code or rendered Markdown in a window, a loading
+message may appear briefly. If the viewer fails to load, choose **Retry** in the
+preview to try again without reopening the file.
 
 Install a compatible preview provider from the marketplace for images, audio,
 video, PDF and other supported formats. Provider runtime and permission requirements

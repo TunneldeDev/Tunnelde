@@ -91,6 +91,22 @@ describe("shortcut routing", () => {
       element.remove();
     }
   });
+  it("keeps a consumed key release out of the terminal focused by a tab switch", () => {
+    const first = document.createElement("div");
+    const next = document.createElement("div");
+    first.className = next.className = "terminal-host";
+    const unbind = bindShortcutProvider(first, () => [candidate("tab.next")]);
+    const releases: boolean[] = [];
+    next.addEventListener("keyup", (key) => releases.push(consumeShortcutRelease(key)));
+    try {
+      first.dispatchEvent(event());
+      fireEvent.keyUp(next, { key: "j" });
+      fireEvent.keyUp(next, { key: "j" });
+      expect(releases).toEqual([true, false]);
+    } finally {
+      unbind();
+    }
+  });
   it("orders all conflicts by descending priority and preserves ties", () => {
     const order: string[] = [];
     const candidates = ["a", "b", "c"].map((id) =>

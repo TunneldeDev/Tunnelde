@@ -12,6 +12,14 @@ import time
 import traceback
 
 
+def read_visible_text(execute, image, role, expected):
+    # A complete window contains scattered labels across panes. Only a cropped
+    # control can be treated as a single block of text.
+    segmentation = '11' if role == 'frame' else '6'
+    text = execute(['tesseract', str(image), 'stdout', '--psm', segmentation]).stdout
+    return text, expected.lower() in ' '.join(text.lower().split())
+
+
 def main():
     # Repeat the boundary before importing desktop libraries or launching an App.
     assert sys.platform == 'linux'
@@ -113,8 +121,7 @@ def main():
             execute(['convert', str(control), '-resize', '300%', '-colorspace', 'Gray',
                      *(['-negate'] if light_text else []), '-auto-level',
                      '-bordercolor', 'white', '-border', '10', str(ocr)])
-            text = execute(['tesseract', str(ocr), 'stdout', '--psm', '6']).stdout
-            expected_visible = (expected_text or prefix).lower() in ' '.join(text.lower().split())
+            text, expected_visible = read_visible_text(execute, ocr, role, expected_text or prefix)
             samples.append(dict(colors=colors, bounds=crop, text=text,
                                 expectedVisible=expected_visible))
             # Accessibility and paint can advance at different times. Colors from

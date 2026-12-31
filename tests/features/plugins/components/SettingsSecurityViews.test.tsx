@@ -3,6 +3,7 @@ import { readStylesheet } from "../../../support/readStylesheet";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n/i18n";
+import { getLocalDiagnostics } from "@/lib/diagnostics";
 import {
   PluginSecuritySectionView,
   type PluginSecurityData,
@@ -139,6 +140,15 @@ describe("security and Node runtime independent settings renderers", () => {
     expect(owner.services.useBusyGuard).toHaveBeenCalledWith(true);
     fireEvent.click(screen.getByRole("button", { name: i18n.t("pluginSecurity.dismiss") }));
     expect(owner.services.dismissRecovery).toHaveBeenCalledOnce();
+  });
+
+  it("renders the system runtime consent hint without emitting diagnostics on each render", () => {
+    const owner = runtimeFixture();
+    const before = getLocalDiagnostics();
+    const view = render(<NodeRuntimeSectionView services={owner.services} />);
+    view.rerender(<NodeRuntimeSectionView services={owner.services} />);
+    expect(screen.getByText(i18n.t("node.consentRequired"))).toBeTruthy();
+    expect(getLocalDiagnostics()).toBe(before);
   });
 
   it("does not install or approve a detected system runtime until owner confirmation", async () => {

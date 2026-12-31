@@ -17,6 +17,7 @@ import { PluginPermissionList } from "./PluginPermissionList";
 import { PluginError } from "../views/components/PluginError";
 import { PluginThemes } from "./PluginThemes";
 import { PluginFileIconThemes } from "./PluginFileIconThemes";
+import { PluginApplicationIcons } from "./PluginApplicationIcons";
 import { PluginMarkdown } from "../views/components/PluginMarkdown";
 import { PluginRestrictedAction } from "./PluginSecuritySection";
 import { PluginCommandResult } from "../commands/components/PluginCommandResult";
@@ -159,7 +160,17 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
           </Button>
         ) : null}
         {installed && !own ? (
-          <p className="settings-message">{t("market.sourceConflict")}</p>
+          <>
+            <p className="settings-message">{t("market.sourceConflict")}</p>
+            <Button
+              leading={<ExternalLink size={13} />}
+              onClick={() =>
+                useWorkspace.getState().openPluginDetail("local", pluginId, installed.name)
+              }
+            >
+              {t("market.manageInstalled")}
+            </Button>
+          </>
         ) : null}
         {canUpdate && entry && source ? (
           <Button
@@ -337,6 +348,9 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
                 ...(installed.fileIconThemes ?? []).map(
                   (item) => `${t("settings.fileIconTheme")}: ${item.name}`,
                 ),
+                ...(installed.applicationIcons ?? []).map(
+                  (item) => `${t("settings.applicationIcon")}: ${item.name}`,
+                ),
                 ...(installed.filePreviews ?? []).map(
                   (item) => `${t("preview.providers")}: ${item.name}`,
                 ),
@@ -360,6 +374,9 @@ export function PluginDetailPage({ sourceId, pluginId }: { sourceId: string; plu
       ) : null}
       {own && enabled && installed.fileIconThemes?.length ? (
         <PluginFileIconThemes plugin={installed} disabled={busy || !!task} />
+      ) : null}
+      {own && enabled && installed.applicationIcons?.length ? (
+        <PluginApplicationIcons plugin={installed} disabled={busy || !!task} />
       ) : null}
       {own && enabled && installed.filePreviews?.length ? (
         <section className="plugin-detail__themes" aria-label={t("preview.providers")}>

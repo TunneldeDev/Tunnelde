@@ -1,6 +1,6 @@
 import { openHostEditor } from "@/store/workspace/hostEditor";
-import { brandMark } from "@/lib/brand";
-import { Cable, Download, Plus, Settings as SettingsIcon } from "lucide-react";
+import { useApplicationIcon } from "@/lib/prefs/applicationIcon";
+import { BookOpen, Cable, Download, Plus, Settings as SettingsIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,10 +10,12 @@ import { useDialogs } from "@/store/ui/dialogs";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
+import { openTour } from "@/features/tour/state";
 import { SshConfigImportDialog } from "./SshConfigImportDialog";
 
 export function WelcomePage() {
   const { t } = useTranslation();
+  const applicationIcon = useApplicationIcon();
   const [importing, setImporting] = useState(false);
   const openMethods = useDialogs((state) => state.openConnectionMethods);
   const openPage = useWorkspace((state) => state.openPage);
@@ -40,7 +42,7 @@ export function WelcomePage() {
       <div className="welcome__inner">
         <img
           className="welcome__mark"
-          src={brandMark}
+          src={applicationIcon}
           width={84}
           height={84}
           alt=""
@@ -53,7 +55,7 @@ export function WelcomePage() {
           <Button variant="primary" leading={<Plus size={14} />} onClick={() => openHostEditor()}>
             {t("welcome.newHost")}
           </Button>
-          <Button leading={<Cable size={14} />} onClick={openMethods}>
+          <Button data-tour="quick-connect" leading={<Cable size={14} />} onClick={openMethods}>
             {t("connectionMethods.title")}
           </Button>
           <Button
@@ -64,6 +66,10 @@ export function WelcomePage() {
             {t("welcome.settings")}
           </Button>
         </div>
+
+        <Button variant="ghost" leading={<BookOpen size={15} />} onClick={openTour}>
+          {t("tour.title")}
+        </Button>
 
         <div className="welcome__import">
           <p>{t("sshImport.welcome")}</p>

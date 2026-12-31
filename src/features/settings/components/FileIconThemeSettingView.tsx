@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Select } from "@/components/ui/form/Select";
+import type { PluginInfo } from "@/lib/api/types";
+
+type PluginAssetSource = Pick<PluginInfo, "id" | "name" | "enabled" | "fileIconThemes">;
 
 export function FileIconThemeSettingView({
   value,
@@ -29,4 +32,26 @@ export function FileIconThemeSettingView({
       onChange={onChange}
     />
   );
+}
+
+export function FileIconThemeSettingFromPlugins({
+  plugins,
+  ...props
+}: {
+  plugins: readonly PluginAssetSource[];
+  value: string;
+  descriptionId: string;
+  onChange: (value: string) => void;
+}) {
+  const themes = plugins
+    .filter((plugin) => plugin.enabled !== false)
+    .flatMap((plugin) =>
+      (plugin.fileIconThemes ?? []).map((theme) => ({
+        id: `${plugin.id}:${theme.id}`,
+        name: theme.name,
+        plugin: plugin.name,
+      })),
+    )
+    .sort((a, b) => a.id.localeCompare(b.id));
+  return <FileIconThemeSettingView {...props} themes={themes} />;
 }

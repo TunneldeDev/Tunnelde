@@ -10,7 +10,7 @@ import type {
  * a satellite just to render a connection prompt. */
 export type ConnectionPromptHost = Pick<
   Host,
-  "id" | "name" | "host" | "port" | "username" | "authMethod"
+  "id" | "name" | "host" | "port" | "username" | "authMethod" | "protocol"
 > & { source?: boolean };
 export function connectionPromptHost({
   id,
@@ -19,9 +19,19 @@ export function connectionPromptHost({
   port,
   username,
   authMethod,
+  protocol,
   source,
 }: Host): ConnectionPromptHost {
-  return { id, name, host, port, username, authMethod, ...(source ? { source: true } : {}) };
+  return {
+    id,
+    name,
+    host,
+    port,
+    username,
+    authMethod,
+    ...(protocol ? { protocol } : {}),
+    ...(source ? { source: true } : {}),
+  };
 }
 export type PromptCredentials = NonNullable<SshConnectRequest["jumpCredentials"]>;
 

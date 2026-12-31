@@ -54,7 +54,7 @@ function branded(protocol: "codex" | "claude-code" | "pi", title: string): Plugi
 }
 
 describe("plugin chat presentation and controls", () => {
-  it("retains a thinking-only response after completion", () => {
+  it("retains a thinking-only response after completion", async () => {
     render(
       <PluginChat
         pluginId="assistant"
@@ -76,6 +76,7 @@ describe("plugin chat presentation and controls", () => {
       />,
     );
     expect(screen.getByText("Activity")).toBeTruthy();
+    await act(() => vi.dynamicImportSettled());
     expect(screen.getByText("Thought summary")).toBeTruthy();
   });
   it("lists live SSH machines independently of model profiles and keeps the composer draft", async () => {

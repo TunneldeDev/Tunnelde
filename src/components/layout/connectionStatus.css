@@ -196,3 +196,6 @@
 .connection-list__heading > .connection-list__identity {
   flex: 1;
 }
+.connection-list__heading[data-ended] > .connection-list__identity {
+  flex-basis: min(160px, 100%);
+}

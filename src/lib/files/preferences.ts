@@ -1,14 +1,13 @@
-import { habitStorage } from "@/lib/habits/storage";
+import { FILE_VIEW_HABIT_PREFIX, habitStorage } from "@/lib/habits/storage";
 import { FILE_COLUMNS, normalizeFileColumns, type FileViewPreferences } from "./view";
 
-const PREFIX = "tunnelde:file-view:v1:";
 const MAX_ENTRIES = 128;
 export const fileViewPreferenceKey = (
   windowLabel: string,
   owner: string,
   pane: string,
   source: string,
-) => PREFIX + JSON.stringify([windowLabel, owner, pane, source]);
+) => FILE_VIEW_HABIT_PREFIX + JSON.stringify([windowLabel, owner, pane, source]);
 
 export function readFileViewPreferences(
   key: string,
@@ -65,7 +64,10 @@ export function readFileViewPreferences(
 export function writeFileViewPreferences(key: string, view: FileViewPreferences): void {
   try {
     habitStorage.setItem(key, JSON.stringify({ view, updatedAt: Date.now() }));
-    const keys = Object.keys(localStorage).filter((item) => item.startsWith(PREFIX));
+    // Only per-pane layout entries participate in the view cache's eviction.
+    const keys = Object.keys(localStorage).filter((item) =>
+      item.startsWith(`${FILE_VIEW_HABIT_PREFIX}[`),
+    );
     if (keys.length <= MAX_ENTRIES) return;
     const oldest = keys
       .filter((item) => item !== key)

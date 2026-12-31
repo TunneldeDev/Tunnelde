@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       architecture:
-        description: macOS target to compare on macos-latest
+        description: macOS target to cross-compile on Ubuntu
         type: choice
         options: [aarch64, x86_64]
         default: aarch64
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   measure:
     name: Measure ${{ matrix.variant }}
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +33,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           targets: ${{ inputs.architecture }}-apple-darwin
+      - uses: ./.github/actions/setup-osxcross
       - name: Configure baseline
         env:
           VARIANT: ${{ matrix.variant }}
@@ -55,7 +56,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-          shared-key: macos-${{ inputs.architecture }}-build
+          shared-key: linux-macos-cross-build
           cache-on-failure: true
           # Only the production configuration may update the main-branch cache.
           save-if: ${{ github.ref == 'refs/heads/main' && matrix.variant == 'rlib-only' }}

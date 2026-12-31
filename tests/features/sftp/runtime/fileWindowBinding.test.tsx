@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { render, screen, waitFor, act, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, act, cleanup, fireEvent, within } from "@testing-library/react";
 const { onTransfer, onNative } = vi.hoisted(() => ({
   onTransfer: vi.fn().mockResolvedValue(vi.fn()),
   onNative: vi.fn().mockResolvedValue(vi.fn()),
@@ -10,6 +10,7 @@ vi.mock("@tauri-apps/api/webview", () => ({
   getCurrentWebview: () => ({ onDragDropEvent: vi.fn().mockResolvedValue(vi.fn()) }),
 }));
 import { createFileWindowBinding } from "@/features/sftp/runtime/fileWindowBinding";
+import { ConfirmDialogHost } from "@/components/ui/overlay/ConfirmDialogHost";
 import { SftpPageView } from "@/features/sftp/components/SftpPageView";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/state/viewState";
 import { useWindowViews, type WindowViewRecord } from "@/lib/panels/native/windowViews";
@@ -89,6 +90,7 @@ function fixture(staged = false, initial?: unknown) {
         fileSessionIds: [],
       },
       sessions: [],
+      directoryFavorites: {},
       clip: null,
       preferences: filePagePreferenceProjection(DEFAULT_SETTINGS),
       shortcuts: { keyboardShortcuts: {}, shortcutRules: {} },
@@ -294,23 +296,76 @@ it("releases a completed cut subscription exactly once and ignores repeated even
   expect(unlisten).toHaveBeenCalledOnce();
   expect(done).toHaveBeenCalledOnce();
 });
+it("skips a conflicting cut through the independent file window and leaves it on the clipboard", async () => {
+  const f = fixture();
+  const model: FileWindowModel = {
+    ...f.model,
+    files: {
+      ...f.model.files,
+      clip: {
+        source: { kind: "local" },
+        action: "cut",
+        items: [
+          { name: "file.txt", path: "/source/file.txt", isDir: false },
+          { name: "new.txt", path: "/source/new.txt", isDir: false },
+        ],
+      },
+    },
+  };
+  f.binding.update(model);
+  render(
+    <PanelViewStateScope controller={f.controller}>
+      <SftpPageView {...model.files.props} services={f.binding.services} />
+      <ConfirmDialogHost />
+    </PanelViewStateScope>,
+  );
+  await screen.findByText("file.txt");
+  fireEvent.keyDown(screen.getByRole("listbox"), { key: "v", metaKey: true });
+  const dialog = await screen.findByRole("dialog", { name: "Items with the same name" });
+  expect(f.client.control).toHaveBeenCalledWith({ action: "beginInteraction", lease: f.lease });
+  expect(f.client.files.rename).not.toHaveBeenCalled();
+  await act(async () =>
+    fireEvent.click(within(dialog).getByRole("button", { name: "Skip existing and continue" })),
+  );
+  expect(f.client.files.rename).toHaveBeenCalledExactlyOnceWith(
+    f.lease,
+    { kind: "local" },
+    "/source/new.txt",
+    "/qa/new.txt",
+    false,
+  );
+  expect(f.binding.services.getState().clip?.items.map(({ path }) => path)).toEqual([
+    "/source/file.txt",
+  ]);
+  expect(f.client.files.transfer).not.toHaveBeenCalled();
+  expect(f.client.control).toHaveBeenCalledWith({
+    action: "endInteraction",
+    lease: f.lease,
+    id: "interaction",
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
 it("holds an exact native interaction throughout confirmation and closes its own dialog on disposal", async () => {
   const f = fixture(),
-    confirm = vi.fn();
+    confirm = vi.fn(),
+    skip = vi.fn();
   f.binding.services.confirm({
     title: "Delete",
     body: "file",
     confirmLabel: "Delete",
     onConfirm: confirm,
+    alternative: { label: "Skip existing", onSelect: skip },
   });
   await waitFor(() => expect(useDialogs.getState().dialog.kind).toBe("confirm"));
   expect(f.client.control).toHaveBeenCalledWith({ action: "beginInteraction", lease: f.lease });
   const dialog = useDialogs.getState().dialog;
   expect(dialog.kind).toBe("confirm");
-  f.replace({ moving: true });
-  if (dialog.kind === "confirm")
-    await expect(dialog.onConfirm()).rejects.toThrow("panel.window.staleOwner");
+  f.replace({ lease: { ...f.lease, generation: f.lease.generation + 1 } });
+  if (dialog.kind !== "confirm") throw new Error("Expected confirmation");
+  await expect(dialog.onConfirm()).rejects.toThrow("panel.window.staleOwner");
+  await expect(dialog.alternative?.onSelect()).rejects.toThrow("panel.window.staleOwner");
   expect(confirm).not.toHaveBeenCalled();
+  expect(skip).not.toHaveBeenCalled();
   act(() => f.binding.dispose());
   expect(useDialogs.getState().dialog.kind).toBe("none");
   expect(f.client.control).toHaveBeenLastCalledWith({

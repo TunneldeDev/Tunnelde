@@ -57,7 +57,7 @@
             "integration_id": 15368
           },
           {
-            "context": "macOS application check",
+            "context": "macOS cross-compilation",
             "integration_id": 15368
           }
         ]

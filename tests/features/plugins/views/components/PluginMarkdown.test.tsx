@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import "@/i18n/i18n";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import formatterReadme from "../../../../fixtures/plugin-readme.md?raw";
 import { PluginMarkdown } from "@/features/plugins/views/components/PluginMarkdown";
@@ -13,9 +14,10 @@ beforeEach(() => {
 });
 
 describe("plugin README Markdown", () => {
-  it("renders the real JSON Formatter README as headings, paragraphs and inline-code commands", () => {
+  it("renders the real JSON Formatter README as headings, paragraphs and inline-code commands", async () => {
     const { container } = render(<PluginMarkdown source={formatterReadme} />);
-    expect(screen.getByRole("heading", { level: 1, name: "JSON Formatter" })).toBeTruthy();
+    await act(() => vi.dynamicImportSettled());
+    expect(await screen.findByRole("heading", { level: 1, name: "JSON Formatter" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Commands" })).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(container.querySelector("li code")?.textContent).toBe("pretty");
@@ -23,7 +25,7 @@ describe("plugin README Markdown", () => {
     expect(container.textContent).not.toContain("`pretty`");
   });
 
-  it("renders GFM tables, task lists, nested lists, emphasis and fenced code", () => {
+  it("renders GFM tables, task lists, nested lists, emphasis and fenced code", async () => {
     const source = [
       "# Guide",
       "",
@@ -47,7 +49,7 @@ describe("plugin README Markdown", () => {
       "> A useful note.",
     ].join("\n");
     const { container } = render(<PluginMarkdown source={source} />);
-    expect(screen.getByRole("table")).toBeTruthy();
+    expect(await screen.findByRole("table")).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Feature" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "Pending Done" })).toBeTruthy();
     expect(container.querySelector("del")?.textContent).toBe("Pending");
@@ -67,9 +69,9 @@ describe("plugin README Markdown", () => {
     expect(container.querySelector("script")).toBeNull();
   });
 
-  it("keeps copyable external hrefs but opens clicks through the application browser command", () => {
+  it("keeps copyable external hrefs but opens clicks through the application browser command", async () => {
     render(<PluginMarkdown source="[Docs](https://example.org/docs) and <https://nodejs.org/>" />);
-    const docs = screen.getByRole("link", { name: "Docs" });
+    const docs = await screen.findByRole("link", { name: "Docs" });
     expect(docs.getAttribute("href")).toBe("https://example.org/docs");
     expect(fireEvent.click(docs)).toBe(false);
     expect(mock.open).toHaveBeenLastCalledWith("https://example.org/docs");
@@ -81,13 +83,14 @@ describe("plugin README Markdown", () => {
     expect(mock.open).toHaveBeenLastCalledWith("https://nodejs.org/");
   });
 
-  it("scrolls fragment links to a heading inside the current README", () => {
+  it("scrolls fragment links to a heading inside the current README", async () => {
     const { container } = render(
       <>
         <PluginMarkdown source={"## Setup guide\n\nOutside"} />
         <PluginMarkdown source={"[Jump](#setup-guide)\n\n## Setup guide"} />
       </>,
     );
+    await screen.findByRole("link", { name: "Jump" });
     const readmes = container.querySelectorAll(".plugin-markdown");
     const target = within(readmes[1] as HTMLElement).getByRole("heading", { name: "Setup guide" });
     const scroll = vi.fn();
@@ -97,7 +100,7 @@ describe("plugin README Markdown", () => {
     expect(mock.open).not.toHaveBeenCalled();
   });
 
-  it("does not inject raw HTML, execute unsafe URL schemes or request remote images", () => {
+  it("does not inject raw HTML, execute unsafe URL schemes or request remote images", async () => {
     const source = [
       "<script>window.__pluginPwned = true</script>",
       "",
@@ -110,16 +113,16 @@ describe("plugin README Markdown", () => {
       "![Descriptive image text](https://tracking.example/second-pixel)",
     ].join("\n");
     const { container } = render(<PluginMarkdown source={source} />);
+    expect(await screen.findByText("Descriptive image text")).toBeTruthy();
     expect(container.querySelector("script,img,iframe,object,embed")).toBeNull();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
-    expect(screen.getByText("Descriptive image text")).toBeTruthy();
     expect(mock.open).not.toHaveBeenCalled();
   });
 
   it("reports failures from the existing external-link command", async () => {
     mock.open.mockRejectedValueOnce(new Error("Browser unavailable"));
     render(<PluginMarkdown source="[Docs](https://example.org/)" />);
-    fireEvent.click(screen.getByRole("link", { name: "Docs" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Docs" }));
     await vi.waitFor(() => expect(mock.toast).toHaveBeenCalledWith("Browser unavailable", "error"));
   });
 });

@@ -23,7 +23,9 @@ generated release promotion targets `main`, where **Create a merge commit** is t
    starts the exact-head PR CI matrix. Do not mark a draft ready while dev is still producing
    release-bound changes.
 3. Use **Prepare Beta → Run workflow** on `dev` to select an unpublished snapshot. For a new
-   milestone, CI tests the selected `dev` commit on Linux, Windows and macOS in parallel. After
+   milestone, CI tests the selected `dev` commit on Linux and Windows and cross-compiles both
+   macOS targets on Linux. Linux also compiles the macOS Rust test harnesses but cannot execute
+   Mach-O tests. Native macOS Keychain and signing checks run during release packaging. After
    success, recheck both branch tips and the proposed tag, synchronize the four version files
    and CHANGELOG in a separate commit, then allocate the immutable `vX.Y.Z-beta.N` tag.
    A failed preflight consumes no number. An existing draft resumes with its original tag.
@@ -186,7 +188,7 @@ architecture, bundle identifier and pinned-certificate checks before publication
 or Windows draft recovery does not require the macOS credentials. Local development builds
 remain independent of release credentials.
 
-The macOS CI fixture uses only a random temporary Keychain and synthetic credentials. It rebuilds
+The macOS release packaging job runs a fixture that uses only a random temporary Keychain and synthetic credentials. It rebuilds
 an executable, verifies that the same signer retains access with interaction disabled, then
 checks that an ad-hoc replacement loses access. It restores the original Keychain search list
 and deletes its own fixture; it never reads application or login-Keychain credentials.
@@ -259,6 +261,9 @@ Stable publication rejects squash/rebase of a history-preserving preparation and
 that differs from the reviewed tree. The privileged policy workflow reads only commit metadata
 and trusted base-branch code, never executes contribution code.
 
+`pnpm install` installs a Husky `commit-msg` hook that runs the same subject validator locally.
+`--no-verify` skips only that local hook and does not change PR policy.
+
 Release collection reads the actual retained commit messages after either merge method, taking
 the highest semantic bump across the batch. Rebased commits are associated with their merged
 PR even when their SHA is not the PR's final merge SHA. CHANGELOG retains their individual
@@ -295,12 +300,19 @@ source; neither changes tags or rebuilds public packages. Development concurrenc
 release-PR maintenance; Beta and version publication have independent workflow groups.
 
 If only one platform failed, dispatch **Release → Run workflow** with the same
-`existing_tag` and change `platform` from `all` to the failed platform. Recovery
+`existing_tag` and change `platform` from `all` to the failed platform. If the shared
+macOS packaging job failed before uploading either architecture, select `macos-all`
+to rebuild both Mac packages and retain the Windows and Linux assets. Recovery
 uses the current workflow's dependency installer and recovery tooling, while the
 application is built from the immutable tag. Successful draft assets from other
 platforms are retained. Complete desktop assets, signatures and updater metadata
 are still verified before publication. Linux uses the same bounded source fallback
 as CI, retains APT signature verification, and restores the runner's source configuration.
+
+If GitHub cannot assign an Apple Silicon runner, enable `use_intel_macos_runner` when
+resuming the draft with **Release**. This switches the signing job to a hosted Intel
+Mac. The selected package architectures, native Keychain tests and signing checks
+stay the same.
 
 Compiler timings remain optional Actions artifacts, never public desktop
 release downloads. The plugin marketplace repository has its own independent release process.

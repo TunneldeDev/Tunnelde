@@ -6,6 +6,96 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.15.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.14.0...v2.15.0) - 2026-12-30
+
+### 更新概览 | Highlights
+
+- **forwarding:** add dedicated host panels
+- **forwarding:** separate forwarding host storage
+- **forwarding:** import multiple SSH hosts
+- **hosts:** support host and group reordering
+- **plugins:** add application icon packs and API
+
+<details open>
+<summary>详细变更 | Details (56)</summary>
+
+### 新增 | New
+
+- **forwarding:** add dedicated host panels ([#867](https://github.com/TunneldeDev/Tunnelde/pull/867)) @quyansiyuanwang
+- **forwarding:** separate forwarding host storage ([#873](https://github.com/TunneldeDev/Tunnelde/pull/873)) @quyansiyuanwang
+- **forwarding:** import multiple SSH hosts ([#880](https://github.com/TunneldeDev/Tunnelde/pull/880)) @quyansiyuanwang
+- **hosts:** support host and group reordering ([#884](https://github.com/TunneldeDev/Tunnelde/pull/884)) @quyansiyuanwang
+- **plugins:** add application icon packs and API ([#885](https://github.com/TunneldeDev/Tunnelde/pull/885)) @quyansiyuanwang
+- **ssh:** reconnect saved terminals from recently ended sessions ([#908](https://github.com/TunneldeDev/Tunnelde/pull/908)) @quyansiyuanwang
+- **sftp:** skip existing items in transfer batches ([#909](https://github.com/TunneldeDev/Tunnelde/pull/909)) @quyansiyuanwang
+- **sftp:** add saved remote folder favorites ([#910](https://github.com/TunneldeDev/Tunnelde/pull/910)) @quyansiyuanwang
+- **terminal:** add per-tab terminal aliases ([#912](https://github.com/TunneldeDev/Tunnelde/pull/912)) @quyansiyuanwang
+- **tour:** add searchable guided workbench tutorials ([#920](https://github.com/TunneldeDev/Tunnelde/pull/920)) @quyansiyuanwang
+
+### 改进 | Improved
+
+- **plugins:** move Quick Commands to standalone repository ([#871](https://github.com/TunneldeDev/Tunnelde/pull/871)) @quyansiyuanwang
+- **terminal:** skip ordinary output when tracking checkpoint sequences ([#901](https://github.com/TunneldeDev/Tunnelde/pull/901)) @quyansiyuanwang
+- **sftp:** reuse visible pane indexes for selection and navigation ([#903](https://github.com/TunneldeDev/Tunnelde/pull/903)) @quyansiyuanwang
+- **preview:** defer heavy renderers until panel activation ([#914](https://github.com/TunneldeDev/Tunnelde/pull/914)) @quyansiyuanwang
+
+### 修复 | Fix
+
+- **ci:** route Intel release builds to Intel macOS runner ([#866](https://github.com/TunneldeDev/Tunnelde/pull/866)) @quyansiyuanwang
+- **ci:** include CLI in cross-compiled macOS artifacts ([#872](https://github.com/TunneldeDev/Tunnelde/pull/872)) @quyansiyuanwang
+- **plugins:** restore uninstall access for local packages ([#874](https://github.com/TunneldeDev/Tunnelde/pull/874)) @quyansiyuanwang
+- **statusbar:** align adjacent bottom-bar buttons ([#870](https://github.com/TunneldeDev/Tunnelde/pull/870)) @quyansiyuanwang
+- **db:** preserve beta database migration order ([#875](https://github.com/TunneldeDev/Tunnelde/pull/875)) @quyansiyuanwang
+- **workspace:** default new tabs to replaceable previews ([#877](https://github.com/TunneldeDev/Tunnelde/pull/877)) @quyansiyuanwang
+- **forwarding:** restore host detail page spacing ([#878](https://github.com/TunneldeDev/Tunnelde/pull/878)) @quyansiyuanwang
+- **hosts:** tighten adjacent folder spacing ([#879](https://github.com/TunneldeDev/Tunnelde/pull/879)) @quyansiyuanwang
+- **forwarding:** add host editing and deletion actions ([#881](https://github.com/TunneldeDev/Tunnelde/pull/881)) @quyansiyuanwang
+- **terminal:** retain completion during repeated deletion ([#883](https://github.com/TunneldeDev/Tunnelde/pull/883)) @quyansiyuanwang
+- **deps:** bump tokio from 1.54.2 to 1.55.0 in src-tauri ([#887](https://github.com/TunneldeDev/Tunnelde/pull/887))
+- **deps:** bump chrono from 0.4.45 to 0.4.46 in src-tauri ([#888](https://github.com/TunneldeDev/Tunnelde/pull/888))
+- **deps:** bump uuid from 1.29.3 to 1.30.0 in src-tauri ([#889](https://github.com/TunneldeDev/Tunnelde/pull/889))
+- **deps:** bump ecdsa from 0.17.0 to 0.17.1 in src-tauri ([#890](https://github.com/TunneldeDev/Tunnelde/pull/890))
+- **deps:** bump getrandom from 0.4.3 to 0.4.4 in src-tauri ([#891](https://github.com/TunneldeDev/Tunnelde/pull/891))
+- **deps:** bump typescript-eslint from 8.76.0 to 8.77.0 in tooling ([#892](https://github.com/TunneldeDev/Tunnelde/pull/892))
+- **deps:** bump lucide-react from 1.90.0 to 1.96.0 ([#893](https://github.com/TunneldeDev/Tunnelde/pull/893))
+- **deps:** bump @types/node from 24.19.4 to 24.19.5 ([#894](https://github.com/TunneldeDev/Tunnelde/pull/894))
+- **deps:** bump zustand from 5.1.0 to 5.1.1 ([#895](https://github.com/TunneldeDev/Tunnelde/pull/895))
+- **deps:** bump playwright from 1.65.1 to 1.66.1 ([#896](https://github.com/TunneldeDev/Tunnelde/pull/896))
+- **ssh:** keep idle terminal sessions alive in the background ([#897](https://github.com/TunneldeDev/Tunnelde/pull/897)) @quyansiyuanwang
+- **history:** improve command list fit and feedback ([#902](https://github.com/TunneldeDev/Tunnelde/pull/902)) @quyansiyuanwang
+- **search:** keep filter suggestions visible during keyboard navigation ([#905](https://github.com/TunneldeDev/Tunnelde/pull/905)) @quyansiyuanwang
+- **search:** align long filter queries with the caret and IME ([#906](https://github.com/TunneldeDev/Tunnelde/pull/906)) @quyansiyuanwang
+- **shortcuts:** handle Windows tab commands in focused terminals ([#907](https://github.com/TunneldeDev/Tunnelde/pull/907)) @quyansiyuanwang
+- **settings:** preview detached terminal tab shortcuts ([#911](https://github.com/TunneldeDev/Tunnelde/pull/911)) @quyansiyuanwang
+- **deps:** patch minimatch, semver and ws in development tools ([#916](https://github.com/TunneldeDev/Tunnelde/pull/916)) @quyansiyuanwang
+- **deps:** use a patched HTML parser for jsdom tests ([#917](https://github.com/TunneldeDev/Tunnelde/pull/917)) @quyansiyuanwang
+- **plugins:** avoid logging runtime status during render ([#918](https://github.com/TunneldeDev/Tunnelde/pull/918)) @quyansiyuanwang
+- **storage:** persist forwarding habit keys ([#919](https://github.com/TunneldeDev/Tunnelde/pull/919)) @quyansiyuanwang
+- **settings:** find installed plugins without declared settings ([#921](https://github.com/TunneldeDev/Tunnelde/pull/921)) @quyansiyuanwang
+- **tour:** keep highlighted controls usable and stay on the current page ([#922](https://github.com/TunneldeDev/Tunnelde/pull/922)) @quyansiyuanwang
+
+### 构建 | Build
+
+- add experimental macOS DMG artifact ([#869](https://github.com/TunneldeDev/Tunnelde/pull/869)) @quyansiyuanwang
+- cross-compile macOS CI on Linux ([#876](https://github.com/TunneldeDev/Tunnelde/pull/876)) @quyansiyuanwang
+- **plugins:** update application icon fixtures ([#886](https://github.com/TunneldeDev/Tunnelde/pull/886)) @quyansiyuanwang
+- reuse the imported macOS signing identity during packaging ([#898](https://github.com/TunneldeDev/Tunnelde/pull/898)) @quyansiyuanwang
+- allow macOS release recovery on a hosted Intel Mac ([#899](https://github.com/TunneldeDev/Tunnelde/pull/899)) @quyansiyuanwang
+- **qa:** recognize separate labels in Linux upgrade screenshots ([#900](https://github.com/TunneldeDev/Tunnelde/pull/900)) @quyansiyuanwang
+- **terminal:** recognize hoisted xterm canvas probes in jsdom ([#904](https://github.com/TunneldeDev/Tunnelde/pull/904)) @quyansiyuanwang
+- **mounts:** avoid live drive letters in startup fixtures ([#913](https://github.com/TunneldeDev/Tunnelde/pull/913)) @quyansiyuanwang
+- **qa:** check focused Windows terminal shortcuts after idle restore ([#915](https://github.com/TunneldeDev/Tunnelde/pull/915)) @quyansiyuanwang
+
+### 其他 | Other
+
+- **dev:** enforce commit subjects with Husky ([#882](https://github.com/TunneldeDev/Tunnelde/pull/882)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.14.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.13.0...v2.14.0) - 2026-12-24
 
 ### 更新概览 | Highlights

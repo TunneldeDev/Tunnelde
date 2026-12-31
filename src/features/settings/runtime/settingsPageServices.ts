@@ -1,6 +1,7 @@
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from "react";
 import type { Settings, SettingsPatch, PluginInfo, MarketSource } from "@/lib/api/types";
 import type { SettingsSection } from "@/store/workspace/navigation";
+import type { ConfigurationMatches } from "@/features/plugins/configuration/data/search";
 import type { ConfirmOptions } from "@/store/ui/dialogs";
 import type { PreferenceFieldsServices } from "../components/PreferenceFieldsView";
 import type { PreferenceRowProps } from "../components/PreferenceRow";
@@ -50,6 +51,7 @@ export interface SettingsPageServices {
   ): ReactNode;
   renderConfiguration(props: {
     query: string;
+    matches?: ConfigurationMatches;
     hidden: boolean;
     visible: boolean;
     selection?: { pluginId: string; groupId?: string } | null;

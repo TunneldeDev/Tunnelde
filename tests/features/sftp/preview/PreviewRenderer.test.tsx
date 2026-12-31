@@ -1,6 +1,6 @@
 import { EditorView } from "@codemirror/view";
 import "@/i18n/i18n";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createPanelViewState, PanelViewStateScope } from "@/lib/panels/state/viewState";
 import { PreviewRenderer, type PreviewRenderRead } from "@/features/sftp/preview/PreviewRenderer";
@@ -16,7 +16,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-it("renders a complete supplied text model without acquiring any local/remote native resource", () => {
+it("renders a complete supplied text model without acquiring any local/remote native resource", async () => {
   const readText = vi.spyOn(api, "sftpReadText");
   const open = vi.spyOn(api, "filePreviewOpen");
   const close = vi.spyOn(api, "filePreviewClose");
@@ -33,6 +33,7 @@ it("renders a complete supplied text model without acquiring any local/remote na
       />
     </PanelViewStateScope>,
   );
+  await act(() => vi.dynamicImportSettled());
   expect(EditorView.findFromDOM(screen.getByRole("textbox"))!.state.doc.length).toBe(
     content.length,
   );
@@ -58,7 +59,7 @@ it.each<PreviewRenderRead>([{ status: "loading" }, { status: "ready", content: n
     expect(() => controller.capture()).toThrow();
   },
 );
-it("accepts genuinely empty text as a decoded body, not as missing content", () => {
+it("accepts genuinely empty text as a decoded body, not as missing content", async () => {
   const controller = createPanelViewState();
   const ready = vi.fn();
   render(
@@ -71,7 +72,7 @@ it("accepts genuinely empty text as a decoded body, not as missing content", () 
       />
     </PanelViewStateScope>,
   );
-  expect(EditorView.findFromDOM(screen.getByRole("textbox"))!.state.doc.length).toBe(0);
+  expect(EditorView.findFromDOM(await screen.findByRole("textbox"))!.state.doc.length).toBe(0);
   expect(ready).toHaveBeenCalledOnce();
   expect(() => controller.capture()).not.toThrow();
 });

@@ -210,6 +210,75 @@ it("retriggers after deleting whitespace and correcting an unmatched prefix", as
   expect(s.preview()?.command).toBe("git");
 });
 
+it.each(["\x7f", "\b"])(
+  "retains completion while repeated deletion echoes arrive in batches (%j)",
+  async (key) => {
+    const s = await shell();
+    s.type("git checkout");
+    await s.output("git checkout");
+    for (let index = 0; index < 6; index++) s.key(key, { repeat: index > 0 });
+    expect(s.preview()).toBeNull();
+    await s.output("\b \b".repeat(2));
+    expect(s.preview()).toBeNull();
+    expect(s.accept()).toBe(false);
+    await s.output("\b \b".repeat(4));
+    expect(s.preview()?.prefix).toBe("git ch");
+    expect(s.accept()).toBe(true);
+    expect(s.sent.join("")).toBe("git checkout" + key.repeat(6) + "eckout");
+  },
+);
+
+it("retains completion when typing follows deletion before the shell catches up", async () => {
+  const s = await shell();
+  s.type("git checkout");
+  await s.output("git checkout");
+  for (let index = 0; index < 6; index++) s.key("\x7f", { repeat: true });
+  s.type("er");
+  await s.output("\b \b".repeat(3));
+  expect(s.preview()).toBeNull();
+  await s.output("\b \b".repeat(3) + "e");
+  expect(s.preview()).toBeNull();
+  await s.output("r");
+  expect(s.preview()?.command).toBe("git cherry-pick");
+  expect(s.accept()).toBe(true);
+});
+
+it("waits through split readline erase sequences during held deletion", async () => {
+  const s = await shell();
+  s.type("git checkout");
+  await s.output("git checkout");
+  for (let index = 0; index < 6; index++) s.key("\x7f", { repeat: true });
+  for (let index = 0; index < 6; index++) {
+    await s.output("\b");
+    expect(s.preview()).toBeNull();
+    await s.output(" ");
+    expect(s.preview()).toBeNull();
+    await s.output("\b");
+  }
+  expect(s.preview()?.prefix).toBe("git ch");
+  expect(s.accept()).toBe(true);
+});
+
+it("invalidates pending deletion for unexpected output and later unsolicited edits", async () => {
+  const s = await shell();
+  s.type("git checkout");
+  await s.output("git checkout");
+  s.key("\x7f");
+  await s.output("\r$ malicious");
+  expect(s.preview()).toBeNull();
+  await s.output("\r$ git checkou\x1b[K");
+  expect(s.preview()).toBeNull();
+  await s.output("\r\n$ ");
+  s.type("git checkout");
+  await s.output("git checkout");
+  for (let index = 0; index < 6; index++) s.key("\x7f", { repeat: true });
+  await s.output("\b \b".repeat(6));
+  expect(s.preview()?.prefix).toBe("git ch");
+  await s.output("\b \b");
+  expect(s.preview()).toBeNull();
+  expect(s.accept()).toBe(false);
+});
+
 it("accepts one token at a time and continues suggesting after completion", async () => {
   const s = await shell();
   s.setHistory(["git checkout .", 'git checkout "feature branch" --track']);

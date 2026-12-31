@@ -41,11 +41,13 @@ export function CodePreview({
   content,
   syntax,
   active,
+  onReady,
 }: {
   file: PreviewFile;
   content: string;
   syntax?: PreviewSyntaxSource;
   active: boolean;
+  onReady?(): void;
 }) {
   const { t } = useTranslation();
   const controller = usePanelViewController();
@@ -93,6 +95,9 @@ export function CodePreview({
     if (restored?.scrollLeft !== undefined) instance.scrollDOM.scrollLeft = restored.scrollLeft;
     if (!instance.dom.closest("[inert]")) instance.focus();
   }, [ready, content, map, file.line, file.column, restored]);
+  useLayoutEffect(() => {
+    if (ready) onReady?.();
+  }, [ready, onReady]);
   useLayoutEffect(
     () =>
       controller?.register("text.selection", () => {

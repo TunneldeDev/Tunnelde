@@ -43,7 +43,8 @@ function TallDialog({ onClose }: { onClose: () => void }) {
 }
 
 function Scene() {
-  const [kind, setKind] = useState<"confirm" | "tall" | null>(null);
+  const [kind, setKind] = useState<"confirm" | "tall" | "file-conflict" | null>(null);
+  const [choice, setChoice] = useState("");
   return (
     <>
       <button onClick={() => setKind("confirm")}>Open confirm dialog</button>
@@ -58,10 +59,34 @@ function Scene() {
           onClose={() => setKind(null)}
         />
       ) : null}
+      <button onClick={() => setKind("file-conflict")}>Open file conflict</button>
+      {kind === "file-conflict" ? (
+        <ConfirmDialog
+          title={i18n.t("sftp.overwriteTitle")}
+          body={i18n.t("sftp.overwriteBody", {
+            path: "/srv/" + "nested-destination-".repeat(18),
+            names: "snapshot_".repeat(20) + ".tar.gz, config.json, logs",
+            conflicts: 3,
+            remaining: 7,
+          })}
+          confirmLabel={i18n.t("sftp.overwrite")}
+          alternative={{
+            label: i18n.t("sftp.skipExisting"),
+            onSelect: () => setChoice("skip"),
+          }}
+          danger
+          focusCancel
+          onConfirm={() => setChoice("replace")}
+          onClose={() => setKind(null)}
+        />
+      ) : null}
+      <output>{choice}</output>
       {kind === "tall" ? <TallDialog onClose={() => setKind(null)} /> : null}
     </>
   );
 }
 
-await setLanguage("fr-FR");
+await setLanguage(
+  new URLSearchParams(window.location.search).has("file-conflict") ? "de-DE" : "fr-FR",
+);
 createRoot(document.getElementById("root")!).render(<Scene />);

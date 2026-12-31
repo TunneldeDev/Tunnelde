@@ -33,6 +33,9 @@ pub(super) fn publish(app: &AppHandle, previous: &Settings, next: &Settings, kin
         crate::plugins::forwarding::retire_selections(app);
         crate::platform::window::apply_theme(app, &next.theme);
         crate::platform::window::apply_background_dock_preference(app);
+        if previous.application_icon != next.application_icon {
+            crate::platform::application_icon::refresh(app);
+        }
     }
     // Metadata commits also publish the confirmed snapshot. This prevents a later
     // frontend save from displaying an obsolete update-check timestamp.

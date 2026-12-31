@@ -1,12 +1,15 @@
-import type { TransferBatch } from "@/lib/api/transfers";
 import { presentError } from "@/lib/api/errors";
 import type { FsSource } from "@/lib/api/types";
 import { isIpcError } from "@/lib/api/types";
 import {
+  joinPath,
   parentOf,
   planPaste,
   resolveDrop,
   sameSource,
+  separatorFor,
+  type DropAction,
+  type DropOp,
   type DragPayload,
   type PasteClip,
 } from "@/lib/files/dnd";
@@ -18,6 +21,13 @@ import { LOCAL_SOURCE } from "@/lib/files/fs";
 import { other, type PaneId } from "./model";
 import type { useSftpPageModel } from "./useSftpPageModel";
 import type { useSftpPageSelection } from "./useSftpPageSelection";
+
+type ApprovedOp = DropOp & { overwrite: boolean };
+type CutCompletion = {
+  onDone: (path: string) => void;
+  isRelevant: () => boolean;
+};
+
 export function useSftpTransferActions({
   fs,
   watchCutCompletion,
@@ -55,23 +65,24 @@ export function useSftpTransferActions({
   nativeDropRef: ReturnType<typeof useSftpPageModel>["nativeDropRef"];
   pageRef: ReturnType<typeof useSftpPageModel>["pageRef"];
 }) {
-  const startTransfer = async (
+  const queueTransfers = async (
+    ops: ApprovedOp[],
     from: FsSource,
-    fromPath: string,
     to: FsSource,
-    toPath: string,
     move: boolean,
-    onDone?: () => void,
-    overwrite = false,
-    isRelevant?: () => boolean,
-    batch?: TransferBatch,
+    cut?: CutCompletion,
   ) => {
-    try {
-      const transferId = await fs.transfer(from, fromPath, to, toPath, move, overwrite, batch);
-      if (onDone && isRelevant) watchCutCompletion(transferId, onDone, isRelevant);
-    } catch (error) {
-      toast(presentError(error), "error");
-    }
+    const batch = { id: crypto.randomUUID(), count: ops.length };
+    await Promise.all(
+      ops.map(async (op) => {
+        try {
+          const id = await fs.transfer(from, op.from, to, op.to, move, op.overwrite, batch);
+          if (cut) watchCutCompletion(id, () => cut.onDone(op.from), cut.isRelevant);
+        } catch (error) {
+          toast(presentError(error), "error");
+        }
+      }),
+    );
   };
 
   const refreshSource = async (source: FsSource) => {
@@ -87,54 +98,90 @@ export function useSftpTransferActions({
   const approveTargets = async (
     target: FsSource,
     directory: string,
-    ops: Array<{ from: string; to: string }>,
-    run: (overwrite: boolean) => void,
+    ops: DropOp[],
+    run: (approved: ApprovedOp[]) => Promise<void>,
+    targetValid?: () => boolean,
   ) => {
+    const execute = (approved: ApprovedOp[], skipped = 0) => {
+      if (targetValid && !targetValid()) {
+        toast(t("error.panelUnavailable"), "error");
+        return;
+      }
+      if (skipped) {
+        toast(t("sftp.skipExistingSummary", { skipped, remaining: approved.length }), "info");
+      }
+      if (approved.length) void run(approved).catch((error) => toast(presentError(error), "error"));
+    };
     try {
       const listing = await fs.list(target, directory);
-      const conflicts = listing.entries.filter((entry) => ops.some((op) => op.to === entry.path));
-      if (conflicts.length) {
-        confirm({
-          title: t("sftp.overwriteTitle"),
-          body: t("sftp.overwriteBody", {
-            names: conflicts.map((entry) => entry.name).join(", "),
-            path: directory,
-          }),
-          confirmLabel: t("sftp.overwrite"),
-          danger: true,
-          onConfirm: () => run(true),
-        });
-      } else run(false);
+      const separator = separatorFor(target, directory);
+      // A listing can return the directory’s canonical path even when the drop targets an alias.
+      const existing = new Map(
+        listing.entries.map(({ name }) => [joinPath(directory, name, separator), name]),
+      );
+      const conflicts = new Map<string, string>();
+      const remaining: ApprovedOp[] = [];
+      for (const op of ops) {
+        const name = existing.get(op.to);
+        if (name === undefined) remaining.push({ ...op, overwrite: false });
+        else conflicts.set(op.to, name);
+      }
+      if (!conflicts.size) {
+        execute(remaining);
+        return;
+      }
+      const skipped = ops.length - remaining.length;
+      confirm({
+        title: t("sftp.overwriteTitle"),
+        body: t("sftp.overwriteBody", {
+          names: [...conflicts.values()].join(", "),
+          path: directory,
+          conflicts: skipped,
+          remaining: remaining.length,
+        }),
+        confirmLabel: t("sftp.overwrite"),
+        danger: true,
+        focusCancel: true,
+        onConfirm: () => {
+          // Each listed destination may be replaced once, even if a drop targets it twice.
+          const replace = new Set(conflicts.keys());
+          execute(ops.map((op) => ({ ...op, overwrite: replace.delete(op.to) })));
+        },
+        alternative: {
+          label: t("sftp.skipExisting"),
+          onSelect: () => execute(remaining, skipped),
+        },
+      });
     } catch (error) {
       toast(presentError(error), "error");
     }
   };
 
   const runBatch = async (
-    _id: PaneId,
-    _directory: string,
-    run: (source: FsSource, from: string, to: string, overwrite?: boolean) => Promise<void>,
+    run: (source: FsSource, from: string, to: string, overwrite: boolean) => Promise<void>,
     source: FsSource,
-    ops: Array<{ from: string; to: string }>,
-    overwrite = false,
+    ops: ApprovedOp[],
+    taskKey: "sftp.moveItems" | "sftp.copyItems",
     onDone?: (path: string) => void,
-    taskTitle = t("sftp.moveItems", { count: ops.length }),
   ) => {
     const execute = async (report?: (completed: number) => void) => {
       for (const [index, op] of ops.entries()) {
-        await run(source, op.from, op.to, overwrite);
+        await run(source, op.from, op.to, op.overwrite);
         onDone?.(op.from);
         report?.(index + 1);
       }
     };
     try {
       if (source.kind === "remote") {
-        await runBackgroundTask({ title: taskTitle, cancellable: false }, async ({ report }) => {
-          report({ progress: { completed: 0, total: ops.length, unit: "items" } });
-          await execute((completed) =>
-            report({ progress: { completed, total: ops.length, unit: "items" } }),
-          );
-        });
+        await runBackgroundTask(
+          { title: t(taskKey, { count: ops.length }), cancellable: false },
+          async ({ report }) => {
+            const progress = (completed: number) =>
+              report({ progress: { completed, total: ops.length, unit: "items" } });
+            progress(0);
+            await execute(progress);
+          },
+        );
       } else {
         await execute();
       }
@@ -155,6 +202,19 @@ export function useSftpTransferActions({
     }
   };
 
+  const executeAction = (
+    action: Exclude<DropAction, { kind: "noop" }>,
+    target: FsSource,
+    ops: ApprovedOp[],
+    cut?: CutCompletion,
+  ) => {
+    if (action.kind === "move") {
+      return runBatch(fs.rename, action.source, ops, "sftp.moveItems", cut?.onDone);
+    }
+    if (action.kind === "copy") return queueTransfers(ops, action.source, target, false);
+    return queueTransfers(ops, action.from, action.to, action.move, cut);
+  };
+
   const transferSelected = (id: PaneId) => {
     const entries = selectedEntries(id);
     const target = panesRef.current[other(id)];
@@ -171,33 +231,11 @@ export function useSftpTransferActions({
       sameFilesystem,
     );
     if (action.kind === "noop") return;
-    void approveTargets(target.source, directory, action.ops, (overwrite) => {
-      const batch = { id: crypto.randomUUID(), count: action.ops.length };
-      if (action.kind === "move") {
-        void runBatch(
-          other(id),
-          directory,
-          fs.copy,
-          action.source,
-          action.ops,
-          overwrite,
-          undefined,
-          t("sftp.copyItems", { count: action.ops.length }),
-        );
-      } else
-        for (const op of action.ops)
-          void startTransfer(
-            source,
-            op.from,
-            target.source,
-            op.to,
-            false,
-            undefined,
-            overwrite,
-            undefined,
-            batch,
-          );
-    });
+    void approveTargets(target.source, directory, action.ops, (ops) =>
+      action.kind === "move"
+        ? runBatch(fs.copy, action.source, ops, "sftp.copyItems")
+        : executeAction(action, target.source, ops),
+    );
   };
 
   const clipSelection = (id: PaneId, action: "cut" | "copy") => {
@@ -225,46 +263,21 @@ export function useSftpTransferActions({
     if (action.kind === "noop") {
       return;
     }
-    const snapshot = clip;
-    void approveTargets(target, directory, action.ops, (overwrite) => {
-      const batch = { id: crypto.randomUUID(), count: action.ops.length };
-      let remaining: PasteClip | null = snapshot;
-      const done =
-        snapshot.action === "cut"
-          ? (path: string) => {
-              const current = services.getState().clip;
-              if (!current || current !== remaining) return;
-              const items = current.items.filter((item) => item.path !== path);
-              remaining = items.length ? { ...current, items } : null;
-              services.setClip(remaining);
-            }
-          : undefined;
-      if (action.kind === "move") {
-        void runBatch(
-          id,
-          directory,
-          fs.rename,
-          action.source,
-          action.ops,
-          overwrite,
-          done,
-          t(action.kind === "move" ? "sftp.moveItems" : "sftp.copyItems", {
-            count: action.ops.length,
-          }),
-        );
-      } else
-        for (const op of action.ops)
-          void startTransfer(
-            action.kind === "copy" ? action.source : action.from,
-            op.from,
-            action.kind === "copy" ? target : action.to,
-            op.to,
-            action.kind === "copy" ? false : action.move,
-            done ? () => done(op.from) : undefined,
-            overwrite,
-            done ? () => remaining !== null && services.getState().clip === remaining : undefined,
-            batch,
-          );
+    void approveTargets(target, directory, action.ops, (ops) => {
+      if (clip.action !== "cut") return executeAction(action, target, ops);
+
+      let remaining: PasteClip | null = clip;
+      const cut: CutCompletion = {
+        isRelevant: () => remaining !== null && services.getState().clip === remaining,
+        onDone: (path) => {
+          const current = services.getState().clip;
+          if (!current || current !== remaining) return;
+          const items = current.items.filter((item) => item.path !== path);
+          remaining = items.length ? { ...current, items } : null;
+          services.setClip(remaining);
+        },
+      };
+      return executeAction(action, target, ops, cut);
     });
   };
 
@@ -281,52 +294,16 @@ export function useSftpTransferActions({
     if (action.kind === "noop") {
       return;
     }
-    void approveTargets(target, directory, action.ops, (overwrite) => {
-      const batch = { id: crypto.randomUUID(), count: action.ops.length };
-      if (externalTargetValid) {
-        if (!externalTargetValid()) {
-          toast(t("error.panelUnavailable"), "error");
-          return;
-        }
-        for (const op of action.ops)
-          void startTransfer(
-            payload.source,
-            op.from,
-            target,
-            op.to,
-            false,
-            undefined,
-            overwrite,
-            undefined,
-            batch,
-          );
-      } else if (action.kind === "move") {
-        void runBatch(
-          id,
-          directory,
-          fs.rename,
-          action.source,
-          action.ops,
-          overwrite,
-          undefined,
-          t(action.kind === "move" ? "sftp.moveItems" : "sftp.copyItems", {
-            count: action.ops.length,
-          }),
-        );
-      } else
-        for (const op of action.ops)
-          void startTransfer(
-            action.kind === "copy" ? action.source : action.from,
-            op.from,
-            action.kind === "copy" ? target : action.to,
-            op.to,
-            action.kind === "copy" ? false : action.move,
-            undefined,
-            overwrite,
-            undefined,
-            batch,
-          );
-    });
+    void approveTargets(
+      target,
+      directory,
+      action.ops,
+      (ops) =>
+        externalTargetValid
+          ? queueTransfers(ops, payload.source, target, false)
+          : executeAction(action, target, ops),
+      externalTargetValid,
+    );
   };
 
   useEffect(() => {
@@ -396,9 +373,6 @@ export function useSftpTransferActions({
     clipSelection,
     pasteInto,
     transferSelected,
-    approveTargets,
     handleDrop,
-    runBatch,
-    startTransfer,
   };
 }

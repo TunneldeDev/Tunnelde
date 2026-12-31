@@ -106,6 +106,7 @@ export interface Settings {
   terminalRightClick: TerminalRightClick;
   terminalRenderer: TerminalRenderer;
   fileIconTheme: string;
+  applicationIcon: string;
   filesShowHidden: boolean;
   filesFoldersFirst: boolean;
   filesSortBy: FileSortBy;
@@ -231,6 +232,7 @@ export type TabKind =
   | "processes"
   | "pluginView"
   | "pluginDetail"
+  | "forwardingHost"
   | "rdp";
 
 export interface TabRecord {

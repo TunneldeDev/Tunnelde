@@ -124,10 +124,12 @@ export function buildQuickAccessResults({
           .filter((tab) => !tab.hidden)
           .map((tab) => ({
             id: `tab:${tab.id}`,
-            title: tab.title,
+            title: tab.terminalAlias ?? tab.title,
             fileName: tab.kind === "editor" ? tab.title : undefined,
             filePath: entries[tab.id]?.path,
-            detail: t("palette.openTab"),
+            detail: tab.terminalAlias
+              ? `${t("palette.openTab")} · ${tab.title}`
+              : t("palette.openTab"),
             run: () => openQuickAccessTab(tab),
           }))
       : [];

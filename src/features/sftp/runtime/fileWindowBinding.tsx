@@ -144,9 +144,21 @@ export function createFileWindowBinding(
     },
     useModel() {
       const model = useStore(store, (s) => s.model.files);
+      const editable = useWindowViews((state) => {
+        const row = state.entries.get(record.panelId);
+        return (
+          row?.controller === record.controller &&
+          row.key === record.key &&
+          !!row.lease &&
+          !row.staged &&
+          !row.moving &&
+          !row.failed
+        );
+      });
       return {
         sessions: model.sessions,
         hosts: [],
+        directoryFavorites: editable ? model.directoryFavorites : {},
         clip: model.clip,
         settings: model.preferences,
         highlights: useMemo(() => new Map(model.highlights), [model.highlights]),
@@ -232,17 +244,27 @@ export function createFileWindowBinding(
           const release = () => {
             void client.control({ action: "endInteraction", lease, id }).catch(() => {});
           };
+          const assertOwner = () => {
+            const active = owned();
+            if (active.generation !== lease.generation || active.windowId !== lease.windowId)
+              throw new Error("panel.window.staleOwner");
+          };
           try {
-            owned();
+            assertOwner();
           } catch {
             release();
             return;
           }
-          const onConfirm = async () => {
-            owned();
-            await options.onConfirm();
+          const guard = (action: typeof options.onConfirm) => async () => {
+            assertOwner();
+            await action();
           };
-          useDialogs.getState().confirm({ ...options, onConfirm });
+          const onConfirm = guard(options.onConfirm);
+          const alternative = options.alternative && {
+            ...options.alternative,
+            onSelect: guard(options.alternative.onSelect),
+          };
+          useDialogs.getState().confirm({ ...options, onConfirm, alternative });
           const stop = useDialogs.subscribe((state) => {
             if (state.dialog.kind === "confirm" && state.dialog.onConfirm === onConfirm) return;
             stop();
@@ -372,6 +394,12 @@ export function createFileWindowBinding(
     writePreferences(key, view) {
       preferences.set(key, view);
       send({ operation: "preference", data: { key, view } });
+    },
+    async setDirectoryFavorite(sessionId, path, saved) {
+      await action({
+        operation: "preference",
+        data: { directoryFavorite: { sessionId, path, saved } },
+      });
     },
     bindShortcuts(element, provide) {
       // Main participates in the workbench router; satellites must not invoke

@@ -32,6 +32,13 @@ the percentage displayed in the process list. Dates use local calendar days in
 comparison operators keep numeric comparison semantics. Existing scope controls
 and qualifiers both apply.
 
+In Settings and in the plugin configuration search, plain text and `@plugin:` match
+any part of an installed plugin's name or ID regardless of case. For example,
+`quick`, `quick-commands` and `@plugin:Quick` find Quick Commands. A plugin without
+declared settings appears once and opens to show that it has no settings. Field
+and group filters still match declared fields, and **Modified only** hides
+plugins without settings.
+
 ## Quick access
 
 Press F1. Use `>` for commands, `%` for literal contents, `@ ` (an at sign and a space) for saved hosts, or

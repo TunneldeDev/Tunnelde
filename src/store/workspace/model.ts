@@ -1,5 +1,5 @@
 import type { FloatingRect } from "@/lib/layout/floatingPanel";
-import type { Host, SshSession, TabKind, TabRecord, FsSource } from "@/lib/api/types";
+import type { Host, HostProtocol, SshSession, TabKind, TabRecord, FsSource } from "@/lib/api/types";
 import type { FileViewPreferences } from "@/lib/files/view";
 import type { SplitDirection, PanelLayoutNode } from "@/lib/layout/types";
 import type { EditorDraft } from "@/lib/editor/recovery/contracts";
@@ -12,6 +12,8 @@ export interface WorkspaceTab {
   id: string;
   kind: TabKind;
   title: string;
+  /** Local to this open terminal tab. Never serialized or used as session identity. */
+  terminalAlias?: string;
   hostId: string | null;
   pinned: boolean;
   /** One replaceable navigation preview per pane; independent of pinned tabs. */
@@ -21,8 +23,10 @@ export interface WorkspaceTab {
   /** Main-only editor seed and lifecycle flags. Form inputs stay in the mounted page. */
   hostEdit?: {
     initial: Host | null;
+    protocol?: HostProtocol;
     groupId?: string | null;
     section?: "rdp" | "route";
+    scope?: "main" | "forwarding";
     restorePreview: boolean;
     dirty: boolean;
     saving: boolean;
@@ -35,6 +39,7 @@ export interface WorkspaceTab {
   /** Endpoint metadata only. Passwords are never stored in workspace records. */
   rdp?: RdpConnectionTarget;
   vnc?: VncTarget;
+  forwardingHostId?: string;
 }
 
 export interface FilePaneOptions {
@@ -82,6 +87,7 @@ export const SUPPORTED_KINDS: TabKind[] = [
   "sidebar",
   "rdp",
   "vnc",
+  "forwardingHost",
 ];
 
 export const FIRST_PANE = "pane-1";
@@ -104,6 +110,7 @@ export interface WorkspaceStore {
   returnSidebar: (view: SidebarView) => void;
   forgetSidebar: (view: SidebarView) => void;
   openHost: (host: Host, options?: OpenTabOptions) => void;
+  openForwardingHost: (host: Host) => void;
   openTerminal: (session: SshSession, options?: { replaceHostPreview?: boolean }) => void;
   openRemoteDesktop: (target: RdpConnectionTarget, fromHostId?: string) => void;
   openVncDesktop: (target: VncTarget, fromHostId?: string) => void;
@@ -158,6 +165,7 @@ export interface WorkspaceStore {
   removeHost: (hostId: string) => void;
   renameHost: (hostId: string, title: string) => void;
   renameTab: (tabId: string, title: string) => void;
+  setTerminalAlias: (tabId: string, alias: string) => void;
   ensureWelcome: () => void;
 }
 

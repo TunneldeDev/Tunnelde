@@ -8,7 +8,7 @@
 
 ## PR 标题与提交
 
-请使用 Conventional Commit 格式的标题；GitHub 会在 squash 合并时使用该标题作为提交标题。每个提交标题也必须遵循同一格式，因为贡献 PR 支持两种合并方式。提交正文可以包含说明、破坏性变更尾注和共同作者。PR 策略会检查每个提交、报告无效的提交 SHA，并拒绝不完整的历史。
+请使用 Conventional Commit 格式的标题；GitHub 会在 squash 合并时使用该标题作为提交标题。每个提交标题也必须遵循同一格式，因为贡献 PR 支持两种合并方式。提交正文可以包含说明、破坏性变更尾注和共同作者。PR 策略会检查每个提交、报告无效的提交 SHA，并拒绝不完整的历史。运行 `pnpm install` 后，Husky 会安装本地 `commit-msg` 钩子并运行相同的提交标题校验器。`git commit --no-verify` 只会跳过本地检查；PR 策略仍会验证每个推送的提交。
 
 当保留和审查单个提交有价值时，请使用 **Rebase and merge**。当中途修复应合并为一个改动时，请使用 **Squash and merge**。合并前请重命名或整理贡献分支中不符合格式的提交。Rebase 合并会保留各个改动，但会生成新的提交 SHA。自动生成的 `main` 发布 PR 使用 **Create a merge commit**，以保留已在 `dev` 上审查过的确切提交。
 

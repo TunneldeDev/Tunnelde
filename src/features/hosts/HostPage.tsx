@@ -1,5 +1,4 @@
 import { Menu } from "@/components/ui/overlay/Menu";
-import { ForwardingSection } from "@/features/forwarding/ForwardingSection";
 import { HostFieldsSection } from "./HostFieldsSection";
 import { HostDetailsSections } from "./HostDetailsSections";
 import {
@@ -271,7 +270,6 @@ export function HostPage({ hostId }: { hostId: string | null }) {
     >
       {host && (
         <>
-          {(host.protocol ?? "ssh") === "ssh" && <ForwardingSection key={host.id} host={host} />}
           {!host.source && <HostFieldsSection key={`fields:${host.id}`} hostId={host.id} />}
           {!host.source && <HostDetailsSections key={`details:${host.id}`} hostId={host.id} />}
         </>

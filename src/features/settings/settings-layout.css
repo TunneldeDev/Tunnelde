@@ -1,5 +1,6 @@
 .settings {
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .settings-update {
@@ -450,6 +451,14 @@
   margin-bottom: 20px;
   color: var(--td-muted);
   font-size: 12px;
+}
+.settings-results + .plugin-configuration {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.plugin-configuration + .settings-section {
+  margin-top: 28px;
 }
 .settings-empty {
   display: flex;

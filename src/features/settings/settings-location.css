@@ -65,6 +65,9 @@
 @container (max-width: 560px) {
   .settings__content {
     flex-direction: column;
+    /* A wrapped search and profile bar must leave room for usable controls.
+       In short panes the whole page can scroll to reveal the body. */
+    min-height: min(260px, 65vh);
   }
   .settings__nav {
     width: auto;

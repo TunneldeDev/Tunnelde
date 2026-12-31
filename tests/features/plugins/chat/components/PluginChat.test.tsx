@@ -119,6 +119,7 @@ describe("controlled plugin chat", () => {
     expect(onRender).toHaveBeenCalledTimes(commits);
     expect(screen.queryByText("x".repeat(20))).toBeNull();
     view.rerender(content(true));
+    await act(() => vi.dynamicImportSettled());
     expect(screen.getByText("x".repeat(20))).toBeTruthy();
     expect(screen.queryByText(/stale/)).toBeNull();
     expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe("Keep my draft");
@@ -179,7 +180,7 @@ describe("controlled plugin chat", () => {
       />,
     );
     expect(view.container.querySelectorAll(".plugin-chat__message.is-assistant")).toHaveLength(1);
-    expect(screen.getByText("Read successfully").tagName).toBe("STRONG");
+    expect((await screen.findByText("Read successfully")).tagName).toBe("STRONG");
     const summary = screen.getByText("Tool output");
     const details = summary.closest("details")!;
     expect(details.open).toBe(false);

@@ -6,10 +6,12 @@ import { executeFileWindowAction } from "@/features/sftp/runtime/fileWindowActio
 import { executeTerminalWindowAction } from "@/features/terminal/runtime/terminalWindowActions";
 import { executePluginListCommand } from "@/features/plugins/panel/actions";
 import { executeHostPanelCommand } from "@/features/hosts/panel/execute";
+import { reconnectEndedSession } from "@/features/hosts/panel/reconnect";
 import { executePreviewWindowAction } from "@/features/sftp/preview/windowActions";
 import { createTransferWindowActions } from "@/features/sftp/transfers/transferWindowActions";
 import { forwardingStore } from "@/features/forwarding/data/store";
 import { forwardingGroupsStore } from "@/features/forwarding/data/groups";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
 import { useKnownHostsSource } from "@/features/settings/knownHosts/source";
 import { useOutputSource } from "@/features/output/source";
 import { api } from "@/lib/api/ipc";
@@ -48,6 +50,11 @@ export function startPanelActions(client: PanelWindowClient, failure: (error: un
         case "refreshForwarding":
           forwardingStore.refresh();
           forwardingGroupsStore.refresh();
+          return null;
+        case "moveForwardingHost":
+          useForwardingHosts
+            .getState()
+            .moveHost(request.dragId, request.targetId, request.position);
           return null;
         case "transfer":
         case "transferResume":
@@ -108,6 +115,12 @@ export function startPanelActions(client: PanelWindowClient, failure: (error: un
             first: errors[0] === undefined ? undefined : presentError(errors[0]).slice(0, 4096),
           };
         }
+        case "reconnect":
+          await reconnectEndedSession(
+            request.sessionId,
+            lease.windowId === "main" ? undefined : () => client.show(),
+          );
+          return null;
         case "disconnect": {
           let failure: unknown,
             failed = false;

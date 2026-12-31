@@ -22,7 +22,8 @@ export type HostPanelCommand =
         | "processes"
         | "monitor"
         | "sftp"
-        | "installKey";
+        | "installKey"
+        | "importForwarding";
       host: HostPanelTarget;
     }
   | {
@@ -36,6 +37,12 @@ export type HostPanelCommand =
       host: HostPanelTarget;
       group: HostPanelTarget | null;
       favorite: boolean;
+    }
+  | {
+      operation: "moveGroup";
+      group: HostPanelTarget;
+      target: HostPanelTarget;
+      position: "before" | "after";
     }
   | { operation: "newHost"; group: HostPanelTarget | null }
   | { operation: "newGroup" | "importSsh" | "import" | "exportAll" | "serverOverview" }

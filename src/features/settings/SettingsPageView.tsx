@@ -3,7 +3,7 @@ import { Resizer } from "@/components/layout/Resizer";
 import { Button } from "@/components/ui/form/Button";
 import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
 import { DiagnosticNotice } from "@/components/ui/overlay/DiagnosticNotice";
-import { matchingConfigurationFields } from "@/features/plugins/configuration/data/search";
+import { matchPluginConfigurations } from "@/features/plugins/configuration/data/search";
 import { PanelViewBoundary } from "@/lib/panels/state/viewBoundary";
 import { COLOR_REGIONS } from "@/lib/prefs/colors";
 import { matchesSearch, toggleSearchFilter } from "@/lib/search/query";
@@ -212,13 +212,23 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
           >
             <SettingsResults
               render={() => {
-                const configurationCount = modifiedOnly
-                  ? 0
-                  : plugins.reduce(
-                      (count, plugin) =>
-                        count + matchingConfigurationFields(plugin, query, i18n.language).length,
-                      0,
-                    );
+                const matches =
+                  filtering && !modifiedRequested
+                    ? matchPluginConfigurations(plugins, search, i18n.language)
+                    : undefined;
+                const showConfiguration = filtering ? !!matches?.total : section === "plugins";
+                const pluginFirst = !!matches?.direct.size;
+                const configuration = (
+                  <Fragment key="configuration">
+                    {services.renderConfiguration({
+                      query,
+                      matches,
+                      selection: filtering ? null : selectedPlugin,
+                      hidden: !showConfiguration,
+                      visible: visiblePage && showConfiguration,
+                    })}
+                  </Fragment>
+                );
                 const storageText = [
                   "storage",
                   "migration",
@@ -322,27 +332,25 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                     is: isModified(item) ? ["modified"] : [],
                   });
                 });
+                const resultCount =
+                  visible.length +
+                  Number(showClients) +
+                  Number(showStorage) +
+                  Number(showHabits) +
+                  Number(showSecurity) +
+                  Number(showPluginSecurity) +
+                  (matches?.total ?? 0);
                 return (
                   <>
                     {filtering ? (
                       <div className="settings-results">
-                        <span>
-                          {t("settings.resultCount", {
-                            count:
-                              visible.length +
-                              Number(showClients) +
-                              Number(showStorage) +
-                              Number(showHabits) +
-                              Number(showSecurity) +
-                              Number(showPluginSecurity) +
-                              configurationCount,
-                          })}
-                        </span>
+                        <span>{t("settings.resultCount", { count: resultCount })}</span>
                         <Button size="sm" variant="ghost" onClick={clearFilters}>
                           {t("settings.clearFilters")}
                         </Button>
                       </div>
                     ) : null}
+                    {pluginFirst && configuration}
                     {SETTINGS_SECTIONS.filter(
                       (item) =>
                         visible.some((definition) => definition.section === item) ||
@@ -560,26 +568,8 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         </div>
                       </section>
                     ))}
-                    {services.renderConfiguration({
-                      query,
-                      selection: filtering ? null : selectedPlugin,
-                      hidden: !(
-                        (!filtering && section === "plugins") ||
-                        (filtering && configurationCount > 0)
-                      ),
-                      visible:
-                        visiblePage &&
-                        ((!filtering && section === "plugins") ||
-                          (filtering && configurationCount > 0)),
-                    })}
-                    {filtering &&
-                    visible.length === 0 &&
-                    !showClients &&
-                    !showStorage &&
-                    !showSecurity &&
-                    !showPluginSecurity &&
-                    !showHabits &&
-                    !configurationCount ? (
+                    {!pluginFirst && configuration}
+                    {filtering && resultCount === 0 ? (
                       <div className="settings-empty">
                         <Search size={24} aria-hidden="true" />
                         <p>{t("common.noResults")}</p>

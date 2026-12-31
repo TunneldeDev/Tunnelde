@@ -53,6 +53,7 @@ const PORTABLE_KEYS: &[&str] = &[
     "lightweightMode",
     "showDockIconInBackground",
     "titleBarStyle",
+    "applicationIcon",
     "recordTerminalHistory",
     "preloadDirs",
     "preloadCount",

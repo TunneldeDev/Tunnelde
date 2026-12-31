@@ -1,5 +1,6 @@
 import {
   Blocks,
+  BookOpen,
   Bot,
   Folder,
   Keyboard,
@@ -51,6 +52,7 @@ import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
 import { bindingsFor, displayShortcut } from "@/lib/keyboard/registry";
 import { useSettings } from "@/store/preferences/settings";
 import { useUpdates } from "@/store/updates";
+import { openTour } from "@/features/tour/state";
 
 const BUILTIN_ICONS = {
   hosts: Server,
@@ -208,6 +210,12 @@ export function ActivityBar() {
       onSelect: () => useQuickAccess.getState().show(">"),
     },
     {
+      label: t("tour.title"),
+      icon: <BookOpen size={14} />,
+      shortcut: shortcutFor("tour.open"),
+      onSelect: openTour,
+    },
+    {
       label: t("nav.settings"),
       icon: <Settings size={14} />,
       shortcut: shortcutFor("page.settings"),
@@ -260,6 +268,7 @@ export function ActivityBar() {
   return (
     <nav
       ref={bar}
+      data-tour="activity"
       className="activitybar"
       aria-label={t("nav.workspace")}
       aria-keyshortcuts="Shift+F10 ContextMenu"
@@ -318,13 +327,18 @@ export function ActivityBar() {
       })}
       <span className="activitybar__spacer" />
       {showQuickAccess && (
-        <IconButton label={t("palette.title")} onClick={() => useQuickAccess.getState().show(">")}>
+        <IconButton
+          data-tour="palette"
+          label={t("palette.title")}
+          onClick={() => useQuickAccess.getState().show(">")}
+        >
           <Search size={21} />
         </IconButton>
       )}
       {showSettings && (
         <Menu
           label={t("nav.settings")}
+          className="activitybar__settings"
           active={kind === "settings"}
           items={settingsMenuItems}
           menuClassName="activitybar-settings-menu"

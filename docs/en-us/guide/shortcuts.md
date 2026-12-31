@@ -39,6 +39,30 @@ Input method composition
 and AltGr are preserved. Widget navigation such as arrow keys, Tab and Escape
 is not remapped by the application shortcut editor.
 
+## Preview where a shortcut goes
+
+Expand **Shortcut preview** under the search controls. Type a combination such as
+`Ctrl+C`, use **Record shortcut**, or choose the eye next to an existing binding.
+You can also search by command and choose one of its bindings in the preview.
+Filters narrow the choices. The result still includes matching commands outside
+the filtered list. Recording an unassigned combination works too.
+
+Change **Focus** to compare an active terminal with or without a text selection,
+the workbench, a text input, a ready file list with one or no selections, the editor
+text area, or a remote desktop. For example, with the Windows and Linux defaults,
+`Ctrl+C` copies selected terminal text. With no selection the copy command declines
+and the original key can reach the terminal. The preview runs no commands, sends
+no input and never edits bindings.
+
+Read the commands in priority order. A skipped command cannot consume the key.
+A conditional command or a later step may depend on a plugin's file types, undo
+history, terminal modes or available tabs. The result describes one press at the
+shortcut router. It cannot predict dialogs, suggestions, the remote application's
+response or whether an operation will succeed. On the RDP or VNC surface the
+workbench yields to the desktop's input handler. For detached terminals and file
+lists the preview covers only the view’s own shortcuts. Separate window handling
+is outside that preview.
+
 ## Advanced shortcut behavior
 
 Use the settings button at the right of a command to edit each binding separately.
@@ -90,14 +114,30 @@ The following tables show the default bindings.
 | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` | Cut, copy and paste files in the file panes           |
 | `Ctrl+S`                       | Save the open remote file                             |
 
-On macOS, the Command key also works for these actions. In a terminal,
-ordinary Control shortcuts stay available to the shell, including `Ctrl+K`,
-`Ctrl+N`, `Ctrl+B`, `Ctrl+W`, `Ctrl+\` and Control with a number. Use
-`F1` or `Ctrl+Shift+P` for Quick Access, `Ctrl+Shift+N` for a new host,
-`Cmd+W` on macOS or `Ctrl+Shift+W` to close the terminal tab/group.
-Settings, tab switching and font-size shortcuts remain available in terminals.
-Custom workbench Control shortcuts in terminals require Shift unless the
-command is Settings, Keyboard Shortcuts, tab switching or font sizing. Plugin
+**When a terminal has focus**
+
+On Windows, `Ctrl+W` closes the active tab. Closing the last panel using an SSH
+session in the main window follows **Disconnect when closing a session panel**.
+In a detached window, `Ctrl+W` returns the terminal to the main window with the
+same SSH session, just like the tab's close button. In the main window,
+`Ctrl+Shift+W` closes the focused pane when split.
+Holding either shortcut closes only one tab or pane per press.
+`Ctrl+1` through `Ctrl+9` select a visible tab in the focused group. If that
+position is empty, the terminal keeps the key. To send `Ctrl+W` to the shell
+for word deletion, reassign or remove **Close tab** (`tab.close`) in
+**Settings → Keyboard Shortcuts**.
+
+On macOS, use Command for workbench actions, including `Cmd+W` to close a tab.
+On macOS and Linux, `Ctrl+W` and `Ctrl+1` through `Ctrl+9` stay available to
+the shell by default. On Linux, `Ctrl+Shift+W` closes the focused pane or the
+active tab in an unsplit workspace.
+
+The shell keeps `Ctrl+K`, `Ctrl+N`, `Ctrl+B` and `Ctrl+\`. In the main window,
+use `F1` or `Ctrl+Shift+P` for Quick Access and `Ctrl+Shift+N` for a new host.
+Settings, tab switching and font-size shortcuts remain available.
+Custom workbench Control shortcuts in terminals normally require Shift.
+Exceptions include Settings, Keyboard Shortcuts, next/previous tab, font sizing
+and, on Windows, closing a tab and selecting a tab by number. Plugin
 commands can also receive their registered shortcuts without Shift when the
 terminal's own handling does not take precedence.
 Dialogs and input composition take precedence over workspace shortcuts.

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SshSession } from "@/lib/api/types";
 
-const { apiMock, closeSession, forgetMonitor } = vi.hoisted(() => ({
+const { apiMock, closeSession, forgetMonitor, renameHost } = vi.hoisted(() => ({
   apiMock: {
     sshConnect: vi.fn(),
     sshDisconnect: vi.fn(),
@@ -10,9 +10,12 @@ const { apiMock, closeSession, forgetMonitor } = vi.hoisted(() => ({
   },
   closeSession: vi.fn(),
   forgetMonitor: vi.fn(),
+  renameHost: vi.fn(),
 }));
 vi.mock("@/lib/api/ipc", () => ({ api: apiMock }));
-vi.mock("@/store/workspace", () => ({ useWorkspace: { getState: () => ({ closeSession }) } }));
+vi.mock("@/store/workspace", () => ({
+  useWorkspace: { getState: () => ({ closeSession, renameHost }) },
+}));
 vi.mock("@/store/monitor/monitor", () => ({ useMonitor: { getState: () => ({ forget: forgetMonitor }) } }));
 vi.mock("@/store/ui/toasts", () => ({ toast: vi.fn() }));
 import { useSsh } from "@/store/session/ssh";

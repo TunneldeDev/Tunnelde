@@ -1,6 +1,5 @@
 import { useWorkspace } from "@/store/workspace";
 import { HostEditor } from "../editor/HostEditor";
-import { connectionPromptHost } from "@/features/connect/prompt";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { create } from "zustand";
 import { useTranslation } from "react-i18next";
@@ -13,10 +12,6 @@ import { useWindowViews } from "@/lib/panels/native/windowViews";
 import { NativePanelView } from "@/components/layout/panels/NativePanelView";
 import { NativeWorkspaceFrame } from "@/components/layout/NativeWorkspaceFrame";
 import { useLocalPanelScope } from "@/lib/panels/local/localWorkspaceScope";
-import { useWindowForwardingBinding } from "@/features/forwarding/components/WindowForwardingPanel";
-import { WindowForwardingSection } from "@/features/forwarding/components/WindowForwardingSection";
-import { ForwardingSurfaceBody } from "@/features/forwarding/components/ForwardingSurface";
-import { ForwardingReadScope } from "@/features/forwarding/data/readScope";
 import { Button } from "@/components/ui/form/Button";
 import { isTauri } from "@/lib/api/ipc";
 import { notifyError } from "@/lib/api/errors";
@@ -63,7 +58,6 @@ export function MainNativeHostPage({ tabId, hostId }: { tabId: string; hostId: s
 }
 function Content({ client, record, model }: NativeViewProps & { model: HostDetailModel }) {
   const { t } = useTranslation();
-  const { ready } = useWindowForwardingBinding(client, record);
   const detail = model.detail,
     host = detail.host;
   const returning = useRef(false);
@@ -127,25 +121,7 @@ function Content({ client, record, model }: NativeViewProps & { model: HostDetai
         </div>
       )}
       <div className="provider-content" inert={!detail.allowMove}>
-        <HostPageView host={host} groupName={detail.groupName} services={services}>
-          {!host?.source && host && (host.protocol ?? "ssh") === "ssh" && (
-            <ForwardingReadScope value={detail.forwarding}>
-              <WindowForwardingSection
-                key={host.id}
-                host={connectionPromptHost(host)}
-                client={client}
-                lease={ready?.lease}
-                service={ready?.service}
-                renderSurface={(surface) => (
-                  <ForwardingSurfaceBody
-                    {...surface}
-                    renderProvider={(context) => <context.Entries />}
-                  />
-                )}
-              />
-            </ForwardingReadScope>
-          )}
-        </HostPageView>
+        <HostPageView host={host} groupName={detail.groupName} services={services} />
       </div>
     </>
   );

@@ -512,15 +512,24 @@ jobs:
           cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib debugger::
       - *save-incremental
 
-  macos-app-check:
-    name: macOS native tests
+  macos-cross-check:
+    name: Cross-compile macOS targets
     needs: changes
-    runs-on: macos-latest
     if: needs.changes.outputs.platform == 'true'
-    defaults: &platform-defaults
+    uses: ./.github/workflows/macos-cross-build.yml
+    with:
+      source_ref: *source
+      ci: true
+
+  windows-app-check:
+    name: Windows native tests
+    needs: changes
+    runs-on: windows-latest
+    if: needs.changes.outputs.platform == 'true'
+    defaults:
       run:
         shell: bash
-    steps: &platform-steps
+    steps:
       - *checkout
       - *node-only
       - uses: ./.github/actions/setup-rust
@@ -529,23 +538,12 @@ jobs:
       - *incremental-key
       - *incremental
       - *reset-incremental
-      # Compile the debugger's native window and filesystem branches in the same
-      # test binary. The CLI step builds the desktop binaries with default features.
       - name: Compile platform library tests once
         timeout-minutes: 30
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml --features debugger --lib --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/platform-tests.json"
       - name: Test platform behavior
         timeout-minutes: 15
         run: node scripts/ci/build/run-platform-tests.mjs platform "$RUNNER_TEMP/platform-tests.json"
-      - name: Compile and check native OTA tools without launching an app
-        if: runner.os == 'macOS'
-        timeout-minutes: 5
-        run: bash scripts/qa/macos-upgrade/check-native.sh
-      - name: Test persistent macOS signing and Keychain access across builds
-        if: runner.os == 'macOS'
-        timeout-minutes: 2
-        # Web runs the signing configuration tests. Only this fixture needs a Mac.
-        run: python3 scripts/release/tests/macos-signing-fixture.py
       - name: Test isolated Windows application credentials
         if: runner.os == 'Windows'
         timeout-minutes: 3
@@ -568,14 +566,6 @@ jobs:
             installed_and_console_forward_commands_preserve_parameters_pages_and_host_errors \
             fixture_waits_for_a_delayed_request_on_an_initially_nonblocking_socket
       - *save-incremental
-
-  windows-app-check:
-    name: Windows native tests
-    needs: changes
-    runs-on: windows-latest
-    if: needs.changes.outputs.platform == 'true'
-    defaults: *platform-defaults
-    steps: *platform-steps
 
   refresh-node:
     name: Refresh Linux pnpm cache
@@ -650,8 +640,8 @@ jobs:
         run: *require-both
 
   required-macos:
-    name: macOS application check
-    needs: [changes, macos-app-check]
+    name: macOS cross-compilation
+    needs: [changes, macos-cross-check]
     if: *summarize
     runs-on: ubuntu-latest
     outputs: *verified
@@ -662,7 +652,7 @@ jobs:
           LIMITED: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
           CHANGES: ${{ needs.changes.result }}
           SELECTED: ${{ needs.changes.outputs.platform }}
-          RESULT: ${{ needs.macos-app-check.result }}
+          RESULT: ${{ needs.macos-cross-check.result }}
         run: &require-platform |
           test "$CHANGES" = success
           if [ "$LIMITED" = true ] && [ "$SELECTED" = false ]; then

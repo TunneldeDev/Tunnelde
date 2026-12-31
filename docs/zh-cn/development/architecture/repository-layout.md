@@ -37,7 +37,7 @@ CI 脚本使用 `scripts/ci/{development,docs,repository,dependencies,contracts,
 | `src/store`、`src/styles`、`src/debugger`、`src/i18n`                 | 混合状态和样式按上述归属整理。单文件存储、更新、快捷访问和后台任务面板状态保持内聚；调试适配器与语言初始化沿用既有边界。                                                                                        |
 | `src-tauri/src`                                                       | 自动化、命令、服务、存储、数据库、诊断、编辑器、日志、挂载、网络、平台、插件、预览、设置、SSH 和凭据库已按领域逻辑及所属测试组织。crate 组合和单职责文件保留现有层级；Rust 模块名和传输所有权继续遵循既有契约。 |
 | `scripts/contracts`、`scripts/release`、`scripts/qa`、`scripts/brand` | 生成器保留组合入口和领域目录；发布与验收工具保留内聚场景；品牌生成集中管理。                                                                                                                                    |
-| 根配置和仓库入口                                                      | 包管理器、构建器、TypeScript、ESLint 和原生工具使用约定配置路径；许可、贡献、安全和仓库导航保留常规入口。                                                                                                       |
+| 根配置和仓库入口                                                      | 包管理器、构建器、TypeScript、ESLint、Husky Git 钩子（`.husky/`）和原生工具使用约定配置路径；许可、贡献、安全和仓库导航保留常规入口。                                                                          |
 | `assets`、`src-tauri/vendor`、`tests/fixtures`                        | 打包资产和固定上游源码保留完整性检查。历史兼容消费者和语法提供者样例保留路径与字节。第一方 TypeScript 样例辅助模块可以同步私有导入迁移。                                                                        |
 
 可选的编辑器工具配置（包括扩展推荐）可以使用约定的 `.vscode/` 目录。职责分组内新增的内聚嵌套模块无需逐个枚举文件即可通过检查。

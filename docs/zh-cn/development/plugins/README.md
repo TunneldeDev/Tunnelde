@@ -117,6 +117,7 @@ hello/
 | `engines`           | 否       | `tunnelde` 及 Node 插件的 `node` 版本范围      |
 | `tags`              | 否       | 搜索标签，如 `["files","preview"]`             |
 | `fileIconThemes`    | 否       | 声明式文件名、后缀与图标映射                   |
+| `applicationIcons`  | 否       | 声明式 PNG 应用图标组                          |
 | `fileList`          | 否       | 内置文件列表中的语义化运行时高亮               |
 | `filePreviews`      | 否       | 声明式后缀与预览渲染器映射                     |
 | `mountedFileReveal` | 否       | 允许通过自身挂载在本机文件浏览器定位远端路径   |
@@ -219,6 +220,38 @@ Node 引擎要求，不声明命令、视图或权限：
 颜色为六位 HEX，标签为 1–4 位 ASCII 字母/数字。无效引用、忽略大小写的重复映射和过量贡献会被拒绝。
 宿主绘制图形或短标记，清单不能注入 SVG、脚本、URL、样式表或字体。纯数据包可在受限模式工作，
 无需 Node 或文件权限；可执行插件也可独立于运行时提供这些元数据。
+
+## 应用图标
+
+纯主题包可以通过 `applicationIcons` 提供应用图标组。宿主在可用时将这些资源用于
+渲染器 favicon、应用内品牌图标、原生窗口和托盘，以及 macOS Dock：
+
+```json
+{
+  "runtime": "theme",
+  "applicationIcons": [
+    {
+      "id": "classic",
+      "name": "Classic",
+      "renderer": "icons/classic-256.png",
+      "window": "icons/classic-128.png",
+      "tray": "icons/classic-32.png",
+      "macosTemplate": "icons/classic-template.png"
+    }
+  ]
+}
+```
+
+`renderer` 必填，其余槽位可选。缺少槽位或运行时资源失效时回退到 `renderer`。
+资源必须是包内 PNG，单个文件不超过 4 MiB，长宽各不超过 1024 像素，每个包最多
+提供 8 组。选择值以 `auto` 或 `<pluginId>:<iconId>` 保存到设置、配置方案和设置
+JSON 中。选中的插件被移除、禁用，或其 `renderer` 失效时，宿主恢复内置图标并保留
+原选择值。
+
+实验性的 `app.icons({})` 使用 `app.read` 权限返回已安装图标组和当前选择。
+`app.setIcon({pluginId, iconId})` 使用 `app.write` 权限，检查插件是否已安装并启用，
+以及其 `renderer` 是否有效。`app.resetIcon({})` 使用同一权限恢复 `auto`。两个修改
+方法都返回 `{selected}`。
 
 <a id="rule-theme-contributions"></a>
 

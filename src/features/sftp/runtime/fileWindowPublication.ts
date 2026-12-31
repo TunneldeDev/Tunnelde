@@ -4,6 +4,14 @@ import { useFileClipboard } from "@/store/files/fileClipboard";
 import { useFileHighlights } from "@/store/files/fileHighlights";
 import { usePlugins } from "@/store/plugins";
 import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useSsh } from "@/store/session/ssh";
+import { useHosts } from "@/store/hosts/hosts";
+import { useHabits } from "@/store/habits/habits";
+import { subscribeHabits } from "@/lib/habits/storage";
+import {
+  directoryFavoritesSnapshot,
+  projectDirectoryFavorites,
+} from "@/lib/files/directoryFavorites";
 import { filePagePreferenceProjection } from "./filePageServices";
 import { filePageProps, useFileWindowRegistrations } from "./fileWindowRegistration";
 import { installedIconThemes } from "@/lib/files/icons";
@@ -12,6 +20,7 @@ import { previewProviders } from "@/lib/files/preview";
 import type { FileWindowModel } from "./fileWindowModel";
 import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
+import { panelDirectorySessions } from "./directoryFavoriteOwner";
 export function fileWindowViews(id: string) {
   const tab = useWorkspace.getState().tabs.find((t) => t.id === id);
   const entry = useFileWindowRegistrations.getState().entries.get(id);
@@ -92,6 +101,13 @@ export function startFileWindowPublication(
                 props: filePageProps(tab),
                 tab,
                 sessions: registration.sessions,
+                directoryFavorites: useHabits.getState().ready
+                  ? projectDirectoryFavorites(
+                      directoryFavoritesSnapshot(),
+                      panelDirectorySessions(tab, registration.sessions),
+                      useHosts.getState().hosts,
+                    )
+                  : {},
                 clip: useFileClipboard.getState().clip,
                 preferences: filePagePreferenceProjection(settings),
                 shortcuts: {
@@ -153,6 +169,7 @@ export function startFileWindowPublication(
       }
     })();
   };
+  let favoritesSnapshot = directoryFavoritesSnapshot();
   const stop = [
     useWorkspace.subscribe(refresh),
     useSettings.subscribe(refresh),
@@ -161,6 +178,21 @@ export function startFileWindowPublication(
     usePlugins.subscribe(refresh),
     usePanelWindows.subscribe(refresh),
     useFileWindowRegistrations.subscribe(refresh),
+    useSsh.subscribe((state, prev) => {
+      if (state.sessions !== prev.sessions) refresh();
+    }),
+    useHosts.subscribe((state, prev) => {
+      if (state.hosts !== prev.hosts) refresh();
+    }),
+    useHabits.subscribe((state, prev) => {
+      if (state.ready !== prev.ready) refresh();
+    }),
+    subscribeHabits(() => {
+      const next = directoryFavoritesSnapshot();
+      if (next === favoritesSnapshot) return;
+      favoritesSnapshot = next;
+      refresh();
+    }),
   ];
   refresh();
   return {

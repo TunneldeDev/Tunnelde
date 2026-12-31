@@ -76,6 +76,7 @@ fn policy(method: &str) -> Option<CallPolicy> {
         // admission workers, and discovery snapshots only clone in-memory data.
         // No default writes, migrations, credentials, SSH or OS prompts.
         "app.info"
+        | "app.icons"
         | "settings.get"
         | "fonts.catalogue"
         | "resources.identify"
@@ -239,6 +240,8 @@ fn policy(method: &str) -> Option<CallPolicy> {
         | "hosts.sshConfig.preview"
         | "hosts.sshConfig.import"
         | "hosts.transfer.apply"
+        | "app.setIcon"
+        | "app.resetIcon"
         | "settings.update"
         | "preferences.update"
         | "events.publish"

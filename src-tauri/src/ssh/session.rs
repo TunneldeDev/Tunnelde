@@ -444,6 +444,9 @@ const SSH_RECEIVE_WINDOW_SIZE: u32 = 16 * 1024 * 1024;
 fn client_config() -> Arc<client::Config> {
     Arc::new(client::Config {
         window_size: SSH_RECEIVE_WINDOW_SIZE,
+        // Hidden WebViews stop monitor polling. Keep each SSH hop alive at
+        // the transport layer, independent of PTY input and window lifetime.
+        keepalive_interval: Some(Duration::from_secs(15)),
         ..Default::default()
     })
 }

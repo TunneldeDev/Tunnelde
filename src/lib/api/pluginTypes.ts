@@ -143,6 +143,7 @@ export interface PluginInfo {
   frontendAssetBytes?: number;
   themes?: PluginTheme[];
   fileIconThemes?: PluginFileIconTheme[];
+  applicationIcons?: PluginApplicationIcon[];
   filePreviews?: PluginFilePreview[];
   mountedFileReveal?: boolean;
   trafficAdapters?: Array<{
@@ -158,6 +159,14 @@ export interface PluginInfo {
   engines?: Record<string, string>;
   sourceId?: string | null;
   sourceUrl?: string | null;
+}
+export interface PluginApplicationIcon {
+  id: string;
+  name: string;
+  renderer?: string;
+  window?: string;
+  tray?: string;
+  macosTemplate?: string;
 }
 export type FileIconSymbol =
   | "file"

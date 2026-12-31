@@ -6,6 +6,7 @@ import { cp, lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assertUpgrade, releaseAsset, repository } from "./assets.mjs";
+import { prepareTerminalCheck } from "./terminal.mjs";
 import { Desktop } from "./desktop.mjs";
 import { seed, verify } from "./data.mjs";
 import { verifyCli } from "./cli.mjs";
@@ -50,6 +51,7 @@ if (inApplication) {
   );
 }
 let installedBinary;
+let terminal;
 
 async function install(tag) {
   const { stdout } = await run("gh", ["api", `repos/${repository}/releases/tags/${tag}`], {
@@ -106,6 +108,10 @@ try {
   await desktop.start(before, tags[0].slice(1));
   const expected = await seed(desktop, root);
   await desktop.page.screenshot({ path: join(evidence, "before.png"), animations: "disabled" });
+  if (process.env.UPGRADE_CHECK_TERMINAL === "true") {
+    assert(!inApplication, "Terminal acceptance requires the installer workflow");
+    terminal = await prepareTerminalCheck(desktop);
+  }
   let after;
   if (inApplication) {
     await updateInApplication(desktop, before, tags[1], report);
@@ -126,6 +132,7 @@ try {
     );
   }
   await desktop.page.screenshot({ path: join(evidence, "after.png"), animations: "disabled" });
+  await terminal?.verify();
   if (inApplication) await quitUpdated(desktop, after, report);
   else await desktop.quit();
   assert.deepEqual(report.pageErrors, []);
@@ -137,7 +144,12 @@ try {
   console.error(report.failure);
   process.exitCode = 1;
 } finally {
-  await desktop.cleanup();
+  // Preserve the failure screenshot before stopping an active SSH peer.
+  try {
+    await desktop.cleanup();
+  } finally {
+    terminal?.stop();
+  }
   if (inApplication && installedBinary) await cleanupUpdated(installedBinary);
   try {
     await cp(desktop.logDir ?? join(desktop.dataDir, "logs"), join(evidence, "application-logs"), {

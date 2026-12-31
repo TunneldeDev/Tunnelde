@@ -1,3 +1,4 @@
+import { editorShortcutIds } from "@/lib/keyboard/scopes";
 import { RefreshCw, Save, ShieldCheck, WandSparkles } from "lucide-react";
 
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -278,33 +279,29 @@ export function EditorPageView({
         !entry || entry.loading || entry.error || entry.disconnected ? [] : model.commands;
       const document = services.document(tabId);
       let queue = Promise.resolve();
-      return services.shortcutCandidates(
-        event,
-        ["tab.close", ...commands.map((command) => command.id)],
-        (id) => {
-          if (id === "tab.close") {
-            services.close(tabId);
-            return true;
-          }
-          if (id === "editor.save" && settingUp) return true;
-          if (id === "editor.save")
-            queue = queue.then(async () => {
-              await save(tabId);
-            });
-          else if (id === "editor.undo" || id === "editor.redo") {
-            const selection = currentSourceSelection();
-            if (selection) services.rememberSelection(tabId, selection);
-            return services.undo(tabId, id === "editor.redo");
-          } else {
-            const action = commands.find((command) => command.id === id)?.plugin;
-            if (!action) return false;
-            queue = queue.then(async () => {
-              await services.openPluginAction(action, document);
-            });
-          }
+      return services.shortcutCandidates(event, editorShortcutIds(commands), (id) => {
+        if (id === "tab.close") {
+          services.close(tabId);
           return true;
-        },
-      );
+        }
+        if (id === "editor.save" && settingUp) return true;
+        if (id === "editor.save")
+          queue = queue.then(async () => {
+            await save(tabId);
+          });
+        else if (id === "editor.undo" || id === "editor.redo") {
+          const selection = currentSourceSelection();
+          if (selection) services.rememberSelection(tabId, selection);
+          return services.undo(tabId, id === "editor.redo");
+        } else {
+          const action = commands.find((command) => command.id === id)?.plugin;
+          if (!action) return false;
+          queue = queue.then(async () => {
+            await services.openPluginAction(action, document);
+          });
+        }
+        return true;
+      });
     });
   }, [active, save, tabId, entry, settingUp, services, model.commands]);
 

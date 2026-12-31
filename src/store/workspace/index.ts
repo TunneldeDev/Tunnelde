@@ -17,6 +17,7 @@ import { hydrateWorkspace } from "./hydrate";
 import { insert, materializeSidebar } from "./insert";
 import { dropTab, pane, settle, withActiveTab } from "./layout";
 import { FIRST_PANE, PAGE_TITLES, type WorkspaceStore, type WorkspaceTab } from "./model";
+import { validTerminalAlias } from "./terminalAlias";
 import { remoteDesktopTab, closeRemoteDesktop } from "./remoteDesktop";
 import { vncTab } from "./vnc";
 export { persistWorkspace, workspaceRecords } from "./persistence";
@@ -155,7 +156,21 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: host.name,
           hostId: host.id,
           pinned: false,
-          preview: options?.preview ?? true,
+          preview: options?.preview,
+        }),
+      );
+    },
+
+    openForwardingHost: (host) => {
+      const id = `forwarding-host:${host.id}`;
+      set((state) =>
+        insert(state, {
+          id,
+          kind: "forwardingHost",
+          title: host.name,
+          hostId: null,
+          forwardingHostId: host.id,
+          pinned: false,
         }),
       );
     },
@@ -170,6 +185,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
             title: session.title,
             hostId: session.hostId,
             pinned: false,
+            preview: false,
           },
           options,
         ),
@@ -193,6 +209,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: session.title,
           hostId: session.hostId,
           pinned: false,
+          preview: false,
         }),
       );
     },
@@ -205,6 +222,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           kind: "sftp",
           title,
           pinned: false,
+          preview: false,
           filePane,
           hostId: null,
         }),
@@ -245,6 +263,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: fileName(path),
           hostId: session.hostId,
           pinned: false,
+          preview: false,
         }),
       );
       if (!useEditors.getState().entries[id]) {
@@ -267,6 +286,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: "settings.json",
           hostId: null,
           pinned: false,
+          preview: false,
           hidden: false,
         }),
       );
@@ -275,7 +295,14 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
     openLocalEditor: (path) => {
       const id = `editor-local:${path}`;
       set((state) =>
-        insert(state, { id, kind: "editor", title: fileName(path), hostId: null, pinned: false }),
+        insert(state, {
+          id,
+          kind: "editor",
+          title: fileName(path),
+          hostId: null,
+          pinned: false,
+          preview: false,
+        }),
       );
       if (!useEditors.getState().entries[id]) {
         void useEditors.getState().open(id, null, path);
@@ -298,6 +325,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: fileName(draft.path),
           hostId: null,
           pinned: false,
+          preview: false,
         }),
       );
     },
@@ -310,6 +338,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: session.title,
           hostId: session.hostId,
           pinned: false,
+          preview: false,
         }),
       );
     },
@@ -322,6 +351,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: session.title,
           hostId: session.hostId,
           pinned: false,
+          preview: false,
         }),
       );
     },
@@ -334,6 +364,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: session.title,
           hostId: session.hostId,
           pinned: false,
+          preview: false,
         }),
       );
     },
@@ -346,7 +377,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title,
           hostId: null,
           pinned: false,
-          preview: options?.preview ?? true,
+          preview: options?.preview,
         }),
       );
     },
@@ -359,7 +390,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title,
           hostId: null,
           pinned: false,
-          preview: options?.preview ?? true,
+          preview: options?.preview,
         }),
       );
     },
@@ -524,9 +555,25 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
         ),
       })),
 
+    setTerminalAlias: (id, value) => {
+      if (!validTerminalAlias(value)) throw new Error("invalid:terminalAlias");
+      const terminalAlias = value.trim() || undefined;
+      set((state) => {
+        const tab = state.tabs.find((item) => item.id === id && item.kind === "terminal");
+        if (!tab || tab.terminalAlias === terminalAlias) return state;
+        return {
+          tabs: state.tabs.map((item) => (item === tab ? { ...item, terminalAlias } : item)),
+        };
+      });
+    },
+
     renameHost: (hostId, title) =>
       set((state) => ({
-        tabs: state.tabs.map((tab) => (tab.id === `host:${hostId}` ? { ...tab, title } : tab)),
+        tabs: state.tabs.map((tab) =>
+          tab.id === `host:${hostId}` || (tab.kind === "terminal" && tab.hostId === hostId)
+            ? { ...tab, title }
+            : tab,
+        ),
       })),
 
     ensureWelcome: () =>
@@ -540,6 +587,7 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
           title: PAGE_TITLES.welcome,
           hostId: null,
           pinned: false,
+          preview: false,
         };
         return insert(state, tab);
       }),

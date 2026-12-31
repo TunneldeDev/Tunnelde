@@ -10,7 +10,7 @@ Important consequences use visible text and warning surfaces. Review selected ca
 | Panels                | Private `user-habits-v1` settings-table record with a synchronous browser cache                                      | Presentation, floating geometry, open/pinned state, sidebar selection, hidden activity icons and private workspace floating geometry |
 | Typography            | Existing app Settings; imported fonts stored separately                                                              | Font selections and UI/monospace sizes; retain imported files                                                                   |
 | Appearance and layout | Existing app Settings                                                                                                | Theme, colors, custom CSS, density, motion, sidebar/right-panel widths and host list style                                      |
-| File views            | Private habits; per-location columns, widths, sorting, grouping, layout and split ratios                             | Clear matching cache; reopen views to apply                                                                                     |
+| File views            | Private habits for per-location layout and favorites for saved SSH hosts                                              | Clear favorites immediately. Reopen views to apply the layout reset                                                             |
 | Open paths and panels | Existing tabs and frozen workspace v1 layout; remote paths restore offline without connecting SSH                    | Clear the next-start snapshot, preserve current editors, pause snapshot saving for this session to prevent immediate recreation |
 
 Each task status entry opening restores the bottom-right anchor above the status bar; the popover can be moved and resized during that opening. The activity entry always opens the sidebar panel. Other presentations keep saved geometry clamped to the available area, and hidden-window measurements must not overwrite it.
@@ -20,6 +20,14 @@ Startup reads the native durable record before rehydrating already-created panel
 A failed native read must never overwrite existing data with defaults. Show the error in the management page.
 The main document serializes writes of the latest snapshot. Independent documents notify it through same-origin storage events and do not receive generic settings/database authority.
 Native validation bounds key namespaces, entry count, individual values and total size. Never log habit bodies, directory paths, document contents or credentials.
+Forwarding imports store source host IDs in `tunnelde.forwarding.sources` and their
+forwarding copy IDs in `tunnelde.forwarding.sourceMap`. These two private keys persist
+alongside panel preferences. Deleting a copy removes its mapping so the source can be imported again.
+Remote directory favorites use a separate record in the private file-view namespace.
+The main document validates the live session against the saved host ID and SSH
+address before storing absolute directory paths. Independent file windows receive
+only the favorites for their selected, registered sessions and submit changes
+through the leased file preference action. Settings details show the total count.
 Detached Settings uses the closed `habitsReset` / `habitsDetails` owner effect and the same main service. Its private projection contains status and counts only.
 
 Acceptance covers legacy migration, native restoration after an update, rehydrating initialized panel stores, ordered slow writes, retaining unreadable durable data, category resets preserving hosts/credentials/drafts, and matching behavior in main/detached Settings.

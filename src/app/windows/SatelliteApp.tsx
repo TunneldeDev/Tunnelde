@@ -7,10 +7,8 @@ import {
 } from "@/features/editor/components/NativeEditorPage";
 import { NativeFileView, useNativeFileTitles } from "@/features/sftp/components/NativeFilePage";
 import { useNativeReadModel, type NativeViewProps } from "@/lib/panels/native/useNativeReadModel";
-import {
-  NativeTerminalView,
-  useNativeTerminalTitles,
-} from "@/features/terminal/components/NativeTerminalPage";
+import { NativeTerminalView } from "@/features/terminal/components/NativeTerminalPage";
+import { useSatelliteTerminalTabs } from "@/features/terminal/components/nativeTerminalTabs";
 import { WindowPluginsSection } from "@/features/plugins/components/PluginsSection";
 import type { PluginsWindowModel } from "./panelReadModels";
 import { WindowHostsPanel } from "@/features/hosts/panel/WindowHostsPanel";
@@ -44,7 +42,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { WindowTitleBar } from "@/components/layout/WindowTitleBar";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { brandMark } from "@/lib/brand";
+import { ApplicationIconContext, useApplicationIconSource } from "@/lib/prefs/applicationIcon";
 import { initializePanelWindow, type PanelWindowClient } from "@/lib/panels/native/windowClient";
 import {
   createWindowViews,
@@ -139,6 +137,14 @@ function ConnectionView(props: NativeViewProps) {
             disconnectingSessionIds: [
               ...new Set([...model.connection.disconnectingSessionIds, ...pending]),
             ],
+          }}
+          reconnect={async (id) => {
+            if (!record.lease || record.staged) return;
+            try {
+              await client.action(record.lease, { kind: "reconnect", sessionId: id });
+            } catch (error) {
+              notifyError(error, { domain: "connections", operation: "reconnect" });
+            }
           }}
           disconnectMany={(ids) =>
             disconnectConnectionBatch(ids, async (id) => {
@@ -329,9 +335,18 @@ function ForwardingView(props: NativeViewProps) {
   );
 }
 
+export function SatelliteApp() {
+  const applicationIcon = useApplicationIconSource();
+  return (
+    <ApplicationIconContext.Provider value={applicationIcon}>
+      <SatelliteWorkbench applicationIcon={applicationIcon} />
+    </ApplicationIconContext.Provider>
+  );
+}
+
 /** Separate document entry: never run main resource bootstrap, persistence,
  * plugin background activation, task aggregation or autoconnect in a satellite. */
-export function SatelliteApp() {
+function SatelliteWorkbench({ applicationIcon }: { applicationIcon: string }) {
   useEffect(() => registerTaskPresentation("transfers", TransferBackgroundTask), []);
   useInternalDrag();
   const { t } = useTranslation();
@@ -366,7 +381,7 @@ export function SatelliteApp() {
       disposed = true;
     };
   }, [client, chrome]);
-  const terminalTitles = useNativeTerminalTitles((state) => state.titles);
+  const terminalTabs = useSatelliteTerminalTabs(client);
   const hostTitles = useNativeHostTitles((s) => s.titles);
   const fileTitles = useNativeFileTitles((state) => state.titles);
   const editorTitles = useNativeEditorTitles((state) => state.titles);
@@ -455,66 +470,73 @@ export function SatelliteApp() {
           <DiagnosticNotice event={failed} retry={() => window.location.reload()} />
         ) : (
           <div className="splash" role="status">
-            <img src={brandMark} width={56} height={56} alt="Tunnelde" />
+            <img src={applicationIcon} width={56} height={56} alt="Tunnelde" />
           </div>
         )
       ) : (
         <PanelWorkspace
           windowId={client.windowId}
           nativeWindowDrag={chrome?.style === "compact"}
-          entries={[...entries.values()].map((record) => ({
-            id: record.panelId,
-            icon: panelIcon(record.panelId),
-            title: record.panelId.startsWith("rdp:")
-              ? rdpTitles[record.panelId]?.key === record.key
-                ? rdpTitles[record.panelId]!.title
-                : t("rdp.title")
-              : record.panelId.startsWith("settings-view:")
-                ? t("settings.title")
-                : record.panelId.startsWith("editor-view:")
-                  ? editorTitles[record.panelId]
-                  : record.panelId.startsWith("host-view:")
-                    ? hostTitles[record.panelId]
-                    : record.panelId.startsWith("files:") || record.panelId.startsWith("sftp:")
-                      ? fileTitles[record.panelId]
-                      : record.panelId.startsWith("terminal:")
-                        ? (terminalTitles[record.panelId] ?? "Terminal")
-                        : undefined,
-            key: record.key,
-            content: record.panelId.startsWith("rdp:") ? (
-              <NativeRdpView client={client} record={record} presented={presented} />
-            ) : record.panelId.startsWith("settings-view:") ? (
-              <NativeSettingsView client={client} record={record} presented={presented} />
-            ) : record.panelId.startsWith("editor-view:") ? (
-              <NativeEditorView client={client} record={record} presented={presented} />
-            ) : record.panelId.startsWith("host-view:") ? (
-              <NativeHostView client={client} record={record} presented={presented} />
-            ) : record.panelId.startsWith("files:") || record.panelId.startsWith("sftp:") ? (
-              <NativeFileView client={client} record={record} presented={presented} />
-            ) : record.panelId.startsWith("terminal:") ? (
-              <NativeTerminalView client={client} record={record} presented={presented} />
-            ) : record.panelId === "plugins" ? (
-              <PluginsView client={client} record={record} presented={presented} />
-            ) : record.panelId === "hosts" ? (
-              <HostsView client={client} record={record} presented={presented} />
-            ) : record.panelId === "filePreview" ? (
-              <PreviewView client={client} record={record} presented={presented} />
-            ) : record.panelId === "knownHosts" ? (
-              <KnownHostsView client={client} record={record} presented={presented} />
-            ) : record.panelId === "tasks" ? (
-              <TaskView client={client} record={record} presented={presented} />
-            ) : record.panelId === "output" ? (
-              <OutputView client={client} record={record} presented={presented} />
-            ) : record.panelId === "forwarding" ? (
-              <ForwardingView client={client} record={record} presented={presented} />
-            ) : record.panelId === "connections" ? (
-              <ConnectionView client={client} record={record} presented={presented} />
-            ) : record.plugin || record.declarative ? (
-              <PluginView client={client} record={record} presented={presented} />
-            ) : null,
-          }))}
+          entries={[...entries.values()].map((record) => {
+            const tab = record.panelId.startsWith("terminal:")
+              ? terminalTabs.tab(record)
+              : {
+                  title: record.panelId.startsWith("rdp:")
+                    ? rdpTitles[record.panelId]?.key === record.key
+                      ? rdpTitles[record.panelId]!.title
+                      : t("rdp.title")
+                    : record.panelId.startsWith("settings-view:")
+                      ? t("settings.title")
+                      : record.panelId.startsWith("editor-view:")
+                        ? editorTitles[record.panelId]
+                        : record.panelId.startsWith("host-view:")
+                          ? hostTitles[record.panelId]
+                          : record.panelId.startsWith("files:") ||
+                              record.panelId.startsWith("sftp:")
+                            ? fileTitles[record.panelId]
+                            : undefined,
+                };
+            return {
+              id: record.panelId,
+              icon: panelIcon(record.panelId),
+              ...tab,
+              key: record.key,
+              content: record.panelId.startsWith("rdp:") ? (
+                <NativeRdpView client={client} record={record} presented={presented} />
+              ) : record.panelId.startsWith("settings-view:") ? (
+                <NativeSettingsView client={client} record={record} presented={presented} />
+              ) : record.panelId.startsWith("editor-view:") ? (
+                <NativeEditorView client={client} record={record} presented={presented} />
+              ) : record.panelId.startsWith("host-view:") ? (
+                <NativeHostView client={client} record={record} presented={presented} />
+              ) : record.panelId.startsWith("files:") || record.panelId.startsWith("sftp:") ? (
+                <NativeFileView client={client} record={record} presented={presented} />
+              ) : record.panelId.startsWith("terminal:") ? (
+                <NativeTerminalView client={client} record={record} presented={presented} />
+              ) : record.panelId === "plugins" ? (
+                <PluginsView client={client} record={record} presented={presented} />
+              ) : record.panelId === "hosts" ? (
+                <HostsView client={client} record={record} presented={presented} />
+              ) : record.panelId === "filePreview" ? (
+                <PreviewView client={client} record={record} presented={presented} />
+              ) : record.panelId === "knownHosts" ? (
+                <KnownHostsView client={client} record={record} presented={presented} />
+              ) : record.panelId === "tasks" ? (
+                <TaskView client={client} record={record} presented={presented} />
+              ) : record.panelId === "output" ? (
+                <OutputView client={client} record={record} presented={presented} />
+              ) : record.panelId === "forwarding" ? (
+                <ForwardingView client={client} record={record} presented={presented} />
+              ) : record.panelId === "connections" ? (
+                <ConnectionView client={client} record={record} presented={presented} />
+              ) : record.plugin || record.declarative ? (
+                <PluginView client={client} record={record} presented={presented} />
+              ) : null,
+            };
+          })}
         />
       )}
+      {terminalTabs.dialog}
       <ContextMenuHost />
       <ToastHost />
       <ConfirmDialogHost />

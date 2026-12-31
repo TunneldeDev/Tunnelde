@@ -1,0 +1,62 @@
+.shortcut-inspector {
+  font-size: 12px;
+  line-height: 1.5;
+  border-block-start: 1px solid var(--td-border);
+  overflow-wrap: anywhere;
+}
+.shortcut-inspector .td-disclosure__summary {
+  cursor: pointer;
+}
+.shortcut-inspector p {
+  margin: 0;
+  color: var(--td-muted);
+}
+.shortcut-inspector__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 10px;
+}
+.shortcut-inspector__fields :is(.td-field, .td-select) {
+  min-width: 0;
+  width: 100%;
+}
+.shortcut-inspector__result {
+  display: grid;
+  gap: 7px;
+  padding: 12px;
+  border-radius: var(--td-radius-sm);
+  background: var(--td-bg);
+  border: 1px solid var(--td-border);
+  min-width: 0;
+}
+.shortcut-inspector__result > strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.shortcut-inspector__result svg {
+  flex: none;
+  color: var(--td-accent);
+}
+.shortcut-inspector__result ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 22px;
+}
+.shortcut-inspector__result li::marker,
+.shortcut-inspector__result li p {
+  color: var(--td-accent);
+}
+.shortcut-inspector__result b {
+  font-weight: 500;
+}
+.shortcut-inspector__result code,
+.shortcut-inspector__result li > span {
+  color: var(--td-muted);
+  font-size: 11px;
+}
+.shortcut-inspector__result code {
+  font-family: var(--td-mono);
+}

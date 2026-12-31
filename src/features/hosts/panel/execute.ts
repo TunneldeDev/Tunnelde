@@ -11,6 +11,7 @@ import { useWorkspace } from "@/store/workspace";
 import { useDialogs } from "@/store/ui/dialogs";
 import { useHostTransfer } from "@/lib/hosts/transfer";
 import { usePlugins } from "@/store/plugins";
+import { importForwardingHostCopy } from "@/features/forwarding/data/sources";
 import { hostMenuCommands, runHostMenuCommand } from "@/lib/plugins/hosts/hostMenu";
 import { defaultHostListPreferences, moveHostColumn } from "@/lib/hosts/columns";
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
@@ -35,7 +36,7 @@ function resolveGroup(target: HostPanelTarget) {
     throw new Error("pluginView.hostChanged");
   return data.groups.find((group) => group.id === target.id)!;
 }
-function dialogAvailable() {
+export function dialogAvailable() {
   if (
     useDialogs.getState().dialog.kind !== "none" ||
     useHostPanelDialogs.getState().sshImport ||
@@ -50,6 +51,10 @@ export async function executeHostPanelCommand(
   const store = useHosts.getState();
   if ("host" in command) resolveHostTarget(command.host);
   if ("group" in command && command.group) resolveGroup(command.group);
+  if ("target" in command) {
+    if (command.operation === "moveGroup") resolveGroup(command.target);
+    else resolveHostTarget(command.target);
+  }
   const reveal = async () => {
     dialogAvailable();
     await showMain?.();
@@ -142,6 +147,14 @@ export async function executeHostPanelCommand(
       await showMain?.();
       revealPanel("serverOverview", "workspace");
       return true;
+    case "importForwarding": {
+      const host = resolveHostTarget(command.host);
+      if (host.source || (host.protocol ?? "ssh") !== "ssh")
+        throw new Error("pluginView.hostChanged");
+      const forwardingHost = await importForwardingHostCopy(host.id);
+      useWorkspace.getState().openForwardingHost(forwardingHost);
+      return true;
+    }
     case "editGroup":
       if (showMain) await reveal();
       else dialogAvailable();
@@ -178,6 +191,13 @@ export async function executeHostPanelCommand(
         command.group ? resolveGroup(command.group).id : null,
         command.favorite,
       );
+      return true;
+    }
+    case "moveGroup": {
+      const group = resolveGroup(command.group);
+      const target = resolveGroup(command.target);
+      if (group.parentId !== target.parentId) throw new Error("pluginView.hostChanged");
+      store.moveGroup(group.id, target.id, command.position);
       return true;
     }
   }

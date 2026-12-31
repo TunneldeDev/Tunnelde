@@ -163,6 +163,9 @@ fn create_window(app: &AppHandle) -> AppResult<()> {
         {
             tracing::warn!(%error, "could not restore title bar style");
         }
+        if let Some(window) = handle.get_webview_window("main") {
+            super::application_icon::apply_window(&window);
+        }
         super::window::install_close_handler(&handle);
         super::window::configure_webview(&handle);
     })?;
