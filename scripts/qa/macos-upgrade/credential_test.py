@@ -1,6 +1,7 @@
 import sqlite3
 import unittest
 from credential import credential_identity
+from profile import read_records
 
 HOST = "9694d335-6ed3-44c6-9a69-3618c092ccc5"
 ITEM = "24647adc-9ccb-4c5b-b7ad-879a62f03c9c"
@@ -21,6 +22,23 @@ class CredentialIdentityTests(unittest.TestCase):
     def binding(self, item=ITEM, legacy=0, revision=REV, incarnation=None):
         self.db.execute("INSERT INTO credential_bindings VALUES ('host',?,?,?,?,?)",
                         (HOST, revision, item, incarnation, legacy))
+
+    def test_identity_before_plugin_installation_does_not_require_a_package(self):
+        self.tables()
+        self.binding()
+        self.db.execute("INSERT INTO credential_operations VALUES (?,'host',?,'published')", (ITEM, HOST))
+        identity = {"kind": "immutable", "id": ITEM}
+        self.assertEqual(read_records(self.db, HOST, identity_only=True),
+                         {"credentialIdentity": identity, "readOnly": True})
+        # Later snapshots must still read the rest of the profile.
+        self.db.executescript("""
+            CREATE TABLE settings(key, value);
+            CREATE TABLE command_history(id, host_id, command, executed_at);
+            INSERT INTO settings VALUES ('settings.profiles.v1', '[{"name":"fixture"}]');
+        """)
+        full = read_records(self.db, HOST)
+        self.assertEqual(full["credentialIdentity"], identity)
+        self.assertEqual(full["profiles"], [{"name": "fixture"}])
 
     def test_legacy_without_schema_or_binding(self):
         self.assertEqual(credential_identity(self.db, HOST), {"kind": "legacy", "id": HOST})

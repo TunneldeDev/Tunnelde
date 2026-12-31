@@ -100,11 +100,12 @@ export async function upgrade(runtime) {
     });
     await delay(150);
   };
-  const profile = async (host) =>
+  const profile = async (host, ...flags) =>
     JSON.parse(
       await command("read-synthetic-profile", "/usr/bin/python3", [
         join(source, "profile.py"),
         host,
+        ...flags,
       ]),
     );
 
@@ -179,7 +180,9 @@ export async function upgrade(runtime) {
   });
   report.seedHost = host;
   verifySeedHost(host);
-  const initialProfile = await profile(host.id);
+  // The retention package is installed later. Both full snapshots still
+  // require its manifest and module to be present and unchanged.
+  const initialProfile = await profile(host.id, "--identity-only");
   report.credentialBefore = await native(...credentialCommand(initialProfile.credentialIdentity));
   assert.equal(
     report.credentialBefore.status,
