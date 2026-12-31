@@ -168,6 +168,11 @@ and normal Quit; mode `upgrade` attempts the real signed update; `retention` add
 the nonempty-data checks described below. PR checks test archive rejection, compile the
 external native driver and verify refusal before GUI/profile access.
 
+The default hosted Mac tests the Apple Silicon package. Set
+`use_intel_macos_runner=true` to test the Intel package on a hosted Intel Mac.
+The two architectures can run independently on the same ref. Check the recorded
+architecture and both package names before accepting the result.
+
 Before launching, the driver repeats its own capability checks and requires no
 installed production bundle, native app data/preferences/cache, running app or
 credential entry for the production service in the disposable account. The

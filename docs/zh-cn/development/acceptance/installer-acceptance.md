@@ -126,6 +126,10 @@ workspace／temp 路径。拒绝 root、自托管、其他仓库及普通工作�
 `upgrade` 模式尝试真实签名更新；`retention` 另补下述非空数据验收。
 PR 检查验证归档拒绝、编译外部原生驱动，并确认在访问 GUI／Profile 前拒绝普通环境。
 
+默认在托管的 Apple Silicon Mac 上测试对应架构的安装包。设置
+`use_intel_macos_runner=true` 可在托管的 Intel Mac 上测试 Intel 版本。
+同一分支的两种架构可以独立运行。验收时核对报告中的架构和升级前后的包名。
+
 启动前驱动重新检查自身权限，要求一次性账户没有生产 bundle、原生应用数据／偏好／
 缓存、既存应用进程或正式 service 的凭据条目。凭据查询不读取秘密，禁止认证弹窗。
 不检查开发者机器的 Profile 或凭据库。
