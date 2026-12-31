@@ -33,6 +33,18 @@ export function hasField(tree, label) {
   );
 }
 
+export function newHostSelection(tree) {
+  assert.equal(tree.traversalCompleted, true, "AX traversal hit its time, depth or node limit");
+  // Older builds expose a labeled toolbar action alongside the empty-state
+  // button. Recent builds can expose only the latter, with an empty description.
+  const buttons = tree.nodes.filter((node) => node.role === "AXButton" && node.AXEnabled === true);
+  const described = buttons.filter((node) => node.AXDescription === "New host");
+  const titled = buttons.filter((node) => node.AXTitle === "New host" && node.AXDescription === "");
+  const candidates = described.length ? described : titled;
+  assert.equal(candidates.length, 1, "Expected a unique enabled New host action");
+  return described.length ? "described" : "title-only";
+}
+
 export function verifySeedHost(host) {
   // hosts.list exposes the stable public DTO, not the internal saved Host.
   for (const [key, value] of Object.entries({
@@ -144,7 +156,7 @@ export async function upgrade(runtime) {
   await fill("Profile name", "OTA preserved profile 升级保留");
   await native("press", pid, "Save");
   await waitUntil("profile dialog close", async () => !hasText(await tree(pid), "Profile name"));
-  await native("press", pid, "New host", "described");
+  await native("press", pid, "New host", newHostSelection(await tree(pid)));
   await waitUntil("new host form", async () => hasField(await tree(pid), "Password"));
   await tree(pid, "host-form");
   for (const [label, value] of [
