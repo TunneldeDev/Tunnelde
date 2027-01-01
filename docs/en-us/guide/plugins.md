@@ -24,7 +24,8 @@ do not grant direct access to stored SSH passwords or keys.
 
 ## Developing against the host
 
-The [marketplace repository](https://github.com/TunneldeDev/tunnelde-hub) contains the
+The [plugin marketplace](https://plugins.tunnelde.dev/en-us/) provides the public catalogue.
+Its [source repository](https://github.com/TunneldeDev/tunnelde-hub) contains the
 SDK, TypeScript declarations and generated method catalogue. A plugin manifest specifies
 `apiVersion` and may declare an `engines.tunnelde` version range. The host validates both
 before running a plugin. `api.describe` provides method discovery for the running host;

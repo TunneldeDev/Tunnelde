@@ -14,13 +14,13 @@
   <a href="https://github.com/TunneldeDev/Tunnelde/releases"><img src="https://img.shields.io/github/downloads/TunneldeDev/Tunnelde/total?style=social" alt="GitHub downloads" /></a>
 </p>
 
-[简体中文](README.zh-cn.md) · [English](README.en-us.md) · [文档 / Documentation](docs/README.md)
+[简体中文](README.zh-cn.md) · [English](README.en-us.md) · [文档 / Documentation](https://docs.tunnelde.dev/zh-cn/)
 
 **一个轻量、可扩展的桌面 SSH 与 SFTP 工作台。**
 
 连接主机、操作终端、管理文件，让远程工作在同一个工作区中完成。
 
-[**下载 Tunnelde**](https://github.com/TunneldeDev/Tunnelde/releases) · [使用指南](docs/zh-cn/guide/README.md) · [插件市场](https://github.com/TunneldeDev/Tunnelde-hub)
+[**下载 Tunnelde**](https://github.com/TunneldeDev/Tunnelde/releases) · [使用指南](https://docs.tunnelde.dev/zh-cn/) · [插件市场](https://plugins.tunnelde.dev/zh-cn/)
 
 [功能亮点](#为远程工作而设计) · [下载与安装](#下载与安装) · [相关项目](#相关项目) · [参与贡献](#参与贡献)
 
@@ -30,7 +30,7 @@
 
 - **熟悉的工作台体验** · 参照 GitHub 与 VS Code 的设计和交互习惯，使用侧栏、标签页和分栏组织远程工作，并提供统一搜索入口。
 - **轻量运行** · 基于 Tauri 和 Rust 构建，内置 SSH、SFTP 和监控无需 Node。轻量模式减少终端渲染、目录预加载和监控采样的开销。
-- **按需扩展** · 通过插件添加命令、面板、主题、文件工具和 AI 助手，支持从市场或本地安装，也提供插件 API 和开发模板。探索 [Tunnelde Hub](https://github.com/TunneldeDev/tunnelde-hub)。
+- **按需扩展** · 通过插件添加命令、面板、主题、文件工具和 AI 助手，支持从市场或本地安装，也提供插件 API 和开发模板。探索 [Tunnelde 插件市场](https://plugins.tunnelde.dev/zh-cn/)。
 - **后台工作不中断** · 关闭到托盘时可释放 WebView，让 SSH 会话和文件传输继续运行，重新打开后恢复工作区和未保存的草稿。
 
 ## 从连接到管理，在一个工作区完成
@@ -88,7 +88,7 @@
 
 | 项目 | 用途 |
 | --- | --- |
-| [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) | 插件市场、插件包和开发工具 |
+| [Tunnelde 插件市场](https://plugins.tunnelde.dev/zh-cn/) · [源码仓库](https://github.com/TunneldeDev/Tunnelde-hub) | 插件市场、插件包和开发工具 |
 | [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) | 创建 Tunnelde 插件的项目模板 |
 
 ## 参与贡献

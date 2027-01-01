@@ -20,7 +20,7 @@ Tunnelde 支持独立分发的扩展，扩展可以提供命令、视图、主�
 
 ## 面向宿主开发
 
-[插件市场仓库](https://github.com/TunneldeDev/tunnelde-hub)提供 SDK、TypeScript
+[插件市场](https://plugins.tunnelde.dev/zh-cn/)提供公开目录，[源码仓库](https://github.com/TunneldeDev/tunnelde-hub)提供 SDK、TypeScript
 声明和生成的方法目录。插件清单包含 `apiVersion`，也可以声明 `engines.tunnelde`
 版本范围；宿主运行前会检查两者。`api.describe` 可查询当前宿主的方法，调用时仍需
 遵守权限和审批要求。

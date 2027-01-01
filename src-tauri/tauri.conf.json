@@ -38,7 +38,7 @@
     "targets": ["nsis", "app", "dmg", "deb", "appimage"],
     "createUpdaterArtifacts": true,
     "publisher": "TunneldeDev",
-    "homepage": "https://github.com/TunneldeDev/Tunnelde",
+    "homepage": "https://tunnelde.dev",
     "copyright": "Copyright (C) 2026 quyansiyuanwang (TunneldeDev)",
     "license": "GPL-3.0-only",
     "category": "DeveloperTool",

@@ -1,6 +1,6 @@
 # Tunnelde
 
-[Documentation / 文档](docs/README.md)
+[Documentation / 文档](https://docs.tunnelde.dev/en-us/)
 
 [简体中文](README.zh-cn.md)
 
@@ -87,8 +87,9 @@ automatically downgrades a newer beta. See [update channels and mirrors](docs/en
 
 ## Plugin ecosystem
 
-The independent [Tunnelde Hub](https://github.com/TunneldeDev/tunnelde-hub) hosts the
-marketplace and plugin packages. Plugins can extend the workspace with commands, panels,
+The independent [Tunnelde Hub](https://plugins.tunnelde.dev/en-us/) hosts the
+marketplace and plugin packages. Its [source repository](https://github.com/TunneldeDev/tunnelde-hub)
+contains the manifests and packages. Plugins can extend the workspace with commands, panels,
 themes, file tools, AI assistants and other integrations. Browse the marketplace for available
 plugins and check each listing for its capabilities, runtime requirements and permissions.
 
@@ -98,7 +99,8 @@ see the [assistant guide](docs/en-us/guide/ai-assistants.md) for details. Execut
 are not an operating-system sandbox for arbitrary code or shell commands. Using a system
 Node runtime requires explicit consent.
 
-The marketplace and plugin packages are maintained in [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub).
+The marketplace and plugin packages are maintained in [Tunnelde Hub](https://plugins.tunnelde.dev/en-us/)
+and its [source repository](https://github.com/TunneldeDev/Tunnelde-hub).
 The [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) provides a starting point for independent plugins.
 
 ## Documentation
@@ -116,7 +118,7 @@ The [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-te
 - [Optional native helper](docs/en-us/development/tooling/native-helper.md)
 - [Changes by release](CHANGELOG.md)
 
-Browse the complete [user guide](docs/en-us/guide/README.md) or [development documentation](docs/en-us/development/README.md).
+Browse the complete [user guide](https://docs.tunnelde.dev/en-us/) or [development documentation](https://docs.tunnelde.dev/en-us/development/).
 
 ## Development
 

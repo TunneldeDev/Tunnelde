@@ -1,6 +1,6 @@
 # Tunnelde
 
-[Documentation / 文档](docs/README.md)
+[Documentation / 文档](https://docs.tunnelde.dev/zh-cn/)
 
 [English](README.en-us.md)
 
@@ -60,14 +60,15 @@
 
 ## 插件生态
 
-独立的 [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) 仓库维护插件市场和插件包。
+独立的 [Tunnelde 插件市场](https://plugins.tunnelde.dev/zh-cn/)提供插件市场和插件包，[源码仓库](https://github.com/TunneldeDev/Tunnelde-hub)维护清单与发布内容。
 插件可提供命令、面板、主题、文件工具、AI 助手等扩展。请浏览市场，并查看各插件的能力、运行时要求和权限。
 
 兼容的助手集成可在本地或已连接的 SSH 主机运行，初始化、认证、审批策略和保障能力因插件和执行位置而异，
 详见[助手指南](docs/zh-cn/guide/ai-assistants.md)。可执行插件权限不等于对任意代码或 shell 命令提供操作系统沙箱。
 使用系统 Node 运行时需要明确授权。
 
-插件市场和插件包由 [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) 维护，
+插件市场和插件包由 [Tunnelde 插件市场](https://plugins.tunnelde.dev/zh-cn/) 维护，
+对应的[源码仓库](https://github.com/TunneldeDev/Tunnelde-hub)保存清单与发布内容，
 [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) 提供独立插件项目模板。
 
 ## 文档
@@ -120,7 +121,7 @@ scripts/            构建、验证、打包与发布工具
 docs/               用户和开发者文档
 ```
 
-市场位于独立的 `TunneldeDev/Tunnelde-hub` 仓库。
+市场页面位于 [plugins.tunnelde.dev](https://plugins.tunnelde.dev/zh-cn/)，源码位于独立的 `TunneldeDev/Tunnelde-hub` 仓库。
 贡献要求见[贡献指南](CONTRIBUTING.zh-cn.md) / [English](CONTRIBUTING.md)，发布流程见
 [发布维护说明](docs/zh-cn/development/release/releases.md)。
 `pnpm build:local` 生成未签名的本地构建，无需更新签名密钥。
