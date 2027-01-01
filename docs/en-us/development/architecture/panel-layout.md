@@ -1383,6 +1383,13 @@ existing capture/stage/commit path retains drafts and promotes the same restored
 provider tree; unsupported legacy providers can still reject a move without
 retiring the source. Physical cross-platform dragging remains follow-up acceptance.
 
+Within the native forwarding window, the projected host list remains available
+when a host is selected. Selecting a host changes the window's detail, and the
+list keeps its import entry. The main document opens its selected forwarding
+host in a workspace tab and supplies the organization and batch controls.
+The native window continues to use its existing projected data and scoped
+forwarding services.
+
 ### Native one-off mount acquisition
 
 `mounts.mount` now has a committed-only native call policy. It keeps the frozen

@@ -13,7 +13,7 @@ import { useHostTransfer } from "@/lib/hosts/transfer";
 import { usePlugins } from "@/store/plugins";
 import { importForwardingHostCopy } from "@/features/forwarding/data/sources";
 import { hostMenuCommands, runHostMenuCommand } from "@/lib/plugins/hosts/hostMenu";
-import { defaultHostListPreferences, moveHostColumn } from "@/lib/hosts/columns";
+import { changeHostColumns } from "@/lib/hosts/columns";
 import { connectHostDirectly } from "@/lib/session/connections/connectHost";
 import { copyText } from "@/lib/session/clipboard";
 import { create } from "zustand";
@@ -61,62 +61,16 @@ export async function executeHostPanelCommand(
     dialogAvailable();
   };
   const settings = useSettings.getState();
-  const prefs = settings.settings.hostList;
-  const update = (patch: Partial<typeof prefs>) =>
-    settings.update({ hostList: { ...prefs, ...patch } });
   switch (command.operation) {
     case "view":
-      return update({ view: command.view });
     case "resetColumns":
-      return update({ ...defaultHostListPreferences(), view: prefs.view });
     case "column":
     case "resizeColumn":
     case "moveColumn": {
-      const columns = [
-        "name",
-        "address",
-        "protocol",
-        "user",
-        "port",
-        "group",
-        ...hostPanelSource.snapshot().columns.map((c) => c.key),
-      ];
-      if (command.operation === "moveColumn") {
-        if (!columns.includes(command.from) || !columns.includes(command.to))
-          throw new Error("pluginView.hostChanged");
-        return update({
-          order: moveHostColumn(
-            [...new Set([...prefs.order, ...columns])],
-            command.from,
-            command.to,
-          ),
-        });
-      }
-      if (!columns.includes(command.key)) throw new Error("pluginView.hostChanged");
-      if (command.operation === "resizeColumn")
-        return update({
-          widths: { ...prefs.widths, [command.key]: Math.max(64, Math.min(480, command.width)) },
-        });
-      if (command.command === "toggle")
-        return command.key === "name"
-          ? true
-          : update({
-              hidden: prefs.hidden.includes(command.key)
-                ? prefs.hidden.filter((k) => k !== command.key)
-                : [...prefs.hidden, command.key],
-            });
-      return update({
-        sort:
-          prefs.sort?.key === command.key && prefs.sort.direction === "desc"
-            ? null
-            : {
-                key: command.key,
-                direction:
-                  prefs.sort?.key === command.key && prefs.sort.direction === "asc"
-                    ? "desc"
-                    : "asc",
-              },
-      });
+      const hostList = changeHostColumns(settings.settings.hostList, command, () =>
+        hostPanelSource.snapshot().columns.map((column) => column.key),
+      );
+      return hostList === settings.settings.hostList ? true : settings.update({ hostList });
     }
     case "newHost":
       if (showMain) await reveal();

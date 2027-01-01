@@ -152,6 +152,51 @@ fn input(name: &str) -> Value {
 }
 
 #[test]
+fn hosts_write_cannot_use_forwarding_ids_even_with_current_authorization() {
+    let f = Fixture::new("hosts.write");
+    let (group, host) =
+        f.db.with(|conn| {
+            let group = db::hosts::create_group_in_scope(
+                conn,
+                "Private",
+                None,
+                db::hosts::HostScope::Forwarding,
+            )?;
+            let mut draft =
+                serde_json::from_value::<crate::models::HostInput>(input("Copy"))?.validate()?;
+            draft.group_id = Some(group.id.clone());
+            let host = db::hosts::create_forwarding_host(conn, &draft)?;
+            Ok((group.id, host.id))
+        })
+        .unwrap();
+    let snapshot = crate::services::hosts::snapshot(&f.db).unwrap();
+    assert!(snapshot.groups.is_empty() && snapshot.hosts.is_empty());
+    for (method, params) in [
+        (
+            "hosts.create",
+            json!({"input":{"name":"Denied","host":"main.test","groupId":group}}),
+        ),
+        ("hosts.update", json!({"id":host, "input":input("Denied")})),
+        ("hosts.delete", json!({"id":host})),
+        ("hosts.markUsed", json!({"id":host})),
+        ("hosts.reorder", json!({"ids":[host]})),
+        (
+            "groups.create",
+            json!({"input":{"name":"Denied","parentId":group}}),
+        ),
+        (
+            "groups.update",
+            json!({"id":group,"input":{"name":"Denied"}}),
+        ),
+        ("groups.delete", json!({"id":group})),
+    ] {
+        assert!(f.execute(method, params).is_err(), "{method}");
+    }
+    assert!(f.events.lock().unwrap().is_empty());
+    assert!(f.audit().is_empty());
+}
+
+#[test]
 fn all_eight_methods_keep_domain_effects_and_wire_shapes_with_only_write_permission() {
     let f = Fixture::new("hosts.write");
     for method in [

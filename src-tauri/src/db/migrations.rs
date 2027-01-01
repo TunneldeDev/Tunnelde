@@ -123,4 +123,12 @@ CREATE TABLE desktop_host_options (
 ALTER TABLE hosts ADD COLUMN storage_scope TEXT NOT NULL DEFAULT 'main';
 CREATE INDEX idx_hosts_storage_scope ON hosts(storage_scope);
 "#,
+    r#"
+ALTER TABLE groups ADD COLUMN storage_scope TEXT NOT NULL DEFAULT 'main'
+    CHECK (storage_scope IN ('main', 'forwarding'));
+CREATE INDEX idx_groups_storage_scope ON groups(storage_scope);
+-- Before this migration every group belonged to the main host tree. Older
+-- editors could still submit its id when saving a forwarding profile.
+UPDATE hosts SET group_id = NULL WHERE storage_scope = 'forwarding' AND group_id IS NOT NULL;
+"#,
 ];

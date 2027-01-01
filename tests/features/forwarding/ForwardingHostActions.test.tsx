@@ -1,7 +1,7 @@
 import "@/i18n/i18n";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Host } from "@/lib/api/types";
+import type { Host, HostsSnapshot } from "@/lib/api/types";
 import { forwardingHostActions } from "@/features/forwarding/hostActions";
 import { ForwardingPanelView } from "@/features/forwarding/components/ForwardingPanelView";
 import { useForwardingHosts } from "@/features/forwarding/data/hosts";
@@ -14,18 +14,21 @@ import { useContextMenu } from "@/store/ui/contextMenu";
 import { habitStorage } from "@/lib/habits/storage";
 
 const mocks = vi.hoisted(() => ({
-  deleteHost: vi.fn(),
-  forwardingHostsList: vi.fn(),
+  forwardingHostDelete: vi.fn(),
+  forwardingHostsSnapshot: vi.fn(),
   forwardingHostsReorder: vi.fn(),
 }));
 vi.mock("@/lib/api/ipc", () => ({ isTauri: () => true, api: mocks }));
-vi.mock("@/components/layout/panels/WorkbenchPanel", () => ({ PanelHeader: () => <header /> }));
+vi.mock("@/components/layout/panels/WorkbenchPanel", () => ({
+  useWorkbenchPanel: () => null,
+  PanelHeader: () => <header />,
+}));
 const source = { id: "source", name: "Original SSH host", protocol: "ssh" } as Host;
 const host = { ...source, id: "forwarding", name: "Forwarding copy" };
 const original = useWorkspace.getState();
 
 beforeEach(() => {
-  mocks.deleteHost.mockReset().mockResolvedValue(undefined);
+  mocks.forwardingHostDelete.mockReset().mockResolvedValue(undefined);
   mocks.forwardingHostsReorder.mockReset().mockResolvedValue(undefined);
   useHosts.setState({ hosts: [source] });
   useForwardingHosts.setState({ hosts: [host], loaded: true, loading: false });
@@ -76,7 +79,7 @@ it("exposes edit and delete through the row overflow and right click", () => {
   });
   fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   expect(useDialogs.getState().dialog.kind).toBe("confirm");
-  expect(mocks.deleteHost).not.toHaveBeenCalled();
+  expect(mocks.forwardingHostDelete).not.toHaveBeenCalled();
 });
 
 it("moves forwarding hosts and persists the resulting order", async () => {
@@ -85,10 +88,7 @@ it("moves forwarding hosts and persists the resulting order", async () => {
 
   useForwardingHosts.getState().moveHost(second.id, host.id);
 
-  expect(useForwardingHosts.getState().hosts.map((item) => item.id)).toEqual([
-    second.id,
-    host.id,
-  ]);
+  expect(useForwardingHosts.getState().hosts.map((item) => item.id)).toEqual([second.id, host.id]);
   await waitFor(() =>
     expect(mocks.forwardingHostsReorder).toHaveBeenCalledWith([second.id, host.id]),
   );
@@ -100,7 +100,7 @@ it("deletes only the forwarding copy after confirmation and allows reimport", as
   const dialog = useDialogs.getState().dialog;
   if (dialog.kind !== "confirm") throw new Error("Expected delete confirmation");
   await act(async () => dialog.onConfirm());
-  expect(mocks.deleteHost).toHaveBeenCalledExactlyOnceWith(host.id);
+  expect(mocks.forwardingHostDelete).toHaveBeenCalledExactlyOnceWith(host.id);
   expect(useForwardingHosts.getState().hosts).toEqual([]);
   expect(useHosts.getState().hosts).toEqual([source]);
   expect(forwardingSourceIds()).toEqual([]);
@@ -109,7 +109,7 @@ it("deletes only the forwarding copy after confirmation and allows reimport", as
 });
 
 it("preserves the host and its source mapping after a failed delete", async () => {
-  mocks.deleteHost.mockRejectedValue(new Error("Cannot remove host"));
+  mocks.forwardingHostDelete.mockRejectedValue(new Error("Cannot remove host"));
   forwardingHostActions(host)[1]!.onSelect!();
   const dialog = useDialogs.getState().dialog;
   if (dialog.kind !== "confirm") throw new Error("Expected delete confirmation");
@@ -119,11 +119,13 @@ it("preserves the host and its source mapping after a failed delete", async () =
 });
 
 it("keeps a stale list response from restoring a deleted forwarding host", async () => {
-  let finish!: (hosts: Host[]) => void;
-  mocks.forwardingHostsList.mockReturnValue(new Promise<Host[]>((resolve) => (finish = resolve)));
+  let finish!: (snapshot: HostsSnapshot) => void;
+  mocks.forwardingHostsSnapshot.mockReturnValue(
+    new Promise<HostsSnapshot>((resolve) => (finish = resolve)),
+  );
   const loading = useForwardingHosts.getState().load();
   expect(await useForwardingHosts.getState().deleteHost(host.id)).toBe(true);
-  finish([host]);
+  finish({ hosts: [host], groups: [] });
   expect(await loading).toBe(false);
   expect(useForwardingHosts.getState().hosts).toEqual([]);
 });

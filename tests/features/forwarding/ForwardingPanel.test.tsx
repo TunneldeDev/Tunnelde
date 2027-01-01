@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
   api: {
-    forwardingHostsList: vi.fn(),
+    forwardingHostsSnapshot: vi.fn(),
     forwardingHostImport: vi.fn(),
   },
 }));
@@ -55,7 +55,9 @@ beforeEach(() => {
   useSsh.setState({ sessions: [] });
   forwardingStore.reset();
   forwardingGroupsStore.reset();
-  mocks.api.forwardingHostsList.mockReset().mockResolvedValue([forwardingHost]);
+  mocks.api.forwardingHostsSnapshot
+    .mockReset()
+    .mockResolvedValue({ hosts: [forwardingHost], groups: [] });
   mocks.api.forwardingHostImport.mockReset().mockResolvedValue({
     ...sourceHost,
     id: "forwarding-copy",

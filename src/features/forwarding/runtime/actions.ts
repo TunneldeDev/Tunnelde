@@ -72,7 +72,8 @@ export const localForwardingActions: ForwardingActions = Object.freeze<Forwardin
     const target = {
       id: rule.id,
       expectedRevision: rule.revision,
-      ...(request ? { request: structuredClone(request), review: review && { ...review } } : {}),
+      ...(request ? { request: structuredClone(request) } : {}),
+      ...(review ? { review: { ...review } } : {}),
     };
     const args = await authorizedArgs(authority);
     const connected = await invoke<SshSession>("forwarding_start_managed", { ...target, ...args });
