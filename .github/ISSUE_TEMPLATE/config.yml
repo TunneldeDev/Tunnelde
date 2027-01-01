@@ -6,3 +6,6 @@ contact_links:
   - name: Questions and ideas / 问题与想法
     url: https://github.com/TunneldeDev/Tunnelde/discussions
     about: Ask for help or discuss a design before filing an issue. / 提交 issue 前，可在此寻求帮助或讨论设计。
+  - name: Documentation and troubleshooting / 文档与故障排查
+    url: https://docs.tunnelde.dev/
+    about: Search the guides for your version of Tunnelde. / 选择对应的 Tunnelde 版本，搜索使用指南和排查步骤。

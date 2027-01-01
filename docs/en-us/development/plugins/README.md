@@ -69,10 +69,9 @@ workspace services, webviews and authentication APIs; unpacking its VSIX does no
 provide those services. The independent coding plugins invoke the actual installed
 agent binaries through their structured protocols.
 
-The independent marketplace and source packages live in
-[TunneldeDev/tunnelde-hub](https://github.com/TunneldeDev/tunnelde-hub). The marketplace
-contains a range of independently installed extensions; inspect each extension's own
-description, compatibility requirements and permissions before installation.
+Browse the [plugin marketplace](https://plugins.tunnelde.dev/en-us/) for extensions.
+Check each listing for compatibility, permissions and a link to the plugin's source.
+The [Hub repository](https://github.com/TunneldeDev/Tunnelde-hub) maintains the registry.
 
 Executable plugins speak JSON-RPC 2.0 over stdio in separate processes. Pure theme packs contain only a manifest and theme colors; they do not start a process or require Node.
 
@@ -768,12 +767,11 @@ Installation and update leave the plugin stopped. Local plugins cannot be silent
 a remote catalogue with the same ID. Source/runtime configuration is independent of appearance
 and general preference resets.
 
-Submit official plugins and themes by pull request to `TunneldeDev/tunnelde-hub`, including
-source, manifest, README and regenerated `registry.json`. Archive builds are deterministic
-and include the repository LICENSE. In the hub, `npm run verify` checks catalogue consistency, validator regressions,
-algorithms and real JSON-RPC processes. `npm run package` produces ZIPs, SHA256SUMS and a
-catalogue under `artifacts/plugins/`. Push/PR CI and weekly published-asset audits run separately
-from desktop releases. Publish and verify versioned archives before merging registry changes.
+Build and test each plugin or theme in its own repository. Follow the
+[publishing guide](https://plugins.tunnelde.dev/en-us/publish/) to release the versioned ZIP,
+`marketplace.json` and `SHA256SUMS`. Verify the published archive before submitting its
+catalogue entry and regenerated `registry.json` in a [Hub pull request](https://github.com/TunneldeDev/Tunnelde-hub/blob/main/CONTRIBUTING.md).
+Hub checks the catalogue and audits published packages independently of desktop releases.
 
 <a id="rule-plugin-marketplace"></a>
 
@@ -800,7 +798,7 @@ asks for consent before using an existing system Node runtime.
 - Pick a folder, pick an archive, or drop either onto the window while the dialog is open.
 - **Reload** rescans the directory, stopping running hosts first.
 - **Uninstall** stops the host and deletes the folder.
-- Development examples live in [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub/tree/main/examples). Historical protocol fixtures under `tests/fixtures/plugin-compat/` are frozen test inputs, not maintained development templates.
+- Development examples live in the [plugin SDK](https://github.com/TunneldeDev/Tunnelde-plugin-sdk/tree/main/examples). Historical protocol fixtures under `tests/fixtures/plugin-compat/` are frozen test inputs, not maintained development templates.
 
 ## File preview providers
 

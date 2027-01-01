@@ -3,7 +3,7 @@
 [简体中文](../../zh-cn/guide/plugins.md) · [Detailed plugin development guide](../development/plugins/README.md)
 
 Tunnelde supports independently distributed extensions for commands, views, themes, file
-icons and previews. Browse the marketplace to discover extensions, or install a local
+icons and previews. Browse the [plugin marketplace](https://plugins.tunnelde.dev/en-us/) to discover extensions, or install a local
 folder or ZIP from the Plugins sidebar. Each extension describes its capabilities,
 required application version and permissions; available extensions can change over time.
 Installed extensions can be disabled temporarily without uninstalling them.
@@ -24,9 +24,9 @@ do not grant direct access to stored SSH passwords or keys.
 
 ## Developing against the host
 
-The [plugin marketplace](https://plugins.tunnelde.dev/en-us/) provides the public catalogue.
-Its [source repository](https://github.com/TunneldeDev/tunnelde-hub) contains the
-SDK, TypeScript declarations and generated method catalogue. A plugin manifest specifies
+The [SDK documentation](https://docs.tunnelde.dev/en-us/sdk/) covers plugin development and examples.
+The [SDK repository](https://github.com/TunneldeDev/Tunnelde-plugin-sdk) contains TypeScript
+declarations and the generated method catalogue. A plugin manifest specifies
 `apiVersion` and may declare an `engines.tunnelde` version range. The host validates both
 before running a plugin. `api.describe` provides method discovery for the running host;
 approval and permissions still apply to each call.

@@ -1,8 +1,6 @@
 # Tunnelde
 
-[Documentation / 文档](https://docs.tunnelde.dev/en-us/)
-
-[简体中文](README.zh-cn.md)
+[简体中文](README.zh-cn.md) · [Website](https://tunnelde.dev/en-us/) · [Download](https://tunnelde.dev/en-us/download/) · [Documentation](https://docs.tunnelde.dev/en-us/) · [Plugin marketplace](https://plugins.tunnelde.dev/en-us/)
 
 A desktop SSH and SFTP workbench for Windows, macOS and Linux, built with Tauri 2,
 Rust, React and TypeScript.
@@ -14,7 +12,7 @@ See the [feature screenshots](README.md#从连接到管理在一个工作区完�
 
 ## Install
 
-Download a desktop installer from [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases).
+Choose an installer on the [download page](https://tunnelde.dev/en-us/download/) or browse all versions on [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases).
 
 | Platform                          | Downloads                                  | Updates                                         |
 | --------------------------------- | ------------------------------------------ | ----------------------------------------------- |
@@ -87,11 +85,9 @@ automatically downgrades a newer beta. See [update channels and mirrors](docs/en
 
 ## Plugin ecosystem
 
-The independent [Tunnelde Hub](https://plugins.tunnelde.dev/en-us/) hosts the
-marketplace and plugin packages. Its [source repository](https://github.com/TunneldeDev/tunnelde-hub)
-contains the manifests and packages. Plugins can extend the workspace with commands, panels,
-themes, file tools, AI assistants and other integrations. Browse the marketplace for available
-plugins and check each listing for its capabilities, runtime requirements and permissions.
+Browse the [plugin marketplace](https://plugins.tunnelde.dev/en-us/) for commands, panels,
+themes, file tools and AI assistants. Check each listing for capabilities, runtime requirements
+and permissions before installing.
 
 Supported assistant integrations can run locally or on a connected SSH host. Setup,
 authentication, approval modes and available safeguards vary by plugin and execution target;
@@ -99,9 +95,10 @@ see the [assistant guide](docs/en-us/guide/ai-assistants.md) for details. Execut
 are not an operating-system sandbox for arbitrary code or shell commands. Using a system
 Node runtime requires explicit consent.
 
-The marketplace and plugin packages are maintained in [Tunnelde Hub](https://plugins.tunnelde.dev/en-us/)
-and its [source repository](https://github.com/TunneldeDev/Tunnelde-hub).
-The [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) provides a starting point for independent plugins.
+Start a plugin with the [project template](https://github.com/TunneldeDev/Tunnelde-plugin-template)
+and [SDK documentation](https://docs.tunnelde.dev/en-us/sdk/). Each plugin publishes its own
+packages. The [publishing guide](https://plugins.tunnelde.dev/en-us/publish/) explains how to
+submit a release to the [Hub registry](https://github.com/TunneldeDev/Tunnelde-hub).
 
 ## Documentation
 
@@ -118,7 +115,7 @@ The [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-te
 - [Optional native helper](docs/en-us/development/tooling/native-helper.md)
 - [Changes by release](CHANGELOG.md)
 
-Browse the complete [user guide](https://docs.tunnelde.dev/en-us/) or [development documentation](https://docs.tunnelde.dev/en-us/development/).
+Read the [user guide](https://docs.tunnelde.dev/en-us/guide/) or [development documentation](https://docs.tunnelde.dev/en-us/development/) online. The [repository docs](docs/README.md) follow this checkout.
 
 ## Development
 
@@ -150,7 +147,6 @@ scripts/            Build, validation, packaging and release tools
 docs/               User and developer documentation
 ```
 
-The marketplace lives in the independent `TunneldeDev/tunnelde-hub` repository.
 Use [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md) for contribution
 requirements and [release operations](docs/en-us/development/release/releases.md) for publishing.
 `pnpm build:local` creates an unsigned local build without requiring an updater signing key.

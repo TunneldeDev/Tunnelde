@@ -14,13 +14,13 @@
   <a href="https://github.com/TunneldeDev/Tunnelde/releases"><img src="https://img.shields.io/github/downloads/TunneldeDev/Tunnelde/total?style=social" alt="GitHub downloads" /></a>
 </p>
 
-[简体中文](README.zh-cn.md) · [English](README.en-us.md) · [文档 / Documentation](https://docs.tunnelde.dev/zh-cn/)
+[简体中文](README.zh-cn.md) · [English](README.en-us.md) · [仓库文档 / Repository docs](docs/README.md)
 
 **一个轻量、可扩展的桌面 SSH 与 SFTP 工作台。**
 
 连接主机、操作终端、管理文件，让远程工作在同一个工作区中完成。
 
-[**下载 Tunnelde**](https://github.com/TunneldeDev/Tunnelde/releases) · [使用指南](https://docs.tunnelde.dev/zh-cn/) · [插件市场](https://plugins.tunnelde.dev/zh-cn/)
+[官网](https://tunnelde.dev/zh-cn/) · [**下载 Tunnelde**](https://tunnelde.dev/zh-cn/download/) · [使用指南](https://docs.tunnelde.dev/zh-cn/guide/) · [插件市场](https://plugins.tunnelde.dev/zh-cn/)
 
 [功能亮点](#为远程工作而设计) · [下载与安装](#下载与安装) · [相关项目](#相关项目) · [参与贡献](#参与贡献)
 
@@ -68,7 +68,7 @@
 
 ## 下载与安装
 
-从 [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases) 下载适合你系统的安装包。
+在[下载页](https://tunnelde.dev/zh-cn/download/)选择适合你系统的安装包，也可在 [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases) 查看各版本的发布文件。
 
 | 系统 | 安装包 |
 | --- | --- |
@@ -82,13 +82,15 @@
 
 - [文件管理](docs/zh-cn/guide/files.md) · [网络、传输与 SSHFS](docs/zh-cn/guide/network-storage.md) · [快捷键](docs/zh-cn/guide/shortcuts.md)
 - [设置与配置方案](docs/zh-cn/guide/settings.md) · [插件概览](docs/zh-cn/guide/plugins.md) · [故障排查](docs/zh-cn/guide/troubleshooting.md)
-- [全部中文文档](docs/zh-cn/README.md) · [English documentation](docs/en-us/README.md)
+- [全部中文文档](https://docs.tunnelde.dev/zh-cn/) · [English documentation](https://docs.tunnelde.dev/en-us/)
 
 ## 相关项目
 
 | 项目 | 用途 |
 | --- | --- |
-| [Tunnelde 插件市场](https://plugins.tunnelde.dev/zh-cn/) · [源码仓库](https://github.com/TunneldeDev/Tunnelde-hub) | 插件市场、插件包和开发工具 |
+| [Tunnelde Web](https://github.com/TunneldeDev/Tunnelde-web) | 官网、文档站和插件市场的网站源码 |
+| [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) | 维护插件目录，审核插件发布信息 |
+| [Tunnelde Plugin SDK](https://docs.tunnelde.dev/zh-cn/sdk/) | 插件 API、开发指南和示例 |
 | [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) | 创建 Tunnelde 插件的项目模板 |
 
 ## 参与贡献

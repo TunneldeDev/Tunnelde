@@ -1,8 +1,6 @@
 # Tunnelde
 
-[Documentation / 文档](https://docs.tunnelde.dev/zh-cn/)
-
-[English](README.en-us.md)
+[English](README.en-us.md) · [官网](https://tunnelde.dev/zh-cn/) · [下载](https://tunnelde.dev/zh-cn/download/) · [在线文档](https://docs.tunnelde.dev/zh-cn/) · [插件市场](https://plugins.tunnelde.dev/zh-cn/)
 
 面向 Windows、macOS 和 Linux 的桌面 SSH 与 SFTP 工作台，采用 Tauri 2、Rust、React 和 TypeScript 构建。
 
@@ -12,7 +10,7 @@
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases) 下载桌面安装包。
+在[下载页](https://tunnelde.dev/zh-cn/download/)选择适合你系统的安装包，也可在 [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases) 查看各版本的发布文件。
 
 | 平台                              | 下载格式                               | 更新方式                              |
 | --------------------------------- | -------------------------------------- | ------------------------------------- |
@@ -60,20 +58,19 @@
 
 ## 插件生态
 
-独立的 [Tunnelde 插件市场](https://plugins.tunnelde.dev/zh-cn/)提供插件市场和插件包，[源码仓库](https://github.com/TunneldeDev/Tunnelde-hub)维护清单与发布内容。
-插件可提供命令、面板、主题、文件工具、AI 助手等扩展。请浏览市场，并查看各插件的能力、运行时要求和权限。
+在[插件市场](https://plugins.tunnelde.dev/zh-cn/)查找命令、面板、主题、文件工具和 AI 助手。
+安装前请查看插件详情中的功能、运行时要求和权限。
 
 兼容的助手集成可在本地或已连接的 SSH 主机运行，初始化、认证、审批策略和保障能力因插件和执行位置而异，
 详见[助手指南](docs/zh-cn/guide/ai-assistants.md)。可执行插件权限不等于对任意代码或 shell 命令提供操作系统沙箱。
 使用系统 Node 运行时需要明确授权。
 
-插件市场和插件包由 [Tunnelde 插件市场](https://plugins.tunnelde.dev/zh-cn/) 维护，
-对应的[源码仓库](https://github.com/TunneldeDev/Tunnelde-hub)保存清单与发布内容，
-[Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) 提供独立插件项目模板。
+开发插件可从[项目模板](https://github.com/TunneldeDev/Tunnelde-plugin-template)和 [SDK 文档](https://docs.tunnelde.dev/zh-cn/sdk/)入手。
+各插件在自己的仓库发布安装包，再按[发布指南](https://plugins.tunnelde.dev/zh-cn/publish/)向 [Hub 目录仓库](https://github.com/TunneldeDev/Tunnelde-hub)提交收录申请。
 
 ## 文档
 
-- [用户指南索引](docs/zh-cn/guide/README.md) · [开发文档索引](docs/zh-cn/development/README.md)
+- [在线用户指南](https://docs.tunnelde.dev/zh-cn/guide/) · [在线开发文档](https://docs.tunnelde.dev/zh-cn/development/) · [当前分支的文档](docs/README.md)
 - [文件浏览、列布局及键盘导航](docs/zh-cn/guide/files.md)
 - [设置与配置方案](docs/zh-cn/guide/settings.md)
 - [代理、跳板机、传输及 SSHFS](docs/zh-cn/guide/network-storage.md)
@@ -121,7 +118,6 @@ scripts/            构建、验证、打包与发布工具
 docs/               用户和开发者文档
 ```
 
-市场页面位于 [plugins.tunnelde.dev](https://plugins.tunnelde.dev/zh-cn/)，源码位于独立的 `TunneldeDev/Tunnelde-hub` 仓库。
 贡献要求见[贡献指南](CONTRIBUTING.zh-cn.md) / [English](CONTRIBUTING.md)，发布流程见
 [发布维护说明](docs/zh-cn/development/release/releases.md)。
 `pnpm build:local` 生成未签名的本地构建，无需更新签名密钥。
