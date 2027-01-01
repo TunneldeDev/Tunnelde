@@ -41,6 +41,32 @@ impl Recorder {
     fn lock(&self) -> std::sync::MutexGuard<'_, Session> {
         self.session.lock().unwrap_or_else(|e| e.into_inner())
     }
+
+    fn is_current(&self, epoch: u64) -> bool {
+        let session = self.lock();
+        !session.retired && session.epoch == epoch
+    }
+
+    async fn invalidated(&self, epoch: u64) {
+        loop {
+            if !self.is_current(epoch) {
+                return;
+            }
+            self.wake.notified().await;
+        }
+    }
+
+    async fn request<T>(
+        &self,
+        epoch: u64,
+        request: impl std::future::Future<Output = AppResult<T>>,
+    ) -> AppResult<T> {
+        tokio::select! {
+            biased;
+            _ = self.invalidated(epoch) => Err(AppError::validation("plugin.monitor.inactive")),
+            result = request => result,
+        }
+    }
 }
 
 impl Registry {
@@ -220,21 +246,23 @@ struct Baseline {
 }
 
 impl Baseline {
-    fn valid(&self, epoch: u64, interval: u32, at: i64) -> bool {
+    fn valid(&self, epoch: u64, interval: u32, at: i64, collection: Duration) -> bool {
         // Allow network jitter, but never average rates across a suspend,
         // failed request, backwards clock adjustment or explicit stop.
-        let interval = i64::from(interval);
-        self.epoch == epoch && at > self.at && at - self.at <= (3 * interval).max(interval + 5_000)
+        let interval = u64::from(interval);
+        let allowance = (3 * interval).max(interval + 5_000) + collection.as_millis() as u64;
+        self.epoch == epoch && at > self.at && (at - self.at) as u64 <= allowance
     }
 }
 
 enum Next {
     Sample { epoch: u64, interval: u32 },
     Wait(Option<Instant>),
+    Refresh(Instant),
     End,
 }
 
-fn next(session: &mut Session) -> Next {
+fn next(session: &mut Session, now: i64) -> Next {
     if session.retired {
         return Next::End;
     }
@@ -248,10 +276,18 @@ fn next(session: &mut Session) -> Next {
             interval: session.interval(),
         };
     }
-    session.history.prune(now_ms(), session.policy.retention);
+    session.history.prune(now, session.policy.retention);
     if session.history.is_empty() {
         session.latest = None;
         Next::Wait(None)
+    } else if session.paused_visible_history() {
+        session
+            .history
+            .next_expiry(now, session.selected_minutes())
+            .map_or_else(
+                || Next::Wait(Some(Instant::now() + Duration::from_secs(60))),
+                |delay| Next::Refresh(Instant::now() + delay),
+            )
     } else {
         // Even a closed panel releases expired history without another open.
         Next::Wait(Some(Instant::now() + Duration::from_secs(60)))
@@ -261,7 +297,7 @@ fn next(session: &mut Session) -> Next {
 async fn run(app: AppHandle, id: String, recorder: Arc<Recorder>) {
     let mut baseline: Option<Baseline> = None;
     loop {
-        let work = next(&mut recorder.lock());
+        let work = next(&mut recorder.lock(), now_ms());
         let (epoch, interval) = match work {
             Next::End => return,
             Next::Wait(None) => {
@@ -276,26 +312,42 @@ async fn run(app: AppHandle, id: String, recorder: Arc<Recorder>) {
                 }
                 continue;
             }
+            Next::Refresh(deadline) => {
+                tokio::select! {
+                    biased;
+                    _ = recorder.wake.notified() => {},
+                    _ = tokio::time::sleep_until(deadline) => {
+                        let session = recorder.lock();
+                        if !session.retired && session.paused_visible_history() {
+                            drop(session);
+                            changed(&app, &id);
+                        }
+                    },
+                }
+                continue;
+            }
             Next::Sample { epoch, interval } => (epoch, interval),
         };
         let state = app.state::<AppState>();
-        let result = async {
-            let _gate = state.monitor.gate(&id).await?;
-            {
-                let session = recorder.lock();
-                if session.retired || session.epoch != epoch {
-                    return Err(AppError::validation("plugin.monitor.inactive"));
+        let result = recorder
+            .request(epoch, async {
+                let _gate = state.monitor.gate(&id).await?;
+                {
+                    let session = recorder.lock();
+                    if session.retired || session.epoch != epoch {
+                        return Err(AppError::validation("plugin.monitor.inactive"));
+                    }
                 }
-            }
-            super::collect(&app, &id, |at| {
-                baseline
-                    .take()
-                    .filter(|b| b.valid(epoch, interval, at))
-                    .map(|b| b.counters)
+                let started = Instant::now();
+                super::collect(&app, &id, |at| {
+                    baseline
+                        .take()
+                        .filter(|b| b.valid(epoch, interval, at, started.elapsed()))
+                        .map(|b| b.counters)
+                })
+                .await
             })
-            .await
-        }
-        .await;
+            .await;
         let reading = {
             let mut session = recorder.lock();
             if session.retired || session.epoch != epoch {

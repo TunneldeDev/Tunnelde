@@ -212,6 +212,34 @@ describe("native monitor presentation", () => {
     );
   });
 
+  it("updates a paused chart when its selected range expires without requesting a sample", async () => {
+    const paused = { ...frame, paused: true, followDefault: false, minutes: 1 };
+    client.frame.mockResolvedValue(paused);
+    useWorkspace.getState().openMonitor(session);
+    render(<MonitorPage sessionId="m1" />);
+    await screen.findByText("avg 14% · peak 99%");
+    expect(screen.getByRole("button", { name: "Resume sampling" })).toBeTruthy();
+    client.control.mockClear();
+    client.frame.mockResolvedValue({
+      ...paused,
+      window: {
+        count: 0,
+        samples: [],
+        summaries: { cpu: missing, memory: missing, network: missing, disk: missing },
+      },
+    });
+
+    changed("m1");
+
+    await waitFor(() => expect(screen.queryByText("avg 14% · peak 99%")).toBeNull());
+    expect(screen.getByRole("button", { name: "Resume sampling" })).toBeTruthy();
+    expect(client.control).not.toHaveBeenCalled();
+    visibility("hidden");
+    const reads = client.frame.mock.calls.length;
+    changed("m1");
+    expect(client.frame).toHaveBeenCalledTimes(reads);
+  });
+
   it("uses full-window statistics, selects a bounded time range, pauses sampling and opens monitoring settings", async () => {
     useSettings.setState({ settings: { ...DEFAULT_SETTINGS, monitorHistoryMinutes: 60 } });
     useWorkspace.getState().openMonitor(session);

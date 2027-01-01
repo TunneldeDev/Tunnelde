@@ -160,6 +160,16 @@ impl Session {
         }
     }
 
+    pub(super) fn selected_minutes(&self) -> u32 {
+        self.range
+            .unwrap_or(self.policy.window)
+            .min(self.policy.retention)
+    }
+
+    pub(super) fn paused_visible_history(&self) -> bool {
+        self.paused && self.view.visible()
+    }
+
     pub(super) fn due(&self) -> Option<Instant> {
         (self.activity() != Activity::Stopped).then(|| {
             self.last_completion
@@ -235,10 +245,7 @@ impl Session {
     }
 
     pub(super) fn frame(&mut self, now: i64) -> Frame {
-        let minutes = self
-            .range
-            .unwrap_or(self.policy.window)
-            .min(self.policy.retention);
+        let minutes = self.selected_minutes();
         self.history.prune(now, self.policy.retention);
         let window = self
             .view

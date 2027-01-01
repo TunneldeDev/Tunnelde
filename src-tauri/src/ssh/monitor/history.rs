@@ -3,6 +3,7 @@
 use super::RemoteStats;
 use serde::Serialize;
 use std::collections::VecDeque;
+use std::time::Duration;
 
 const MAX_SAMPLES: usize = 24 * 60 * 60 + 1;
 const BUCKETS: usize = 96;
@@ -110,6 +111,20 @@ pub(super) struct Window {
 }
 
 impl History {
+    pub(super) fn next_expiry(&self, now: i64, minutes: u32) -> Option<Duration> {
+        let cutoff = now.saturating_sub(i64::from(minutes) * 60_000);
+        let index = self.0.partition_point(|row| row.at < cutoff);
+        let first = self.0.get(index)?;
+        // The window includes samples exactly on the cutoff.
+        let expiry = first
+            .at
+            .saturating_add(i64::from(minutes) * 60_000)
+            .saturating_add(1)
+            .saturating_sub(now)
+            .max(1);
+        Some(Duration::from_millis(expiry as u64))
+    }
+
     pub(super) fn prune(&mut self, now: i64, minutes: u32) {
         let cutoff = now.saturating_sub(i64::from(minutes) * 60_000);
         if self.0.back().is_some_and(|last| last.at > now) {
