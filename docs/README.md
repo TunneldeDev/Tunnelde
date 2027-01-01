@@ -1,7 +1,7 @@
 # Documentation / 文档
 
-- [English](en-us/README.md)
-- [简体中文](zh-cn/README.md)
+- English · [Online documentation](https://docs.tunnelde.dev/en-us/) · [This checkout](en-us/README.md)
+- 简体中文 · [在线文档](https://docs.tunnelde.dev/zh-cn/) · [当前分支的文档](zh-cn/README.md)
 
 Documentation is organized by language first, then by purpose. Matching pages use
 the same path beneath each language directory, without a repeated language suffix.
