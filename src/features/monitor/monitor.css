@@ -28,8 +28,14 @@
   gap: 10px;
 }
 
+.monitor-head__identity {
+  flex: 1 1 10rem;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
 .monitor-head__title {
-  flex: 1 1 180px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -39,7 +45,6 @@
 }
 
 .monitor-head__meta {
-  flex: 1 1 180px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -49,16 +54,72 @@
   color: var(--td-faint);
 }
 
-.monitor-head__live {
-  flex: 0 0 auto;
-  white-space: nowrap;
+.monitor-head .monitor-controls {
+  flex: 1 1 30rem;
+}
+
+.monitor-controls {
+  container: monitor-controls / inline-size;
+  width: 100%;
   margin-left: auto;
-  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 6px 10px;
+}
+
+.monitor-controls__status,
+.monitor-controls__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.monitor-controls__status {
+  min-width: 0;
+  margin-right: auto;
+  gap: 7px;
+  flex-wrap: wrap;
   font-family: var(--td-mono);
   font-size: 10.5px;
   color: var(--td-muted);
+}
+
+.monitor-controls__status time {
+  font-variant-numeric: tabular-nums;
+  color: var(--td-faint);
+}
+
+.monitor-controls__status[data-status="error"] {
+  color: var(--td-red);
+}
+
+.monitor-controls__status[data-status="paused"] .monitor-dot {
+  background: var(--td-orange);
+  box-shadow: none;
+}
+
+.monitor-controls__status[data-status="waiting"] .monitor-dot {
+  background: var(--td-faint);
+  box-shadow: none;
+}
+
+.monitor-controls .monitor-controls__range {
+  flex: 0 1 12rem;
+  min-width: min(100%, 8rem);
+  width: min(12rem, 100%);
+}
+
+@container monitor-controls (max-width: 29rem) {
+  .monitor-controls__status {
+    flex-basis: 100%;
+  }
+  .monitor-controls .monitor-controls__range {
+    flex: 1 1 8rem;
+  }
 }
 
 .monitor-dot {
@@ -66,7 +127,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--td-green);
-  box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--td-green) 14%, transparent);
 }
 
 .monitor-grid {

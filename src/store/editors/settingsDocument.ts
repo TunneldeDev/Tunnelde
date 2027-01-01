@@ -61,6 +61,14 @@ export async function saveSettingsDocument(entry: EditorEntry): Promise<string> 
     // so unrelated owner changes are never mistaken for edits in this buffer.
     if (!saved) throw new Error("settings.jsonSaveFailed");
     for (const key of Object.keys(patch)) submitted[key] = saved[key as keyof Settings];
+    // Reducing retention can also shorten the window without a separate edit.
+    if (
+      patch.monitorHistoryMinutes !== undefined &&
+      typeof submitted.monitorWindowMinutes === "number" &&
+      submitted.monitorWindowMinutes > saved.monitorHistoryMinutes
+    ) {
+      submitted.monitorWindowMinutes = saved.monitorWindowMinutes;
+    }
   }
   const document = settingsJsonSnapshot(submitted);
   return sameSettings(document, JSON.parse(entry.content))

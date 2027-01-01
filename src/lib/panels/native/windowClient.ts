@@ -1,4 +1,5 @@
 import { createSecurityWindowClient } from "@/features/security/windowClient";
+import { createMonitorClient } from "@/lib/api/monitor";
 import { createRdpWindowClient } from "@/features/rdp/windowClient";
 import { createFileWindowClient } from "@/features/sftp/runtime/fileWindowClient";
 import { createTerminalWindowClient } from "@/features/terminal/runtime/terminalWindowClient";
@@ -69,6 +70,7 @@ export function createPanelWindowClient(identity: NativePanelIdentity) {
   };
   return {
     windowId: identity.windowId,
+    monitor: createMonitorClient(identity.document),
     security,
     terminals,
     rdp,

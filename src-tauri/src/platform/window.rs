@@ -5,6 +5,7 @@ use tauri_plugin_window_state::{StateFlags, WindowExt};
 
 use crate::diagnostics::failure;
 use crate::error::AppResult;
+use crate::ssh::monitor::recording;
 use crate::state::AppState;
 pub(crate) mod close;
 
@@ -94,6 +95,37 @@ fn show_main_window(app: &AppHandle) {
         failure::observe_tauri("window", "unminimizeMain", window.unminimize());
         failure::observe_tauri("window", "showMain", window.show());
         failure::observe_tauri("window", "focusMain", window.set_focus());
+        sync_monitor_visibility(app);
+    }
+}
+
+// WebView2 can report a visible document while the HWND is minimized. Query
+// the current main window on the UI thread, before taking any recorder locks.
+fn sync_monitor_visibility(app: &AppHandle) {
+    let handle = app.clone();
+    failure::observe_tauri(
+        "window",
+        "syncMonitorVisibility",
+        app.run_on_main_thread(move || {
+            let Some(window) = handle.get_webview_window("main") else {
+                return;
+            };
+            if let Some(visible) =
+                monitor_visibility(window.is_visible().ok(), window.is_minimized().ok())
+            {
+                recording::main_visibility_changed(&handle, visible);
+            }
+        }),
+    );
+}
+
+// Either native signal can rule out rendering. Preserve the previous state
+// on an inconclusive read, and only resume when both signals agree.
+fn monitor_visibility(visible: Option<bool>, minimized: Option<bool>) -> Option<bool> {
+    match (visible, minimized) {
+        (Some(false), _) | (_, Some(true)) => Some(false),
+        (Some(true), Some(false)) => Some(true),
+        _ => None,
     }
 }
 
@@ -234,8 +266,12 @@ pub fn install_close_handler(app: &AppHandle) {
 
     let handle = app.clone();
     let target = window.clone();
-    window.on_window_event(move |event| {
-        if let WindowEvent::CloseRequested { api, .. } = event {
+    window.on_window_event(move |event| match event {
+        // Losing focus alone says nothing about visibility. Windows also
+        // delivers a resize on minimize/restore, even without a focus change.
+        WindowEvent::Focused(_) | WindowEvent::Resized(_) => sync_monitor_visibility(&handle),
+        WindowEvent::Destroyed => recording::main_visibility_changed(&handle, false),
+        WindowEvent::CloseRequested { api, .. } => {
             let keep_alive = cfg!(target_os = "macos")
                 || close_to_tray(&handle)
                 || super::panel_windows::native::has_satellites(&handle);
@@ -243,6 +279,7 @@ pub fn install_close_handler(app: &AppHandle) {
             if keep_alive {
                 api.prevent_close();
                 if target.hide().is_ok() {
+                    recording::main_visibility_changed(&handle, false);
                     apply_background_dock_preference(&handle);
                     super::background::request(&handle);
                 }
@@ -250,6 +287,7 @@ pub fn install_close_handler(app: &AppHandle) {
                 api.prevent_close();
             }
         }
+        _ => {}
     });
 }
 
@@ -304,3 +342,6 @@ fn configure_window_webview(window: &tauri::WebviewWindow) {
 
 #[cfg(not(windows))]
 pub fn configure_webview(_app: &AppHandle) {}
+
+#[cfg(test)]
+mod tests;

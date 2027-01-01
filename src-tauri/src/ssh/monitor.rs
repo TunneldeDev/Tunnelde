@@ -18,8 +18,10 @@ const SAMPLE_TIMEOUT: Duration = Duration::from_secs(8);
 pub mod actions;
 pub mod details;
 mod execution;
+mod history;
 mod native;
 mod native_actions;
+pub(crate) mod recording;
 
 const SCRIPT: &str = r#"LANG=C
 echo '#cpu'; head -1 /proc/stat
@@ -126,6 +128,7 @@ struct Counters {
 
 #[derive(Default)]
 pub struct MonitorCache {
+    pub(crate) recordings: recording::Registry,
     pub(in crate::ssh) platforms: Mutex<HashMap<String, Platform>>,
     samples: Mutex<HashMap<String, Counters>>,
     processes: ProcessCache,
@@ -158,6 +161,7 @@ impl MonitorCache {
     }
 
     pub fn forget(&self, session_id: &str) {
+        self.recordings.forget(session_id);
         self.processes.forget(session_id);
         if let Ok(mut platforms) = self.platforms.lock() {
             platforms.remove(session_id);
@@ -204,7 +208,21 @@ fn parse_kb(value: &str) -> u64 {
 }
 
 pub async fn sample(app: &AppHandle, session_id: &str) -> AppResult<RemoteStats> {
-    let _gate = app.state::<AppState>().monitor.gate(session_id).await?;
+    let cache = &app.state::<AppState>().monitor;
+    let _gate = cache.gate(session_id).await?;
+    let (stats, counters, _) =
+        collect(app, session_id, |_| Some(cache.previous(session_id))).await?;
+    cache.store(session_id, counters);
+    Ok(stats)
+}
+
+// The caller holds the session gate. A recorder owns its own counter baseline
+// so a plugin's one-shot stats request cannot shorten or cross its intervals.
+async fn collect(
+    app: &AppHandle,
+    session_id: &str,
+    baseline: impl FnOnce(i64) -> Option<Counters>,
+) -> AppResult<(RemoteStats, Counters, bool)> {
     let platform = platform::detect(app, session_id).await?;
     let process_script = platform.script(false);
     let script = if platform == Platform::Linux {
@@ -220,13 +238,23 @@ pub async fn sample(app: &AppHandle, session_id: &str) -> AppResult<RemoteStats>
         SAMPLE_TIMEOUT
     };
     let raw = exec_with_timeout(app, session_id, &script, timeout).await?;
-    let cache = &app.state::<AppState>().monitor;
-    let previous = cache.previous(session_id);
+    let state = app.state::<AppState>();
+    if !state.ssh.is_active(session_id) {
+        return Err(AppError::Ssh("ssh.sessionMissing".into()));
+    }
+    let cache = &state.monitor;
+    let at = now_ms();
+    let previous = baseline(at);
+    let gap = previous.is_none();
+    let previous = previous.unwrap_or_default();
     let (mut stats, counters) = if platform == Platform::Linux {
-        parse_sample(&raw, &previous, Instant::now(), now_ms())
+        parse_sample(&raw, &previous, Instant::now(), at)
     } else {
-        native::parse(&raw, platform, &previous, Instant::now(), now_ms())?
+        native::parse(&raw, platform, &previous, Instant::now(), at)?
     };
+    if stats.memory_total == 0 {
+        return Err(AppError::Ssh("monitor.sampleUnavailable".into()));
+    }
     let processes = cache
         .processes
         .update(session_id, &raw, false)
@@ -238,8 +266,7 @@ pub async fn sample(app: &AppHandle, session_id: &str) -> AppResult<RemoteStats>
         }
     }
     stats.processes = processes.into_iter().take(5).collect();
-    cache.store(session_id, counters);
-    Ok(stats)
+    Ok((stats, counters, gap))
 }
 
 fn parse_sample(

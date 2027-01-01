@@ -191,8 +191,8 @@ pub(super) async fn connect_captured(
                             &task_app,
                             &task_session,
                         );
-                        state.monitor.forget(&task_session);
                         let removed = state.ssh.remove(&task_session);
+                        state.monitor.forget(&task_session);
                         state.plugins.forget_connection(&task_session);
                         removed
                     } else {
@@ -232,6 +232,7 @@ pub(super) async fn connect_captured(
         // The database guard has ended before reconnect consumers are started.
         tracing::info!(host = %info.title, session = %info.id, "ssh session opened");
         if published {
+            crate::ssh::monitor::recording::connected(&app, &info.id);
             announce_connection(&app);
         }
         // The worker may outlive the awaiter, including an unpublished plugin

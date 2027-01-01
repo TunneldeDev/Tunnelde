@@ -51,6 +51,17 @@ beforeEach(() => {
 });
 
 describe("settings persistence", () => {
+  it("caps the optimistic chart window and rolls it back if saving retention fails", async () => {
+    const store = await fresh();
+    const previous = { ...DEFAULT_SETTINGS, monitorWindowMinutes: 720 };
+    store.setState({ settings: previous });
+    mocks.updateSettings.mockRejectedValueOnce(new Error("storage unavailable"));
+    const task = store.getState().update({ monitorHistoryMinutes: 60 });
+    expect(store.getState().settings.monitorWindowMinutes).toBe(60);
+    expect(await task).toBe(false);
+    expect(store.getState().settings).toEqual(previous);
+  });
+
   it("starts with draft recovery enabled and uses it for fallback reset", async () => {
     const store = await fresh();
     expect(store.getState().settings.editorDraftRecovery).toBe(true);

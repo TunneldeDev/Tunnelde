@@ -6,6 +6,14 @@ export const MONO_FONT_SIZE_MAX = 32;
 export const UI_FONT_SIZE_MIN = 11;
 export const UI_FONT_SIZE_MAX = 20;
 
+export const MONITOR_DEFAULTS = {
+  monitorBackground: true,
+  monitorMode: "panel",
+  monitorBackgroundIntervalMs: 0,
+  monitorWindowMinutes: 15,
+  monitorHistoryMinutes: 1440,
+} as const;
+
 export function createDefaultSettings(platform = "unknown"): Settings {
   return {
     hostList: defaultHostListPreferences(),
@@ -82,6 +90,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     editorSpellCheck: false,
     editorDraftRecovery: true,
     monitorIntervalMs: 3000,
+    ...MONITOR_DEFAULTS,
   };
 }
 

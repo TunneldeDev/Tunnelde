@@ -140,6 +140,13 @@ pub struct Settings {
     /// Per-device preference to retain unsaved file text, enabled by default.
     pub editor_draft_recovery: bool,
     pub monitor_interval_ms: u32,
+    pub monitor_background: bool,
+    /// "panel" | "keep" | "connection". Retain the choice while background sampling is off.
+    pub monitor_mode: String,
+    /// Zero follows the foreground interval. Other choices can only slow sampling.
+    pub monitor_background_interval_ms: u32,
+    pub monitor_window_minutes: u32,
+    pub monitor_history_minutes: u32,
 }
 
 impl Default for Settings {
@@ -224,6 +231,11 @@ impl Default for Settings {
             editor_spell_check: false,
             editor_draft_recovery: true,
             monitor_interval_ms: 3000,
+            monitor_background: true,
+            monitor_mode: "panel".into(),
+            monitor_background_interval_ms: 0,
+            monitor_window_minutes: 15,
+            monitor_history_minutes: 1440,
         }
     }
 }
@@ -476,6 +488,11 @@ impl Settings {
                 "name",
             ),
             (&mut self.files_sort_direction, &["asc", "desc"][..], "asc"),
+            (
+                &mut self.monitor_mode,
+                &["panel", "keep", "connection"][..],
+                "panel",
+            ),
         ] {
             if !allowed.contains(&value.as_str()) {
                 *value = fallback.into();
@@ -494,6 +511,18 @@ impl Settings {
         if !(1000..=30000).contains(&self.monitor_interval_ms) {
             self.monitor_interval_ms = 3000;
         }
+        if ![0, 5000, 10_000, 30_000, 60_000].contains(&self.monitor_background_interval_ms) {
+            self.monitor_background_interval_ms = defaults.monitor_background_interval_ms;
+        }
+        if ![60, 360, 1440].contains(&self.monitor_history_minutes) {
+            self.monitor_history_minutes = defaults.monitor_history_minutes;
+        }
+        if ![1, 5, 15, 30, 60, 360, 720, 1440].contains(&self.monitor_window_minutes) {
+            self.monitor_window_minutes = defaults.monitor_window_minutes;
+        }
+        self.monitor_window_minutes = self
+            .monitor_window_minutes
+            .min(self.monitor_history_minutes);
         if self.user_css.len() > 200_000 {
             let mut end = 200_000;
             while !self.user_css.is_char_boundary(end) {

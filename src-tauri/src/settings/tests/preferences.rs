@@ -119,6 +119,7 @@ fn enum_choices_are_preserved_and_unknown_choices_fall_back() {
         ("terminalRenderer", &["auto", "dom"]),
         ("filesSortBy", &["name", "size", "modified"]),
         ("filesSortDirection", &["asc", "desc"]),
+        ("monitorMode", &["panel", "keep", "connection"]),
     ];
     let defaults = serde_json::to_value(Settings::default()).unwrap();
     for (key, choices) in cases {
@@ -227,6 +228,40 @@ fn custom_numeric_preferences_preserve_valid_values() {
 }
 
 #[test]
+fn monitoring_presets_are_validated_before_capping_the_chart_window() {
+    for interval in [0, 5000, 10_000, 30_000, 60_000] {
+        let mut settings = Settings {
+            monitor_background_interval_ms: interval,
+            ..Settings::default()
+        };
+        settings.sanitize();
+        assert_eq!(settings.monitor_background_interval_ms, interval);
+    }
+    for history in [60, 360, 1440] {
+        for window in [1, 5, 15, 30, 60, 360, 720, 1440] {
+            let mut settings = Settings {
+                monitor_window_minutes: window,
+                monitor_history_minutes: history,
+                ..Settings::default()
+            };
+            settings.sanitize();
+            assert_eq!(settings.monitor_history_minutes, history);
+            assert_eq!(settings.monitor_window_minutes, window.min(history));
+        }
+    }
+    let mut settings = Settings {
+        monitor_background_interval_ms: 7500,
+        monitor_window_minutes: 59,
+        monitor_history_minutes: 720,
+        ..Settings::default()
+    };
+    settings.sanitize();
+    assert_eq!(settings.monitor_background_interval_ms, 0);
+    assert_eq!(settings.monitor_window_minutes, 15);
+    assert_eq!(settings.monitor_history_minutes, 1440);
+}
+
+#[test]
 fn line_height_is_finite_clamped_and_rounded_before_persistence() {
     for (input, expected) in [
         (f64::NAN, 1.2),
@@ -265,6 +300,11 @@ fn malformed_typed_values_are_rejected_instead_of_silently_becoming_defaults() {
         serde_json::json!({ "terminalScrollback": -1 }),
         serde_json::json!({ "terminalCommandSuggestions": "true" }),
         serde_json::json!({ "monitorIntervalMs": "1000" }),
+        serde_json::json!({ "monitorBackground": "false" }),
+        serde_json::json!({ "monitorMode": 1 }),
+        serde_json::json!({ "monitorBackgroundIntervalMs": -1 }),
+        serde_json::json!({ "monitorWindowMinutes": 1.5 }),
+        serde_json::json!({ "monitorHistoryMinutes": "60" }),
         serde_json::json!({ "showStatusBar": "false" }),
         serde_json::json!({ "terminalLineHeight": null }),
         serde_json::json!({ "motion": false }),

@@ -255,6 +255,7 @@ pub(super) async fn request_handoff(context: &HostContext, session_id: String) -
     })?;
     tracing::info!(plugin_id=%context.id, generation=context.generation, session_id=%session_id,
         "user accepted plugin SSH connection ownership");
+    crate::ssh::monitor::recording::connected(&context.app, &session_id);
     crate::logs::record(&state.db, "ssh.handoff", Some(&session_id));
     Ok(true)
 }

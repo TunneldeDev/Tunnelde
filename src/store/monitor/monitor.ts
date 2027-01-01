@@ -3,12 +3,14 @@ import { create } from "zustand";
 import { presentError } from "@/lib/api/errors";
 import { api } from "@/lib/api/ipc";
 import type { RemoteStats } from "@/lib/api/types";
+import type { MonitorFrame } from "@/lib/api/monitor";
 import { useMonitorHistory } from "@/store/monitor/monitorHistory";
 
 export interface MonitorEntry {
   stats: RemoteStats | null;
   error: string | null;
   loading?: boolean;
+  recording?: Pick<MonitorFrame, "window" | "paused" | "minutes" | "followDefault">;
 }
 
 const EMPTY: MonitorEntry = { stats: null, error: null };
@@ -20,6 +22,8 @@ export const monitorVersionCount = () => versions.size;
 
 interface MonitorStore {
   entries: Record<string, MonitorEntry>;
+  publish: (sessionId: string, frame: MonitorFrame) => void;
+  failed: (sessionId: string, reason: unknown) => void;
   sample: (sessionId: string) => Promise<void>;
   retire: (sessionId: string) => void;
   forget: (sessionId: string) => void;
@@ -27,6 +31,21 @@ interface MonitorStore {
 
 export const useMonitor = create<MonitorStore>((set, get) => ({
   entries: {},
+
+  publish: (sessionId, { stats, error, loading, ...recording }) => {
+    const entry = { stats, error: error ? presentError(error) : null, loading, recording };
+    set((state) => ({ entries: { ...state.entries, [sessionId]: entry } }));
+  },
+
+  failed: (sessionId, reason) => {
+    const error = presentError(reason);
+    set((state) => ({
+      entries: {
+        ...state.entries,
+        [sessionId]: { ...(state.entries[sessionId] ?? EMPTY), error, loading: false },
+      },
+    }));
+  },
 
   sample: (sessionId): Promise<void> => {
     const version = versions.get(sessionId) ?? 0;

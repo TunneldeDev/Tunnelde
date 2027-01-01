@@ -53,6 +53,7 @@ import { startPanelMoveRequests } from "@/lib/panels/native/windowMoveRequests";
 import { startPanelActions } from "./panelActions";
 import { installDeclarativeViewOwnerRegistry } from "@/lib/plugins/views/ownerRegistry";
 import { startPanelReadModels } from "./panelReadModels";
+import { startNativeMonitoring } from "@/features/monitor/runtime/native";
 
 let client: PanelWindowClient | null = null;
 export const mainPanelWindowClient = () => client;
@@ -176,6 +177,7 @@ export async function startPanelWindows(signal: AbortSignal) {
     failure,
   });
   const stop = [
+    startNativeMonitoring(current.monitor),
     startNativePluginUi(current, failure),
     installSourcePanelPresentation(createMainPanelPresentation()),
     startPanelMoveRequests(current, failure),

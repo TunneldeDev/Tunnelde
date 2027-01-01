@@ -151,6 +151,48 @@ fn snapshots_are_persistent_unique_bounded_and_separate_from_current_settings() 
 }
 
 #[test]
+fn monitoring_profiles_fill_legacy_defaults_and_round_trip_native_choices() {
+    let legacy = normalize(serde_json::json!({"monitorIntervalMs":4500})).unwrap();
+    assert_eq!(legacy["monitorIntervalMs"], 4500);
+    assert_eq!(legacy["monitorBackground"], true);
+    assert_eq!(legacy["monitorMode"], "panel");
+    assert_eq!(legacy["monitorBackgroundIntervalMs"], 0);
+    assert_eq!(legacy["monitorWindowMinutes"], 15);
+    assert_eq!(legacy["monitorHistoryMinutes"], 1440);
+
+    let settings = Settings {
+        monitor_background: false,
+        monitor_mode: "connection".into(),
+        monitor_background_interval_ms: 60_000,
+        monitor_window_minutes: 360,
+        monitor_history_minutes: 360,
+        ..Settings::default()
+    };
+    let document = SettingsDocument {
+        format: FORMAT.into(),
+        version: 1,
+        name: "Monitoring".into(),
+        settings: portable(&settings).unwrap(),
+    };
+    let encoded = serde_json::to_string(&document).unwrap();
+    let restored = parse_document(&encoded).unwrap().settings;
+    assert_eq!(restored["monitorBackground"], false);
+    assert_eq!(restored["monitorMode"], "connection");
+    assert_eq!(restored["monitorBackgroundIntervalMs"], 60_000);
+    assert_eq!(restored["monitorWindowMinutes"], 360);
+    assert_eq!(restored["monitorHistoryMinutes"], 360);
+    for invalid in [
+        serde_json::json!({"monitorBackground": 1}),
+        serde_json::json!({"monitorMode": "always"}),
+        serde_json::json!({"monitorBackgroundIntervalMs": 1000}),
+        serde_json::json!({"monitorWindowMinutes": 90}),
+        serde_json::json!({"monitorHistoryMinutes": 720}),
+    ] {
+        assert!(normalize(invalid).is_err());
+    }
+}
+
+#[test]
 fn settings_navigation_depth_profiles_round_trip_and_legacy_defaults() {
     assert_eq!(
         normalize(serde_json::json!({"theme":"dark"})).unwrap()["settingsNavigationDepth"],

@@ -62,6 +62,12 @@ export function PreferenceRowView({
   const setValue = (next: string | number | boolean) =>
     void update({ [definition.key]: next } as SettingsPatch);
   const optionLabel = (option: SettingOption) => (option.literal ? option.label : t(option.label));
+  const options =
+    definition.key === "monitorWindowMinutes"
+      ? definition.options?.filter(
+          (option) => Number(option.value) <= settings.monitorHistoryMinutes,
+        )
+      : definition.options;
   const formatValue = (next: Settings[typeof definition.key]) => {
     if (typeof next === "boolean") return t(next ? "settings.enabled" : "settings.disabled");
     if (definition.kind === "colors") return t("color.themeDefault");
@@ -156,7 +162,7 @@ export function PreferenceRowView({
             descriptionId={descriptionId}
             value={String(value)}
             disabled={disabled}
-            options={definition.options!.map((option) => ({
+            options={options!.map((option) => ({
               value: String(option.value),
               label: optionLabel(option),
             }))}
