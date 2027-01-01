@@ -23,6 +23,17 @@ Native validation bounds key namespaces, entry count, individual values and tota
 Forwarding imports store source host IDs in `tunnelde.forwarding.sources` and their
 forwarding copy IDs in `tunnelde.forwarding.sourceMap`. These two private keys persist
 alongside panel preferences. Deleting a copy removes its mapping so the source can be imported again.
+
+The main forwarding sidebar stores its tree or table view, column order,
+visibility, widths and sort in the private panel habit
+`tunnelde.panels.forwarding.columns`. Before the first customization, it uses the
+built-in columns from the main host list preferences. Changes in the forwarding
+sidebar save independently. Resetting panel habits clears the forwarding
+override and restores the fallback to the current host list preferences.
+Forwarding groups, membership, host order and favorites are saved host data and
+survive the habit reset. Search and collapse belong to the ephemeral panel view
+state, with a separate collapse state for the active search.
+
 Remote directory favorites use a separate record in the private file-view namespace.
 The main document validates the live session against the saved host ID and SSH
 address before storing absolute directory paths. Independent file windows receive

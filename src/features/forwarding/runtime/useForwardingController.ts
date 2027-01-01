@@ -4,11 +4,12 @@ import { useForwardingCaptureGuard } from "./useForwardingCaptureGuard";
 import { usePanelViewState } from "@/lib/panels/state/viewState";
 import { forwardDraft, type ForwardDraft } from "../model/viewState";
 import { useForwardingActions } from "./actionScope";
+import { forwardingCanStart, forwardingNeedsConnectionPrompt } from "./startEligibility";
 import { useForwardingConfirm } from "./confirmationScope";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { presentError } from "@/lib/api/errors";
-import { isIpcError, type Host, type SshConnectRequest } from "@/lib/api/types";
+import type { Host, SshConnectRequest } from "@/lib/api/types";
 import type { ConnectionReview } from "@/lib/api/connections/review";
 import { useForwardingReadModel, useForwardingSessions } from "../data/readScope";
 import { useDialogs } from "@/store/ui/dialogs";
@@ -142,12 +143,7 @@ export function useForwardingController(host: Pick<Host, "id" | "name">) {
         try {
           await startOne(rule, authority);
         } catch (cause) {
-          const message = isIpcError(cause) ? cause.message : String(cause);
-          if (
-            /ssh\.(passwordRequired|passphraseRequired|authFailed|authenticationFailed|hostKeyUntrusted|hostKeyChanged|keyPassphraseRequired|keyAuthFailed|keyLoad|agentUnavailable)/.test(
-              message,
-            )
-          ) {
+          if (forwardingNeedsConnectionPrompt(cause)) {
             setConnectingRules({ rules: targets.slice(index), authority });
             break;
           }
@@ -158,10 +154,7 @@ export function useForwardingController(host: Pick<Host, "id" | "name">) {
     });
   };
   const start = (ids: string[]) => startTargets(rules.filter((rule) => ids.includes(rule.id)));
-  const canStart = (rule: ForwardInfo) =>
-    !isActive(rule) &&
-    rule.automationStatus?.phase !== "starting" &&
-    rule.automationStatus?.phase !== "retrying";
+  const canStart = (rule: ForwardInfo) => forwardingCanStart(rule, isActive(rule));
   const save = (rule: ForwardRule, start: boolean) => {
     if (mutation.current) return;
     const draft = form;
@@ -185,12 +178,7 @@ export function useForwardingController(host: Pick<Host, "id" | "name">) {
             try {
               await startOne(saved, draftAuthority);
             } catch (cause) {
-              const message = isIpcError(cause) ? cause.message : String(cause);
-              if (
-                /ssh\.(passwordRequired|passphraseRequired|authFailed|authenticationFailed|hostKeyUntrusted|hostKeyChanged|keyPassphraseRequired|keyAuthFailed|keyLoad|agentUnavailable)/.test(
-                  message,
-                )
-              )
+              if (forwardingNeedsConnectionPrompt(cause))
                 setConnectingRules({ rules: [saved], authority: draftAuthority });
               else if (live.current) setFailure({ target: saved.id, message: presentError(cause) });
             }

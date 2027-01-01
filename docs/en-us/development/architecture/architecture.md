@@ -150,6 +150,13 @@ groups can also be collapsed within the current search. Deleting a group removes
 its subgroups while keeping their saved hosts in Ungrouped. Removing a saved host
 does not delete files on the remote machine.
 
+The main Hosts list and the forwarding sidebar use separate saved host and group
+scopes. A forwarding host can only belong to a forwarding group, and a forwarding
+subgroup can only use a parent in the same scope. Forwarding scope is independent
+of the per-host rule groups that share an SSH session. The migration that adds
+group scopes leaves existing groups in Hosts and clears forwarding hosts'
+legacy links to those groups.
+
 ## Data
 
 - Database: `<app data>/tunnelde.db` (SQLite, WAL).

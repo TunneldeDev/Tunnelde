@@ -11,7 +11,7 @@ import type {
 
 const empty = <T>(): Promise<T[]> => Promise.resolve([]);
 export const proxyApi = Object.freeze({
-  groups: (hostId: string) =>
+  groups: (hostId?: string) =>
     isTauri() || mockEnabled()
       ? invoke<ProxyGroup[]>("proxy_groups_list", { hostId })
       : empty<ProxyGroup>(),

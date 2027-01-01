@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, Plus } from "lucide-react";
+import { FileInput } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import {
@@ -18,7 +18,7 @@ import { ForwardingReadScope } from "../data/readScope";
 import { createWindowForwardingOwner } from "../runtime/windowOwner";
 import { ForwardingPanelView } from "./ForwardingPanelView";
 import { WindowForwardingSection } from "./WindowForwardingSection";
-import { Button } from "@/components/ui/form/Button";
+import { IconButton } from "@/components/ui/form/Button";
 import { ForwardingHostImportDialog } from "./ForwardingHostImportDialog";
 import { importForwardingHostCopies, useForwardingSourceIds } from "../data/sources";
 import { forwardingSelection } from "../model/viewState";
@@ -76,27 +76,10 @@ export function WindowForwardingPanel({
   const selectedHost = hosts.find((host) => host.id === selection.hostId) ?? null;
   return (
     <ForwardingReadScope value={data}>
-      {selectedHost ? (
-        <div className="forwarding-panel__detail">
-          <Button
-            variant="ghost"
-            size="sm"
-            leading={<ArrowLeft size={14} />}
-            onClick={() => setSelection({ hostId: null, targetRevision: selection.targetRevision })}
-          >
-            {t("forward.backToHosts")}
-          </Button>
-          <WindowForwardingSection
-            client={client}
-            lease={ready?.lease}
-            service={ready?.service}
-            owner={binding.owner}
-            host={selectedHost}
-          />
-        </div>
-      ) : (
+      <div className={selectedHost ? "forwarding-window has-selection" : "forwarding-window"}>
         <ForwardingPanelView
           hosts={hosts}
+          activeHostId={selectedHost?.id}
           hostsLoading={data.hostsLoading}
           sessions={data.sessions}
           rules={data.rules.entries ?? []}
@@ -124,17 +107,27 @@ export function WindowForwardingPanel({
               : undefined
           }
           toolbar={
-            <Button
-              variant="secondary"
+            <IconButton
+              label={t("forward.importSshHost")}
               size="sm"
-              leading={<Plus size={13} />}
               onClick={() => setImportOpen(true)}
             >
-              {t("forward.importSshHost")}
-            </Button>
+              <FileInput size={15} />
+            </IconButton>
           }
         />
-      )}
+        {selectedHost && (
+          <div className="forwarding-panel__detail" key={selectedHost.id}>
+            <WindowForwardingSection
+              client={client}
+              lease={ready?.lease}
+              service={ready?.service}
+              owner={binding.owner}
+              host={selectedHost}
+            />
+          </div>
+        )}
+      </div>
       {importOpen ? (
         <ForwardingHostImportDialog
           hosts={importableHosts}

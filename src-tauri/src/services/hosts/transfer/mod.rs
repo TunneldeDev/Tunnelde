@@ -332,8 +332,8 @@ pub(crate) struct PreviewEntry {
 fn revision(conn: &Connection) -> AppResult<String> {
     let mut hash = Sha256::new();
     for sql in [
-        "SELECT id,name,coalesce(parent_id,'') FROM groups ORDER BY id",
-        "SELECT * FROM hosts ORDER BY id",
+        "SELECT id,name,coalesce(parent_id,'') FROM groups WHERE storage_scope='main' ORDER BY id",
+        "SELECT * FROM hosts WHERE storage_scope='main' ORDER BY id",
         "SELECT key,value FROM settings ORDER BY key",
         "SELECT revision FROM mount_state",
     ] {

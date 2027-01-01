@@ -1,3 +1,5 @@
+import type { HostColumnCommand } from "@/lib/hosts/columns";
+
 /** Private native UI commands. No credentials, raw host inputs or arbitrary IPC. */
 export interface HostPanelTarget {
   id: string;
@@ -54,11 +56,7 @@ export type HostPanelCommand =
       command: string;
       fingerprint: string | null;
     }
-  | { operation: "view"; view: "tree" | "table" }
-  | { operation: "column"; key: string; command: "toggle" | "sort" }
-  | { operation: "resizeColumn"; key: string; width: number }
-  | { operation: "moveColumn"; from: string; to: string }
-  | { operation: "resetColumns" };
+  | HostColumnCommand;
 export interface HostPanelWindowAction {
   kind: "hosts";
   command: HostPanelCommand;

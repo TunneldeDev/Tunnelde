@@ -36,6 +36,33 @@ fn request(conn: &Connection, document: Document, copies: bool) -> ImportRequest
     serde_json::from_value(serde_json::json!({"document":preview.document,"revision":preview.revision,"selected":preview.document.roots,"copies":copies})).unwrap()
 }
 #[test]
+fn forwarding_folders_and_members_never_enter_main_exports_or_preview_revisions() {
+    Database::in_memory()
+        .unwrap()
+        .with(|conn| {
+            let main = host(conn, "Main", "main.test", None);
+            let before = revision(conn)?;
+            let group = db::hosts::create_group_in_scope(
+                conn,
+                "Private",
+                None,
+                db::hosts::HostScope::Forwarding,
+            )?;
+            let input: HostInput = serde_json::from_value(serde_json::json!({
+                "name": "Copy", "host":"copy.test", "groupId": group.id, "favorite":true
+            }))?;
+            let copy = db::hosts::create_forwarding_host(conn, &input.validate()?)?;
+            assert_eq!(revision(conn)?, before);
+            assert!(export_at(conn, &[copy.id]).is_err());
+            let exported = export_at(conn, &[main.id])?;
+            assert!(exported.folders.is_empty());
+            assert_eq!(exported.hosts.len(), 1);
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[test]
 fn one_host_round_trip_includes_dependencies_and_remaps_all_relationships_without_secrets() {
     let source = Database::in_memory().unwrap();
     let target = Database::in_memory().unwrap();

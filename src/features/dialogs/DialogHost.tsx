@@ -18,11 +18,22 @@ import type { Group } from "@/lib/api/types";
 import { useDialogs } from "@/store/ui/dialogs";
 
 import { useHosts } from "@/store/hosts/hosts";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
 
-function GroupDialog({ group, onClose }: { group: Group | null; onClose: () => void }) {
+function GroupDialog({
+  group,
+  scope,
+  parentId,
+  onCreated,
+  onClose,
+}: {
+  group: Group | null;
+  scope?: "forwarding";
+  parentId?: string;
+  onCreated?: () => void;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
-  const createGroup = useHosts((state) => state.createGroup);
-  const renameGroup = useHosts((state) => state.renameGroup);
   const [name, setName] = useState(group?.name ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -35,9 +46,15 @@ function GroupDialog({ group, onClose }: { group: Group | null; onClose: () => v
       return;
     }
     setSaving(true);
-    const ok = group ? await renameGroup(group.id, value) : await createGroup(value);
+    const store = scope === "forwarding" ? useForwardingHosts.getState() : useHosts.getState();
+    const ok = group
+      ? await store.renameGroup(group.id, value)
+      : await store.createGroup(value, parentId);
     setSaving(false);
-    if (ok) onClose();
+    if (ok) {
+      if (!group) onCreated?.();
+      onClose();
+    }
   };
 
   return (
@@ -46,10 +63,11 @@ function GroupDialog({ group, onClose }: { group: Group | null; onClose: () => v
       title={group ? t("group.editTitle") : t("group.newTitle")}
       closeLabel={t("common.close")}
       onClose={onClose}
+      dismissible={!saving}
       width={380}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" disabled={saving} onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button variant="primary" disabled={saving} onClick={() => void submit()}>
@@ -69,7 +87,7 @@ function GroupDialog({ group, onClose }: { group: Group | null; onClose: () => v
             setError(null);
           }}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && !event.repeat) {
               event.preventDefault();
               void submit();
             }
@@ -88,7 +106,16 @@ export function DialogHost() {
     case "connectionMethods":
       return <ConnectionMethodsDialog onClose={close} />;
     case "group":
-      return <GroupDialog key={dialog.group?.id ?? "new"} group={dialog.group} onClose={close} />;
+      return (
+        <GroupDialog
+          key={`${dialog.scope ?? "main"}:${dialog.group?.id ?? dialog.parentId ?? "new"}`}
+          group={dialog.group}
+          scope={dialog.scope}
+          parentId={dialog.parentId}
+          onCreated={dialog.onCreated}
+          onClose={close}
+        />
+      );
     case "connect":
       return (
         <ConnectDialog

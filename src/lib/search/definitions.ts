@@ -46,6 +46,22 @@ export const HOST_SEARCH_FIELDS = [
   field("plugin"),
 ];
 
+export const FORWARDING_HOST_SEARCH_FIELDS = [
+  field("tag"),
+  field("is", "searchUi.status", {
+    favorite: "searchUi.favorite",
+    running: "forward.running",
+    stopped: "forward.stopped",
+  }),
+  field("name"),
+  field("host"),
+  field("user"),
+  field("port"),
+  field("group", "host.group"),
+  field("rule", "forward.title"),
+  field("protocol", "host.protocol", { ssh: "SSH" }),
+];
+
 export const FILE_SEARCH_FIELDS = [
   field("name"),
   field("ext", "searchUi.extension"),

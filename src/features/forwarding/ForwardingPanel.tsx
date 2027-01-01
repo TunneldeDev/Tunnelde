@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useForwardingColumns } from "./data/sidebarColumns";
+import { useSidebarProxies } from "./data/sidebarProxies";
+import { useSidebarForwarding } from "./runtime/useSidebarForwarding";
+import type { ForwardInfo } from "./model/contract";
 import { ForwardingPanelView } from "./components/ForwardingPanelView";
 import { useForwardingSnapshot } from "./data/store";
 import {
@@ -17,8 +21,9 @@ import { presentError } from "@/lib/api/errors";
 import { useNavigation } from "@/store/workspace/navigation";
 import { openHostEditor } from "@/store/workspace/hostEditor";
 import { useWorkspace } from "@/store/workspace";
-import { Button } from "@/components/ui/form/Button";
 import { forwardingHostActions } from "./hostActions";
+
+const noRules: readonly ForwardInfo[] = [];
 
 /** Main-document owner. Native renderers provide their own host-import route
  * and selected provider services. */
@@ -27,6 +32,15 @@ export function ForwardingPanel() {
   const sourceHosts = useHosts((state) => state.hosts);
   const sourceHostsLoading = useHosts((state) => state.loading && !state.loaded);
   const hosts = useForwardingHosts((state) => state.hosts);
+  const groups = useForwardingHosts((state) => state.groups);
+  const activeHostId = useWorkspace((state) => {
+    const tab = state.tabs.find((item) => item.id === state.activeId);
+    return (
+      tab?.forwardingHostId ??
+      (tab?.hostEdit?.scope === "forwarding" ? tab.hostEdit.initial?.id : null)
+    );
+  });
+  const controls = useForwardingColumns();
   const moveHost = useForwardingHosts((state) => state.moveHost);
   const hostsLoading = useForwardingHosts((state) => state.loading && !state.loaded);
   const loadForwardingHosts = useForwardingHosts((state) => state.load);
@@ -34,6 +48,14 @@ export function ForwardingPanel() {
   const target = useNavigation((state) => state.forwardingTarget);
   const preview = useNavigation((state) => state.sidebarPreview?.view === "forwarding");
   const snapshot = useForwardingSnapshot();
+  const rules = snapshot.entries ?? noRules;
+  const proxies = useSidebarProxies();
+  const batch = useSidebarForwarding(
+    hosts,
+    rules,
+    sessions,
+    proxies.error ? undefined : (proxies.entries ?? undefined),
+  );
   const importedHostIds = useForwardingSourceIds();
   const [importOpen, setImportOpen] = useState(false);
   const consumedTarget = useRef(0);
@@ -73,7 +95,6 @@ export function ForwardingPanel() {
     () => sshHosts.filter((host) => !configuredHostIds.has(host.id)),
     [configuredHostIds, sshHosts],
   );
-  const openImport = () => setImportOpen(true);
   const importHosts = async (hostIds: readonly string[]) => {
     const imported = await importForwardingHostCopies(hostIds);
     if (imported.length === 1) useWorkspace.getState().openForwardingHost(imported[0]!);
@@ -84,33 +105,51 @@ export function ForwardingPanel() {
         hosts={hosts}
         hostsLoading={hostsLoading}
         sessions={sessions}
-        rules={snapshot.entries ?? []}
-        error={snapshot.error ? presentError(snapshot.error) : null}
+        groups={groups}
+        activeHostId={activeHostId}
+        controls={controls}
+        batch={batch}
+        rules={rules}
+        error={
+          snapshot.error || proxies.error ? presentError(snapshot.error ?? proxies.error) : null
+        }
         onOpenHost={(host) => useWorkspace.getState().openForwardingHost(host)}
         onMoveHost={moveHost}
         hostActions={forwardingHostActions}
-        toolbar={
-          <>
-            <Button
-              variant="secondary"
-              size="sm"
-              leading={<Plus size={13} />}
-              onClick={() => openHostEditor(null, null, undefined, "forwarding")}
-            >
-              {t("sidebar.newHost")}
-            </Button>
-            <Button
-              data-tour="import-forward"
-              variant="secondary"
-              size="sm"
-              leading={<Plus size={13} />}
-              onClick={openImport}
-            >
-              {t("forward.importSshHost")}
-            </Button>
-          </>
-        }
+        organize={{
+          newHost: (groupId) => openHostEditor(null, groupId ?? null, undefined, "forwarding"),
+          importHosts: () => setImportOpen(true),
+          newGroup: (parentId, onCreated) =>
+            useDialogs.getState().openForwardingGroup(null, parentId, onCreated),
+          renameGroup: (group) => useDialogs.getState().openForwardingGroup(group),
+          deleteGroup: (group) =>
+            useDialogs.getState().confirm({
+              title: t("group.deleteTitle"),
+              body: t("group.deleteBody", { name: group.name }),
+              confirmLabel: t("common.delete"),
+              danger: true,
+              onConfirm: async () => {
+                const store = useForwardingHosts.getState();
+                const current = store.groups.find((item) => item.id === group.id);
+                if (
+                  !current ||
+                  current.updatedAt !== group.updatedAt ||
+                  current.name !== group.name
+                )
+                  throw new Error("forward.changed");
+                await store.deleteGroup(group.id);
+              },
+            }),
+          moveGroup: useForwardingHosts.getState().moveGroup,
+          moveToGroup: useForwardingHosts.getState().moveToGroup,
+          toggleFavorite: (id) => {
+            const store = useForwardingHosts.getState();
+            const host = store.hosts.find((item) => item.id === id);
+            if (host) void store.toggleFavorite(host);
+          },
+        }}
       />
+      {batch.dialog}
       {importOpen ? (
         <ForwardingHostImportDialog
           hosts={importableHosts}

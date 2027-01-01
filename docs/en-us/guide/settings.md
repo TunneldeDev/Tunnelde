@@ -230,8 +230,8 @@ their defaults without overwriting existing choices.
 | Advanced           | Custom CSS, individual/batch storage relocation, full preference reset                                          |
 
 Host-specific proxies and ordered jump hosts live in the host editor's collapsed
-**Proxy & jump hosts** section. Port forwards can be managed from the host detail page or the independent forwarding workspace. See
-[network and storage](network-storage.md) for route precedence, process-environment
+**Proxy & jump hosts** section. Open a forwarding host from the forwarding
+sidebar to manage its port forwards. See [network and storage](network-storage.md) for route precedence, process-environment
 behavior, transfer recovery and SSHFS dependencies.
 
 A single click opens host details by default. **Workspace → Host activation** can change

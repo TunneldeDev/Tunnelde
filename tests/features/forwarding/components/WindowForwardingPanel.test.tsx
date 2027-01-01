@@ -33,6 +33,7 @@ vi.mock("@/lib/panels/native/windowViews", () => ({
 }));
 
 vi.mock("@/components/layout/panels/WorkbenchPanel", () => ({
+  useWorkbenchPanel: () => null,
   PanelHeader: ({ children }: { children?: ReactNode }) => <header>Forwarding{children}</header>,
 }));
 
@@ -303,8 +304,8 @@ it("opens the host requested by the main forwarding navigation snapshot", async 
   f.data.target = { hostId: "host", revision: 1 };
   render(f.tree());
   await screen.findByText("Real native provider");
-  expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Server" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "All forwarding hosts" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Server" }).getAttribute("aria-current")).toBe("page");
 });
 
 it("imports a local host and opens its forwarding panel in the satellite", async () => {
@@ -316,7 +317,12 @@ it("imports a local host and opens its forwarding panel in the satellite", async
   fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
   await screen.findByText("Real native provider");
   expect(habitStorage.getItem("tunnelde.forwarding.sources")).toBe(JSON.stringify(["host"]));
-  expect(screen.getByRole("button", { name: "All forwarding hosts" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Server copy" }).getAttribute("aria-current")).toBe(
+    "page",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Server" }));
+  expect(screen.getByRole("button", { name: "Server" }).getAttribute("aria-current")).toBe("page");
+  await screen.findByText("Real native provider");
 });
 
 it("keeps partial imports through model refresh and retries only failed hosts", async () => {
@@ -352,7 +358,9 @@ it("keeps partial imports through model refresh and retries only failed hosts", 
     "second",
     "second",
   ]);
-  fireEvent.click(screen.getByRole("button", { name: "All forwarding hosts" }));
+  expect(screen.getByRole("button", { name: "Second server" }).getAttribute("aria-current")).toBe(
+    "page",
+  );
   expect(screen.getByRole("button", { name: "Server copy" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Second server" })).toBeTruthy();
 

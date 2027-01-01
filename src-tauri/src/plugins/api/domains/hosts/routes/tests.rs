@@ -9,6 +9,29 @@ fn add_host(conn: &Connection, name: &str) -> AppResult<String> {
 }
 
 #[test]
+fn plugin_route_reads_and_writes_cannot_target_forwarding_profiles() {
+    db::Database::in_memory()
+        .unwrap()
+        .with(|conn| {
+            let input: HostInput =
+                serde_json::from_value(json!({"name":"Copy","host":"copy.test"}))?;
+            let host = db::hosts::create_forwarding_host(conn, &input.validate()?)?;
+            assert!(matches!(
+                snapshot(conn, &host.id),
+                Err(AppError::NotFound(_))
+            ));
+            assert!(matches!(
+                save(conn, &host.id, "", &ConnectionRoute::default(), || panic!(
+                    "admitted"
+                )),
+                Err(AppError::NotFound(_))
+            ));
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[test]
 fn native_route_edits_change_revision_even_when_the_original_route_is_restored() {
     let db = db::Database::in_memory().unwrap();
     db.with(|conn| {

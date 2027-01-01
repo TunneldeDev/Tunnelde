@@ -424,6 +424,14 @@ export async function wirePluginWorkspaceBridge(signal?: AbortSignal): Promise<U
         "plugin://domain-changed",
         (payload) => {
           if (payload.domain === "hosts") void refreshPluginHosts(lifetime);
+          if (payload.domain === "forwardingHosts")
+            void import("@/features/forwarding/data/hosts").then(({ useForwardingHosts }) => {
+              const store = useForwardingHosts.getState();
+              // Keep the bridge passive until the forwarding surface has been
+              // opened. Once it is loaded, reflect imports and edits from
+              // satellite windows without requiring a restart.
+              if (store.loaded || store.loading) void store.load();
+            });
           if (payload.domain === "sessions") void useSsh.getState().refresh();
           if (payload.domain === "storage") return reconcileStorageMetadata(lifetime);
           if (payload.domain === "forwards") domainEvents.forwardsChanged();
