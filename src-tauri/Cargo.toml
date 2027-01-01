@@ -4,6 +4,7 @@ version = "0.0.0"
 description = "Desktop SSH and SFTP workstation with a plugin system"
 authors = ["quyansiyuanwang"]
 license = "GPL-3.0-only"
+homepage = "https://tunnelde.dev/"
 repository = "https://github.com/TunneldeDev/Tunnelde"
 edition = "2021"
 default-run = "tunnelde"

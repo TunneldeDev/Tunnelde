@@ -1,7 +1,7 @@
 # AI assistants: local and remote execution
 
 Requires Tunnelde 0.25.0+ and the independent assistant plugin packages 1.3.0+ from
-[Tunnelde Hub](https://github.com/TunneldeDev/tunnelde-hub). Update both desktop and plugin
+the [plugin marketplace](https://plugins.tunnelde.dev/en-us/plugins/). Update both desktop and plugin
 when moving from the older profile-based location selector.
 
 ## Choose an integration
