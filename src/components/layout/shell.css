@@ -153,22 +153,22 @@
   color: var(--td-text);
 }
 
-.td-update-pill {
-  gap: 5px;
-  border-radius: 0;
-  border: 0;
-  background: rgba(53, 224, 255, 0.1);
-  color: var(--td-cyan);
-  font-family: var(--td-mono);
-  transition: background var(--td-ease);
-}
-
-.statusbar__panel-button.td-update-pill {
-  color: var(--td-cyan);
+.statusbar__link.td-update-pill,
+.statusbar__link.td-update-pill:hover {
+  background: var(--td-green);
+  color: var(--td-green-foreground);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .statusbar__link.td-update-pill:hover {
-  background: rgba(53, 224, 255, 0.16);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.statusbar__link.td-update-pill:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }
 
 /* ---------- sidebar ---------- */

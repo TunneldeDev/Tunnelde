@@ -6,6 +6,10 @@ import { Button } from "@/components/ui/form/Button";
 import { Switch } from "@/components/ui/form/Switch";
 import { RegionColorsView } from "@/features/settings/components/RegionColorsView";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
+import { StatusBar } from "@/components/layout/status/StatusBar";
+import { useSettings } from "@/store/preferences/settings";
+import { useUpdates } from "@/store/updates";
+import type { AppInfo, UpdateState } from "@/lib/api/types";
 
 const longThemeName = "超长主题名称用于验证主题卡片在窄面板内正确截断";
 const themes = [
@@ -63,4 +67,25 @@ function Scene() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<Scene />);
+const root = createRoot(document.getElementById("root")!);
+if (new URLSearchParams(location.search).has("updates")) {
+  const { settings } = useSettings.getState();
+  useSettings.setState({ info: { version: "2.15.0-beta.7" } as AppInfo });
+  useUpdates.setState({
+    state: {
+      channel: settings.updateChannel,
+      source: settings.updateSource,
+      sourceUrl: settings.updateSourceUrl,
+      available: true,
+      version: "2.15.0",
+    } as UpdateState,
+  });
+  root.render(
+    <div className="app">
+      <div className="app__body" />
+      <StatusBar />
+    </div>,
+  );
+} else {
+  root.render(<Scene />);
+}
