@@ -85,6 +85,11 @@ fn independent_schema_covers_exactly_the_public_projection() {
         "disconnectOnPanelClose",
         "terminalCommandSuggestions",
         "transferLinkPrompt",
+        "monitorBackground",
+        "monitorMode",
+        "monitorBackgroundIntervalMs",
+        "monitorWindowMinutes",
+        "monitorHistoryMinutes",
         // Native font references stay outside the frozen preferences v1.
         "fontSelections",
     ];
@@ -245,6 +250,46 @@ fn preference_updates_and_public_profile_saves_preserve_native_font_references()
         json!({"appearance": {"fontSelections": {"ui": null, "mono": null, "editorCjk": null}}}),
     )
     .is_err());
+}
+
+#[test]
+fn public_monitoring_exposes_only_the_existing_interval_and_preserves_native_choices() {
+    let previous = Settings {
+        monitor_background: false,
+        monitor_mode: "keep".into(),
+        monitor_background_interval_ms: 5000,
+        monitor_window_minutes: 360,
+        monitor_history_minutes: 360,
+        ..Settings::default()
+    };
+    let interval = json!({"intervalMs": 3000});
+    assert_eq!(
+        projection::values(&previous).unwrap()["monitoring"],
+        interval
+    );
+    let mut values = profile_values(&previous).unwrap();
+    assert_eq!(values["monitoring"], interval);
+    values["monitoring"]["intervalMs"] = json!(10_000);
+    let updated = apply_profile_values(&previous, values.clone()).unwrap();
+    assert_eq!(updated.monitor_interval_ms, 10_000);
+    assert!(!updated.monitor_background);
+    assert_eq!(updated.monitor_mode, "keep");
+    assert_eq!(updated.monitor_background_interval_ms, 5000);
+    assert_eq!(updated.monitor_window_minutes, 360);
+    assert_eq!(updated.monitor_history_minutes, 360);
+
+    for (key, value) in [
+        ("background", json!(true)),
+        ("mode", json!("connection")),
+        ("backgroundIntervalMs", json!(10_000)),
+        ("windowMinutes", json!(15)),
+        ("historyMinutes", json!(1440)),
+    ] {
+        let mut invalid = values.clone();
+        invalid["monitoring"][key] = value;
+        assert!(update::apply(&previous, json!({"monitoring": invalid["monitoring"]})).is_err());
+        assert!(apply_profile_values(&previous, invalid).is_err());
+    }
 }
 
 #[test]

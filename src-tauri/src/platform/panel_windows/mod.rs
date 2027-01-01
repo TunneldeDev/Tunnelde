@@ -6,6 +6,7 @@ pub(crate) mod forwarding;
 mod geometry;
 mod host_pages;
 mod lifecycle;
+pub(crate) mod monitor;
 mod moves;
 pub(crate) mod native;
 mod ownership;

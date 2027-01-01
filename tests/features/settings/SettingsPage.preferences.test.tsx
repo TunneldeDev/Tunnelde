@@ -12,6 +12,7 @@ import { NumberPreference } from "@/features/settings/NumberPreference";
 import { SETTINGS_CATALOG } from "@/features/settings/catalog";
 
 import { createDefaultSettings } from "@/lib/prefs/defaults";
+import { MONITOR_WINDOWS, monitorRangeKey } from "@/lib/monitor/ranges";
 
 import type { AppInfo, SettingsPatch } from "@/lib/api/types";
 
@@ -379,6 +380,92 @@ describe("numeric preference drafts", () => {
     fireEvent.change(input, { target: { value: "1.5" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onChange).toHaveBeenCalledWith(1.5);
+  });
+});
+
+describe("monitoring preferences", () => {
+  const select = (
+    key:
+      | "monitorMode"
+      | "monitorBackgroundIntervalMs"
+      | "monitorWindowMinutes"
+      | "monitorHistoryMinutes",
+  ) => row(key).getByRole<HTMLButtonElement>("button", { name: i18n.t(`settings.${key}`) });
+
+  it("keeps the mode and interval while background sampling is disabled", () => {
+    useNavigation.setState({ settingsSection: "monitor" });
+    render(<SettingsPage />);
+    const toggle = row("monitorBackground").getByRole("switch");
+    const mode = select("monitorMode");
+    const interval = select("monitorBackgroundIntervalMs");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(mode.textContent).toBe(i18n.t("settings.monitorModePanel"));
+    expect(interval.textContent).toBe(i18n.t("settings.monitorFollowForeground"));
+    for (const [value, label] of [
+      ["keep", "settings.monitorModeKeep"],
+      ["connection", "settings.monitorModeConnection"],
+    ] as const) {
+      fireEvent.click(mode);
+      fireEvent.click(screen.getByRole("option", { name: i18n.t(label) }));
+      expect(update).toHaveBeenLastCalledWith({ monitorMode: value });
+    }
+    fireEvent.click(interval);
+    expect(screen.getAllByRole("option").map((item) => item.textContent)).toEqual([
+      i18n.t("settings.monitorFollowForeground"),
+      "5 seconds",
+      "10 seconds",
+      "30 seconds",
+      "1 minute",
+    ]);
+    fireEvent.click(screen.getByRole("option", { name: "30 seconds" }));
+    expect(update).toHaveBeenLastCalledWith({ monitorBackgroundIntervalMs: 30000 });
+    fireEvent.click(toggle);
+    expect(update).toHaveBeenLastCalledWith({ monitorBackground: false });
+    expect(mode.disabled).toBe(true);
+    expect(interval.disabled).toBe(true);
+    expect(select("monitorWindowMinutes").disabled).toBe(false);
+    fireEvent.click(toggle);
+    expect(mode.disabled).toBe(false);
+    expect(interval.disabled).toBe(false);
+    expect(mode.textContent).toBe(i18n.t("settings.monitorModeConnection"));
+    expect(interval.textContent).toBe("30 seconds");
+  });
+
+  it("uses the panel ranges and only offers windows covered by in-memory history", () => {
+    useNavigation.setState({ settingsSection: "monitor" });
+    render(<SettingsPage />);
+    const windowRange = select("monitorWindowMinutes");
+    const history = select("monitorHistoryMinutes");
+    const labels = () => screen.getAllByRole("option").map((option) => option.textContent);
+    expect(windowRange.textContent).toBe("15 minutes");
+    expect(history.textContent).toBe("24 hours");
+    expect(MONITOR_WINDOWS).toEqual([1, 5, 15, 30, 60, 360, 720, 1440]);
+    fireEvent.click(windowRange);
+    expect(labels()).toEqual(MONITOR_WINDOWS.map((value) => i18n.t(monitorRangeKey(value))));
+    fireEvent.click(screen.getByRole("option", { name: "30 minutes" }));
+    expect(update).toHaveBeenLastCalledWith({ monitorWindowMinutes: 30 });
+    fireEvent.click(history);
+    expect(labels()).toEqual(["1 hour", "6 hours", "24 hours"]);
+    fireEvent.click(screen.getByRole("option", { name: "1 hour" }));
+    expect(update).toHaveBeenLastCalledWith({ monitorHistoryMinutes: 60 });
+    fireEvent.click(windowRange);
+    expect(labels()).toEqual(["1 minute", "5 minutes", "15 minutes", "30 minutes", "1 hour"]);
+  });
+
+  it("finds monitoring options and groups in other languages and by setting ID", async () => {
+    render(<SettingsPage />);
+    const search = screen.getByRole("textbox", { name: "Search settings" });
+    const translate = i18n.getFixedT("zh-CN");
+    fireEvent.change(search, { target: { value: translate("settings.monitorModeConnection") } });
+    await waitFor(() => expect(select("monitorMode")).toBeTruthy());
+    fireEvent.change(search, {
+      target: { value: `@section:monitor ${translate("settings.monitorCharts")}` },
+    });
+    expect(select("monitorWindowMinutes")).toBeTruthy();
+    expect(select("monitorHistoryMinutes")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "monitorBackgroundIntervalMs" } });
+    expect(select("monitorBackgroundIntervalMs")).toBeTruthy();
+    expect(document.querySelector('[data-setting="monitorMode"]')).toBeNull();
   });
 });
 

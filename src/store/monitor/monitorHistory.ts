@@ -1,17 +1,9 @@
 import { create } from "zustand";
+import type { MonitorSample } from "@/lib/api/monitor";
+export type { MonitorSample } from "@/lib/api/monitor";
 
+// Browser fixtures only. Desktop charts read the native rolling window.
 export const SAMPLE_LIMIT = 240;
-
-export interface MonitorSample {
-  at: number;
-  cpu: number | null;
-  memory: number;
-  disk: number | null;
-  rx: number | null;
-  tx: number | null;
-  diskRead: number | null;
-  diskWrite: number | null;
-}
 
 interface MonitorHistoryStore {
   samples: Record<string, MonitorSample[]>;

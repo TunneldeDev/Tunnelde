@@ -11,8 +11,37 @@ samples. Open the full monitoring view from the panel header for larger charts.
 The panel and full view share one sampling loop for the same connection. Resizing
 changes the chart dimensions without rebuilding its sample geometry.
 
+## Sampling and chart history
+
+By default, opening **Monitor** starts recording for that SSH connection. Recording
+continues when you switch tabs, minimize the window or send the app to the tray.
+Closing the last monitor stops recording. Reopening it on the same live connection
+restores retained samples. Disconnecting clears the in-memory history.
+
+Use **Time range** to follow the latest minute, 5, 15 or 30 minutes, or 1, 6, 12 or
+24 hours. The default is 15 minutes. Changing the range preserves older readings.
+The sample count, averages and peaks cover the selected range. Longer charts keep
+peaks while drawing fewer points. **Pause sampling** suspends this connection until
+you resume it. Pauses, failed readings and system sleep can leave gaps in a line.
+Rates need two valid consecutive readings.
+
+Open **Monitoring settings** in the toolbar or go to **Settings → Monitoring**.
+
+- Turn off **Keep monitoring in the background** to sample only while visible.
+- **When to collect data** lets you record only while the monitor is open, continue
+  after the first opening until disconnect, or start automatically on ordinary
+  SSH connections. Enabling automatic collection includes existing connections.
+  Private plugin connections and dedicated forwarding, proxy and mount transports
+  are excluded from automatic collection.
+- A longer **Background sampling interval** reduces remote work. It cannot be
+  shorter than the foreground interval. Lightweight mode sets a five-second minimum.
+- **History retention** limits each connection to 1, 6 or 24 hours, initially 24.
+  Reducing it discards older samples and limits the available chart ranges.
+
+## Process management
+
 Open **Processes** from the remote monitoring panel. The process manager refreshes
-using **Settings → Monitoring → Sampling interval**, waits for each request to finish,
+using **Settings → Monitoring → Foreground sampling interval**, waits for each request to finish,
 and pauses while the application is hidden. Lightweight mode uses at least five
 seconds between requests. **Pause updates** freezes the current view; **Refresh**
 still requests one sample. An unsuccessful refresh keeps the previous rows and their

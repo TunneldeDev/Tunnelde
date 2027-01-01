@@ -89,6 +89,10 @@ export const useSettings = create<SettingsStore>((set, get) => {
   const applyPatch = (value: Settings, patch: SettingsPatch): Settings => ({
     ...value,
     ...patch,
+    monitorWindowMinutes: Math.min(
+      patch.monitorWindowMinutes ?? value.monitorWindowMinutes,
+      patch.monitorHistoryMinutes ?? value.monitorHistoryMinutes,
+    ),
     ...(patch.monoFont !== undefined && patch.fontSelections === undefined
       ? { fontSelections: { ...value.fontSelections, mono: null } }
       : {}),

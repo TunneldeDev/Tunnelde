@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { useMonitor } from "@/store/monitor/monitor";
 import { useSettings } from "@/store/preferences/settings";
+import { nativeMonitor } from "./native";
 
 interface Poller {
   consumers: number;
@@ -21,12 +22,18 @@ function samplingInterval() {
 
 /** Refresh only an already-owned visible sampler, never create a hidden consumer. */
 export function refreshRemoteMonitor(sessionId: string): void {
+  const native = nativeMonitor();
+  if (native) {
+    if (useMonitor.getState().entries[sessionId]?.recording?.paused)
+      throw new Error("plugin.monitor.inactive");
+    return native.control(sessionId, { action: "refresh" });
+  }
   const poller = pollers.get(sessionId);
   if (!poller || document.visibilityState !== "visible") throw new Error("plugin.monitor.inactive");
   void poller.tick();
 }
 
-/** One completion-based polling loop per session, shared by visible consumers. */
+/** Browser/debugger fixtures have no native recorder. Keep a single request in flight. */
 export function subscribeRemoteMonitor(sessionId: string): () => void {
   let poller = pollers.get(sessionId);
   if (!poller) {
@@ -98,10 +105,39 @@ export function subscribeRemoteMonitor(sessionId: string): () => void {
   };
 }
 
-export function useRemoteMonitor(sessionId: string, enabled: boolean): void {
+function observeVisibility(changed: () => void) {
+  document.addEventListener("visibilitychange", changed);
+  return () => document.removeEventListener("visibilitychange", changed);
+}
+
+const inactive = () => () => {};
+
+// The overview may still be receiving lightweight frames for this connection.
+// Keep the mounted chart quiet until its own view is visible again.
+export function useMonitorEntry(sessionId: string, visible: boolean) {
+  return useSyncExternalStore(
+    visible ? useMonitor.subscribe : inactive,
+    () => useMonitor.getState().entries[sessionId],
+  );
+}
+
+export function useRemoteMonitor(
+  sessionId: string,
+  enabled: boolean,
+  source: "overview" | "panel" | "page" = "overview",
+): boolean {
+  const visible = useSyncExternalStore(
+    observeVisibility,
+    () => document.visibilityState === "visible",
+  );
   useEffect(() => {
-    if (enabled) {
-      return subscribeRemoteMonitor(sessionId);
+    const native = nativeMonitor();
+    if (!enabled) return;
+    if (native) {
+      if (source !== "page") return native.register({ id: sessionId, source, visible: true });
+      return;
     }
-  }, [enabled, sessionId]);
+    return subscribeRemoteMonitor(sessionId);
+  }, [enabled, sessionId, source]);
+  return visible && enabled;
 }

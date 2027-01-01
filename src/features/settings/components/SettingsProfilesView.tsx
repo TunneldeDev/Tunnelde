@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/overlay/Dialog";
 import { presentError } from "@/lib/api/errors";
 import { validateUserCss } from "@/lib/prefs/appearance";
 import {
+  profileMatchesSnapshot,
   sameSettings,
   type SettingsDocument,
   type SettingsProfile,
@@ -92,7 +93,7 @@ export function SettingsProfilesView({
   const disabled = saving || busy || loading || working;
   useBusyGuard(working || busy || saving || appDialogOpen || backupOpen);
   const selected = profiles.find((profile) => profile.id === selectedId);
-  const modified = !!selected && !sameSettings(selected.settings, currentSnapshot);
+  const modified = !!selected && !profileMatchesSnapshot(selected, currentSnapshot);
 
   useEffect(() => {
     void load();

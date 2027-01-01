@@ -487,6 +487,8 @@ Task entry points determine presentation: the activity bar toggles the sidebar p
 
 Monitoring dashboard: keep each resource’s chart, current reading and hardware details in one card. Columns follow the panel container, not the window: below 640px use one column, otherwise a 12-column grid. Card bodies scroll independently; long device names, addresses and unavailable readings must not cause overflow. Normal mode shows business data; Edit layout reveals ordering, full/half width, reset and corner resize controls. Earlier/later buttons and arrow keys supplement drag ordering. Resize previews once per frame, saves on release and rolls back on Escape or interruption. Store a versioned layout per host and clear it with panel habits. Layout changes retain sampling, chart DOM and history.
 
+The monitor toolbar shows the sampling state, latest successful time, sample count and rolling range. Keep pause, resume, refresh and monitoring settings accessible at narrow widths. Each SSH connection shares one native recorder. The active view alone requests bounded chart data. Background policy and open tabs control recording independently of rendering, including tray restoration. Gaps in history stay visible and range changes preserve retained samples.
+
 ## Recently ended SSH terminals
 
 Connection details offers Reconnect on ended terminal rows whose saved SSH host still matches the original account and endpoint. The action stays disabled during connection setup. Direct connections use native destination review. When direct connection is off or authentication requires input, main owns the usual connection dialog. A successful connection opens a new terminal and preserves the ended record.

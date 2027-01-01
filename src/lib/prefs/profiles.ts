@@ -1,4 +1,5 @@
 import type { Settings, SettingsPatch } from "@/lib/api/types";
+import { MONITOR_DEFAULTS } from "./defaults";
 
 /** Explicit allowlist: runtime metadata, host data and plugin secrets never leave their stores. */
 export const PORTABLE_SETTING_KEYS = [
@@ -69,6 +70,11 @@ export const PORTABLE_SETTING_KEYS = [
   "editorTabSize",
   "editorSpellCheck",
   "monitorIntervalMs",
+  "monitorBackground",
+  "monitorMode",
+  "monitorBackgroundIntervalMs",
+  "monitorWindowMinutes",
+  "monitorHistoryMinutes",
   "keyboardShortcuts",
   "shortcutRules",
   "showShortcutDetails",
@@ -124,5 +130,13 @@ export function sameSettings(left: unknown, right: unknown): boolean {
 }
 
 export function profileMatches(profile: SettingsProfile, settings: Settings): boolean {
-  return sameSettings(profile.settings, portableSettings(settings));
+  return profileMatchesSnapshot(profile, portableSettings(settings));
+}
+
+export function profileMatchesSnapshot(
+  profile: SettingsProfile,
+  snapshot: PortableSettings,
+): boolean {
+  // Old stored bodies stay revision-bound. Compare with the defaults native activation supplies.
+  return sameSettings({ ...MONITOR_DEFAULTS, ...profile.settings }, snapshot);
 }

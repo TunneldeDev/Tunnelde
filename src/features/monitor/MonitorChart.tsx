@@ -94,6 +94,7 @@ export const MonitorChart = memo(function MonitorChart({
       const segments: string[][] = [];
       let segment: string[] | null = null;
       for (const sample of samples) {
+        if (sample.breaks?.includes(key)) segment = null;
         const value = sample[key];
         if (value === null || !Number.isFinite(value)) {
           segment = null;

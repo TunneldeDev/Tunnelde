@@ -115,6 +115,7 @@ pub fn run() {
                 && matches!(payload.event(), tauri::webview::PageLoadEvent::Started)
             {
                 platform::rdp::reset(webview.app_handle());
+                platform::panel_windows::monitor::detach(webview.app_handle());
                 platform::window::close::reset(webview.app_handle());
                 platform::application_actions::reset(webview.app_handle());
             }
@@ -130,6 +131,7 @@ pub fn run() {
             }
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
                 platform::rdp::reset(window.app_handle());
+                platform::panel_windows::monitor::detach(window.app_handle());
                 platform::application_actions::reset(window.app_handle());
                 window.state::<preview::Registry>().clear();
                 window
@@ -501,6 +503,8 @@ pub fn run() {
             commands::local_home,
             commands::transfer_cancel,
             commands::remote_stats,
+            platform::panel_windows::monitor::monitor_control,
+            platform::panel_windows::monitor::monitor_frame,
             commands::remote_processes,
             commands::remote_kill,
             commands::remote_kill_tree,

@@ -124,6 +124,11 @@ export interface Settings {
   editorSpellCheck: boolean;
   editorDraftRecovery: boolean;
   monitorIntervalMs: number;
+  monitorBackground: boolean;
+  monitorMode: "panel" | "keep" | "connection";
+  monitorBackgroundIntervalMs: number;
+  monitorWindowMinutes: number;
+  monitorHistoryMinutes: number;
 }
 
 export type SettingsPatch = Partial<Settings>;

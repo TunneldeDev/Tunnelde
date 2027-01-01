@@ -27,6 +27,7 @@ export function MonitorSurface({
 }) {
   const [surface] = useState(createPersistentSurface);
   const Charts = surface.Mount;
+  const recent = entry?.recording?.window?.recent ?? samples;
   const frame = useMemo(
     () => ({
       sessionId: session.id,
@@ -47,12 +48,12 @@ export function MonitorSurface({
             load: entry.stats.load ?? ([null, null, null] as const),
           }
         : null,
-      total: samples.length,
-      sampling: visible,
+      total: recent.length,
+      sampling: visible && !entry?.recording?.paused,
       busy: entry?.loading ?? false,
       error: entry?.error ?? null,
     }),
-    [session.id, session.hostId, session.title, samples, visible, entry, presentation],
+    [session.id, session.hostId, session.title, recent, visible, entry, presentation],
   );
   const committed = useRef<object | null>(null);
   useLayoutEffect(() => {
@@ -68,18 +69,19 @@ export function MonitorSurface({
         Charts,
         ...createMonitorContext(
           frame,
-          samples,
+          recent,
           () =>
             committed.current === frame &&
             useSsh
               .getState()
               .sessions.some((item) => item.id === session.id && item.hostId === session.hostId) &&
             useMonitor.getState().entries[session.id] === entry &&
-            (useMonitorHistory.getState().samples[session.id] ?? samples) === samples,
+            (!!entry?.recording ||
+              (useMonitorHistory.getState().samples[session.id] ?? samples) === samples),
           () => refreshRemoteMonitor(session.id),
         ),
       }),
-    [Charts, frame, samples, session.id, session.hostId, entry],
+    [Charts, frame, recent, samples, session.id, session.hostId, entry],
   );
   /* eslint-enable react-hooks/refs */
   return (
