@@ -1,30 +1,55 @@
 import type { Listing } from "@/lib/api/types";
 import type { PaneId, PaneModel } from "./model";
 
+type DropEffect = "copy" | "move" | "none";
+
 export interface DropDestination {
   pane: PaneId;
   column: Listing;
   path: string;
-  folder?: string;
-  zone: "folder" | "current";
-  left: number;
-  width: number;
+  bounds: { left: number; top: number; width: number; height: number };
+  folder?: { name: string; top: number; height: number };
 }
 
 export interface DropPreview extends DropDestination {
-  effect: "copy" | "move" | "none";
+  effect: DropEffect;
+  currentEffect: DropEffect;
 }
 
-// In details view a row can be wider than the scroller. In column view even
-// the column itself can be partially offscreen. Exclude the scrollbar in both.
-function visibleElement(element: HTMLElement) {
-  const box = element.getBoundingClientRect();
-  const viewport = element.closest<HTMLElement>(".sftp-miller, .sftp-details .sftp-pane__scroll");
-  if (!viewport) return { left: box.left, offset: 0, width: box.width };
-  const bounds = viewport.getBoundingClientRect();
-  const left = Math.max(box.left, bounds.left + viewport.clientLeft);
-  const right = Math.min(box.right, bounds.left + viewport.clientLeft + viewport.clientWidth);
-  return { left, offset: left - box.left, width: Math.max(0, right - left) };
+function clientBox(element: HTMLElement) {
+  const rect = element.getBoundingClientRect();
+  const left = rect.left + element.clientLeft;
+  const top = rect.top + element.clientTop;
+  return { left, top, right: left + element.clientWidth, bottom: top + element.clientHeight };
+}
+
+// Details scrolls the whole table under a sticky header. Each Miller column
+// scrolls its own body, which can also be clipped by the horizontal scroller.
+function dropViewport(column: HTMLElement) {
+  const miller = column.closest<HTMLElement>(".sftp-miller");
+  const scroll = miller ? column : column.closest<HTMLElement>(".sftp-pane__scroll");
+  if (!scroll?.parentElement) return null;
+  const box = clientBox(scroll);
+  if (miller) {
+    const clip = clientBox(miller);
+    box.left = Math.max(box.left, clip.left);
+    box.right = Math.min(box.right, clip.right);
+    box.top = Math.max(box.top, clip.top);
+    box.bottom = Math.min(box.bottom, clip.bottom);
+  } else {
+    const heading = scroll.querySelector(".sftp-columns");
+    if (heading) box.top = Math.max(box.top, heading.getBoundingClientRect().bottom);
+  }
+  const frame = scroll.parentElement.getBoundingClientRect();
+  return {
+    ...box,
+    bounds: {
+      left: box.left - frame.left,
+      top: box.top - frame.top,
+      width: box.right - box.left,
+      height: box.bottom - box.top,
+    },
+  };
 }
 
 export function dropDestination(
@@ -32,13 +57,13 @@ export function dropDestination(
   panes: Record<PaneId, PaneModel>,
   element: Element | null,
   x: number,
+  y: number,
 ): DropDestination | null {
-  // Only a live listing is a target. Never guess the current path for
-  // navigation controls, column headers or a stale column/row.
-  const column = element?.closest<HTMLElement>("[data-column-path]");
+  if (!element) return null;
+  const column = element.closest<HTMLElement>("[data-column-path]");
   const pane = column?.closest<HTMLElement>("[data-pane]");
   if (!column || !pane || !page?.contains(pane)) return null;
-  const id = pane.dataset.pane as PaneId;
+  const id = pane.dataset.pane;
   if (id !== "a" && id !== "b") return null;
   const { state } = panes[id];
   if (state.busy || !state.listing || state.error) return null;
@@ -49,44 +74,27 @@ export function dropDestination(
       : state.ancestors.find((item) => item.path === path);
   if (!listing) return null;
 
-  const visibleColumn = visibleElement(column);
-  const target = {
-    pane: id,
-    column: listing,
-    path: listing.path,
-    zone: "current" as const,
-    left: visibleColumn.offset + (visibleColumn.width * 2) / 3,
-    width: visibleColumn.width / 3,
-  };
-  if (visibleColumn.width > 0 && x >= visibleColumn.left + (visibleColumn.width * 2) / 3)
-    return target;
+  // Validate the hit before choosing either side. A virtual spacer between
+  // windows of rows isn't empty directory space.
+  const row = element.closest<HTMLElement>(".sftp-row");
+  if (!row && element !== column && !element.closest(".sftp-pane__empty")) return null;
+  const rowPath = row?.dataset.path;
+  const entry = row && listing.entries.find((item) => item.path === rowPath);
+  if (row && !entry) return null;
 
-  // A virtual spacer can be exposed for a frame while scrolling. It cannot
-  // resolve a folder target, but it may still land in the full-height current
-  // directory zone handled above.
-  if (element?.matches("[data-virtual-list]")) return null;
-  const row = element?.closest<HTMLElement>("[data-path]");
-  if (!row) return visibleColumn.width === 0 ? target : null;
-  const rowPath = row.dataset.path;
-  const entry = listing.entries.find((item) => item.path === rowPath);
-  if (!entry) return null;
-  if (!entry.isDir) return visibleColumn.width === 0 ? { ...target, folder: undefined } : null;
+  const viewport = dropViewport(column);
+  if (!viewport) return null;
+  const { left, top, right, bottom, bounds } = viewport;
+  if (x < left || x >= right || y < top || y >= bottom) return null;
+  const target = { pane: id, column: listing, path: listing.path, bounds } as const;
+  const rect = row?.getBoundingClientRect();
+  if (rect?.height && (y < rect.top || y >= rect.bottom)) return null;
+  if (rect?.width && (x < rect.left || x >= rect.right)) return null;
+  if (!entry?.isDir || !rect || x >= left + (bounds.width * 2) / 3) return target;
 
-  const { left, offset, width } = visibleElement(row);
-  const current = width > 0 && x >= left + (width * 2) / 3;
-  if (current)
-    return {
-      ...target,
-      folder: entry.path,
-      left: offset + (width * 2) / 3,
-      width: width / 3,
-    };
   return {
     ...target,
-    zone: "folder",
-    folder: entry.path,
     path: entry.path,
-    left: offset,
-    width,
+    folder: { name: entry.name, top: rect.top - top, height: rect.height },
   };
 }

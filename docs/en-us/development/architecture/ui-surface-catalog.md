@@ -691,12 +691,14 @@ the shared file pane.
 
 ### File drop destinations
 
-In the main and independent file browsers, dragging items over a folder shows two
-zones. The left two thirds of the visible row target the named folder. The right
-third, including the divider, targets the directory shown in that pane or column.
-Files and empty list space also target that directory. The split follows the
-visible width when the pane is narrow or scrolled. Tree navigation, breadcrumbs,
-headers, busy listings and stale rows cannot receive drops.
+In the main and independent file browsers, the right third of the visible list,
+including the divider, targets the directory shown in that pane or column. Its
+label and border span the visible height below the header, even while the left
+two thirds of a folder row highlight that folder. Each destination shows its own
+availability. Files and empty list space target the current directory across
+the full width. The split follows the visible area after scrolling or clipping.
+Tree navigation, breadcrumbs, headers, scrollbars, busy listings, stale rows
+and gaps awaiting virtual rows cannot receive drops.
 
 The selected zone has a check and a highlighted border. The live status shows
 the operation and destination path, keeping the end visible in narrow panes.

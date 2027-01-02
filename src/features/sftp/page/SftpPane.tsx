@@ -12,6 +12,7 @@ import {
   Check,
   Copy,
   FolderInput,
+  FolderOpen,
   ChevronRight,
   File as FileIcon,
   Folder,
@@ -107,7 +108,6 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
   const rowContext = {
     columnView,
     cutSet,
-    target,
     highlightSource,
     id,
     model: pageModel,
@@ -119,19 +119,33 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
     source,
     state,
   };
-  const renderCurrentDropOverlay = (listing: Listing | null) => {
-    if (!target || target.zone !== "current" || target.column !== listing) return null;
-    const Icon = target.effect === "none" ? Ban : Check;
+  const renderDropZones = (listing: Listing | null) => {
+    if (!target || target.column !== listing) return null;
+    const { bounds, folder, effect, currentEffect } = target;
+    const FolderIcon = effect === "none" ? Ban : Check;
+    const CurrentIcon = currentEffect === "none" ? Ban : folder ? FolderOpen : Check;
     return (
-      <div
-        className="sftp-drop-current"
-        style={{ left: target.left, width: target.width }}
-        aria-hidden="true"
-        data-drop-zone="current"
-        data-effect={target.effect}
-      >
-        <Icon size={16} />
-        <span>{t("sftp.dropCurrent")}</span>
+      <div className="sftp-drop-zones" style={bounds} aria-hidden="true">
+        {folder ? (
+          <span
+            className="sftp-drop-folder is-active"
+            style={{ top: folder.top, height: folder.height }}
+            data-drop-zone="folder"
+            data-effect={effect}
+          >
+            <FolderIcon size={14} />
+            <span>{folder.name}</span>
+          </span>
+        ) : null}
+        <span
+          className={cn("sftp-drop-current", !folder && "is-active")}
+          data-drop-zone="current"
+          data-effect={currentEffect}
+        >
+          <CurrentIcon size={18} />
+          <span>{t("sftp.dropCurrent")}</span>
+          {currentEffect === "none" ? <span>{t("sftp.dropBlocked")}</span> : null}
+        </span>
       </div>
     );
   };
@@ -309,7 +323,6 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                         selectByText(id, text, at);
                       }}
                     />
-                    {renderCurrentDropOverlay(listing)}
                     <VirtualList
                       pinnedKeys={pinnedKeys}
                       rows={columnRows[columnIndex] ?? []}
@@ -319,6 +332,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                       }
                     />
                   </div>
+                  {renderDropZones(listing)}
                 </div>
               ))
             : null}
@@ -379,7 +393,6 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                 focusKey={`file:${id}:type`}
                 onText={(text, at) => selectByText(id, text, at)}
               />
-              {renderCurrentDropOverlay(state.listing)}
               {state.error ? <p className="sftp-pane__error">{state.error}</p> : null}
               {!state.busy && state.listing && fileView.total === 0 && !creating ? (
                 <p className="sftp-pane__empty">
@@ -436,7 +449,9 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                 renderRow={(row, index) => renderVirtualRow(row, index)}
               />
             </div>
+            {columnView ? renderDropZones(state.listing) : null}
           </div>
+          {!columnView ? renderDropZones(state.listing) : null}
         </div>
       </FileBrowserSurface>
     );

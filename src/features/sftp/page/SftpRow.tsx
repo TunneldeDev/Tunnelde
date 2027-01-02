@@ -1,4 +1,4 @@
-import { Ban, ChevronRight, Folder, FolderOpen, Check } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { FileTypeIcon } from "@/components/ui/display/FileTypeIcon";
 import { Input } from "@/components/ui/form/Field";
@@ -11,7 +11,6 @@ import {
 } from "@/lib/plugins/files/fileHighlights";
 import { cn, formatBytes } from "@/lib/text/format";
 import type { FsSource } from "@/lib/api/types";
-import type { DropPreview } from "./dropDestination";
 import type { PaneId, PaneState } from "./model";
 import type { useSftpPageModel } from "./useSftpPageModel";
 import type { useSftpPageMutations } from "./useSftpPageMutations";
@@ -20,7 +19,6 @@ import type { useSftpPageSelection } from "./useSftpPageSelection";
 export interface SftpRowContext {
   columnView: boolean;
   cutSet: Set<string>;
-  target: DropPreview | null;
   highlightSource: string;
   id: PaneId;
   model: ReturnType<typeof useSftpPageModel>;
@@ -47,7 +45,6 @@ export function SftpRow({
   const {
     columnView,
     cutSet,
-    target,
     highlightSource,
     id,
     model,
@@ -91,7 +88,6 @@ export function SftpRow({
     entry.isDir,
     column?.path ?? null,
   ).join("\n");
-  const zones = target?.column === column && target?.folder === entry.path ? target : null;
   const title = highlightLabel || entry.name;
   const branchPath =
     ancestorIndex === undefined
@@ -113,7 +109,6 @@ export function SftpRow({
       }
       className={cn(
         "sftp-row",
-        zones && "has-drop-zones",
         ancestorIndex === undefined && selectedSet.has(entry.path) && "is-selected",
         branchPath === entry.path && "is-branch",
         cutSet.has(entry.path) && "is-cut",
@@ -173,31 +168,6 @@ export function SftpRow({
         openEntryMenu(event, id, entry);
       }}
     >
-      {zones ? (
-        <span
-          className="sftp-drop-zones"
-          style={{ left: zones.left, width: zones.width }}
-          aria-hidden="true"
-          data-effect={zones.effect}
-        >
-          {(["folder", "current"] as const).map((zone) => {
-            const active = (zone === "folder") === (zones.path === entry.path);
-            const Icon = active
-              ? zones.effect === "none"
-                ? Ban
-                : Check
-              : zone === "folder"
-                ? Folder
-                : FolderOpen;
-            return (
-              <span key={zone} data-drop-zone={zone} className={active ? "is-active" : undefined}>
-                <Icon size={14} />
-                <span>{zone === "folder" ? entry.name : t("sftp.dropCurrent")}</span>
-              </span>
-            );
-          })}
-        </span>
-      ) : null}
       <span className={cn("sftp-row__icon", entry.isDir && "is-dir")} title={highlightLabel}>
         <FileTypeIcon
           isDir={entry.isDir}

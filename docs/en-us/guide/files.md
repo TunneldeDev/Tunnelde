@@ -98,6 +98,18 @@ creates a split; the center or tab strip adds a tab to that group. Splitting
 keeps the panel's previous width or height where the available space allows.
 Dragging outside a drop target or pressing Esc leaves the original panel intact.
 
+## Dropping files and folders
+
+When you drag items into the list, **Current folder** fills the right third
+from just below the header to the bottom of the visible list. It stays in view
+as you scroll or hover over a folder on the left. Drop on the left two thirds
+of a folder row to put items inside that folder. Drop anywhere on a file row
+or in empty list space to use the current directory. In column view, each
+column has its own current directory.
+
+Check the operation and path at the bottom of the pane before releasing. A
+prohibition symbol marks a destination that cannot accept the items.
+
 ## Copying files
 
 Copies from the file browser and plugin copy commands use the background task
