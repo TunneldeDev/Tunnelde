@@ -452,7 +452,7 @@ retains the average baseline; a restart starts a new observation. Update setting
 official history by channel with retry, even without an available update. Arbitrary historical-version
 installation is not offered.
 
-The status bar highlights an available upgrade with a solid green button, an up arrow and
+The status bar highlights an available upgrade with the current accent-colored button, an up arrow and
 the target version beside the installed version. The tooltip and accessible name identify
 the available version. Click or press Enter to open Updates in Settings. Skipped versions
 and results for a different channel or source stay hidden.

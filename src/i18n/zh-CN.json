@@ -2276,7 +2276,7 @@
     "builtIn": "内置",
     "pluginSource": "来自 {{name}}",
     "customized": "自定义配色",
-    "hint": "选择整套配色，或展开自定义颜色逐项调整。主题插件可以提供一种或多种配色，无需 Node。"
+    "hint": "选择整套配色，或展开自定义颜色逐项调整。更新提示沿用强调色。主题插件可以提供一种或多种配色，无需 Node。"
   },
   "pluginSecurity": {
     "operation": {

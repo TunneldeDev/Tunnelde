@@ -91,6 +91,13 @@ test("the available update stands out from the installed version in both themes"
       assert.ok(await update.evaluate((node) => node.matches(":focus-visible")));
       assert.equal(await update.evaluate((node) => getComputedStyle(node).outlineColor), ink);
     }
+
+    await page.evaluate(() => (document.documentElement.dataset.accent = "violet"));
+    assert.equal(
+      await update.evaluate((node) => getComputedStyle(node).backgroundColor),
+      "rgb(123, 107, 240)",
+    );
+    assert.equal(await update.evaluate((node) => getComputedStyle(node).color), "rgb(16, 13, 36)");
   } finally {
     await browser.close();
   }
