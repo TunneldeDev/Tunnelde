@@ -86,3 +86,15 @@ it("retires a failed attachment listener", async () => {
   expect(receive).not.toHaveBeenCalled();
   client.dispose();
 });
+
+it("requests paste through the document-scoped PTY without sending a source or destination path", async () => {
+  const client = createTerminalWindowClient(identity);
+  const result = { kind: "files", value: ["/tmp/clipboard.png"] };
+  invoke.mockResolvedValueOnce(result);
+  expect(await client.paste(lease)).toEqual(result);
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("panel_window_terminal", {
+    document: identity.document,
+    request: { action: "paste", lease },
+  });
+  client.dispose();
+});

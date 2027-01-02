@@ -536,21 +536,60 @@ after an application restart or privilege revocation.
 
 ## Local and remote port forwarding
 
-Open **Port forwarding** in the activity bar to view saved hosts and their running
-port count. Expand a host to manage its ports. Host details also provide access. Choose **Add forward**, then
-select **Access a remote service** or **Share a local service**. The editor separates
-the listening and service endpoints and names the computer that resolves each address.
-Names are optional and default to the service address and port. Choose **Save and
-start**, or **Save** to keep an inactive rule. Starting creates a dedicated background
-SSH connection when needed, using normal credential and host-key verification.
-Create or rename groups under a host and select the group when editing a rule. Rules
-in one group share one dedicated session; each other group and each ungrouped rule
-uses a separate session. Existing rules are initially ungrouped. Stop a rule before
-moving it, and move all rules out before deleting a group. The last listener releases
-its dedicated connection when stopped; **Start all** starts its inactive ports
-and **Disconnect** stops all of that host’s forwarding connections and ports. Existing terminal connections
-remain independent, and no SSH session selector is required. The forwarding panel
-can be dragged into any workspace group, collapsed and restored with its layout intact.
+Open **Port forwarding** in the activity bar. Use the sidebar icons to create a
+forwarding SSH host, import saved SSH hosts or create a host group. Forwarding
+hosts and their groups are independent of the **Hosts** sidebar. The column menu
+switches between tree and table views and controls the visible columns. In the
+unsorted tree, clear search before dragging to reorder or move hosts and groups.
+Use the host menu to mark a host as a favorite or move it to a group. To add
+a subgroup, use the parent group's menu. The tree lists favorite hosts in
+**Favorites**.
+
+**Import SSH hosts** searches saved hosts by name, address, username or port.
+Use keywords or add `@host:`, `@name:`, `@user:` or `@port:`. Selecting or clearing
+all during a search affects only the results currently shown. Changing the search
+keeps previously checked hosts, and the import button counts all checked hosts
+that are still available to import. You can still import that selection when
+the search has no matches. If some copies fail, retry the remaining selection. You can also open a forwarding copy from a saved SSH host's menu.
+
+In the main window, the start icon applies to the host on that row. The sidebar
+toolbar applies to all hosts, or to the matching hosts while a search is active.
+In tree view, the start icon on a group, **Favorites** or **Ungrouped** applies to
+the hosts in that section. A group includes matching hosts in its expanded and
+collapsed subgroups. Favorite hosts listed in **Favorites** belong to that section
+for batch actions.
+
+Search matches hosts. Use `@rule:` for a forwarding rule name or `@port:` for an
+SSH, listening or destination port. A match selects the host, and starting it
+applies to all its eligible saved port forwarding rules. Rules that are running,
+starting or retrying are skipped. Starting uses the usual SSH sign-in and host key checks. For a row or
+group with both startable and running rules, use its menu to stop the running
+rules. Stop asks for confirmation and leaves terminal and file sessions alone.
+The last listener on a dedicated forwarding connection releases that connection.
+
+A host with both port forwards and proxy groups uses its row shortcut for
+port forwarding and offers separate proxy start
+and stop actions in **More**. A proxy-only host shows the proxy start or
+stop shortcut on its row. Each action affects only its own type of forwarding.
+`@rule:` also matches proxy group names, and `@port:` matches enabled
+proxy listener ports. These matches select hosts for the action you choose.
+
+Select a sidebar host to open its port forwarding and proxy forwarding settings
+in a workspace tab. Switch hosts from the sidebar. Edit or delete the host from
+the **Port forwarding** toolbar's More menu. In a separate native window, use
+the host list to switch details or open **Import SSH hosts**.
+
+In the host detail, choose **Add forward**, then **Access a remote service** or
+**Share a local service**. The editor labels the listening and service endpoints
+and the computer that resolves each address. The optional name defaults to the
+service address and port. Choose **Save and start** or **Save** to keep an inactive
+rule. Rule groups in the detail organize rules for a single host. Rules in one
+group share a dedicated SSH session. Each other group and each ungrouped rule uses
+a separate session. Stop a rule before moving it and move all rules out before
+deleting a rule group. After changing connection settings, stop and restart the
+whole rule group so it uses one route. **Disconnect** stops that host's forwarding
+connections and their listeners. The forwarding panel can be moved into a workspace group,
+collapsed and restored with its layout intact.
 
 | Direction                       | Listener      | Destination is reached from |
 | ------------------------------- | ------------- | --------------------------- |

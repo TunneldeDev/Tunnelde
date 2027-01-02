@@ -23,7 +23,11 @@ import "./forwarding.css";
 export type { ForwardRule } from "./model/contract";
 export { forwardingSavePayload } from "./model/payload";
 
-export function ForwardingSection(props: { host: Host; embedded?: boolean }) {
+export function ForwardingSection(props: {
+  host: Host;
+  embedded?: boolean;
+  hostActions?: ReactNode;
+}) {
   if (props.host.source) return null;
   return (
     <ForwardingHostSection
@@ -49,6 +53,7 @@ export function ForwardingSection(props: { host: Host; embedded?: boolean }) {
 export interface ForwardingHostSectionProps {
   host: ConnectionPromptHost;
   embedded?: boolean;
+  hostActions?: ReactNode;
   renderSurface(props: ComponentProps<typeof ForwardingSurface>): ReactNode;
   renderConnection(connection: ConnectionRequest, controller: ForwardingController): ReactNode;
 }
@@ -66,6 +71,7 @@ export function ForwardingHostSection(props: ForwardingHostSectionProps) {
 function SavedForwardingSection({
   host,
   embedded = false,
+  hostActions,
   renderSurface,
   renderConnection,
 }: ForwardingHostSectionProps) {
@@ -112,8 +118,11 @@ function SavedForwardingSection({
               >
                 <RefreshCw size={14} />
               </IconButton>
+              {hostActions}
             </div>
-          ) : null}
+          ) : (
+            hostActions
+          )}
         </header>
         {(rules.length > 0 || session) && !form && (
           <div className="forwarding__group-actions">

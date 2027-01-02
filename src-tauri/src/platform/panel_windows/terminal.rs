@@ -42,6 +42,7 @@ pub(crate) enum Request {
     Unbind { panel_id: String },
     Configure { panel_id: String, allow_move: bool },
     Detach { lease: Lease },
+    Paste { lease: Lease },
     Write { lease: Lease, data: String },
     Resize { lease: Lease, cols: u32, rows: u32 },
 }
@@ -237,6 +238,12 @@ pub(crate) async fn panel_window_terminal(
         return Ok(Value::Null);
     }
     match request {
+        Request::Paste { lease } => {
+            let (endpoint, authorization) = authorize(&app, &caller, &document, lease)?;
+            let paste =
+                crate::commands::clipboard::paste(&app, endpoint, Some(authorization)).await?;
+            Ok(serde_json::to_value(paste)?)
+        }
         Request::Detach { lease } => {
             execute(&app, &caller, &document, lease, Operation::Detach).await
         }
@@ -314,6 +321,19 @@ async fn execute(
     lease: Lease,
     operation: Operation,
 ) -> AppResult<Value> {
+    let (endpoint, authorization) = authorize(app, caller, document, lease)?;
+    endpoint
+        .request(authorization, operation)
+        .await
+        .map(|sequence| json!(sequence))
+}
+
+fn authorize(
+    app: &AppHandle,
+    caller: &str,
+    document: &str,
+    lease: Lease,
+) -> AppResult<(Endpoint, Authorization)> {
     let registry = app.state::<native::Registry>();
     let (source, id) = native::lock(&registry)
         .begin_terminal(caller, document, &lease)
@@ -337,10 +357,7 @@ async fn execute(
         }),
         retention: Box::new(effect),
     };
-    endpoint
-        .request(authorization, operation)
-        .await
-        .map(|sequence| json!(sequence))
+    Ok((endpoint, authorization))
 }
 
 #[cfg(test)]

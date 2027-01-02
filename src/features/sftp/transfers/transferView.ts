@@ -46,6 +46,7 @@ export function transferView(
   const {
     id,
     pluginId,
+    clipboardUpload,
     phase,
     direction,
     name,
@@ -76,6 +77,7 @@ export function transferView(
     item: {
       id,
       pluginId,
+      clipboardUpload,
       phase,
       direction,
       name,
@@ -121,6 +123,7 @@ export const transferBinding = (item: TransferItem) =>
   JSON.stringify([
     item.id,
     item.pluginId,
+    item.clipboardUpload,
     item.durable,
     item.retainedCreation,
     Boolean(item.cleanupDismissed),

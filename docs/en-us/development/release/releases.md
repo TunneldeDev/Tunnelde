@@ -45,6 +45,11 @@ generated release promotion targets `main`, where **Create a merge commit** is t
    move that pointer backwards. Historical releases and immutable tags are retained.
 7. After preparing a stable tag, refresh development automation for work accumulated since the
    promotion. No new changes means no duplicate release PR.
+8. After a public desktop release, the publisher sends a `desktop-release` repository dispatch to
+   `TunneldeDev/Tunnelde-web` with the exact tag commit. Configure the optional
+   `WEBSITE_DISPATCH_TOKEN` repository secret on `TunneldeDev/Tunnelde` with a fine-grained token
+   limited to **Contents: write** on `TunneldeDev/Tunnelde-web`. If the secret is absent, the
+   release remains successful and the website's scheduled reconciliation remains the fallback.
 
 <a id="rule-release-promotion"></a>
 

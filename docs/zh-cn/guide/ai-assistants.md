@@ -1,7 +1,7 @@
 # AI 助手：本地与远端运行
 
-需要 Tunnelde 0.25.0 或更新版本，以及来自独立 [Tunnelde Hub](https://github.com/TunneldeDev/tunnelde-hub)
-的 1.3.0 或更新版助手插件。从旧版基于配置方案的位置选择器升级时，请同时更新桌面程序与插件。
+需要 Tunnelde 0.25.0 或更新版本，以及 1.3.0 或更新版助手插件。可在[插件市场](https://plugins.tunnelde.dev/zh-cn/plugins/)查找助手。
+从旧版基于配置方案的位置选择器升级时，请同时更新桌面程序与插件。
 
 ## 选择接入方式
 

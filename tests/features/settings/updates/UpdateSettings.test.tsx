@@ -96,7 +96,7 @@ describe("updates inside settings", () => {
       </>,
     );
     expect(screen.getByRole("button", { name: "Roll back to v0.26.2" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "0.26.2" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Version 0.26.2 is available" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Skip this version" })).toBeNull();
     expect(mock.install).not.toHaveBeenCalled();
   });
@@ -197,12 +197,23 @@ describe("updates inside settings", () => {
     useWorkspace.getState().openPage("settings");
     useNavigation.setState({ settingsSection: "general" });
     render(<UpdatePill />);
-    const button = screen.getByRole("button", { name: "0.26.2" });
+    const button = screen.getByRole("button", { name: "Version 0.26.2 is available" });
+    expect(button.title).toBe("Version 0.26.2 is available");
+    expect(button.textContent).toBe("0.26.2");
     expect(button.classList.contains("statusbar__link")).toBe(true);
     expect(button.classList.contains("statusbar__panel-button")).toBe(true);
     fireEvent.click(button);
     expect(useWorkspace.getState().tabs.map((tab) => tab.kind)).toEqual(["settings"]);
     expect(useNavigation.getState().settingsSection).toBe("updates");
+  });
+
+  it("announces the target version in the current locale and hides a skipped offer", async () => {
+    await i18n.changeLanguage("zh-CN");
+    useUpdates.setState({ state: state() });
+    render(<UpdatePill />);
+    expect(screen.getByRole("button", { name: "发现新版本 0.26.2" })).toBeTruthy();
+    act(() => useUpdates.setState({ state: state({ skipped: true }) }));
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("renders collapsible Markdown notes and offers installation even after skipping a notification", async () => {
@@ -232,7 +243,7 @@ describe("updates inside settings", () => {
     expect(screen.getByRole("button", { name: "Download and install" })).toBeTruthy();
     act(() => useSettings.setState({ settings: { ...defaults, updateChannel: "beta" } }));
     expect(screen.queryByRole("button", { name: "Download and install" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "0.26.2" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Version 0.26.2 is available" })).toBeNull();
     act(() => useSettings.setState({ settings: { ...defaults, updateSource: "custom" } }));
     expect(
       (screen.getByRole("button", { name: "Check for updates" }) as HTMLButtonElement).disabled,

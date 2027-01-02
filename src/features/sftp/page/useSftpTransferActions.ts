@@ -15,7 +15,6 @@ import {
 } from "@/lib/files/dnd";
 import { runBackgroundTask } from "@/lib/tasks/background";
 import { toast } from "@/store/ui/toasts";
-import { useEffect } from "react";
 
 import { LOCAL_SOURCE } from "@/lib/files/fs";
 import { other, type PaneId } from "./model";
@@ -44,7 +43,6 @@ export function useSftpTransferActions({
   selectedEntries,
   setClip,
   clip,
-  nativeDropRef,
   pageRef,
 }: {
   fs: ReturnType<typeof useSftpPageModel>["fs"];
@@ -62,7 +60,6 @@ export function useSftpTransferActions({
   selectedEntries: ReturnType<typeof useSftpPageSelection>["selectedEntries"];
   setClip: ReturnType<typeof useSftpPageModel>["setClip"];
   clip: ReturnType<typeof useSftpPageModel>["clip"];
-  nativeDropRef: ReturnType<typeof useSftpPageModel>["nativeDropRef"];
   pageRef: ReturnType<typeof useSftpPageModel>["pageRef"];
 }) {
   const queueTransfers = async (
@@ -306,73 +303,43 @@ export function useSftpTransferActions({
     );
   };
 
-  useEffect(() => {
-    nativeDropRef.current = (paths, x, y) => {
-      const page = pageRef.current;
-      if (!page || page.getClientRects().length === 0) return;
-      const element = document.elementFromPoint(x, y);
-      // The tree is navigation only. A drop there must not target the current list.
-      if (element?.closest(".sftp-tree")) return;
-      const paneElement = element?.closest<HTMLElement>("[data-pane]");
-      if (!paneElement || !page.contains(paneElement)) return;
-      const id = paneElement.dataset.pane as PaneId;
-      const model = panesRef.current[id];
-      if (!model || model.state.busy || !model.state.listing) return;
-      const columnPath = element?.closest<HTMLElement>("[data-column-path]")?.dataset.columnPath;
-      const listing =
-        model.state.ancestors.find((item) => item.path === columnPath) ?? model.state.listing;
-      const rowPath = element?.closest<HTMLElement>("[data-path]")?.dataset.path;
-      const row = listing.entries.find((entry) => entry.path === rowPath);
-      const directory = row?.isDir ? row.path : listing.path;
-      const targetValid = () => {
-        const current = panesRef.current[id];
-        return (
-          page.isConnected &&
-          page.getClientRects().length > 0 &&
-          !current.state.busy &&
-          sameSource(model.source, current.source) &&
-          current.state.listing?.path === model.state.listing?.path
-        );
-      };
-      void Promise.all(
-        paths.map(async (path) => {
-          const listing = await fs.list(LOCAL_SOURCE, parentOf(path));
-          const entry = listing.entries.find((item) => item.path === path);
-          if (!entry) throw new Error(t("error.notFound"));
-          return entry;
-        }),
-      )
-        .then((items) => {
-          if (!targetValid()) {
-            toast(t("error.panelUnavailable"), "error");
-            return;
-          }
-          handleDrop(id, directory, { source: LOCAL_SOURCE, items }, targetValid);
-        })
-        .catch((error: unknown) => toast(presentError(error), "error"));
+  const handleNativeDrop = (id: PaneId, directory: string, paths: string[]) => {
+    const page = pageRef.current;
+    if (!page) return;
+    const model = panesRef.current[id];
+    const targetValid = () => {
+      const current = panesRef.current[id];
+      return (
+        page.isConnected &&
+        page.getClientRects().length > 0 &&
+        !current.state.busy &&
+        sameSource(model.source, current.source) &&
+        current.state.listing?.path === model.state.listing?.path
+      );
     };
-  });
-
-  useEffect(() => {
-    let disposed = false;
-    let cleanup: (() => void) | undefined;
-    void services
-      .onNativeDrop((paths, x, y) => nativeDropRef.current(paths, x, y))
-      .then((unlisten) => {
-        if (disposed) unlisten();
-        else cleanup = unlisten;
+    void Promise.all(
+      paths.map(async (path) => {
+        const listing = await fs.list(LOCAL_SOURCE, parentOf(path));
+        const entry = listing.entries.find((item) => item.path === path);
+        if (!entry) throw new Error(t("error.notFound"));
+        return entry;
+      }),
+    )
+      .then((items) => {
+        if (!targetValid()) {
+          toast(t("error.panelUnavailable"), "error");
+          return;
+        }
+        handleDrop(id, directory, { source: LOCAL_SOURCE, items }, targetValid);
       })
       .catch((error: unknown) => toast(presentError(error), "error"));
-    return () => {
-      disposed = true;
-      cleanup?.();
-    };
-  }, [nativeDropRef, services]);
+  };
   return {
     refreshSource,
     clipSelection,
     pasteInto,
     transferSelected,
     handleDrop,
+    handleNativeDrop,
   };
 }

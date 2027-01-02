@@ -7,11 +7,12 @@ import { presentError } from "@/lib/api/errors";
 import { toast } from "@/store/ui/toasts";
 import type { TransferEvent } from "@/lib/api/types";
 import { sampleTransfer, type TransferRate } from "@/lib/files/transferProgress";
-import { transferNeedsReview } from "@/lib/files/transferRecovery";
+import { transferNeedsReview, transferRequiresLiveSource } from "@/lib/files/transferRecovery";
 
 export interface TransferItem extends Omit<TransferEvent, "status"> {
   status: TransferEvent["status"] | "paused";
   durable?: boolean;
+  clipboardUpload?: boolean;
   retainedCreation?: boolean;
   retainedSettlement?: "unknown" | "created" | "rejected";
   cleanupDismissed?: boolean;
@@ -110,6 +111,7 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
               ...item,
               durable: true,
               pluginId: row.pluginId,
+              clipboardUpload: row.clipboardUpload,
               fromSession: item.fromSession ?? row.fromSession,
               toSession: item.toSession ?? row.toSession,
               fromHostId: item.fromHostId ?? row.fromHostId,
@@ -152,7 +154,7 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
     const item = get().items.find((x) => x.id === id);
     if (
       !item ||
-      item.pluginId ||
+      transferRequiresLiveSource(item) ||
       item.status !== "running" ||
       item.pausing ||
       item.cancelling ||
@@ -173,7 +175,7 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
     const previous = get().items.find((x) => x.id === id);
     if (
       !previous ||
-      previous.pluginId ||
+      transferRequiresLiveSource(previous) ||
       previous.status === "running" ||
       previous.status === "cancelled" ||
       previous.status === "cleanupPending" ||
@@ -322,6 +324,7 @@ export const useTransfers = create<TransfersStore>((set, get) => ({
       // override its visibility after late delivery of an old worker event.
       if (previous?.status === "cleanupPending" && event.status !== "cleanupPending") return state;
       next.durable = previous?.durable;
+      next.clipboardUpload = previous?.clipboardUpload;
       next.retainedCreation = previous?.retainedCreation;
       next.retainedSettlement = previous?.retainedSettlement;
       next.pluginId = event.pluginId ?? previous?.pluginId;

@@ -1,10 +1,16 @@
 import { useEffect } from "react";
-import type { Settings } from "@/lib/api/types";
+import type { ColorRegion, Settings } from "@/lib/api/types";
 import { usePlugins } from "@/store/plugins";
 import { useSettings } from "@/store/preferences/settings";
 import { RegionColorsView } from "../components/RegionColorsView";
 
-export function RegionColors({ settings }: { settings: Settings }) {
+export function RegionColors({
+  settings,
+  matches,
+}: {
+  settings: Settings;
+  matches?: readonly ColorRegion[];
+}) {
   const plugins = usePlugins((state) => state.items);
   const load = usePlugins((state) => state.load);
   useEffect(() => {
@@ -13,6 +19,7 @@ export function RegionColors({ settings }: { settings: Settings }) {
   return (
     <RegionColorsView
       settings={settings}
+      matches={matches}
       plugins={plugins}
       services={{
         applyTheme: (patch) => useSettings.getState().update(patch),

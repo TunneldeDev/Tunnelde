@@ -146,6 +146,19 @@ it("binds start target, credentials and review before provider acquisition and a
   expect(accept).toHaveBeenCalledExactlyOnceWith(session);
 });
 
+it("pins a background start to the reviewed host while letting native load credentials", async () => {
+  const review = { hostId: "host", revision: "review" };
+  invoke.mockResolvedValue(session);
+  const pending = actions.start(row(), undefined, undefined, review);
+  review.revision = "later";
+  expect(await pending).toBe(session);
+  expect(invoke).toHaveBeenCalledWith("forwarding_start_managed", {
+    id: "rule",
+    expectedRevision: "one",
+    review: { hostId: "host", revision: "review" },
+  });
+});
+
 it("keeps remove and provider stop tied to their captured revision and runtime", async () => {
   const target = row();
   let open!: (value: { token: string; scope: string }) => void;

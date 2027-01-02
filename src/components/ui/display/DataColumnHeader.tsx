@@ -9,6 +9,7 @@ export function DataColumnHeader({
   label,
   source,
   width,
+  minWidth = 64,
   sort,
   scope,
   onSort,
@@ -22,6 +23,7 @@ export function DataColumnHeader({
   label: string;
   source?: string;
   width: number;
+  minWidth?: number;
   sort?: "asc" | "desc";
   scope: string;
   onSort: () => void;
@@ -32,7 +34,7 @@ export function DataColumnHeader({
   moveHint: string;
 }) {
   const drag = useRef<{ pointer: number; x: number; width: number; next: number } | null>(null);
-  const bound = (value: number) => Math.max(64, Math.min(480, Math.round(value)));
+  const bound = (value: number) => Math.max(minWidth, Math.min(480, Math.round(value)));
   return (
     <div
       role="columnheader"
@@ -92,7 +94,7 @@ export function DataColumnHeader({
         aria-orientation="vertical"
         aria-label={resizeLabel}
         aria-valuenow={width}
-        aria-valuemin={64}
+        aria-valuemin={minWidth}
         aria-valuemax={480}
         tabIndex={0}
         className="td-column-header__resize"
@@ -156,7 +158,7 @@ export function DataColumnHeader({
               : event.key === "ArrowRight"
                 ? actual + 10
                 : event.key === "Home"
-                  ? 64
+                  ? minWidth
                   : event.key === "End"
                     ? 480
                     : null;

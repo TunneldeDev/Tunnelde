@@ -1,8 +1,8 @@
 import { ChevronRight, FolderClosed, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Menu } from "@/components/ui/overlay/Menu";
+import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
 import type { Group } from "@/lib/api/types";
 import { cn } from "@/lib/text/format";
 import { useContextMenu } from "@/store/ui/contextMenu";
@@ -23,6 +23,9 @@ interface GroupRowProps {
   onDropHost: (id: string) => void;
   onDropGroup: (id: string, position: "before" | "after") => void;
   readOnly?: boolean;
+  extraActions?: MenuAction[];
+  tools?: ReactNode;
+  menuLabel?: string;
 }
 
 export function GroupRow({
@@ -38,12 +41,16 @@ export function GroupRow({
   onDropHost,
   onDropGroup,
   readOnly = false,
+  extraActions = [],
+  tools,
+  menuLabel,
 }: GroupRowProps) {
   const { t } = useTranslation();
   const openMenu = useContextMenu((state) => state.open);
   const [over, setOver] = useState<"before" | "after" | null>(null);
-  const actions = [
+  const actions: MenuAction[] = [
     { label: t("menu.newHost"), icon: <Plus size={13} />, onSelect: onNewHost },
+    ...extraActions,
     {
       label: t("menu.rename"),
       separatorBefore: true,
@@ -80,7 +87,11 @@ export function GroupRow({
         event.dataTransfer.effectAllowed = "move";
         event.stopPropagation();
       }}
-      onClick={onToggle}
+      onClick={(event) => {
+        if (event.target instanceof Element && event.target.closest("button, [role='menu']"))
+          return;
+        onToggle();
+      }}
       onDragOver={(event) => {
         const isGroup = event.dataTransfer.types.includes(GROUP_MIME);
         const isHost = event.dataTransfer.types.includes(HOST_MIME);
@@ -139,9 +150,10 @@ export function GroupRow({
       <FolderClosed size={13} className="group-row__icon" />
       <span className="group-row__name">{group.name}</span>
       <span className="group-row__count">{count}</span>
+      {tools}
       {!readOnly && (
         <span className="group-row__actions">
-          <Menu label={t("common.more")} items={actions} />
+          <Menu label={menuLabel ?? t("common.more")} items={actions} />
         </span>
       )}
     </div>

@@ -122,3 +122,46 @@ fn unrelated_preference_updates_preserve_explicit_draft_recovery_opt_out() {
     assert!(enabled.editor_draft_recovery);
     assert_eq!(enabled.theme, "dark");
 }
+
+#[test]
+fn clipboard_paths_are_absolute_and_cannot_inject_terminal_control_bytes() {
+    let defaults = Settings::default();
+    assert!(defaults.terminal_enhanced_clipboard);
+    assert_eq!(
+        defaults.terminal_clipboard_upload_directory,
+        "/tmp/tunnelde-clipboard"
+    );
+    for directory in ["/", "/tmp/图 像", "/home/user's workspace", "/tmp/files/"] {
+        let changed = apply(
+            &defaults,
+            json!({"terminalClipboardUploadDirectory": directory}),
+        )
+        .unwrap();
+        assert_eq!(changed.terminal_clipboard_upload_directory, directory);
+    }
+    for path in [
+        "",
+        "tmp",
+        " /var",
+        "/tmp ",
+        "/tmp/./file",
+        "/tmp/../etc",
+        "/bad\\file",
+        "/bad\nline",
+        "/bad\u{001b}x",
+        "/bad\u{2028}x",
+        "/bad\u{2029}x",
+        &format!("/{}", "界".repeat(1366)),
+    ] {
+        let input =
+            json!({"terminalClipboardUploadDirectory": path, "terminalEnhancedClipboard": true});
+        assert!(apply(&defaults, input.clone()).is_err(), "{path:?}");
+        let mut recovered: Settings = serde_json::from_value(input).unwrap();
+        recovered.sanitize();
+        assert!(!recovered.terminal_enhanced_clipboard);
+        assert_eq!(
+            recovered.terminal_clipboard_upload_directory,
+            defaults.terminal_clipboard_upload_directory
+        );
+    }
+}

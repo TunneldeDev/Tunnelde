@@ -416,6 +416,21 @@ it("rechecks cleanup state and retires old window tickets on dismissal and resto
   expect(mock.create).not.toHaveBeenCalled();
 });
 
+it("limits clipboard transfers in detached windows to live controls and cleanup", async () => {
+  const f = setup();
+  useSsh.setState({ sessions: [session] });
+  const upload = { ...initial, clipboardUpload: true };
+  useTransfers.setState({ items: [{ ...upload, status: "running" }] });
+  await expect(f.execute({ operation: "pause" })).rejects.toThrow("actionUnavailable");
+  useTransfers.setState({ items: [{ ...upload, status: "failed" }] });
+  await expect(f.resume()).rejects.toThrow("actionUnavailable");
+  useTransfers.setState({ items: [{ ...upload, status: "cleanupPending" }] });
+  await f.resume();
+  expect(transferApi.clear).toHaveBeenCalledExactlyOnceWith(initial.id);
+  expect(transferApi.resume).not.toHaveBeenCalled();
+  expect(transferApi.pause).not.toHaveBeenCalled();
+});
+
 it("allows cleanup of interrupted plugin work without granting plugin transfer resume", async () => {
   const f = setup();
   useSsh.setState({ sessions: [session] });

@@ -6,6 +6,19 @@ export const MONO_FONT_SIZE_MAX = 32;
 export const UI_FONT_SIZE_MIN = 11;
 export const UI_FONT_SIZE_MAX = 20;
 
+export const TERMINAL_CLIPBOARD_DEFAULTS = {
+  terminalEnhancedClipboard: true,
+  terminalClipboardUploadDirectory: "/tmp/tunnelde-clipboard",
+} as const;
+
+export const MONITOR_DEFAULTS = {
+  monitorBackground: true,
+  monitorMode: "panel",
+  monitorBackgroundIntervalMs: 0,
+  monitorWindowMinutes: 15,
+  monitorHistoryMinutes: 1440,
+} as const;
+
 export function createDefaultSettings(platform = "unknown"): Settings {
   return {
     hostList: defaultHostListPreferences(),
@@ -61,6 +74,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     terminalCommandSuggestions: true,
     terminalCopyOnSelect: false,
     terminalApplicationClipboard: true,
+    ...TERMINAL_CLIPBOARD_DEFAULTS,
     terminalRightClick: "menu",
     terminalRenderer: "auto",
     fileIconTheme: "auto",
@@ -82,6 +96,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     editorSpellCheck: false,
     editorDraftRecovery: true,
     monitorIntervalMs: 3000,
+    ...MONITOR_DEFAULTS,
   };
 }
 
@@ -94,12 +109,12 @@ export type AccentLabelKey =
   | "settings.accentOrange"
   | "settings.accentViolet";
 
-export const ACCENT_SWATCHES: Array<{ id: string; color: string; labelKey: AccentLabelKey }> = [
-  { id: "blue", color: "#9fb5cc", labelKey: "settings.accentBlue" },
-  { id: "cyan", color: "#35e0ff", labelKey: "settings.accentCyan" },
-  { id: "green", color: "#3ddc97", labelKey: "settings.accentGreen" },
-  { id: "orange", color: "#f2b84b", labelKey: "settings.accentOrange" },
-  { id: "violet", color: "#8b7cf6", labelKey: "settings.accentViolet" },
+export const ACCENT_SWATCHES: Array<{ id: string; labelKey: AccentLabelKey }> = [
+  { id: "blue", labelKey: "settings.accentBlue" },
+  { id: "cyan", labelKey: "settings.accentCyan" },
+  { id: "green", labelKey: "settings.accentGreen" },
+  { id: "orange", labelKey: "settings.accentOrange" },
+  { id: "violet", labelKey: "settings.accentViolet" },
 ];
 
 /** Font families ship with the app, so the names stay untranslated. */

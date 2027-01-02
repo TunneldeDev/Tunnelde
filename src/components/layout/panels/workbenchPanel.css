@@ -194,7 +194,7 @@
 .native-panel-interruption {
   margin: 0;
   padding: 10px 12px;
-  color: var(--td-warning, var(--td-text));
+  color: var(--td-warning, var(--td-orange));
   background: var(--td-panel);
   border-bottom: 1px solid var(--td-border-strong);
   font-size: 12px;

@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { render, screen, waitFor, act, cleanup, fireEvent, within } from "@testing-library/react";
-const { onTransfer, onNative } = vi.hoisted(() => ({
+const { onTransfer, onNative, listen } = vi.hoisted(() => ({
   onTransfer: vi.fn().mockResolvedValue(vi.fn()),
   onNative: vi.fn().mockResolvedValue(vi.fn()),
+  listen: vi.fn(),
 }));
 vi.mock("@/lib/api/ipc", () => ({ api: {}, isTauri: () => false, events: { onTransfer } }));
 vi.mock("@/lib/events/native", () => ({ nativeEvents: { on: onNative } }));
 vi.mock("@tauri-apps/api/webview", () => ({
-  getCurrentWebview: () => ({ onDragDropEvent: vi.fn().mockResolvedValue(vi.fn()) }),
+  getCurrentWebview: () => ({ listen }),
 }));
 import { createFileWindowBinding } from "@/features/sftp/runtime/fileWindowBinding";
 import { ConfirmDialogHost } from "@/components/ui/overlay/ConfirmDialogHost";
@@ -27,6 +28,7 @@ afterEach(() => {
 });
 beforeEach(() => {
   vi.clearAllMocks();
+  listen.mockResolvedValue(vi.fn());
   useDialogs.getState().close();
 });
 function fixture(staged = false, initial?: unknown) {
@@ -161,6 +163,41 @@ it("promotes the same renderer's reads/effects to the committed lease and refuse
   await expect(async () => f.binding.services.fs.list({ kind: "local" }, "/late")).rejects.toThrow(
     "panel.window.staleOwner",
   );
+});
+it("accounts for the file window's title bar only while it owns the page", async () => {
+  const f = fixture(true);
+  const receive = vi.fn();
+  vi.stubGlobal("devicePixelRatio", 2);
+  vi.stubGlobal("innerHeight", 492);
+  try {
+    const hover = vi.fn();
+    const unlisten = await f.binding.services.onNativeDrop(receive, hover);
+    const move = () =>
+      listen.mock.calls.find(([name]) => name === "ui://finder-hover")![1]({
+        payload: { paths: ["/inbox/drop.txt"], position: { x: 720, y: 308 }, webviewHeight: 520 },
+      });
+    const drop = () =>
+      listen.mock.calls[0]![1]({
+        payload: { paths: ["/inbox/drop.txt"], position: { x: 720, y: 308 }, webviewHeight: 520 },
+      });
+    move();
+    expect(hover).toHaveBeenLastCalledWith(null);
+    drop();
+    expect(receive).not.toHaveBeenCalled();
+    f.replace({ staged: false, lease: f.lease });
+    move();
+    expect(hover).toHaveBeenLastCalledWith({ paths: ["/inbox/drop.txt"], x: 720, y: 280 });
+    drop();
+    expect(receive).toHaveBeenCalledExactlyOnceWith(["/inbox/drop.txt"], 720, 280);
+    f.replace({ moving: true });
+    move();
+    expect(hover).toHaveBeenLastCalledWith(null);
+    drop();
+    expect(receive).toHaveBeenCalledOnce();
+    unlisten();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 it("defers only derived source/root metadata during staging, then flushes it once after promotion", () => {
   const f = fixture(true);

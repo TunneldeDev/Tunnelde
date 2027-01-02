@@ -6,6 +6,7 @@ fn full_profile_preserves_terminal_clipboard_and_advanced_shortcut_preferences()
     let settings: Settings = serde_json::from_value(serde_json::json!({
         "terminalApplicationClipboard": false,
         "terminalCommandSuggestions": true,
+        "colors": {"sidebar":"#123456","borderStrong":"#aabbcc","updateAvailable":"#99aabb"},
         "shortcutRules": {"terminal.paste":{"Mod+V":{"priority":300,"propagation":"continue"}}},
         "showShortcutDetails": true
     }))
@@ -15,6 +16,10 @@ fn full_profile_preserves_terminal_clipboard_and_advanced_shortcut_preferences()
     assert_eq!(parsed, snapshot);
     assert_eq!(parsed["terminalApplicationClipboard"], false);
     assert_eq!(parsed["terminalCommandSuggestions"], true);
+    assert_eq!(
+        parsed["colors"],
+        serde_json::json!({"sidebar":"#123456","borderStrong":"#aabbcc","updateAvailable":"#99aabb"})
+    );
     assert_eq!(
         parsed["shortcutRules"]["terminal.paste"]["Mod+V"]["priority"],
         300
@@ -82,6 +87,8 @@ fn rejects_unsupported_invalid_and_secret_fields() {
         serde_json::json!({"password":"secret"}),
         serde_json::json!({"theme":"unknown"}),
         serde_json::json!({"uiFontSize":900}),
+        serde_json::json!({"colors":{"updateAvailable":"#abcdef00"}}),
+        serde_json::json!({"colors":{"unknown":"#abcdef"}}),
         serde_json::json!({"rightPanel":"false"}),
         serde_json::json!({"lastUpdateCheck": 1}),
     ] {
@@ -151,6 +158,48 @@ fn snapshots_are_persistent_unique_bounded_and_separate_from_current_settings() 
 }
 
 #[test]
+fn monitoring_profiles_fill_legacy_defaults_and_round_trip_native_choices() {
+    let legacy = normalize(serde_json::json!({"monitorIntervalMs":4500})).unwrap();
+    assert_eq!(legacy["monitorIntervalMs"], 4500);
+    assert_eq!(legacy["monitorBackground"], true);
+    assert_eq!(legacy["monitorMode"], "panel");
+    assert_eq!(legacy["monitorBackgroundIntervalMs"], 0);
+    assert_eq!(legacy["monitorWindowMinutes"], 15);
+    assert_eq!(legacy["monitorHistoryMinutes"], 1440);
+
+    let settings = Settings {
+        monitor_background: false,
+        monitor_mode: "connection".into(),
+        monitor_background_interval_ms: 60_000,
+        monitor_window_minutes: 360,
+        monitor_history_minutes: 360,
+        ..Settings::default()
+    };
+    let document = SettingsDocument {
+        format: FORMAT.into(),
+        version: 1,
+        name: "Monitoring".into(),
+        settings: portable(&settings).unwrap(),
+    };
+    let encoded = serde_json::to_string(&document).unwrap();
+    let restored = parse_document(&encoded).unwrap().settings;
+    assert_eq!(restored["monitorBackground"], false);
+    assert_eq!(restored["monitorMode"], "connection");
+    assert_eq!(restored["monitorBackgroundIntervalMs"], 60_000);
+    assert_eq!(restored["monitorWindowMinutes"], 360);
+    assert_eq!(restored["monitorHistoryMinutes"], 360);
+    for invalid in [
+        serde_json::json!({"monitorBackground": 1}),
+        serde_json::json!({"monitorMode": "always"}),
+        serde_json::json!({"monitorBackgroundIntervalMs": 1000}),
+        serde_json::json!({"monitorWindowMinutes": 90}),
+        serde_json::json!({"monitorHistoryMinutes": 720}),
+    ] {
+        assert!(normalize(invalid).is_err());
+    }
+}
+
+#[test]
 fn settings_navigation_depth_profiles_round_trip_and_legacy_defaults() {
     assert_eq!(
         normalize(serde_json::json!({"theme":"dark"})).unwrap()["settingsNavigationDepth"],
@@ -181,4 +230,32 @@ fn settings_navigation_depth_profiles_round_trip_and_legacy_defaults() {
     for depth in ["0", "4", "invalid"] {
         assert!(normalize(serde_json::json!({"settingsNavigationDepth":depth})).is_err());
     }
+}
+
+#[test]
+fn terminal_clipboard_defaults_on_for_legacy_profiles_and_preserves_explicit_opt_out() {
+    let legacy = normalize(serde_json::json!({"terminalCopyOnSelect":true})).unwrap();
+    assert_eq!(legacy["terminalEnhancedClipboard"], true);
+    assert_eq!(
+        legacy["terminalClipboardUploadDirectory"],
+        "/tmp/tunnelde-clipboard"
+    );
+    let settings = normalize(serde_json::json!({
+        "terminalEnhancedClipboard":false, "terminalClipboardUploadDirectory":"/home/me/uploads"
+    }))
+    .unwrap();
+    assert_eq!(settings["terminalEnhancedClipboard"], false);
+    let document = SettingsDocument {
+        format: FORMAT.into(),
+        version: 1,
+        name: "Clipboard".into(),
+        settings: settings.clone(),
+    };
+    assert_eq!(
+        parse_document(&serde_json::to_string(&document).unwrap())
+            .unwrap()
+            .settings,
+        settings
+    );
+    assert!(normalize(serde_json::json!({"terminalClipboardUploadDirectory":"../etc"})).is_err());
 }

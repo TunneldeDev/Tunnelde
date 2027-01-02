@@ -5,6 +5,7 @@ use tauri_plugin_window_state::{StateFlags, WindowExt};
 
 use crate::diagnostics::failure;
 use crate::error::AppResult;
+use crate::ssh::monitor::recording;
 use crate::state::AppState;
 pub(crate) mod close;
 
@@ -94,6 +95,37 @@ fn show_main_window(app: &AppHandle) {
         failure::observe_tauri("window", "unminimizeMain", window.unminimize());
         failure::observe_tauri("window", "showMain", window.show());
         failure::observe_tauri("window", "focusMain", window.set_focus());
+        sync_monitor_visibility(app);
+    }
+}
+
+// WebView2 can report a visible document while the HWND is minimized. Query
+// the current main window on the UI thread, before taking any recorder locks.
+fn sync_monitor_visibility(app: &AppHandle) {
+    let handle = app.clone();
+    failure::observe_tauri(
+        "window",
+        "syncMonitorVisibility",
+        app.run_on_main_thread(move || {
+            let Some(window) = handle.get_webview_window("main") else {
+                return;
+            };
+            if let Some(visible) =
+                monitor_visibility(window.is_visible().ok(), window.is_minimized().ok())
+            {
+                recording::main_visibility_changed(&handle, visible);
+            }
+        }),
+    );
+}
+
+// Either native signal can rule out rendering. Preserve the previous state
+// on an inconclusive read, and only resume when both signals agree.
+fn monitor_visibility(visible: Option<bool>, minimized: Option<bool>) -> Option<bool> {
+    match (visible, minimized) {
+        (Some(false), _) | (_, Some(true)) => Some(false),
+        (Some(true), Some(false)) => Some(true),
+        _ => None,
     }
 }
 
@@ -225,6 +257,72 @@ fn apply_window_title_bar_style(window: &tauri::WebviewWindow, style: &str) -> A
     Ok(())
 }
 
+#[cfg(any(target_os = "macos", test))]
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FinderDrop<'a> {
+    paths: &'a [std::path::PathBuf],
+    position: tauri::PhysicalPosition<f64>,
+    webview_height: f64,
+}
+
+/// Wry flips AppKit's point against the full WKWebView frame. The DOM viewport
+/// can start below the title bar, so send that frame height with the drop.
+#[cfg(any(target_os = "macos", test))]
+fn finder_drop(
+    paths: &[std::path::PathBuf],
+    position: tauri::PhysicalPosition<f64>,
+    frame: tauri::Size,
+    scale: f64,
+) -> FinderDrop<'_> {
+    FinderDrop {
+        paths,
+        position,
+        webview_height: frame.to_logical::<f64>(scale).height,
+    }
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn finder_event(
+    event: &tauri::DragDropEvent,
+    frame: tauri::Size,
+    scale: f64,
+) -> (&'static str, Option<FinderDrop<'_>>) {
+    use tauri::DragDropEvent::*;
+
+    // Keep drop-only consumers (including plugin installation) off the hover channel.
+    match event {
+        Drop { paths, position } => (
+            "ui://finder-drop",
+            Some(finder_drop(paths, *position, frame, scale)),
+        ),
+        Enter { paths, position } => (
+            "ui://finder-hover",
+            Some(finder_drop(paths, *position, frame, scale)),
+        ),
+        Over { position } => (
+            "ui://finder-hover",
+            Some(finder_drop(&[], *position, frame, scale)),
+        ),
+        _ => ("ui://finder-hover", None),
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn emit_finder_drop(window: &tauri::Window, event: &WindowEvent) -> tauri::Result<()> {
+    use tauri::{Emitter, EventTarget};
+
+    let WindowEvent::DragDrop(drag) = event else {
+        return Ok(());
+    };
+    let Some(view) = window.get_webview_window(window.label()) else {
+        return Ok(());
+    };
+    let frame = view.as_ref().bounds()?.size;
+    let (name, payload) = finder_event(drag, frame, window.scale_factor()?);
+    window.emit_to(EventTarget::webview(window.label()), name, payload)
+}
+
 /// macOS keeps the app alive after the window closes; Windows and Linux
 /// quit unless the user opted into the tray.
 pub fn install_close_handler(app: &AppHandle) {
@@ -234,8 +332,12 @@ pub fn install_close_handler(app: &AppHandle) {
 
     let handle = app.clone();
     let target = window.clone();
-    window.on_window_event(move |event| {
-        if let WindowEvent::CloseRequested { api, .. } = event {
+    window.on_window_event(move |event| match event {
+        // Losing focus alone says nothing about visibility. Windows also
+        // delivers a resize on minimize/restore, even without a focus change.
+        WindowEvent::Focused(_) | WindowEvent::Resized(_) => sync_monitor_visibility(&handle),
+        WindowEvent::Destroyed => recording::main_visibility_changed(&handle, false),
+        WindowEvent::CloseRequested { api, .. } => {
             let keep_alive = cfg!(target_os = "macos")
                 || close_to_tray(&handle)
                 || super::panel_windows::native::has_satellites(&handle);
@@ -243,6 +345,7 @@ pub fn install_close_handler(app: &AppHandle) {
             if keep_alive {
                 api.prevent_close();
                 if target.hide().is_ok() {
+                    recording::main_visibility_changed(&handle, false);
                     apply_background_dock_preference(&handle);
                     super::background::request(&handle);
                 }
@@ -250,6 +353,7 @@ pub fn install_close_handler(app: &AppHandle) {
                 api.prevent_close();
             }
         }
+        _ => {}
     });
 }
 
@@ -304,3 +408,6 @@ fn configure_window_webview(window: &tauri::WebviewWindow) {
 
 #[cfg(not(windows))]
 pub fn configure_webview(_app: &AppHandle) {}
+
+#[cfg(test)]
+mod tests;

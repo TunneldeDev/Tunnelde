@@ -1,7 +1,15 @@
 import type { FitAddon } from "@xterm/addon-fit";
 import type { Terminal } from "@xterm/xterm";
 import { Activity, Clock, FolderTree, List, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { TerminalViewServices } from "../runtime/terminalViewServices";
 
@@ -76,7 +84,7 @@ export function TerminalPageView({
 }: TerminalPageProps & { services: TerminalViewServices }) {
   const { t } = useTranslation();
   const serviceRef = useRef(services);
-  useEffect(() => {
+  useLayoutEffect(() => {
     serviceRef.current = services;
   }, [services]);
   const session = services.session;
@@ -87,10 +95,6 @@ export function TerminalPageView({
   const Surface = services.Surface ?? TerminalSurface;
   const activeRef = useRef(active);
 
-  useEffect(() => {
-    activeRef.current = active;
-  }, [active]);
-
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
@@ -98,11 +102,32 @@ export function TerminalPageView({
     copy: () => void;
     copyAndClear: () => void;
     paste: () => void;
+    invalidatePaste: () => void;
     selectAll: () => void;
     hasSelection: () => boolean;
     canPaste: () => boolean;
   } | null>(null);
   const [closed, setClosed] = useState(false);
+  useLayoutEffect(() => {
+    activeRef.current = active;
+    // A round-trip to another tab can leave focus on the same DOM element.
+    if (
+      !active ||
+      closed ||
+      disconnecting ||
+      services.closed ||
+      services.staged ||
+      !preferences.terminalEnhancedClipboard
+    )
+      clipboardRef.current?.invalidatePaste();
+  }, [
+    active,
+    closed,
+    disconnecting,
+    services.closed,
+    services.staged,
+    preferences.terminalEnhancedClipboard,
+  ]);
   const [bridge, setBridge] = useState<TerminalBridge | null>(null);
   useEffect(() => {
     bridge?.update({ hostId: session?.hostId ?? null, title: session?.title ?? "" });
@@ -298,7 +323,12 @@ export function TerminalPageView({
             if (!event.shiftKey && mode !== "menu") {
               useContextMenu.getState().close();
               if (mode === "copyPaste" && actions.hasSelection()) actions.copyAndClear();
-              else actions.paste();
+              else if (
+                event.isTrusted ||
+                !serviceRef.current.native ||
+                !serviceRef.current.settings.read().terminalEnhancedClipboard
+              )
+                actions.paste();
               return;
             }
             useContextMenu.getState().open(event.clientX, event.clientY, [

@@ -96,6 +96,48 @@ it("saves a baseline diff through the settings owner and preserves unrelated cur
   expect(api.localWriteText).not.toHaveBeenCalled();
 });
 
+it("saves native monitoring choices and reflects the window shortened by a retention change", async () => {
+  useWorkspace.getState().openSettingsEditor();
+  expect(JSON.parse(entry().content).monitoring).toEqual({
+    intervalMs: 3000,
+    background: true,
+    mode: "panel",
+    backgroundIntervalMs: 0,
+    windowMinutes: 15,
+    historyMinutes: 1440,
+  });
+  const choices = {
+    monitorBackground: false,
+    monitorMode: "connection",
+    monitorBackgroundIntervalMs: 5000,
+    monitorWindowMinutes: 720,
+  };
+  edit(choices);
+  expect(await state().save(id)).toBe(true);
+  expect(api.updateSettings).toHaveBeenCalledWith(choices, {
+    monitorBackground: true,
+    monitorMode: "panel",
+    monitorBackgroundIntervalMs: 0,
+    monitorWindowMinutes: 15,
+  });
+  vi.mocked(api.updateSettings).mockResolvedValueOnce({
+    ...saved,
+    monitorHistoryMinutes: 60,
+    monitorWindowMinutes: 60,
+  });
+  edit({ monitorHistoryMinutes: 60 });
+  expect(await state().save(id)).toBe(true);
+  expect(api.updateSettings).toHaveBeenLastCalledWith(
+    { monitorHistoryMinutes: 60 },
+    { monitorHistoryMinutes: 1440 },
+  );
+  expect(JSON.parse(entry().content).monitoring).toMatchObject({
+    windowMinutes: 60,
+    historyMinutes: 60,
+  });
+  expect(state().isDirty(id)).toBe(false);
+});
+
 it("includes navigation depth in JSON snapshots and checks its original value on save", async () => {
   useWorkspace.getState().openSettingsEditor();
   expect(JSON.parse(entry().content).general.navigationDepth).toBe("2");

@@ -64,6 +64,7 @@ import type {
   SystemStats,
   TabRecord,
   TransferEvent,
+  TerminalPaste,
   FilePreviewInfo,
   UpdateState,
   ReleaseHistory,
@@ -154,6 +155,8 @@ export const api = {
   pluginApplicationIcon: (pluginId: string, iconId: string) =>
     invoke<string>("plugin_application_icon", { pluginId, iconId }),
   clipboardReadText: () => invoke<string>("clipboard_read_text"),
+  clipboardPasteTerminal: (sessionId: string) =>
+    invoke<TerminalPaste>("clipboard_paste_terminal", { sessionId }),
   clipboardWriteText: (text: string) => invoke<void>("clipboard_write_text", { text }),
   windowHabits: () =>
     invoke<{ name: string; current: unknown; saved: unknown }[]>("habits_windows"),
@@ -179,8 +182,21 @@ export const api = {
 
   hostsSnapshot: () => invoke<HostsSnapshot>("hosts_snapshot"),
   forwardingHostsList: () => invoke<Host[]>("forwarding_hosts_list"),
+  forwardingHostsSnapshot: () => invoke<HostsSnapshot>("forwarding_hosts_snapshot"),
   forwardingHostsReorder: (ids: string[]) => invoke<void>("forwarding_hosts_reorder", { ids }),
   forwardingHostImport: (hostId: string) => invoke<Host>("forwarding_host_import", { hostId }),
+  forwardingHostDelete: (id: string) => invoke<void>("forwarding_host_delete", { id }),
+  forwardingHostMove: (id: string, groupId: string | null, favorite: boolean, ids: string[]) =>
+    invoke<void>("forwarding_host_move", { id, groupId, favorite, ids }),
+  forwardingHostFavorite: (id: string, favorite: boolean) =>
+    invoke<void>("forwarding_host_favorite", { id, favorite }),
+  forwardingHostGroupCreate: (input: { name: string; parentId: string | null }) =>
+    invoke<Group>("forwarding_host_group_create", { input }),
+  forwardingHostGroupUpdate: (id: string, input: { name: string; parentId: string | null }) =>
+    invoke<Group>("forwarding_host_group_update", { id, input }),
+  forwardingHostGroupDelete: (id: string) => invoke<void>("forwarding_host_group_delete", { id }),
+  forwardingHostGroupsReorder: (ids: string[]) =>
+    invoke<void>("forwarding_host_groups_reorder", { ids }),
   createHost: (input: HostInput) => invoke<Host>("host_create", { input }),
   updateHost: (id: string, input: HostInput) => invoke<Host>("host_update", { id, input }),
   deleteHost: (id: string) => invoke<void>("host_delete", { id }),

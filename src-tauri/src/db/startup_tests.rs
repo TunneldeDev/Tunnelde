@@ -231,6 +231,60 @@ fn supported_legacy_schema_migrates_and_can_be_reopened_without_losing_rows() {
 }
 
 #[test]
+fn version_twelve_keeps_main_groups_and_detaches_only_legacy_forwarding_links() {
+    let fixture = Fixture::new();
+    let conn = Connection::open(fixture.path()).unwrap();
+    for migration in migrations::MIGRATIONS.iter().take(12) {
+        conn.execute_batch(migration).unwrap();
+    }
+    conn.execute_batch(
+        "INSERT INTO groups VALUES ('root','Root',NULL,1,0,0),('sub','Sub','root',2,0,0);
+         INSERT INTO hosts(id,name,host,group_id,favorite,storage_scope,created_at,updated_at)
+         VALUES ('main','Main','main.test','sub',1,'main',1,2),
+                ('copy','Copy','copy.test','sub',1,'forwarding',3,4);
+         PRAGMA user_version=12;",
+    )
+    .unwrap();
+    drop(conn);
+
+    let database = Database::open(&fixture.path()).unwrap();
+    let group = database
+        .with(|conn| {
+            let main = hosts::list_groups(conn)?;
+            assert_eq!(main.len(), 2);
+            assert_eq!(main[1].parent_id.as_deref(), Some("root"));
+            assert_eq!(hosts::list_hosts(conn)?[0].group_id.as_deref(), Some("sub"));
+            let scope = hosts::HostScope::Forwarding;
+            assert!(hosts::list_groups_in_scope(conn, scope)?.is_empty());
+            let copy = hosts::list_forwarding_hosts(conn)?.remove(0);
+            assert_eq!(copy.id, "copy");
+            assert!(copy.favorite && copy.group_id.is_none());
+            assert_eq!(copy.updated_at, 4);
+            let group = hosts::create_group_in_scope(conn, "Forwarding", None, scope)?;
+            hosts::move_forwarding_host(
+                conn,
+                &copy.id,
+                Some(&group.id),
+                true,
+                std::slice::from_ref(&copy.id),
+            )?;
+            Ok(group)
+        })
+        .unwrap();
+    drop(database);
+    Database::open(&fixture.path())
+        .unwrap()
+        .with(|conn| {
+            assert_eq!(hosts::list_groups(conn)?.len(), 2);
+            let copy = hosts::list_forwarding_hosts(conn)?.remove(0);
+            assert_eq!(copy.group_id.as_deref(), Some(group.id.as_str()));
+            assert!(copy.favorite);
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[test]
 fn beta_one_schema_migrates_after_new_migration_is_appended() {
     let fixture = Fixture::new();
     let conn = Connection::open(fixture.path()).unwrap();

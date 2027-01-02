@@ -9,7 +9,7 @@ pub const DENSITIES: [&str; 2] = ["comfortable", "compact"];
 pub const MONO_FONTS: [&str; 4] = ["fira-code", "jetbrains-mono", "plex-mono", "system"];
 pub const TITLE_BAR_STYLES: [&str; 2] = ["system", "compact"];
 
-pub const COLOR_REGIONS: [&str; 11] = [
+pub(crate) const LEGACY_COLOR_REGIONS: [&str; 11] = [
     "background",
     "activityBar",
     "sidebar",
@@ -22,6 +22,27 @@ pub const COLOR_REGIONS: [&str; 11] = [
     "terminalForeground",
     "terminalCursor",
 ];
+
+const SEMANTIC_COLOR_REGIONS: [&str; 14] = [
+    "text",
+    "muted",
+    "faint",
+    "border",
+    "borderStrong",
+    "elevated",
+    "raised",
+    "hover",
+    "active",
+    "info",
+    "success",
+    "warning",
+    "error",
+    "updateAvailable",
+];
+
+pub(crate) fn is_color_region(region: &str) -> bool {
+    LEGACY_COLOR_REGIONS.contains(&region) || SEMANTIC_COLOR_REGIONS.contains(&region)
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
@@ -116,6 +137,8 @@ pub struct Settings {
     pub terminal_command_suggestions: bool,
     pub terminal_copy_on_select: bool,
     pub terminal_application_clipboard: bool,
+    pub terminal_enhanced_clipboard: bool,
+    pub terminal_clipboard_upload_directory: String,
     pub terminal_right_click: String,
     pub terminal_renderer: String,
     pub file_icon_theme: String,
@@ -140,6 +163,13 @@ pub struct Settings {
     /// Per-device preference to retain unsaved file text, enabled by default.
     pub editor_draft_recovery: bool,
     pub monitor_interval_ms: u32,
+    pub monitor_background: bool,
+    /// "panel" | "keep" | "connection". Retain the choice while background sampling is off.
+    pub monitor_mode: String,
+    /// Zero follows the foreground interval. Other choices can only slow sampling.
+    pub monitor_background_interval_ms: u32,
+    pub monitor_window_minutes: u32,
+    pub monitor_history_minutes: u32,
 }
 
 impl Default for Settings {
@@ -203,6 +233,8 @@ impl Default for Settings {
             terminal_command_suggestions: true,
             terminal_copy_on_select: false,
             terminal_application_clipboard: true,
+            terminal_enhanced_clipboard: true,
+            terminal_clipboard_upload_directory: CLIPBOARD_DIRECTORY.into(),
             terminal_right_click: "menu".into(),
             terminal_renderer: "auto".into(),
             file_icon_theme: "auto".into(),
@@ -224,11 +256,16 @@ impl Default for Settings {
             editor_spell_check: false,
             editor_draft_recovery: true,
             monitor_interval_ms: 3000,
+            monitor_background: true,
+            monitor_mode: "panel".into(),
+            monitor_background_interval_ms: 0,
+            monitor_window_minutes: 15,
+            monitor_history_minutes: 1440,
         }
     }
 }
 
-fn is_hex_color(value: &str) -> bool {
+pub(crate) fn is_hex_color(value: &str) -> bool {
     let bytes = value.as_bytes();
     bytes.len() == 7 && bytes[0] == b'#' && bytes[1..].iter().all(|b| b.is_ascii_hexdigit())
 }
@@ -279,6 +316,18 @@ fn is_keyboard_shortcut(value: &str) -> bool {
             "ArrowRight",
         ]
         .contains(&key)
+}
+
+pub(crate) const CLIPBOARD_DIRECTORY: &str = "/tmp/tunnelde-clipboard";
+
+pub(crate) fn valid_clipboard_directory(value: &str) -> bool {
+    value.starts_with('/')
+        && value.len() <= 4096
+        && value.trim() == value
+        && !value
+            .chars()
+            .any(|ch| ch.is_control() || matches!(ch, '\\' | '\u{2028}' | '\u{2029}'))
+        && !value.split('/').any(|part| matches!(part, "." | ".."))
 }
 
 impl Settings {
@@ -425,9 +474,8 @@ impl Settings {
         if !ACCENTS.contains(&self.accent.as_str()) && !is_hex_color(&self.accent) {
             self.accent = "blue".into();
         }
-        self.colors.retain(|region, value| {
-            COLOR_REGIONS.contains(&region.as_str()) && is_hex_color(value)
-        });
+        self.colors
+            .retain(|region, value| is_color_region(region) && is_hex_color(value));
         for value in self.colors.values_mut() {
             *value = value.to_ascii_lowercase();
         }
@@ -476,10 +524,19 @@ impl Settings {
                 "name",
             ),
             (&mut self.files_sort_direction, &["asc", "desc"][..], "asc"),
+            (
+                &mut self.monitor_mode,
+                &["panel", "keep", "connection"][..],
+                "panel",
+            ),
         ] {
             if !allowed.contains(&value.as_str()) {
                 *value = fallback.into();
             }
+        }
+        if !valid_clipboard_directory(&self.terminal_clipboard_upload_directory) {
+            self.terminal_clipboard_upload_directory = CLIPBOARD_DIRECTORY.into();
+            self.terminal_enhanced_clipboard = false;
         }
         self.terminal_scrollback = self.terminal_scrollback.clamp(1000, 100_000);
         self.terminal_scroll_sensitivity = self.terminal_scroll_sensitivity.clamp(1, 5);
@@ -494,6 +551,18 @@ impl Settings {
         if !(1000..=30000).contains(&self.monitor_interval_ms) {
             self.monitor_interval_ms = 3000;
         }
+        if ![0, 5000, 10_000, 30_000, 60_000].contains(&self.monitor_background_interval_ms) {
+            self.monitor_background_interval_ms = defaults.monitor_background_interval_ms;
+        }
+        if ![60, 360, 1440].contains(&self.monitor_history_minutes) {
+            self.monitor_history_minutes = defaults.monitor_history_minutes;
+        }
+        if ![1, 5, 15, 30, 60, 360, 720, 1440].contains(&self.monitor_window_minutes) {
+            self.monitor_window_minutes = defaults.monitor_window_minutes;
+        }
+        self.monitor_window_minutes = self
+            .monitor_window_minutes
+            .min(self.monitor_history_minutes);
         if self.user_css.len() > 200_000 {
             let mut end = 200_000;
             while !self.user_css.is_char_boundary(end) {

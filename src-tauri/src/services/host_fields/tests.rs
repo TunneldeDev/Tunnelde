@@ -75,6 +75,27 @@ fn schemas_reject_unknown_keys_duplicates_invalid_ranges_and_invisible_labels() 
 }
 
 #[test]
+fn plugin_fields_do_not_resolve_forwarding_hosts() {
+    let db = Database::in_memory().unwrap();
+    let id = db
+        .with(|conn| {
+            let input: crate::models::HostInput =
+                serde_json::from_value(json!({"name":"Copy","host":"copy.test"}))?;
+            Ok(crate::db::hosts::create_forwarding_host(conn, &input.validate()?)?.id)
+        })
+        .unwrap();
+    let schema = schema();
+    assert!(get(&db, "one", &id, &schema).is_err());
+    assert!(replace(
+        &db,
+        "one",
+        &schema,
+        update(&id, &schema, 0, json!({"managed":true}))
+    )
+    .is_err());
+}
+
+#[test]
 fn typed_replacements_are_isolated_revisioned_and_host_deletion_cascades() {
     let db = Database::in_memory().unwrap();
     let a = host(&db);

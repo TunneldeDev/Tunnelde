@@ -176,14 +176,38 @@ fn interrupted_plugin_work_is_disposal_only_and_never_retires_live_or_completed_
                 row.status = status.into();
                 let retires =
                     plugin && !active && matches!(status, "running" | "paused" | "cancelling");
-                assert_eq!(row.retire_plugin_runtime(active), retires);
+                assert_eq!(row.retire_inactive_source(active), retires);
                 assert_eq!(row.status, if retires { "cleanupPending" } else { status });
                 if retires {
                     assert_eq!(row.error.as_deref(), Some("sftp.pluginTransferInterrupted"));
-                    assert!(!row.retire_plugin_runtime(false));
+                    assert!(!row.retire_inactive_source(false));
                 }
             }
         }
+    }
+}
+
+#[test]
+fn clipboard_upload_recovery_disposes_only_inactive_unfinished_work() {
+    let mut row = move_intent();
+    assert!(!row.clipboard_upload);
+    row.clipboard_upload = true;
+    row.remove_source = false;
+    let mut restored: DurableTransfer =
+        serde_json::from_str(&serde_json::to_string(&row).unwrap()).unwrap();
+    assert!(restored.clipboard_upload);
+    assert!(restored.plugin_id.is_none());
+    assert!(!restored.from_path.is_empty());
+    restored.hide_snapshot_path();
+    assert!(restored.from_path.is_empty());
+    assert!(restored.require_user_control().is_err());
+    assert!(!restored.retire_inactive_source(true));
+    assert!(restored.retire_inactive_source(false));
+    assert_eq!(restored.status, "cleanupPending");
+    for status in ["done", "failed", "cancelled", "cleanupPending"] {
+        restored.status = status.into();
+        assert!(!restored.retire_inactive_source(false));
+        assert!(restored.require_user_control().is_err());
     }
 }
 

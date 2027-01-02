@@ -15,18 +15,24 @@ const VERSION = BUILD_VERSION;
 
 const NON_PRODUCT_PATHS = [
   /^docs\//,
-  /^tests\//,
-  /^scripts\/ci\//,
-  /^scripts\/release\//,
+  /^scripts\/(?:ci|qa|release)\//,
   /^\.github\//,
+  /(^|\/)tests?\.rs$/,
+  /(^|\/)tests\//,
 ];
 
+function isProductPath(path) {
+  return !NON_PRODUCT_PATHS.some((pattern) => pattern.test(path));
+}
+
 export function requiresProductRelease(files) {
+  // Moving product code into a test directory also removes it from the product.
   return files.some(
     (file) =>
-      !NON_PRODUCT_PATHS.some((pattern) => pattern.test(file.filename)) &&
-      !/(^|\/)tests?\.rs$/.test(file.filename) &&
-      !/(^|\/)tests\//.test(file.filename),
+      isProductPath(file.filename) ||
+      (file.status === "renamed" &&
+        file.previous_filename &&
+        isProductPath(file.previous_filename)),
   );
 }
 

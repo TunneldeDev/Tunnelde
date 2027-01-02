@@ -1,6 +1,6 @@
 import type { ColorOverrides, Settings } from "@/lib/api/types";
 import { normalizeHex } from "./colorMath";
-import { defaultRegionColor, resolveAccent } from "./colors";
+import { inheritedColors, resolveAccent } from "./colors";
 
 export interface ThemeDefinition {
   appearance: Settings["theme"];
@@ -94,10 +94,12 @@ function sameColor(left: string | undefined, right: string | undefined): boolean
 /** Preview values only accept hex colors; plugin strings never become arbitrary CSS. */
 export function themeSwatches(theme: ThemeDefinition, system: "light" | "dark" = "dark"): string[] {
   const appearance = theme.appearance === "system" ? system : theme.appearance;
+  const defaults = inheritedColors(appearance);
+  const background = normalizeHex(theme.colors.background ?? "");
   return [
-    normalizeHex(theme.colors.background ?? "") ?? defaultRegionColor("background", appearance),
-    normalizeHex(theme.colors.sidebar ?? "") ?? defaultRegionColor("sidebar", appearance),
-    normalizeHex(theme.colors.editor ?? "") ?? defaultRegionColor("editor", appearance),
+    background ?? defaults.background,
+    normalizeHex(theme.colors.sidebar ?? "") ?? background ?? defaults.sidebar,
+    normalizeHex(theme.colors.editor ?? "") ?? background ?? defaults.editor,
     resolveAccent(theme.accent ?? "blue", appearance),
   ];
 }

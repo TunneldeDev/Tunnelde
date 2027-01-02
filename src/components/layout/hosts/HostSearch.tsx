@@ -1,4 +1,5 @@
 import { HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
+import type { SearchFieldDefinition } from "@/lib/search/query";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { SearchField } from "@/components/ui/form/SearchField";
@@ -6,9 +7,15 @@ import { SearchField } from "@/components/ui/form/SearchField";
 export function HostSearch({
   query,
   onChange,
+  fields = HOST_SEARCH_FIELDS,
+  placeholder,
+  hint,
 }: {
   query: string;
   onChange: (query: string) => void;
+  fields?: readonly SearchFieldDefinition[];
+  placeholder?: string;
+  hint?: string;
 }) {
   const { t } = useTranslation();
   const hintId = useId();
@@ -20,18 +27,17 @@ export function HostSearch({
         aria-autocomplete="list"
         aria-haspopup="listbox"
         value={query}
-        placeholder={t("sidebar.searchPlaceholder")}
+        placeholder={placeholder ?? t("sidebar.searchPlaceholder")}
         aria-label={t("sidebar.search")}
         aria-describedby={hintId}
         clearLabel={t("sidebar.clearSearch")}
         completionNavigation
-
         spellCheck={false}
         onChange={onChange}
-        fields={HOST_SEARCH_FIELDS}
+        fields={fields}
       />
       <span id={hintId} className="sr-only">
-        {t("sidebar.searchHint")}
+        {hint ?? t("sidebar.searchHint")}
       </span>
     </div>
   );

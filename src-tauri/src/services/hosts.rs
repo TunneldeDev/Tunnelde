@@ -1,11 +1,13 @@
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
+use crate::db::hosts::HostScope;
 use crate::db::{self, Database};
 use crate::error::{AppError, AppResult};
 use crate::models::{Group, GroupInput, Host, HostInput};
 use crate::state::AppState;
 
+mod forwarding;
 pub(crate) mod read;
 pub(crate) mod ssh_config;
 pub(crate) mod transfer;
@@ -22,6 +24,7 @@ pub(crate) trait Effects {
     fn renamed(&self, id: &str, name: &str);
     fn forget_credential(&self, id: &str);
     fn changed(&self);
+    fn forwarding_changed(&self) {}
 }
 
 pub(crate) struct Runtime<'a> {
@@ -39,6 +42,10 @@ impl Effects for Runtime<'_> {
         crate::services::credentials::schedule_cleanup(self.app);
     }
 
+    fn forwarding_changed(&self) {
+        publish_forwarding_changed(self.app);
+    }
+
     fn changed(&self) {
         // Preserve the existing invalidation event. Both transports now emit it
         // after commit, including native UI mutations made outside the host list.
@@ -48,6 +55,13 @@ impl Effects for Runtime<'_> {
         );
         crate::services::credentials::schedule_cleanup(self.app);
     }
+}
+
+pub(crate) fn publish_forwarding_changed(app: &AppHandle) {
+    let _ = app.emit(
+        "plugin://domain-changed",
+        serde_json::json!({"domain":"forwardingHosts"}),
+    );
 }
 
 pub(crate) fn service<'a>(app: &'a AppHandle, state: &'a AppState) -> Hosts<'a, Runtime<'a>> {
@@ -159,17 +173,18 @@ pub(crate) fn snapshot_checked(
     db: &Database,
     check: impl Fn() -> AppResult<()>,
 ) -> AppResult<Snapshot> {
-    db.with(|conn| snapshot_connection(conn, check))
+    db.with(|conn| snapshot_connection(conn, HostScope::Main, check))
 }
 
 fn snapshot_connection(
     conn: &rusqlite::Connection,
+    scope: HostScope,
     check: impl Fn() -> AppResult<()>,
 ) -> AppResult<Snapshot> {
     check()?;
-    let groups = db::hosts::list_groups(conn)?;
+    let groups = db::hosts::list_groups_in_scope(conn, scope)?;
     check()?;
-    let hosts = db::hosts::list_hosts(conn)?;
+    let hosts = db::hosts::list_hosts_in_scope(conn, scope)?;
     check()?;
     Ok(Snapshot { groups, hosts })
 }
@@ -220,16 +235,23 @@ impl<E: Effects, A: WriteAdmission> Hosts<'_, E, A> {
     }
 
     pub fn delete(&self, id: &str) -> AppResult<()> {
+        self.delete_in_scope(id, HostScope::Main)
+    }
+
+    fn delete_in_scope(&self, id: &str, scope: HostScope) -> AppResult<()> {
         self.admission.with(|conn| {
             let transaction = conn.unchecked_transaction()?;
-            db::hosts::delete_host(&transaction, id)?;
+            db::hosts::delete_host_in_scope(&transaction, id, scope)?;
             transaction.execute("DELETE FROM settings WHERE key=?1", [format!("route:{id}")])?;
             transaction.commit()?;
             Ok(())
         })?;
         self.effects.forget_credential(id);
         crate::logs::record(self.db, "host.delete", Some(id));
-        self.effects.changed();
+        match scope {
+            HostScope::Main => self.effects.changed(),
+            HostScope::Forwarding => self.effects.forwarding_changed(),
+        }
         Ok(())
     }
 
@@ -243,26 +265,8 @@ impl<E: Effects, A: WriteAdmission> Hosts<'_, E, A> {
         if ids.len() > 500 {
             return Err(AppError::validation("host.orderTooLarge"));
         }
-        self.admission.with(|conn| {
-            let transaction = conn.unchecked_transaction()?;
-            db::hosts::reorder_hosts(&transaction, ids)?;
-            transaction.commit()?;
-            Ok(())
-        })?;
-        self.effects.changed();
-        Ok(())
-    }
-
-    pub fn reorder_forwarding(&self, ids: &[String]) -> AppResult<()> {
-        if ids.len() > 500 {
-            return Err(AppError::validation("host.orderTooLarge"));
-        }
-        self.admission.with(|conn| {
-            let transaction = conn.unchecked_transaction()?;
-            db::hosts::reorder_hosts_in_scope(&transaction, ids, db::hosts::HostScope::Forwarding)?;
-            transaction.commit()?;
-            Ok(())
-        })?;
+        self.admission
+            .with(|conn| db::hosts::reorder_hosts(conn, ids))?;
         self.effects.changed();
         Ok(())
     }
@@ -271,12 +275,8 @@ impl<E: Effects, A: WriteAdmission> Hosts<'_, E, A> {
         if ids.len() > 500 {
             return Err(AppError::validation("group.orderTooLarge"));
         }
-        self.admission.with(|conn| {
-            let transaction = conn.unchecked_transaction()?;
-            db::hosts::reorder_groups(&transaction, ids)?;
-            transaction.commit()?;
-            Ok(())
-        })?;
+        self.admission
+            .with(|conn| db::hosts::reorder_groups(conn, ids))?;
         self.effects.changed();
         Ok(())
     }

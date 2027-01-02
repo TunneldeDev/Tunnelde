@@ -42,7 +42,7 @@ newly appearing buttons or silent switches. Generated export passwords open a se
 dialog with selectable text, explicit copy, cancel and “I saved the password — export”. Do not open
 the file save flow before confirmation.
 
-Forwarding host imports support multiple selection, select all and confirmation with the selected count. Successful copies remain listed after a partial failure, and retry imports the failed selection. Satellite panels reconcile successful local copies with coordinator updates and removals.
+Forwarding host import uses shared host search for name, address, username and port. Select all and deselect all affect the current results, while selections persist across searches. The import count includes all selected hosts that are still eligible. Empty source lists and unmatched searches have separate messages, and controls are disabled during import. After a partial failure, successful copies leave the import list and the remaining selection can be retried. Satellite panels reconcile successful local copies with coordinator updates and removals.
 
 ## Surface registry
 
@@ -53,7 +53,7 @@ Forwarding host imports support multiple selection, select all and confirmation 
 | Host table: `components/layout/HostTable.tsx`, `hostTable.css`, `lib/hosts/columns.ts`                                                                                                            | Shared column tracks for heading and rows; default name/address/user distribute available width, with readable minima 120/140/96px                                                                                                                                                                                                                                                                                             | Persist explicit widths; scroll the whole table below its minimum width; no pinned name covering other cells; vertically sticky heading; full-row hover, selection and focus; sort, resize and reorder                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Host export/import: `features/hosts/HostTransferDialogs.tsx`, `hostTransfer.css`                                                                                                                  | Export options → separate password confirmation → file save; import preview → conflict handling → apply; explanations and warnings have distinct hierarchy                                                                                                                                                                                                                                                                     | Explicit generated-password confirmation; cancel preserves the same password/settings; direct and dependent conflicts use error border/tint, icon and reason; copies mode explains resolution; blocked import remains disabled with a visible reason                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Host details: `features/hosts/HostPage.tsx`, `styles/app.css`                                                                                                                                     | Host heading → details card → contributions                                                                                                                                                                                                                                                                                                                                                                                   | Wide: host name/address left, actions right. Narrow: the action group flows below the identity and buttons wrap as needed; long names, addresses and button labels wrap. All actions stay available (duplication still requires confirmation for saved hosts). In details mode a single click previews any protocol. Double-click and Connect replace the matching preview in the same pane for SSH, RDP and VNC. Pinned or explicitly kept details stay open. The global host count belongs in the status bar. Keep the 14px card gaps, complete borders and no vertical card shrink.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Port forwarding: `features/forwarding/ForwardingPanel.tsx`, `ForwardingSection.tsx`, `forwarding-panel.css`                                                                                       | The forwarding sidebar owns an imported SSH host list. Selecting a row opens one dedicated host panel with port and proxy forwarding sections                                                                                                                                                                                                                                                                                    | Host rows drag to reorder; importing an SSH host keeps the Host sidebar unchanged. Add forwarding/add group → help → refresh stay in the selected host panel; return to the imported host list with one action. Host rows open the panel directly and never expand inline. Empty and unavailable states explain that an SSH host must be imported first                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Forwarding host list (`features/forwarding/ForwardingPanel.tsx`, `features/forwarding/components/ForwardingPanelView.tsx`) | The main sidebar uses shared host controls for its separate forwarding tree and table. Selecting a host opens a detail tab. The native window keeps the host list and selected detail together, stacked when narrow | Small icons provide creation, import, groups, batch actions and columns. Narrow toolbars group actions into menus. The main window supports subgroups, favorites, drag and drop, search and scoped start/stop |
 | Port and proxy forwarding: `features/forwarding/ForwardingSection.tsx`, `features/forwarding/components/ProxySection.tsx`, `forwarding.css`                                                       | Port forwarding and proxy forwarding remain peer sections inside the selected forwarding host panel. The detail page uses shared page padding, spacing between cards and local vertical scrolling, with non-shrinking sections while editing. Groups and rows have separate hierarchy                                                                                                                                                                                                                                                                                      | Add forwarding/add group or proxy group → help → refresh on the relevant section; bulk actions near rows; local forms/errors; editor fields fill the container grid without field-level fixed widths. Toolbars wrap and switch to one column when narrow                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Connections/quality: `components/layout/ConnectionStatus.tsx`, `connectionStatus.css`, `features/connect/connectionQuality.css`                                                                   | Summary/status indicator then expanded details                                                                                                                                                                                                                                                                                                                                                                                 | Disconnect follows connection; text accompanies state colors; distinguish connecting, disconnected and failed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Work activity status: `components/layout/StatusBar.tsx`, `store/statusActivity.ts`                                                                                                                | A shared activity lifecycle drives the lower-left indicator; idle is Ready, startup and active request types have localized labels                                                                                                                                                                                                                                                                                             | Track startup, plugin listing, marketplace requests, host loading and SSH connections; overlapping work remains active until every tracked request settles                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -452,6 +452,14 @@ retains the average baseline; a restart starts a new observation. Update setting
 official history by channel with retry, even without an available update. Arbitrary historical-version
 installation is not offered.
 
+The status bar highlights an available upgrade with a filled button, an up arrow and
+the target version beside the installed version. The fill follows the configured accent
+unless `colors.updateAvailable` overrides it. Use the same fill and contrasting foreground
+for the Appearance sample, including when the status bar has a custom palette. Success
+indicators use `colors.success` independently. The tooltip and accessible name identify
+the available version. Click or press Enter to open Updates in Settings. Skipped versions
+and results for a different channel or source stay hidden.
+
 After an explicit check in Settings, an older latest official release can appear as a rollback
 with the installed and target versions, target release notes and a visible backup/data compatibility
 warning. Installation requires a separate confirmation with Cancel focused by default. Each
@@ -481,6 +489,8 @@ The retired monitoring inspector is no longer mounted, sampled or allocated widt
 Task entry points determine presentation: the activity bar toggles the sidebar panel, while the status entry (including its standalone button when the status bar is hidden) toggles a bottom-right popover. Neither inherits the other entry’s presentation preference. Each status open resets the bottom-right anchor, recovering old invalid coordinates; dragging and resizing remain available during that opening, with content and task ownership retained. A panel transferred to another native window still focuses its sole owner. Only visible floating frames may commit geometry; docked, hidden, background or zero-size measurements must never overwrite it.
 
 Monitoring dashboard: keep each resource’s chart, current reading and hardware details in one card. Columns follow the panel container, not the window: below 640px use one column, otherwise a 12-column grid. Card bodies scroll independently; long device names, addresses and unavailable readings must not cause overflow. Normal mode shows business data; Edit layout reveals ordering, full/half width, reset and corner resize controls. Earlier/later buttons and arrow keys supplement drag ordering. Resize previews once per frame, saves on release and rolls back on Escape or interruption. Store a versioned layout per host and clear it with panel habits. Layout changes retain sampling, chart DOM and history.
+
+The monitor toolbar shows the sampling state, latest successful time, sample count and rolling range. Keep pause, resume, refresh and monitoring settings accessible at narrow widths. Each SSH connection shares one native recorder. The active view alone requests bounded chart data. Background policy and open tabs control recording independently of rendering, including tray restoration. Gaps in history stay visible and range changes preserve retained samples.
 
 ## Recently ended SSH terminals
 
@@ -528,6 +538,23 @@ The main tab context menu and the active tab's More menu open the same alias dia
 Detached groups and floating panels expose it through More. Enter saves, Escape cancels,
 and Reset returns to the current host name. The header keeps the real endpoint visible.
 Quick access searches the alias and host name. Closing the tab drops its alias.
+
+## Enhanced terminal clipboard
+
+Settings → Terminal → Copy and paste contains the switch (on by default) and the remote
+upload directory (default `/tmp/tunnelde-clipboard`). The path field and its actions share
+the content width and wrap in narrow Settings panels. It can be configured while uploads
+are off. Apply or Enter saves a valid path, Escape discards the draft, and Reset restores
+the default. Invalid paths receive an inline error linked to the field. Docked and floating
+Settings share the controls and preserve the draft when moved.
+
+For clipboard attachments, terminal paste shortcuts, context-menu Paste and native paste
+use the same SSH/SFTP flow. A paste uploads an image as PNG or up to 16 regular files
+totaling at most 100 MiB. Each upload gets its own subdirectory and files stay on the SSH
+host. The terminal shows upload
+progress, completion or failure. After success it inserts shell-escaped remote paths
+without submitting a command. If the terminal focus, session or input changed, it reports
+the uploaded location and leaves the input untouched.
 
 ## Terminal command suggestions
 
@@ -665,6 +692,24 @@ source and target location actions that open their captured parent directory thr
 the shared file pane.
 
 
+### File drop destinations
+
+In the main and independent file browsers, the right third of the visible list,
+including the divider, targets the directory shown in that pane or column. Its
+label and border span the visible height below the header, even while the left
+two thirds of a folder row highlight that folder. Each destination shows its own
+availability. Files and empty list space target the current directory across
+the full width. The split follows the visible area after scrolling or clipping.
+Tree navigation, breadcrumbs, headers, scrollbars, busy listings, stale rows
+and gaps awaiting virtual rows cannot receive drops.
+
+The selected zone has a check and a highlighted border. The live status shows
+the operation and destination path, keeping the end visible in narrow panes.
+A prohibition icon and message identify unchanged or recursive destinations.
+Same-filesystem drops move eligible items. Transfers between filesystems and
+drops from the operating system copy them. Leaving the list or cancelling clears
+the preview.
+
 ### File transfer conflicts
 
 The file browser uses the shared confirmation dialog for matching destination names
@@ -686,7 +731,45 @@ Transfer and move progress count only the items selected to run.
 
 ### Forwarding host management
 
-Forwarding host rows expose Edit and Delete in a visible overflow menu and the context menu. The host detail toolbar shares the same actions. Editing uses the forwarding-scoped host editor. Deletion requires confirmation, removes the forwarding copy and closes its detail page, then clears the import mapping so the source can be imported again. Menus remain available in narrow panels. Failed deletion preserves the host and its source mapping.
+The main document shares the host column, tree, table and search controls.
+Forwarding groups, subgroups and favorites belong to the forwarding host list.
+Drag and drop is available in the unsorted tree with search cleared. Each list
+owns its search and collapse state. Searching reveals the ancestors of matching
+hosts and preserves the normal collapse state.
+
+Batch controls target host scopes. The sidebar toolbar acts on all hosts or
+the current search results. Row actions cover one host, and tree controls cover
+a group, Favorites or Ungrouped. Group actions collect matching descendants,
+including collapsed subgroups. Favorite hosts listed in Favorites belong to
+that section for batch actions. Rule-name and port filters determine the host
+scope. Starting covers every eligible saved port forward on those hosts and
+skips running, starting and retrying rules. Host rows show running counts and
+startup or retry status. When a host row or group has mixed states, its menu
+offers Stop. After confirmation, stop submits running rules tied to their rule
+revision and listener runtime ID. The list shows batch failures. Connection
+and host key prompts use the existing SSH dialog.
+
+The sidebar separates actions for proxy groups and port
+forwarding. When a host has both configured, the row shortcut targets port
+forwarding and the More menu exposes independent proxy start and stop actions.
+Proxy-only rows show the proxy start or stop shortcut directly. Starting or
+stopping either type leaves the other type's runtime alone. The host search
+also indexes proxy group names for `@rule:` and enabled proxy listener ports
+for `@port:`. Matching a proxy group or its listener adds the host to the search
+results. The chosen action still determines which forwarding type is affected.
+
+Forwarding host rows expose Edit and Delete in the overflow and context menus.
+The Port forwarding toolbar in the main detail tab also offers these actions.
+Users switch hosts from the sidebar list. Editing opens the forwarding-scoped
+host editor. Confirmed deletion removes the copy, closes its detail tab and
+clears the source mapping so the host can be imported again. Menus remain
+available in narrow panels. Failed deletion preserves the host and its mapping.
+
+The native window keeps list switching, search and import available. The host
+list sits beside a selected detail in wide windows and above it in narrow
+windows. Details continue to use window-scoped services. The list uses the
+coordinator projection. Column configuration, group management and batch
+start/stop are supplied by the main document only.
 
 ### Getting started tour
 

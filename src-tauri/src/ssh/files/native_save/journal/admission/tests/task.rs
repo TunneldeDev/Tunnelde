@@ -15,6 +15,7 @@ pub(super) fn task(id: &str, path: &str) -> Task {
         remove_source: false,
         overwrite: false,
         plugin_id: None,
+        clipboard_upload: false,
     }
 }
 
@@ -22,6 +23,31 @@ pub(super) fn root(path: &str) -> Scope {
     let mut root = scope(path);
     root.paths.push(path.into());
     root
+}
+
+#[test]
+fn legacy_tasks_keep_their_wire_shape_and_clipboard_uploads_only_allow_new_remote_copies() {
+    let mut upload = task(&owner().id, "/workspace/output");
+    let legacy = serde_json::to_value(&upload).unwrap();
+    assert!(legacy.get("clipboardUpload").is_none());
+    assert!(serde_json::from_value::<Task>(legacy).unwrap() == upload);
+    upload.clipboard_upload = true;
+    assert!(upload.valid());
+    let encoded = serde_json::to_value(&upload).unwrap();
+    assert_eq!(encoded["clipboardUpload"], true);
+    assert!(serde_json::from_value::<Task>(encoded).unwrap() == upload);
+    for variant in 0..5 {
+        let mut changed = upload.clone();
+        match variant {
+            0 => changed.remove_source = true,
+            1 => changed.overwrite = true,
+            2 => changed.plugin_id = Some("plugin".into()),
+            3 => changed.destination.remote = None,
+            4 => changed.source.remote = changed.destination.remote.clone(),
+            _ => unreachable!(),
+        }
+        assert!(!changed.valid());
+    }
 }
 
 #[test]

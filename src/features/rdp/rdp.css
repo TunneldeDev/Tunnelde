@@ -160,14 +160,14 @@
 }
 
 .rdp-status.is-connected {
-  background: var(--td-success, #36a477);
+  background: var(--td-success, var(--td-green));
 }
 .rdp-status.is-connecting,
 .rdp-status.is-reconnecting {
-  background: var(--td-warning, #d89c32);
+  background: var(--td-warning, var(--td-orange));
 }
 .rdp-status.is-error {
-  background: var(--td-danger, #db5b56);
+  background: var(--td-danger, var(--td-red));
 }
 
 .rdp-surface {
@@ -179,7 +179,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #111315;
+  background: var(--td-bg);
   outline: none;
 }
 
@@ -247,7 +247,7 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  color: #d5d9dd;
+  color: var(--td-text);
   text-align: center;
 }
 
@@ -256,15 +256,15 @@
   font-weight: 600;
 }
 .rdp-placeholder span:not(.rdp-spinner) {
-  color: #939ba2;
+  color: var(--td-muted);
   font-size: 12px;
 }
 
 .rdp-spinner {
   width: 22px;
   height: 22px;
-  border: 2px solid #555b61;
-  border-top-color: #e1e5e8;
+  border: 2px solid var(--td-border-strong);
+  border-top-color: var(--td-accent);
   border-radius: 50%;
   animation: rdp-spin 800ms linear infinite;
 }
@@ -333,12 +333,12 @@
 .rdp-certificate {
   box-sizing: border-box;
   padding: 16px;
-  border: 1px solid var(--td-warning, #d89c32);
+  border: 1px solid var(--td-warning, var(--td-orange));
   border-radius: var(--td-radius, 6px);
   font-size: 12px;
 }
 .rdp-certificate.is-changed {
-  border-color: var(--td-danger, #db5b56);
+  border-color: var(--td-danger, var(--td-red));
 }
 .rdp-certificate p {
   margin: 0;

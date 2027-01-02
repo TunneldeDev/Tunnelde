@@ -195,7 +195,7 @@ pub struct Update {
 
 fn host_exists(conn: &rusqlite::Connection, host_id: &str) -> AppResult<()> {
     if !conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM hosts WHERE id=?1)",
+        "SELECT EXISTS(SELECT 1 FROM hosts WHERE id=?1 AND storage_scope='main')",
         [host_id],
         |row| row.get::<_, bool>(0),
     )? {

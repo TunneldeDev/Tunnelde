@@ -132,6 +132,7 @@ impl Endpoints {
             remove_source,
             overwrite,
             plugin_id: row.plugin_id.take(),
+            clipboard_upload: row.clipboard_upload,
         };
         let destination_paths = vec![to.path.clone()];
         let source_paths = vec![from.path.clone()];
@@ -207,6 +208,7 @@ pub(super) fn matches_row(row: &durable::DurableTransfer, task: &TransferTask) -
         && row.remove_source == task.remove_source
         && row.overwrite == task.overwrite
         && row.plugin_id == task.plugin_id
+        && row.clipboard_upload == task.clipboard_upload
         && projected_endpoint_matches(
             &task.source,
             row.from_host_id.as_deref(),

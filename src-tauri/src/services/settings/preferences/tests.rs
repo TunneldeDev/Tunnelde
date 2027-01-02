@@ -84,7 +84,14 @@ fn independent_schema_covers_exactly_the_public_projection() {
         // Available through settings.get/update; frozen preferences v1 omits it.
         "disconnectOnPanelClose",
         "terminalCommandSuggestions",
+        "terminalEnhancedClipboard",
+        "terminalClipboardUploadDirectory",
         "transferLinkPrompt",
+        "monitorBackground",
+        "monitorMode",
+        "monitorBackgroundIntervalMs",
+        "monitorWindowMinutes",
+        "monitorHistoryMinutes",
         // Native font references stay outside the frozen preferences v1.
         "fontSelections",
     ];
@@ -126,6 +133,123 @@ fn only_supplied_fields_change_and_collections_replace() {
     assert_eq!(next.editor_tab_size, previous.editor_tab_size);
     assert_eq!(next.last_update_check, previous.last_update_check);
     assert_eq!(next.network.default_proxy, previous.network.default_proxy);
+}
+
+#[test]
+fn semantic_colors_round_trip_through_experimental_preferences_and_sqlite() {
+    let mut colors = serde_json::Map::new();
+    for key in [
+        "text",
+        "muted",
+        "faint",
+        "border",
+        "borderStrong",
+        "elevated",
+        "raised",
+        "hover",
+        "active",
+        "info",
+        "success",
+        "warning",
+        "error",
+        "updateAvailable",
+    ] {
+        colors.insert(key.into(), json!("#a1b2c3"));
+    }
+    let published = describe().groups["appearance"]["properties"]["colors"]["properties"]
+        .as_object()
+        .unwrap()
+        .clone();
+    let published_new: Vec<_> = published
+        .keys()
+        .filter(|key| !LEGACY_COLOR_REGIONS.contains(&key.as_str()))
+        .collect();
+    assert_eq!(published_new, colors.keys().collect::<Vec<_>>());
+
+    let before = Settings::default();
+    let changes = json!({"appearance":{"colors":colors}});
+    let next = update::apply(&before, changes.clone()).unwrap();
+    let db = crate::db::Database::in_memory().unwrap();
+    let (loaded, revision) = db
+        .with(|conn| {
+            let saved = super::super::repository::save(conn, &next)?;
+            let loaded = crate::db::settings::load(conn)?;
+            assert_eq!(super::super::repository::revision(conn, &loaded)?, saved);
+            Ok((loaded, saved))
+        })
+        .unwrap();
+    let snapshot = projection::snapshot(&loaded, revision).unwrap();
+    assert_eq!(snapshot.values["appearance"]["colors"], json!(colors));
+    assert_eq!(snapshot.defaults["appearance"]["colors"], json!({}));
+    assert!(update::apply_local_v1(&before, changes).is_err());
+
+    for invalid in [
+        json!("#fff"),
+        json!("#12345g"),
+        json!("red"),
+        json!(null),
+        json!(0),
+    ] {
+        assert!(update::apply(&before, json!({"appearance":{"colors":{"text":invalid}}})).is_err());
+    }
+    assert!(update::apply(
+        &before,
+        json!({"appearance":{"colors":{"unknown":"#123456"}}})
+    )
+    .is_err());
+}
+
+#[test]
+fn frozen_writes_replace_legacy_colors_and_preserve_semantic_colors() {
+    let current = update::apply(
+        &Settings::default(),
+        json!({"appearance":{"colors":{"background":"#deadbe","text":"#abcdef"}}}),
+    )
+    .unwrap();
+    let replacement = json!({"sidebar":"#123456"});
+    let changes = json!({"appearance":{"colors":replacement}});
+    assert_eq!(
+        json!(update::apply_local_v1(&current, changes).unwrap().colors),
+        json!({"sidebar":"#123456","text":"#abcdef"})
+    );
+    let cleared = json!({"appearance":{"colors":{}}});
+    assert_eq!(
+        json!(
+            update::apply_local_v1(&current, cleared.clone())
+                .unwrap()
+                .colors
+        ),
+        json!({"text":"#abcdef"})
+    );
+    assert!(update::apply(&current, cleared).unwrap().colors.is_empty());
+    assert_eq!(
+        update::apply_local_v1(&current, json!({"appearance":{"theme":"dark"}}))
+            .unwrap()
+            .colors,
+        current.colors
+    );
+    assert!(update::apply_local_v1(
+        &current,
+        json!({"appearance":{"colors":{"text":"#abcdef"}}}),
+    )
+    .is_err());
+
+    let mut profile = profile_values(&current).unwrap();
+    assert_eq!(
+        profile["appearance"]["colors"],
+        json!({"background":"#deadbe"})
+    );
+    profile["appearance"]["colors"] = replacement;
+    assert_eq!(
+        json!(
+            apply_profile_values(&current, profile.clone())
+                .unwrap()
+                .colors
+        ),
+        json!({"sidebar":"#123456","text":"#abcdef"})
+    );
+    profile["appearance"]["colors"]["text"] = json!("#123456");
+    assert!(apply_profile_values(&current, profile).is_err());
 }
 
 #[test]
@@ -245,6 +369,46 @@ fn preference_updates_and_public_profile_saves_preserve_native_font_references()
         json!({"appearance": {"fontSelections": {"ui": null, "mono": null, "editorCjk": null}}}),
     )
     .is_err());
+}
+
+#[test]
+fn public_monitoring_exposes_only_the_existing_interval_and_preserves_native_choices() {
+    let previous = Settings {
+        monitor_background: false,
+        monitor_mode: "keep".into(),
+        monitor_background_interval_ms: 5000,
+        monitor_window_minutes: 360,
+        monitor_history_minutes: 360,
+        ..Settings::default()
+    };
+    let interval = json!({"intervalMs": 3000});
+    assert_eq!(
+        projection::values(&previous).unwrap()["monitoring"],
+        interval
+    );
+    let mut values = profile_values(&previous).unwrap();
+    assert_eq!(values["monitoring"], interval);
+    values["monitoring"]["intervalMs"] = json!(10_000);
+    let updated = apply_profile_values(&previous, values.clone()).unwrap();
+    assert_eq!(updated.monitor_interval_ms, 10_000);
+    assert!(!updated.monitor_background);
+    assert_eq!(updated.monitor_mode, "keep");
+    assert_eq!(updated.monitor_background_interval_ms, 5000);
+    assert_eq!(updated.monitor_window_minutes, 360);
+    assert_eq!(updated.monitor_history_minutes, 360);
+
+    for (key, value) in [
+        ("background", json!(true)),
+        ("mode", json!("connection")),
+        ("backgroundIntervalMs", json!(10_000)),
+        ("windowMinutes", json!(15)),
+        ("historyMinutes", json!(1440)),
+    ] {
+        let mut invalid = values.clone();
+        invalid["monitoring"][key] = value;
+        assert!(update::apply(&previous, json!({"monitoring": invalid["monitoring"]})).is_err());
+        assert!(apply_profile_values(&previous, invalid).is_err());
+    }
 }
 
 #[test]

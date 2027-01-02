@@ -5,7 +5,7 @@ import i18n from "@/i18n/i18n";
 import { deferred, plugin } from "../../../fixtures/plugins";
 const mock = vi.hoisted(() => ({ listen: vi.fn(), inspect: vi.fn() }));
 vi.mock("@tauri-apps/api/webview", () => ({
-  getCurrentWebview: () => ({ onDragDropEvent: mock.listen }),
+  getCurrentWebview: () => ({ onDragDropEvent: mock.listen, listen: mock.listen }),
 }));
 vi.mock("@/lib/api/ipc", () => ({ api: { pluginInspect: mock.inspect }, isTauri: () => true }));
 beforeEach(async () => {
@@ -15,6 +15,44 @@ beforeEach(async () => {
   mock.inspect.mockResolvedValue(plugin);
 });
 describe("native plugin package drops", () => {
+  it("does not inspect a Finder drop over files when the plugin sidebar is at half the coordinates", async () => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    vi.stubGlobal("devicePixelRatio", 2);
+    const { container } = render(
+      <>
+        <aside className="plugins-sidebar">
+          <LocalPluginInstall request={0} />
+        </aside>
+        <main className="sftp-pane" />
+      </>,
+    );
+    const original = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: (x: number) => container.querySelector(x < 300 ? "aside" : "main"),
+    });
+    try {
+      await waitFor(() =>
+        expect(mock.listen).toHaveBeenCalledWith("ui://finder-drop", expect.any(Function)),
+      );
+      const onDrop = mock.listen.mock.calls[0]![1];
+      act(() =>
+        onDrop({
+          payload: {
+            paths: ["/tmp/file.zip"],
+            position: { x: 480, y: 300 },
+            webviewHeight: window.innerHeight,
+          },
+        }),
+      );
+      expect(mock.inspect).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      if (original) Object.defineProperty(document, "elementFromPoint", original);
+      else Reflect.deleteProperty(document, "elementFromPoint");
+    }
+  });
+
   it("ignores hidden sidebars and re-inspects a repeated package drop", async () => {
     const { container, rerender } = render(
       <aside className="plugins-sidebar" hidden>

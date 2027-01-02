@@ -30,8 +30,27 @@ export type ColorRegion =
   | "statusBar"
   | "terminalBackground"
   | "terminalForeground"
-  | "terminalCursor";
+  | "terminalCursor"
+  | "text"
+  | "muted"
+  | "faint"
+  | "border"
+  | "borderStrong"
+  | "elevated"
+  | "raised"
+  | "hover"
+  | "active"
+  | "info"
+  | "success"
+  | "warning"
+  | "error"
+  | "updateAvailable";
 export type ColorOverrides = Partial<Record<ColorRegion, string>>;
+
+export type TerminalPaste =
+  | { kind: "text"; value: string }
+  | { kind: "files" | "partial"; value: string[] }
+  | { kind: "limit" | "unsupported" | "unavailable" | "changed" | "busy" | "cancelled" };
 
 export interface Settings {
   hostList: HostListPreferences;
@@ -103,6 +122,8 @@ export interface Settings {
   terminalCommandSuggestions: boolean;
   terminalCopyOnSelect: boolean;
   terminalApplicationClipboard: boolean;
+  terminalEnhancedClipboard: boolean;
+  terminalClipboardUploadDirectory: string;
   terminalRightClick: TerminalRightClick;
   terminalRenderer: TerminalRenderer;
   fileIconTheme: string;
@@ -124,6 +145,11 @@ export interface Settings {
   editorSpellCheck: boolean;
   editorDraftRecovery: boolean;
   monitorIntervalMs: number;
+  monitorBackground: boolean;
+  monitorMode: "panel" | "keep" | "connection";
+  monitorBackgroundIntervalMs: number;
+  monitorWindowMinutes: number;
+  monitorHistoryMinutes: number;
 }
 
 export type SettingsPatch = Partial<Settings>;

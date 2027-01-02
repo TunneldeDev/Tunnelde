@@ -95,7 +95,7 @@ fn mutable_progress_and_status_do_not_change_cleanup_intent_but_paths_and_owners
     progress.status = "cancelled".into();
     progress.updated_at += 1;
     assert!(Projection::from(&progress) == expected);
-    for variant in 0..7 {
+    for variant in 0..8 {
         let mut changed = original.clone();
         match variant {
             0 => changed.plugin_id = None,
@@ -105,6 +105,7 @@ fn mutable_progress_and_status_do_not_change_cleanup_intent_but_paths_and_owners
             4 => changed.to_session = None,
             5 => changed.remove_source = true,
             6 => changed.overwrite = true,
+            7 => changed.clipboard_upload = !original.clipboard_upload,
             _ => unreachable!(),
         }
         assert!(Projection::from(&changed) != expected);

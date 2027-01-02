@@ -27,6 +27,12 @@ The local preference adapter projects the shared preference schema with a stable
 v1 guarantee. Its plugin adapter remains experimental. Both use the same desktop
 writer; any shared schema change must satisfy the frozen local contract too.
 
+Local v1 projects only the original workbench and terminal region keys in
+`appearance.colors`. A local replacement, including an empty map, replaces just
+those keys and preserves newer text, control and notification colors. Supplying
+an unsupported key fails with `invalid_preferences`. Theme packs and the experimental
+plugin preferences API use the expanded color map.
+
 ## Data and lifetime
 
 Host IDs identify saved records, not authorization grants. Deleting a host ends

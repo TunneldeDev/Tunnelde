@@ -6,6 +6,52 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.16.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.15.0...v2.16.0) - 2027-01-02
+
+### 更新概览 | Highlights
+
+- **forwarding:** match host sidebar workflow
+- **monitor:** keep SSH history across background windows
+- **terminal:** paste clipboard images and files into SSH sessions
+- **appearance:** share configurable update, status and control colors across themes
+- **release:** skip stable promotion for QA-only changes
+
+<details open>
+<summary>详细变更 | Details (15)</summary>
+
+### 新增 | New
+
+- **forwarding:** match host sidebar workflow ([#929](https://github.com/TunneldeDev/Tunnelde/pull/929)) @quyansiyuanwang
+- **monitor:** keep SSH history across background windows ([#930](https://github.com/TunneldeDev/Tunnelde/pull/930)) @quyansiyuanwang
+- **terminal:** paste clipboard images and files into SSH sessions ([#934](https://github.com/TunneldeDev/Tunnelde/pull/934)) @quyansiyuanwang
+- **appearance:** share configurable update, status and control colors across themes ([#938](https://github.com/TunneldeDev/Tunnelde/pull/938)) @quyansiyuanwang
+
+### 修复 | Fix
+
+- **release:** skip stable promotion for QA-only changes ([#924](https://github.com/TunneldeDev/Tunnelde/pull/924)) @quyansiyuanwang
+- **storage:** wait for the previous process during restart ([#926](https://github.com/TunneldeDev/Tunnelde/pull/926)) @quyansiyuanwang
+- **deps-dev:** bump js-yaml from 4.3.2 to 4.3.3 ([#925](https://github.com/TunneldeDev/Tunnelde/pull/925))
+- **statusbar:** distinguish available updates from the installed version ([#928](https://github.com/TunneldeDev/Tunnelde/pull/928)) @quyansiyuanwang
+- **files:** send Finder drops to the folder under the pointer ([#932](https://github.com/TunneldeDev/Tunnelde/pull/932)) @quyansiyuanwang
+- **files:** let folder rows target the current directory during drops ([#933](https://github.com/TunneldeDev/Tunnelde/pull/933)) @quyansiyuanwang
+- **files:** expand current-directory drop feedback and align update accent ([#936](https://github.com/TunneldeDev/Tunnelde/pull/936)) @quyansiyuanwang
+- **files:** keep current-folder drop feedback in the visible list ([#937](https://github.com/TunneldeDev/Tunnelde/pull/937)) @quyansiyuanwang
+
+### 文档 | Docs
+
+- **links:** align public site entry points ([#931](https://github.com/TunneldeDev/Tunnelde/pull/931)) @quyansiyuanwang
+
+### 构建 | Build
+
+- **macos:** restore public upgrade checks for unified vaults ([#923](https://github.com/TunneldeDev/Tunnelde/pull/923)) @quyansiyuanwang
+- notify website after desktop releases ([#935](https://github.com/TunneldeDev/Tunnelde/pull/935)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.15.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.14.0...v2.15.0) - 2026-12-30
 
 ### 更新概览 | Highlights

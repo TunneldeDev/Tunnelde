@@ -14,7 +14,7 @@ import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { useTaskProjection, type createTaskProjection } from "@/lib/panels/models/taskProjection";
 import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import { parentOf } from "@/lib/files/dnd";
-import { transferNeedsReview } from "@/lib/files/transferRecovery";
+import { transferNeedsReview, transferRequiresLiveSource } from "@/lib/files/transferRecovery";
 import { transferEndpoint, transferLocation } from "./transferView";
 import type {
   TransferPromptPlan,
@@ -106,7 +106,7 @@ export function createTransferWindowActions(projection: Projection, showMain: ()
       item.pausing ||
       item.cancelling ||
       item.status === "running" ||
-      (item.pluginId && item.status !== "cleanupPending") ||
+      (transferRequiresLiveSource(item) && item.status !== "cleanupPending") ||
       !item.durable ||
       transferNeedsReview(item.error)
     )
@@ -194,7 +194,7 @@ export function createTransferWindowActions(projection: Projection, showMain: ()
             await emit("sftp://link-review", null);
             break;
           case "pause":
-            if (item.status !== "running" || !item.durable || item.pluginId)
+            if (item.status !== "running" || !item.durable || transferRequiresLiveSource(item))
               throw new Error("plugin.backgroundTasks.actionUnavailable");
             await perform((options) => store.pause(item.id, options));
             break;

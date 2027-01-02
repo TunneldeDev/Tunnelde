@@ -83,6 +83,9 @@ pub(super) fn apply(previous: &Settings, patch: Value) -> AppResult<Settings> {
     }
     let mut next: Settings = serde_json::from_value(base)
         .map_err(|error| AppError::validation(format!("settings.invalid: {error}")))?;
+    if !crate::settings::valid_clipboard_directory(&next.terminal_clipboard_upload_directory) {
+        return Err(AppError::validation("settings.invalid"));
+    }
     next.sanitize();
     next.network.validate()?;
     crate::update::validate_preferences(&next)?;

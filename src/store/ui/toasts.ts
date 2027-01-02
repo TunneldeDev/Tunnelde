@@ -20,7 +20,7 @@ interface ToastStore {
     variant?: ToastVariant,
     action?: Toast["action"],
     details?: DiagnosticEvent,
-  ) => void;
+  ) => string;
   dismiss: (id: string) => void;
   hold: (id: string) => void;
 }
@@ -47,6 +47,7 @@ export const useToasts = create<ToastStore>((set) => ({
         }, LIFETIME_MS),
       );
     }
+    return id;
   },
   hold: (id) => {
     const timer = timers.get(id);

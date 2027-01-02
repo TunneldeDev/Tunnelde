@@ -159,6 +159,46 @@ fn save(value: &str) -> CredentialChange {
 }
 
 #[test]
+fn forwarding_editor_accepts_only_its_own_host_and_group_scope() {
+    Database::in_memory()
+        .unwrap()
+        .with(|conn| {
+            use db::hosts;
+            let main = hosts::create_group(conn, "Main", None)?;
+            let group =
+                hosts::create_group_in_scope(conn, "Private", None, hosts::HostScope::Forwarding)?;
+            let mut input = draft("copy.test");
+            input.group_id = Some(group.id.clone());
+            input.favorite = true;
+            let persist = |id: Option<&str>, scope, draft: &crate::models::HostDraft| {
+                persist_host_scoped(
+                    conn,
+                    id,
+                    draft,
+                    &ConnectionRoute::default(),
+                    None,
+                    scope,
+                    || Ok(()),
+                )
+            };
+            assert!(persist(None, HostScope::Main, &input).is_err());
+            let (copy, _) = persist(None, HostScope::Forwarding, &input)?;
+            assert!(copy.favorite);
+            assert_eq!(copy.group_id.as_deref(), Some(group.id.as_str()));
+            input.group_id = Some(main.id);
+            input.favorite = false;
+            assert!(persist(Some(&copy.id), HostScope::Forwarding, &input).is_err());
+            assert!(persist(Some(&copy.id), HostScope::Main, &input).is_err());
+            let saved = hosts::find_host(conn, &copy.id)?;
+            assert_eq!(saved.group_id, copy.group_id);
+            assert!(saved.favorite);
+            assert!(hosts::list_hosts(conn)?.is_empty());
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[test]
 fn invalid_route_and_cancelled_admission_leave_no_host_or_binding() {
     let db = Database::in_memory().unwrap();
     db.with(|conn| {

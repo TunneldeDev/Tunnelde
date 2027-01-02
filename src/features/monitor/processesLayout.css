@@ -270,7 +270,7 @@
 }
 
 .plugin-output.is-error {
-  border-color: rgba(255, 93, 108, 0.4);
+  border-color: color-mix(in srgb, var(--td-red) 40%, transparent);
   color: var(--td-red);
 }
 

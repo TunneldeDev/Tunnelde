@@ -14,6 +14,7 @@ import { decodeBase64 } from "@/lib/text/base64";
 import { toast } from "@/store/ui/toasts";
 import type { TFunction } from "i18next";
 import type { Dispatch, RefObject, SetStateAction } from "react";
+import { bindTerminalPaste } from "./enhancedClipboard";
 import { bindTerminalClipboard } from "./terminalClipboard";
 import { createTerminalInputWriter } from "./terminalInputWriter";
 import { createTerminalOutputDecoder } from "./terminalOutput";
@@ -55,6 +56,7 @@ export function useTerminalSession({
     copy: () => void;
     copyAndClear: () => void;
     paste: () => void;
+    invalidatePaste: () => void;
     selectAll: () => void;
     hasSelection: () => boolean;
     canPaste: () => boolean;
@@ -89,6 +91,7 @@ export function useTerminalSession({
     let dataListener: { dispose: () => void } | null = null;
     let selectionListener: { dispose: () => void } | null = null;
     let applicationClipboard: { dispose: () => void } | null = null;
+    let pasteBinding: ReturnType<typeof bindTerminalPaste> | undefined;
     let selectionTimer: number | undefined;
     let copiedSelection = "";
     const subscriptions: UnlistenFn[] = [];
@@ -212,6 +215,7 @@ export function useTerminalSession({
           }),
         prepare: async () => {
           checkpointingRef.current = true;
+          pasteBinding?.invalidate();
           suggestions.current?.clear();
           terminalBridge.update({ status: "suspended" });
           await inputWriter.drain();
@@ -262,25 +266,16 @@ export function useTerminalSession({
           instance.focus();
         }
       };
-      const paste = () => {
-        if (disposed || ended) {
-          return;
-        }
-        void (
-          serviceRef.current.native
-            ? serviceRef.current.io.clipboardReadText()
-            : navigator.clipboard.readText()
-        ).then(
-          (text) => {
-            if (!disposed && !ended) {
-              // xterm preserves bracketed-paste mode and normalizes newlines.
-              instance.paste(text);
-              instance.focus();
-            }
-          },
-          () => !disposed && toast(t("terminal.pasteFailed"), "error"),
-        );
-      };
+      pasteBinding = bindTerminalPaste({
+        terminal: instance,
+        element,
+        sessionId,
+        t,
+        services: () => serviceRef.current,
+        live: () => !disposed && !ended && !checkpointingRef.current,
+        active: () => activeRef.current,
+      });
+      const { paste } = pasteBinding;
       clipboardRef.current = {
         copy,
         copyAndClear: () => {
@@ -288,6 +283,7 @@ export function useTerminalSession({
           if (!disposed) instance.clearSelection();
         },
         paste,
+        invalidatePaste: pasteBinding.invalidate,
         selectAll: () => {
           if (!disposed) {
             instance.selectAll();
@@ -347,6 +343,7 @@ export function useTerminalSession({
         if (!serviceRef.current.native || disposed || ended || checkpointingRef.current) {
           return;
         }
+        pasteBinding?.invalidate();
         inputWriter.push(data);
 
         // Raw terminal input includes password prompts and program responses.
@@ -490,6 +487,7 @@ export function useTerminalSession({
       dataListener?.dispose();
       selectionListener?.dispose();
       applicationClipboard?.dispose();
+      pasteBinding?.dispose();
       window.clearTimeout(selectionTimer);
       runtime?.dispose();
       detachBridge?.();

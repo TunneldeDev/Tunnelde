@@ -21,6 +21,7 @@ vi.mock("@/store/ui/dialogs", () => ({ useDialogs: denied.store }));
 vi.mock("@/store/session/ssh", () => ({ useSsh: denied.store }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: denied.read }));
 vi.mock("@/components/layout/panels/WorkbenchPanel", () => ({
+  useWorkbenchPanel: () => null,
   PanelHeader: () => <header>Forwarding</header>,
 }));
 
@@ -119,7 +120,7 @@ it("keeps loading and unavailable host states explicit", () => {
   expect(screen.getByRole("status")).toHaveProperty("textContent", "Loading");
   view.rerender(<ForwardingPanelView {...props} hostsLoading={false} />);
   expect(screen.getByText("No forwarding hosts")).toBeTruthy();
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Server/ })).toBeNull();
 });
 
 it("renders owner supplied errors as text", () => {

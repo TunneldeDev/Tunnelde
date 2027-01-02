@@ -3,7 +3,7 @@
 [English](../../en-us/guide/plugins.md) · [插件开发详细指南](../development/plugins/README.md)
 
 Tunnelde 支持独立分发的扩展，扩展可以提供命令、视图、主题、文件图标和预览等能力。
-可以在插件市场浏览扩展，也可以在插件侧栏从本地文件夹或 ZIP 安装。每个扩展会说明
+可以在[插件市场](https://plugins.tunnelde.dev/zh-cn/)浏览扩展，也可以在插件侧栏从本地文件夹或 ZIP 安装。每个扩展会说明
 自身能力、所需的软件版本和权限；市场中的扩展会随时间变化。
 已安装扩展可以临时禁用，无需卸载。
 
@@ -20,8 +20,8 @@ Tunnelde 支持独立分发的扩展，扩展可以提供命令、视图、主�
 
 ## 面向宿主开发
 
-[插件市场仓库](https://github.com/TunneldeDev/tunnelde-hub)提供 SDK、TypeScript
-声明和生成的方法目录。插件清单包含 `apiVersion`，也可以声明 `engines.tunnelde`
+[SDK 文档](https://docs.tunnelde.dev/zh-cn/sdk/)提供开发指南和示例，[SDK 仓库](https://github.com/TunneldeDev/Tunnelde-plugin-sdk)提供
+TypeScript 声明和生成的方法目录。插件清单包含 `apiVersion`，也可以声明 `engines.tunnelde`
 版本范围；宿主运行前会检查两者。`api.describe` 可查询当前宿主的方法，调用时仍需
 遵守权限和审批要求。
 

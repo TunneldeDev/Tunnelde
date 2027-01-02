@@ -175,6 +175,13 @@ export function createTerminalViewBinding(
         await action({ operation: "disconnect" });
       },
       clipboardReadText: () => action<string>({ operation: "clipboardRead" }),
+      clipboardPasteTerminal: async (id) => {
+        identity(id);
+        const owner = owned();
+        const result = await client.terminals.paste(owner);
+        if (owned().generation !== owner.generation) throw new Error("panel.window.staleOwner");
+        return result;
+      },
       clipboardWriteText: async (text) => {
         await action({ operation: "clipboardWrite", text });
       },

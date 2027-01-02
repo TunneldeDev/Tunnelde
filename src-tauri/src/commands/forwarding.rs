@@ -1,14 +1,22 @@
 //! Native IPC adapter for the forwarding domain. Keep command names and wire DTOs compatible.
 use crate::{
     error::AppResult,
+    models::{Group, GroupInput},
     plugins::forwarding::Origin,
     services::forwarding::{
         self,
         automation::{self, ConfiguredInfo, ConfiguredRule, Options},
         contract::ForwardRule,
     },
+    services::hosts,
+    state::AppState,
 };
 use tauri::{AppHandle, State};
+
+#[tauri::command]
+pub async fn forwarding_hosts_snapshot(app: AppHandle) -> AppResult<hosts::Snapshot> {
+    hosts::read::forwarding_snapshot(&app).await
+}
 
 #[tauri::command]
 pub fn forwarding_hosts_list(
@@ -28,10 +36,81 @@ pub fn forwarding_hosts_reorder(
 
 #[tauri::command]
 pub fn forwarding_host_import(
+    app: AppHandle,
     state: State<'_, crate::state::AppState>,
     host_id: String,
 ) -> AppResult<crate::models::Host> {
-    crate::services::hosts::import_forwarding_host(&state.db, &host_id)
+    let host = crate::services::hosts::import_forwarding_host(&state.db, &host_id)?;
+    crate::services::hosts::publish_forwarding_changed(&app);
+    Ok(host)
+}
+
+#[tauri::command]
+pub fn forwarding_host_delete(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<()> {
+    hosts::service(&app, &state).delete_forwarding(&id)
+}
+
+#[tauri::command]
+pub fn forwarding_host_move(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    group_id: Option<String>,
+    favorite: bool,
+    ids: Vec<String>,
+) -> AppResult<()> {
+    hosts::service(&app, &state).move_forwarding_host(&id, group_id.as_deref(), favorite, &ids)
+}
+
+#[tauri::command]
+pub fn forwarding_host_favorite(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    favorite: bool,
+) -> AppResult<()> {
+    hosts::service(&app, &state).favorite_forwarding_host(&id, favorite)
+}
+
+#[tauri::command]
+pub fn forwarding_host_group_create(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    input: GroupInput,
+) -> AppResult<Group> {
+    hosts::service(&app, &state).create_forwarding_group(input)
+}
+
+#[tauri::command]
+pub fn forwarding_host_group_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    input: GroupInput,
+) -> AppResult<Group> {
+    hosts::service(&app, &state).update_forwarding_group(&id, input)
+}
+
+#[tauri::command]
+pub fn forwarding_host_group_delete(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<()> {
+    hosts::service(&app, &state).delete_forwarding_group(&id)
+}
+
+#[tauri::command]
+pub fn forwarding_host_groups_reorder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> AppResult<()> {
+    hosts::service(&app, &state).reorder_forwarding_groups(&ids)
 }
 
 #[tauri::command]

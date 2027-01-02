@@ -1,6 +1,5 @@
 use super::*;
-use russh_sftp::{client::SftpSession, protocol::StatusCode};
-use std::{future::Future, path::Path};
+use std::path::Path;
 
 pub(super) fn local(path: &Path) -> AppResult<()> {
     let builder = &mut std::fs::DirBuilder::new();
@@ -28,37 +27,7 @@ pub(super) fn local(path: &Path) -> AppResult<()> {
     Ok(())
 }
 
-pub(super) async fn remote(
-    sftp: &SftpSession,
-    path: &str,
-    private: bool,
-    create: impl Future<Output = AppResult<()>>,
-) -> AppResult<()> {
-    let valid = |metadata: &russh_sftp::protocol::FileAttributes| {
-        metadata.is_dir()
-            && !metadata.is_symlink()
-            && (!private
-                || metadata
-                    .permissions
-                    .is_some_and(|mode| mode & 0o777 == 0o700))
-    };
-    match sftp.symlink_metadata(path).await {
-        Ok(metadata) if valid(&metadata) => Ok(()),
-        Ok(_) => Err(failed("sftp.typeConflict")),
-        Err(russh_sftp::client::error::Error::Status(status))
-            if status.status_code == StatusCode::NoSuchFile =>
-        {
-            // Even an acknowledged MKDIR must establish the requested privacy
-            // before any retained file leaves its original protected parent.
-            let result = create.await;
-            match sftp.symlink_metadata(path).await {
-                Ok(metadata) if valid(&metadata) => Ok(()),
-                _ => result.and(Err(failed("sftp.typeConflict"))),
-            }
-        }
-        Err(error) => Err(crate::ssh::files::map_sftp(error)),
-    }
-}
+pub(super) use crate::ssh::files::mutations::private_directory::ensure as remote;
 
 #[cfg(test)]
 mod tests;

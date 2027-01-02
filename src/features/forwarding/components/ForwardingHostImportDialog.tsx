@@ -1,14 +1,28 @@
 import { useTranslation } from "react-i18next";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
+import { HostSearch } from "@/components/layout/hosts/HostSearch";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { Button } from "@/components/ui/form/Button";
 import { hostSubtitle } from "@/lib/text/format";
 import type { Host } from "@/lib/api/types";
 import { presentError } from "@/lib/api/errors";
-import "../forwarding-panel.css";
+import { HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
+import {
+  matchesSearch,
+  matchesSearchNumberPrefix,
+  parseSearchQuery,
+  searchFilterPrefix,
+  searchText,
+} from "@/lib/search/query";
+import "./forwarding-host-import.css";
 
 type ImportableHost = Pick<Host, "id" | "name" | "host" | "port" | "username">;
+
+const searchFields = HOST_SEARCH_FIELDS.filter(({ key }) =>
+  ["host", "name", "user", "port"].includes(key),
+);
+const searchHint = searchFields.map(({ key }) => searchFilterPrefix(key)).join(" · ");
 
 export function ForwardingHostImportDialog({
   hosts,
@@ -20,12 +34,41 @@ export function ForwardingHostImportDialog({
   onImport: (hostIds: readonly string[]) => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const [selected, setSelected] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState(() => new Set<string>());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pending = useRef(false);
-  const selectedIds = hosts.filter((host) => selected.includes(host.id)).map((host) => host.id);
-  const allSelected = hosts.length > 0 && selectedIds.length === hosts.length;
+  const filtering = !!query.trim();
+  const visible = useMemo(() => {
+    if (!filtering) return hosts;
+    const parsed = parseSearchQuery(query, searchFields);
+    return hosts.filter((host) =>
+      matchesSearch(parsed, [host.name, host.host, host.username, host.port].join("\n"), {
+        name: (value) => searchText(host.name).includes(value),
+        host: (value) => searchText(host.host).includes(value),
+        user: host.username,
+        port: (value) => matchesSearchNumberPrefix(host.port, value),
+      }),
+    );
+  }, [filtering, hosts, query]);
+  const selectedIds = hosts.filter((host) => selected.has(host.id)).map((host) => host.id);
+  const allVisibleSelected = visible.length > 0 && visible.every((host) => selected.has(host.id));
+  const selectLabel = allVisibleSelected
+    ? t(filtering ? "hostTransfer.deselectVisible" : "hostTransfer.clearSelection")
+    : t(filtering ? "hostTransfer.selectVisible" : "storage.selectAll");
+
+  const updateSelection = (ids: readonly string[], checked: boolean) => {
+    if (pending.current) return;
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const id of ids) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  };
   const submit = async () => {
     if (pending.current || !selectedIds.length) return;
     pending.current = true;
@@ -41,6 +84,7 @@ export function ForwardingHostImportDialog({
       setBusy(false);
     }
   };
+
   return (
     <Dialog
       open
@@ -53,10 +97,15 @@ export function ForwardingHostImportDialog({
         <>
           <Button
             variant="ghost"
-            disabled={busy || !hosts.length}
-            onClick={() => setSelected(allSelected ? [] : hosts.map((host) => host.id))}
+            disabled={busy || !visible.length}
+            onClick={() =>
+              updateSelection(
+                visible.map((host) => host.id),
+                !allVisibleSelected,
+              )
+            }
           >
-            {allSelected ? t("hostTransfer.clearSelection") : t("storage.selectAll")}
+            {selectLabel}
           </Button>
           <Button variant="ghost" disabled={busy} onClick={onClose}>
             {t("common.cancel")}
@@ -74,21 +123,28 @@ export function ForwardingHostImportDialog({
       }
     >
       <p className="forwarding-import__hint">{t("forward.importHint")}</p>
-      {hosts.length ? (
+      {hosts.length > 0 && (
+        <fieldset className="forwarding-import__search" disabled={busy}>
+          <HostSearch
+            query={query}
+            onChange={(value) => {
+              if (!pending.current) setQuery(value);
+            }}
+            fields={searchFields}
+            placeholder={t("sidebar.search")}
+            hint={searchHint}
+          />
+        </fieldset>
+      )}
+      {visible.length ? (
         <div className="forwarding-import__list" aria-busy={busy}>
-          {hosts.map((host) => (
+          {visible.map((host) => (
             <label key={host.id} className="forwarding-import__item">
               <input
                 type="checkbox"
-                checked={selected.includes(host.id)}
+                checked={selected.has(host.id)}
                 disabled={busy}
-                onChange={(event) =>
-                  setSelected((current) =>
-                    event.target.checked
-                      ? [...current, host.id]
-                      : current.filter((id) => id !== host.id),
-                  )
-                }
+                onChange={(event) => updateSelection([host.id], event.target.checked)}
               />
               <span className="forwarding-import__identity">
                 <strong>{host.name}</strong>
@@ -98,7 +154,9 @@ export function ForwardingHostImportDialog({
           ))}
         </div>
       ) : (
-        <p className="forwarding-import__empty">{t("forward.noAvailableHosts")}</p>
+        <p className="forwarding-import__empty" role="status">
+          {t(hosts.length ? "sidebar.noResults" : "forward.noAvailableHosts")}
+        </p>
       )}
       {error ? (
         <p className="td-field__error" role="alert">

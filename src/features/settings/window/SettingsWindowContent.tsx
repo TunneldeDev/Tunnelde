@@ -103,9 +103,10 @@ function composition(
         services={{
           update: method("preference"),
           updatesBusy: data.page.updatesBusy,
-          useViewState: useSettingsControlState,
-          renderColors: (settings) => (
+          ...capture,
+          renderColors: (settings, matches) => (
             <RegionColorsView
+              matches={matches}
               settings={settings}
               plugins={data.plugins}
               services={{

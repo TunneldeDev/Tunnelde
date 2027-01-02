@@ -150,22 +150,19 @@ pub struct PluginApplicationIcon {
 
 impl PluginTheme {
     fn valid(&self) -> bool {
+        use crate::settings::{is_color_region, is_hex_color};
+
         valid_id(&self.id)
             && !self.name.trim().is_empty()
             && self.name.len() <= 120
             && matches!(self.appearance.as_str(), "light" | "dark")
-            && self.accent.as_deref().is_none_or(hex_color)
+            && self.accent.as_deref().is_none_or(is_hex_color)
             && !self.colors.is_empty()
-            && self.colors.iter().all(|(key, value)| {
-                crate::settings::COLOR_REGIONS.contains(&key.as_str()) && hex_color(value)
-            })
+            && self
+                .colors
+                .iter()
+                .all(|(key, value)| is_color_region(key) && is_hex_color(value))
     }
-}
-
-fn hex_color(value: &str) -> bool {
-    value.len() == 7
-        && value.starts_with('#')
-        && value.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

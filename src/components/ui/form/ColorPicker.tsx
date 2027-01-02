@@ -70,7 +70,8 @@ function ColorPickerPanel({
 }: ColorPickerProps & { onClose: () => void }) {
   const { t } = useTranslation();
   const initial = resolveColor(value, presets);
-  const [choice, setChoice] = useState(value);
+  // Opening an inherited color must not turn it into a fixed override.
+  const [choice, setChoice] = useState<string | null>(null);
   const [hsv, setHsv] = useState<Hsv>(() => rgbToHsv(hexToRgb(initial)));
   const [hexDraft, setHexDraft] = useState(initial);
   const [rgbDraft, setRgbDraft] = useState(() => {
@@ -87,6 +88,7 @@ function ColorPickerPanel({
     previewCallback.current = onPreview;
   }, [onPreview]);
   useEffect(() => {
+    if (choice === null) return;
     const frame = requestAnimationFrame(() => previewCallback.current?.(choice));
     return () => cancelAnimationFrame(frame);
   }, [choice]);
@@ -158,7 +160,7 @@ function ColorPickerPanel({
             disabled={invalid !== null}
             onClick={() => {
               if (resetToDefault && onReset) onReset();
-              else onChange(choice);
+              else if (choice !== null) onChange(choice);
               onClose();
             }}
           >
@@ -295,7 +297,7 @@ function ColorPickerPanel({
                 type="button"
                 key={preset.value}
                 aria-label={preset.label}
-                aria-pressed={choice === preset.value}
+                aria-pressed={(choice ?? value) === preset.value}
                 style={{ background: preset.color }}
                 onClick={() => choose(preset.value)}
               />
