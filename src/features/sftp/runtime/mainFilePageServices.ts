@@ -123,9 +123,9 @@ export const mainFilePageServices: FilePageServices = {
   shortcutCandidates: scopedShortcutCandidates,
   openLatestLog: () => api.openLatestLog(),
   revealLocalPath: (path) => api.revealLocalPath(path),
-  async onNativeDrop(receive) {
+  async onNativeDrop(receive, hover) {
     if (!isTauri()) return () => {};
-    return onNativeFileDrop(useSettings.getState().info?.os, receive);
+    return onNativeFileDrop(useSettings.getState().info?.os, receive, hover);
   },
   FileBrowserSurface,
   FileRemoteDialog,

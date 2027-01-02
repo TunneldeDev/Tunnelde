@@ -1,3 +1,4 @@
+import type { NativeFileHover } from "@/lib/events/nativeDrop";
 import type { bindShortcutProvider, scopedShortcutCandidates } from "@/lib/keyboard/routing";
 import type { FileEntry, FsSource, Host, Settings, SshSession } from "@/lib/api/types";
 import type { FileSystem } from "@/lib/files/fs";
@@ -104,7 +105,10 @@ export interface FilePageServices {
   shortcutCandidates: typeof scopedShortcutCandidates;
   openLatestLog(): Promise<void>;
   revealLocalPath(path: string): Promise<void>;
-  onNativeDrop(receive: (paths: string[], x: number, y: number) => void): Promise<() => void>;
+  onNativeDrop(
+    receive: (paths: string[], x: number, y: number) => void,
+    hover?: (position: NativeFileHover | null) => void,
+  ): Promise<() => void>;
   FileBrowserSurface: typeof FileBrowserSurface;
   FileRemoteDialog: typeof FileRemoteDialog;
 }

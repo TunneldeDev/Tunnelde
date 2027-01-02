@@ -672,6 +672,22 @@ source and target location actions that open their captured parent directory thr
 the shared file pane.
 
 
+### File drop destinations
+
+In the main and independent file browsers, dragging items over a folder shows two
+zones. The left two thirds of the visible row target the named folder. The right
+third, including the divider, targets the directory shown in that pane or column.
+Files and empty list space also target that directory. The split follows the
+visible width when the pane is narrow or scrolled. Tree navigation, breadcrumbs,
+headers, busy listings and stale rows cannot receive drops.
+
+The selected zone has a check and a highlighted border. The live status shows
+the operation and destination path, keeping the end visible in narrow panes.
+A prohibition icon and message identify unchanged or recursive destinations.
+Same-filesystem drops move eligible items. Transfers between filesystems and
+drops from the operating system copy them. Leaving the list or cancelling clears
+the preview.
+
 ### File transfer conflicts
 
 The file browser uses the shared confirmation dialog for matching destination names

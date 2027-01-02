@@ -282,22 +282,45 @@ fn finder_drop(
     }
 }
 
+#[cfg(any(target_os = "macos", test))]
+fn finder_event(
+    event: &tauri::DragDropEvent,
+    frame: tauri::Size,
+    scale: f64,
+) -> (&'static str, Option<FinderDrop<'_>>) {
+    use tauri::DragDropEvent::*;
+
+    // Keep drop-only consumers (including plugin installation) off the hover channel.
+    match event {
+        Drop { paths, position } => (
+            "ui://finder-drop",
+            Some(finder_drop(paths, *position, frame, scale)),
+        ),
+        Enter { paths, position } => (
+            "ui://finder-hover",
+            Some(finder_drop(paths, *position, frame, scale)),
+        ),
+        Over { position } => (
+            "ui://finder-hover",
+            Some(finder_drop(&[], *position, frame, scale)),
+        ),
+        _ => ("ui://finder-hover", None),
+    }
+}
+
 #[cfg(target_os = "macos")]
 pub(crate) fn emit_finder_drop(window: &tauri::Window, event: &WindowEvent) -> tauri::Result<()> {
     use tauri::{Emitter, EventTarget};
 
-    let WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, position }) = event else {
+    let WindowEvent::DragDrop(drag) = event else {
         return Ok(());
     };
     let Some(view) = window.get_webview_window(window.label()) else {
         return Ok(());
     };
     let frame = view.as_ref().bounds()?.size;
-    window.emit_to(
-        EventTarget::webview(window.label()),
-        "ui://finder-drop",
-        finder_drop(paths, *position, frame, window.scale_factor()?),
-    )
+    let (name, payload) = finder_event(drag, frame, window.scale_factor()?);
+    window.emit_to(EventTarget::webview(window.label()), name, payload)
 }
 
 /// macOS keeps the app alive after the window closes; Windows and Linux
