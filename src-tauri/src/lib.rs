@@ -122,6 +122,12 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             use tauri::Manager;
+            #[cfg(target_os = "macos")]
+            diagnostics::failure::observe_tauri(
+                "window",
+                "finderDrop",
+                window::emit_finder_drop(window, event),
+            );
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Focused(_)) {
                 platform::panel_windows::native::native_event(
                     window.app_handle(),

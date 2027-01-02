@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Button } from "@/components/ui/form/Button";
 import { Dialog } from "@/components/ui/overlay/Dialog";
 import { api, isTauri } from "@/lib/api/ipc";
 import { presentError } from "@/lib/api/errors";
+import { onNativeFileDrop } from "@/lib/events/nativeDrop";
 import { supportsManifestVersion } from "@/lib/plugins/activation/compatibility";
 import { usePlugins } from "@/store/plugins";
+import { useSettings } from "@/store/preferences/settings";
 import { toast } from "@/store/ui/toasts";
 
 const MAX_FRONTEND_BYTES = 32 * 1024 * 1024;
@@ -56,25 +57,16 @@ export function LocalPluginInstall({ request }: { request: number }) {
     if (!isTauri()) return;
     let alive = true;
     let unlisten: (() => void) | undefined;
-    void getCurrentWebview()
-      .onDragDropEvent((e) => {
-        if (
-          e.payload.type !== "drop" ||
-          lock.current ||
-          anchor.current?.parentElement?.closest("[hidden]")
-        )
-          return;
-        const hit = document.elementFromPoint(
-          e.payload.position.x / window.devicePixelRatio,
-          e.payload.position.y / window.devicePixelRatio,
-        );
-        if (!hit?.closest(".plugins-sidebar,.plugins-browser,.plugin-install-dialog")) return;
-        const first = e.payload.paths[0];
-        if (first) {
-          choose(first);
-          setOpen(true);
-        }
-      })
+    void onNativeFileDrop(useSettings.getState().info?.os, (paths, x, y) => {
+      if (lock.current || anchor.current?.parentElement?.closest("[hidden]")) return;
+      const hit = document.elementFromPoint(x, y);
+      if (!hit?.closest(".plugins-sidebar,.plugins-browser,.plugin-install-dialog")) return;
+      const first = paths[0];
+      if (first) {
+        choose(first);
+        setOpen(true);
+      }
+    })
       .then((fn) => {
         if (alive) unlisten = fn;
         else fn();

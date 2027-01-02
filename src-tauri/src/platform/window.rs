@@ -257,6 +257,49 @@ fn apply_window_title_bar_style(window: &tauri::WebviewWindow, style: &str) -> A
     Ok(())
 }
 
+#[cfg(any(target_os = "macos", test))]
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FinderDrop<'a> {
+    paths: &'a [std::path::PathBuf],
+    position: tauri::PhysicalPosition<f64>,
+    webview_height: f64,
+}
+
+/// Wry flips AppKit's point against the full WKWebView frame. The DOM viewport
+/// can start below the title bar, so send that frame height with the drop.
+#[cfg(any(target_os = "macos", test))]
+fn finder_drop(
+    paths: &[std::path::PathBuf],
+    position: tauri::PhysicalPosition<f64>,
+    frame: tauri::Size,
+    scale: f64,
+) -> FinderDrop<'_> {
+    FinderDrop {
+        paths,
+        position,
+        webview_height: frame.to_logical::<f64>(scale).height,
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn emit_finder_drop(window: &tauri::Window, event: &WindowEvent) -> tauri::Result<()> {
+    use tauri::{Emitter, EventTarget};
+
+    let WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, position }) = event else {
+        return Ok(());
+    };
+    let Some(view) = window.get_webview_window(window.label()) else {
+        return Ok(());
+    };
+    let frame = view.as_ref().bounds()?.size;
+    window.emit_to(
+        EventTarget::webview(window.label()),
+        "ui://finder-drop",
+        finder_drop(paths, *position, frame, window.scale_factor()?),
+    )
+}
+
 /// macOS keeps the app alive after the window closes; Windows and Linux
 /// quit unless the user opted into the tray.
 pub fn install_close_handler(app: &AppHandle) {
