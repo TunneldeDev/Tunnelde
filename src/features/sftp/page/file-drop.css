@@ -45,6 +45,37 @@
   white-space: nowrap;
 }
 
+.sftp-drop-current {
+  position: absolute;
+  inset-block: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  overflow: hidden;
+  padding-inline: 8px;
+  border-inline: 1px solid var(--drop-color, var(--td-accent));
+  background: color-mix(in srgb, var(--drop-color, var(--td-accent)) 22%, var(--td-panel));
+  color: var(--td-text);
+  font-weight: 600;
+  pointer-events: none;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sftp-drop-current[data-effect="none"] {
+  --drop-color: var(--td-red);
+}
+.sftp-drop-current svg {
+  flex: none;
+  color: var(--drop-color, var(--td-accent));
+}
+.sftp-drop-current > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 @container (max-width: 380px) {
   .sftp-drop-zones > span {
     gap: 2px;
