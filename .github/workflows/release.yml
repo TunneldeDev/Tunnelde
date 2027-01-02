@@ -2,6 +2,10 @@ name: Release
 
 on:
   workflow_call:
+    secrets:
+      WEBSITE_DISPATCH_TOKEN:
+        description: Fine-grained token with Contents write on TunneldeDev/Tunnelde-web only
+        required: false
     inputs:
       existing_tag:
         description: Immutable stable or beta draft tag to build and publish
@@ -387,6 +391,8 @@ jobs:
         needs.cross-macos.result == 'success' && needs.package-macos.result == 'success') ||
        (needs.prepare.outputs.macos_matrix == '[]' &&
         needs.cross-macos.result == 'skipped' && needs.package-macos.result == 'skipped'))
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -400,6 +406,10 @@ jobs:
           ref: ${{ github.workflow_sha }}
           path: .release-tools
           persist-credentials: false
+
+      - name: Resolve immutable release source
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -446,3 +456,27 @@ jobs:
             const {publishRelease} = await import(`${process.env.GITHUB_WORKSPACE}/.release-tools/scripts/release/publishing/releases.mjs`);
             await publishRelease({github, context, tag: process.env.RELEASE_TAG});
             await core.summary.addHeading(`Published ${process.env.RELEASE_TAG}`).addRaw('All desktop assets, signatures and updater metadata passed validation.').write();
+
+  notify-web:
+    name: Notify website of published desktop release
+    needs: [prepare, updater]
+    if: needs.updater.result == 'success' && needs.prepare.outputs.tag != ''
+    continue-on-error: true
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Send release notification
+        env:
+          WEBSITE_DISPATCH_TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+          SOURCE_REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ needs.updater.outputs.source_sha }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: node scripts/release/notify-website.mjs

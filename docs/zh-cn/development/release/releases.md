@@ -13,6 +13,10 @@
 5. 开发批次完成后，将生成的发布 PR 标为 **Ready for review**。审查版本及 CHANGELOG，等待其准确 head 的完整 CI 通过，然后使用 **Create a merge commit** 合并到 `main`。**Stable release** 复核已审查的父提交和文件树，不重复运行 CI，为准确的合并提交打标签；**Publish version** 构建 Windows、Linux、Apple Silicon 和 Intel macOS 安装包。
 6. 所有构建先共享一个暂存草稿。全部桌面资源、签名及 `latest.json` 验证成功后才公开。标题使用完整版本标签，例如 `v0.28.0-beta.3` 或 `v0.27.1`。Beta 固定使用 `prerelease: true` 和 `make_latest: false`；稳定版使用 `/releases/latest/`，恢复较旧稳定版本不能将该指针倒退。历史 Release 和不可变标签保留。
 7. 准备稳定标签后，刷新开发自动化以处理推进后累积的工作；没有新变更时不会创建重复发布 PR。
+8. 桌面端公开发布后，发布工作流会向 `TunneldeDev/Tunnelde-web` 发送带有准确标签提交的
+   `desktop-release` repository dispatch。请在 `TunneldeDev/Tunnelde` 配置可选的
+   `WEBSITE_DISPATCH_TOKEN` 仓库密钥，并将细粒度令牌限制为 `TunneldeDev/Tunnelde-web` 的
+   **Contents: write**。未配置密钥时发布仍会成功，网站定时核对继续作为兜底。
 
 <a id="rule-release-promotion"></a>
 
