@@ -28,6 +28,7 @@ fn window_control_permissions_cannot_be_used_to_escalate_application_authority()
         "forwarding_group_remove",
         "forwarding_start_managed",
         "clipboard_read_text",
+        "clipboard_paste_terminal",
         "plugin_frontend_open",
         "plugin_frontend_view_open",
         "plugin_frontend_ready",

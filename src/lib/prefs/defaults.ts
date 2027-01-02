@@ -6,6 +6,11 @@ export const MONO_FONT_SIZE_MAX = 32;
 export const UI_FONT_SIZE_MIN = 11;
 export const UI_FONT_SIZE_MAX = 20;
 
+export const TERMINAL_CLIPBOARD_DEFAULTS = {
+  terminalEnhancedClipboard: true,
+  terminalClipboardUploadDirectory: "/tmp/tunnelde-clipboard",
+} as const;
+
 export const MONITOR_DEFAULTS = {
   monitorBackground: true,
   monitorMode: "panel",
@@ -69,6 +74,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     terminalCommandSuggestions: true,
     terminalCopyOnSelect: false,
     terminalApplicationClipboard: true,
+    ...TERMINAL_CLIPBOARD_DEFAULTS,
     terminalRightClick: "menu",
     terminalRenderer: "auto",
     fileIconTheme: "auto",

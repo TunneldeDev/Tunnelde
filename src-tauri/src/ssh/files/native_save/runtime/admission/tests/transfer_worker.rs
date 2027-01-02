@@ -24,6 +24,7 @@ pub(super) fn task(destination: &SessionIdentity) -> TransferTask {
         remove_source: false,
         overwrite: false,
         plugin_id: None,
+        clipboard_upload: false,
     }
 }
 

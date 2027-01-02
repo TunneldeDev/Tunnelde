@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { useSettings } from "@/store/preferences/settings";
+import { useBackgroundGuard, useViewState } from "@/lib/session/workspace/viewState";
 import { useUpdates } from "@/store/updates";
 import { RegionColors } from "../appearance/RegionColors";
 import { FileIconThemeSetting } from "../appearance/FileIconThemeSetting";
@@ -18,6 +19,10 @@ export function PreferenceRow(props: PreferenceRowProps) {
       services={{
         update,
         updatesBusy,
+        ...(props.definition.kind === "clipboardDirectory" && {
+          useViewState,
+          useBusyGuard: useBackgroundGuard,
+        }),
         renderColors: (settings) => <RegionColors settings={settings} />,
         renderFileIcons: (props) => <FileIconThemeSetting {...props} />,
         renderApplicationIcons: (props) => <ApplicationIconSetting {...props} />,

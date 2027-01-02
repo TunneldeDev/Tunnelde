@@ -266,3 +266,33 @@ async fn unsupported_terminal_provider_blocks_outgoing_moves_but_never_blocks_re
         .prepare("target", &target, &remote, MAIN, Value::Null, now)
         .is_ok());
 }
+
+#[tokio::test]
+async fn paste_only_accepts_a_lease_without_arbitrary_paths_session_or_bytes() {
+    let (mut registry, main, target, _, lease, _receiver) = fixture();
+    let input = json!({"action":"paste", "lease": lease});
+    assert!(matches!(
+        serde_json::from_value::<Request>(input.clone()),
+        Ok(Request::Paste { .. })
+    ));
+    for key in [
+        "sessionId",
+        "path",
+        "fromPath",
+        "toPath",
+        "bytes",
+        "overwrite",
+        "removeSource",
+    ] {
+        let mut forged = input.clone();
+        forged[key] = json!("not allowed");
+        assert!(serde_json::from_value::<Request>(forged).is_err());
+    }
+    assert!(registry.begin_terminal("target", &target, &lease).is_err());
+    let (source, id) = registry.begin_terminal(MAIN, &main, &lease).unwrap();
+    assert_eq!(
+        lease.panel_id,
+        format!("terminal:{}", source.endpoint.session_id)
+    );
+    registry.finish_native_action(&lease.panel_id, &id);
+}

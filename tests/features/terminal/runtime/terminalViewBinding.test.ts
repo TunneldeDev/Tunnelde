@@ -54,6 +54,7 @@ function fixture(staged = false, restored = false) {
     terminals: {
       attach: vi.fn().mockResolvedValue(vi.fn()),
       detach: vi.fn().mockResolvedValue(7),
+      paste: vi.fn().mockResolvedValue({ kind: "text", value: "hello" }),
       write: vi.fn().mockResolvedValue(undefined),
       resize: vi.fn().mockResolvedValue(undefined),
     },
@@ -216,4 +217,18 @@ it("reads suggestions through the current lease without forwarding host or limit
   const pending = read("h1");
   useWindowViews.setState({ entries: new Map() });
   await expect(pending).rejects.toThrow("staleOwner");
+});
+
+it("admits clipboard paste only on the current PTY and discards a stale result", async () => {
+  const { binding, client, lease, id, record } = fixture();
+  const paste = binding.services.io.clipboardPasteTerminal;
+  await expect(paste("s2")).rejects.toThrow("staleOwner");
+  expect(client.terminals.paste).not.toHaveBeenCalled();
+  const pending = paste("s1");
+  expect(client.terminals.paste).toHaveBeenCalledExactlyOnceWith(lease);
+  useWindowViews.setState({
+    entries: new Map([[id, { ...record, lease: { ...lease, generation: 3 } }]]),
+  });
+  await expect(pending).rejects.toThrow("staleOwner");
+  expect(client.action).not.toHaveBeenCalled();
 });

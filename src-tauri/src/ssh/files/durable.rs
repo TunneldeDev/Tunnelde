@@ -37,6 +37,9 @@ pub struct DurableTransfer {
     /// Attribution only, never an authorization to resume a former runtime.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugin_id: Option<String>,
+    /// The worker owns a temporary clipboard snapshot, never a user-editable source.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub clipboard_upload: bool,
     /// An independently retained MKDIR receipt; never a resumable data transfer.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub retained_creation: bool,
@@ -84,30 +87,7 @@ pub struct DurableTransfer {
     pub updated_at: i64,
 }
 
-impl DurableTransfer {
-    pub(super) fn require_user_control(&self) -> AppResult<()> {
-        if self.retained_creation {
-            return Err(AppError::validation("sftp.retainedCreationUnknown"));
-        }
-        if self.plugin_id.is_some() {
-            return Err(AppError::validation("sftp.pluginTransferNotResumable"));
-        }
-        Ok(())
-    }
-
-    fn retire_plugin_runtime(&mut self, active: bool) -> bool {
-        if self.plugin_id.is_some()
-            && !active
-            && matches!(self.status.as_str(), "running" | "paused" | "cancelling")
-        {
-            self.status = "cleanupPending".into();
-            self.error = Some("sftp.pluginTransferInterrupted".into());
-            self.updated_at = crate::models::now_ms();
-            return true;
-        }
-        false
-    }
-}
+mod controls;
 pub struct Journal;
 
 // Progress/completion writers may hold a snapshot from before a live limit
@@ -356,7 +336,7 @@ fn set_cleanup_dismissed(
         management::restore(conn, id)?;
         return Ok(());
     }
-    if row.retire_plugin_runtime(false) {
+    if row.retire_inactive_source(false) {
         row.cleanup_dismissed = dismissed;
         return write_row(conn, &row);
     }
@@ -468,7 +448,8 @@ pub async fn durable_transfer_list(app: AppHandle) -> AppResult<Vec<DurableTrans
     for row in &mut rows {
         row.skipped_links = super::links::skipped(&app, &row.id)?;
         let active = app.state::<AppState>().transfers.is_active(&row.id);
-        row.retire_plugin_runtime(active);
+        row.retire_inactive_source(active);
+        row.hide_snapshot_path();
         if row.status == "running" && !active {
             row.error = Some("sftp.restartRecovery".into());
         }
@@ -498,7 +479,7 @@ pub async fn durable_transfer_clear(
     // Reserve the same registry entry as resume so cleanup and writing cannot race.
     let state = app.state::<AppState>();
     let _reservation = state.transfers.reserve_cleanup(&id)?;
-    async {
+    let mut result = async {
         // Finish local terminal projection before deciding whether disposal
         // requires remote work. Never infer it from a mutable status string.
         for terminal in state.native_saves.transfer_terminals().await? {
@@ -552,7 +533,11 @@ pub async fn durable_transfer_clear(
             }
         }
     }
-    .await
+    .await?;
+    if let Some(row) = &mut result {
+        row.hide_snapshot_path();
+    }
+    Ok(result)
 }
 #[tauri::command]
 pub fn durable_transfer_pause(app: AppHandle, id: String) -> AppResult<()> {

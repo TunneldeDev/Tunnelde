@@ -57,7 +57,7 @@ bindings. Other platforms have no extra defaults for these commands. Input metho
 AltGr, ordinary cursor keys and unhandled modifiers remain with xterm. Command+C/V remains
 copy/paste, Command+A selects the terminal buffer, and Control+C can still interrupt a process.
 
-There are two independent clipboard settings under Terminal → Copy and paste:
+Under **Settings → Terminal → Copy and paste**, these controls govern copying from a terminal.
 
 - **Copy when selecting text** copies xterm-owned selections. Mouse-aware TUIs can own their own
   selection; use Shift while dragging to request a normal terminal selection.
@@ -70,5 +70,38 @@ There are two independent clipboard settings under Terminal → Copy and paste:
 Only a terminal application that emits the clipboard protocol can copy its own selection through
 OSC 52. A multiplexer or intermediate SSH layer may require its own clipboard configuration.
 The application clipboard setting cannot enable an unsupported protocol in a remote program.
+
+## Paste a screenshot or file into an SSH terminal
+
+**Enhanced terminal clipboard** is on by default. To paste only text, turn it off in
+**Settings → Terminal → Copy and paste**. Check the active host before pasting an attachment.
+The SSH account needs SFTP access and permission to create a private directory on that host.
+
+1. Copy a screenshot or select and copy regular files in your file manager.
+2. Focus the remote shell or coding agent and press **Ctrl+V** (**Command+V** on macOS).
+   You can also choose **Paste** from the terminal menu.
+3. Tunnelde uploads the selection and inserts the remote paths into the current input.
+   Review the paths before pressing Enter. Your agent must be able to read files at those
+   paths. Ordinary text, including a path copied as text, stays text.
+
+Wait for the agent to finish starting before pasting. In Codex CLI, a recognized image appears
+as `[Image #1]`, with a separate number for each image. If only a path appears, check that
+the agent supports image inputs and can access the same filesystem as the SSH account.
+Shells and other programs can use the uploaded files by path.
+
+**Remote upload directory** defaults to `/tmp/tunnelde-clipboard`. Choose a writable absolute
+POSIX path and select **Apply** to change it. Each paste creates a separate private subdirectory.
+The SFTP account needs access to the directory even if you switch users in the shell.
+Choose a directory owned by that account if another account already owns the default.
+Images become PNGs. File pastes accept up to 16 regular files totaling 100 MiB. Folders and
+symbolic links are unsupported. Spaces and punctuation in filenames may be replaced with
+underscores. Paths are quoted for POSIX shells when needed.
+
+You can still paste text during an upload. Typing, pasting text or leaving the terminal prevents
+a delayed path from appearing in your input. Use **Copy** in the notice to recover the paths.
+An interrupted batch inserts no paths. The notice lets you copy paths for files that finished.
+Cancel an upload in the transfer list. To retry, paste the original files again.
+Uploaded files remain on the host until you or the host remove them. Avoid pasting sensitive
+files into an untrusted session.
 
 [Command history, privacy and shared service behavior](history.md).

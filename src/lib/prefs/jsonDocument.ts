@@ -44,6 +44,8 @@ export const SETTINGS_JSON_PATHS = {
   terminalCommandSuggestions: ["terminal", "commandSuggestions"],
   terminalCopyOnSelect: ["terminal", "copyOnSelect"],
   terminalApplicationClipboard: ["terminal", "applicationClipboard"],
+  terminalEnhancedClipboard: ["terminal", "enhancedClipboard"],
+  terminalClipboardUploadDirectory: ["terminal", "clipboardUploadDirectory"],
   terminalRightClick: ["terminal", "rightClick"],
   terminalRenderer: ["terminal", "renderer"],
   recordTerminalHistory: ["terminal", "recordHistory"],

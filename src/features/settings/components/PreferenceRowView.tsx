@@ -12,12 +12,14 @@ import { previewColors, resolveAccent } from "@/lib/prefs/colors";
 import type { ResolvedTheme } from "@/lib/prefs/appearance";
 import { cn } from "@/lib/text/format";
 import type { SettingDefinition, SettingOption } from "../catalog";
+import { ClipboardDirectoryPreference } from "./ClipboardDirectoryPreference";
 import { NumericChoice } from "./NumericChoice";
 import { NumberPreference } from "../NumberPreference";
 import type { SettingsControlState } from "./controlState";
 
 export interface PreferenceRowServices {
   useViewState?: SettingsControlState;
+  useBusyGuard?(busy: boolean): void;
   update(patch: SettingsPatch): Promise<boolean>;
   updatesBusy: boolean;
   renderColors(settings: Settings): ReactNode;
@@ -84,6 +86,7 @@ export function PreferenceRowView({
       className={cn(
         "settings-row",
         definition.kind === "colors" && "settings-row--colors",
+        definition.kind === "clipboardDirectory" && "settings-row--clipboard-directory",
         modified && "is-modified",
         disabled && "is-disabled",
       )}
@@ -119,6 +122,22 @@ export function PreferenceRowView({
             disabled={disabled}
             onChange={setValue}
             descriptionId={descriptionId}
+          />
+        ) : null}
+        {definition.kind === "clipboardDirectory" ? (
+          <ClipboardDirectoryPreference
+            key={resetVersion}
+            value={settings.terminalClipboardUploadDirectory}
+            label={label}
+            descriptionId={descriptionId}
+            modified={modified}
+            resetVersion={resetVersion}
+            onReset={onReset}
+            onApply={(terminalClipboardUploadDirectory) =>
+              update({ terminalClipboardUploadDirectory })
+            }
+            useViewState={services.useViewState}
+            useBusyGuard={services.useBusyGuard}
           />
         ) : null}
         {definition.customNumeric || definition.numericUnits ? (
@@ -193,15 +212,17 @@ export function PreferenceRowView({
             onPreview={(accent) => previewColors(accent ? { accent } : null)}
           />
         ) : null}
-        <IconButton
-          className="settings-reset"
-          size="sm"
-          label={t("settings.restoreOne", { name: label })}
-          disabled={!modified || (definition.section === "updates" && updatesBusy)}
-          onClick={onReset}
-        >
-          <RotateCcw size={13} />
-        </IconButton>
+        {definition.kind !== "clipboardDirectory" ? (
+          <IconButton
+            className="settings-reset"
+            size="sm"
+            label={t("settings.restoreOne", { name: label })}
+            disabled={!modified || (definition.section === "updates" && updatesBusy)}
+            onClick={onReset}
+          >
+            <RotateCcw size={13} />
+          </IconButton>
+        ) : null}
       </div>
       {definition.kind === "colors" ? services.renderColors(settings) : null}
     </div>

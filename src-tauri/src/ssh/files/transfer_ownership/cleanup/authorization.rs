@@ -16,6 +16,7 @@ struct Projection {
     remove_source: bool,
     overwrite: bool,
     retained_creation: bool,
+    clipboard_upload: bool,
 }
 
 impl From<&durable::DurableTransfer> for Projection {
@@ -38,6 +39,7 @@ impl From<&durable::DurableTransfer> for Projection {
             remove_source: row.remove_source,
             overwrite: row.overwrite,
             retained_creation: row.retained_creation,
+            clipboard_upload: row.clipboard_upload,
         }
     }
 }

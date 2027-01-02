@@ -46,10 +46,23 @@ pub(crate) struct Task {
     pub remove_source: bool,
     pub overwrite: bool,
     pub plugin_id: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub clipboard_upload: bool,
 }
 
 impl Task {
     pub(crate) fn valid(&self) -> bool {
+        // A paste only publishes a fresh local snapshot to a remote path.
+        // Never turn its recovery record into a move, overwrite or plugin job.
+        if self.clipboard_upload
+            && (self.source.remote.is_some()
+                || self.destination.remote.is_none()
+                || self.remove_source
+                || self.overwrite
+                || self.plugin_id.is_some())
+        {
+            return false;
+        }
         contracts::uuid(&self.id)
             && self.source.valid()
             && self.destination.valid()

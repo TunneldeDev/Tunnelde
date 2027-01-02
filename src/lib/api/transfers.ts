@@ -3,6 +3,7 @@ import type { TransferEvent } from "./types";
 export interface DurableTransfer extends Omit<TransferEvent, "status"> {
   status: TransferEvent["status"] | "paused";
   updatedAt: number;
+  clipboardUpload?: boolean;
   retainedCreation?: boolean;
   retainedSettlement?: "unknown" | "created" | "rejected";
   cleanupDismissed?: boolean;

@@ -117,7 +117,7 @@ export function useSettingsPage({
     section === "plugins" && !query.trim() && !modifiedOnly ? pluginAnchor : null,
     visiblePage,
   );
-  const clearNumberDrafts = (keys: readonly string[]) =>
+  const clearControlDrafts = (keys: readonly string[]) =>
     setResetVersions((previous) => {
       const next = { ...previous };
       for (const key of keys) next[key] = (next[key] ?? 0) + 1;
@@ -137,7 +137,7 @@ export function useSettingsPage({
       (term) => !term.exclude && term.key === "is" && term.values.includes("modified"),
     );
   const resetOne = (definition: SettingDefinition) => {
-    clearNumberDrafts([definition.key]);
+    clearControlDrafts([definition.key]);
     if (definition.key === "userCss") setCssDraft(null);
     void update({ [definition.key]: defaults[definition.key] } as SettingsPatch);
   };
@@ -148,7 +148,7 @@ export function useSettingsPage({
       body: t("settings.restoreSectionConfirm", { name: t(SECTION_LABELS[target]) }),
       confirmLabel: t("common.reset"),
       onConfirm: () => {
-        clearNumberDrafts(items.map((definition) => definition.key));
+        clearControlDrafts(items.map((definition) => definition.key));
         if (target === "advanced") setCssDraft(null);
         void update(
           Object.fromEntries(items.map((item) => [item.key, defaults[item.key]])) as SettingsPatch,
@@ -213,7 +213,7 @@ export function useSettingsPage({
     settingsId,
     navigationGroup,
     setNavigationGroup,
-    clearNumberDrafts,
+    clearControlDrafts,
     filtering,
     definitions,
     isModified,

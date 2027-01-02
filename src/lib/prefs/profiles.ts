@@ -1,5 +1,5 @@
 import type { Settings, SettingsPatch } from "@/lib/api/types";
-import { MONITOR_DEFAULTS } from "./defaults";
+import { MONITOR_DEFAULTS, TERMINAL_CLIPBOARD_DEFAULTS } from "./defaults";
 
 /** Explicit allowlist: runtime metadata, host data and plugin secrets never leave their stores. */
 export const PORTABLE_SETTING_KEYS = [
@@ -51,6 +51,8 @@ export const PORTABLE_SETTING_KEYS = [
   "terminalCommandSuggestions",
   "terminalCopyOnSelect",
   "terminalApplicationClipboard",
+  "terminalEnhancedClipboard",
+  "terminalClipboardUploadDirectory",
   "terminalRightClick",
   "terminalRenderer",
   "fileIconTheme",
@@ -138,5 +140,8 @@ export function profileMatchesSnapshot(
   snapshot: PortableSettings,
 ): boolean {
   // Old stored bodies stay revision-bound. Compare with the defaults native activation supplies.
-  return sameSettings({ ...MONITOR_DEFAULTS, ...profile.settings }, snapshot);
+  return sameSettings(
+    { ...MONITOR_DEFAULTS, ...TERMINAL_CLIPBOARD_DEFAULTS, ...profile.settings },
+    snapshot,
+  );
 }

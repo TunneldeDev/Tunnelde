@@ -116,6 +116,8 @@ pub struct Settings {
     pub terminal_command_suggestions: bool,
     pub terminal_copy_on_select: bool,
     pub terminal_application_clipboard: bool,
+    pub terminal_enhanced_clipboard: bool,
+    pub terminal_clipboard_upload_directory: String,
     pub terminal_right_click: String,
     pub terminal_renderer: String,
     pub file_icon_theme: String,
@@ -210,6 +212,8 @@ impl Default for Settings {
             terminal_command_suggestions: true,
             terminal_copy_on_select: false,
             terminal_application_clipboard: true,
+            terminal_enhanced_clipboard: true,
+            terminal_clipboard_upload_directory: CLIPBOARD_DIRECTORY.into(),
             terminal_right_click: "menu".into(),
             terminal_renderer: "auto".into(),
             file_icon_theme: "auto".into(),
@@ -291,6 +295,18 @@ fn is_keyboard_shortcut(value: &str) -> bool {
             "ArrowRight",
         ]
         .contains(&key)
+}
+
+pub(crate) const CLIPBOARD_DIRECTORY: &str = "/tmp/tunnelde-clipboard";
+
+pub(crate) fn valid_clipboard_directory(value: &str) -> bool {
+    value.starts_with('/')
+        && value.len() <= 4096
+        && value.trim() == value
+        && !value
+            .chars()
+            .any(|ch| ch.is_control() || matches!(ch, '\\' | '\u{2028}' | '\u{2029}'))
+        && !value.split('/').any(|part| matches!(part, "." | ".."))
 }
 
 impl Settings {
@@ -497,6 +513,10 @@ impl Settings {
             if !allowed.contains(&value.as_str()) {
                 *value = fallback.into();
             }
+        }
+        if !valid_clipboard_directory(&self.terminal_clipboard_upload_directory) {
+            self.terminal_clipboard_upload_directory = CLIPBOARD_DIRECTORY.into();
+            self.terminal_enhanced_clipboard = false;
         }
         self.terminal_scrollback = self.terminal_scrollback.clamp(1000, 100_000);
         self.terminal_scroll_sensitivity = self.terminal_scroll_sensitivity.clamp(1, 5);

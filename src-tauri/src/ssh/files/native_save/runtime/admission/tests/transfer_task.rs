@@ -20,6 +20,7 @@ fn task(destination: &SessionIdentity) -> TransferTask {
         remove_source: false,
         overwrite: false,
         plugin_id: None,
+        clipboard_upload: false,
     }
 }
 
@@ -66,7 +67,7 @@ async fn original_task_reopens_without_the_application_projection_and_rejects_ch
         .unwrap()
         .unwrap();
     assert!(reference == restored);
-    for variant in 0..7 {
+    for variant in 0..8 {
         let mut changed = task.clone();
         match variant {
             0 => changed.source.path = "C:/another.json".into(),
@@ -79,6 +80,7 @@ async fn original_task_reopens_without_the_application_projection_and_rejects_ch
                     "SHA256:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA".into()
             }
             6 => changed.source.remote = Some(destination.clone()),
+            7 => changed.clipboard_upload = true,
             _ => unreachable!(),
         }
         assert!(manager.transfer_task_reference(&changed).await.is_err());

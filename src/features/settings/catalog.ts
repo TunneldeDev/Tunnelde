@@ -11,6 +11,7 @@ import {
 } from "@/lib/prefs/defaults";
 import type { SettingsSection } from "@/store/workspace/navigation";
 import { MONITOR_GROUPS, MONITOR_SETTINGS } from "./data/monitoring";
+import { TERMINAL_GROUPS } from "./data/terminal";
 
 export type SettingKey = Exclude<keyof Settings, "lastUpdateCheck" | "skippedVersion">;
 export type MessageKey = ParseKeys;
@@ -37,7 +38,8 @@ export interface SettingDefinition {
     | "uiProviders"
     | "mountHostDetails"
     | "hostList"
-    | "updateUrl";
+    | "updateUrl"
+    | "clipboardDirectory";
   hint?: MessageKey;
   options?: SettingOption[];
   customNumeric?: { min: number; max: number };
@@ -132,40 +134,7 @@ export const SETTINGS_GROUPS: Partial<Record<SettingsSection, readonly SettingsG
       keys: ["restoreWorkspace", "hostActivation", "hostDirectConnect", "disconnectOnPanelClose"],
     },
   ],
-  terminal: [
-    {
-      id: "rendering",
-      label: "settings.groups.rendering",
-      keys: ["terminalLineHeight", "terminalRenderer"],
-      preview: "terminal",
-    },
-    {
-      id: "cursor",
-      label: "settings.groups.cursor",
-      keys: ["terminalCursorStyle", "terminalCursorBlink", "terminalInactiveCursorStyle"],
-    },
-    {
-      id: "scrolling",
-      label: "settings.groups.scrolling",
-      keys: [
-        "terminalScrollback",
-        "terminalScrollSensitivity",
-        "terminalSmoothScrolling",
-        "terminalScrollOnInput",
-      ],
-    },
-    {
-      id: "input",
-      label: "settings.groups.input",
-      keys: ["terminalCommandSuggestions"],
-    },
-    {
-      id: "clipboard",
-      label: "settings.groups.clipboard",
-      keys: ["terminalCopyOnSelect", "terminalApplicationClipboard", "terminalRightClick"],
-    },
-    { id: "history", label: "settings.groups.history", keys: ["recordTerminalHistory"] },
-  ],
+  terminal: TERMINAL_GROUPS,
   files: [
     {
       id: "transfers",
@@ -440,6 +409,14 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
     [choice("auto", "settings.rendererAuto"), choice("dom", "settings.rendererDom")],
     "settings.terminalRendererHint",
   ),
+  toggle("terminalEnhancedClipboard", "terminal", "settings.terminalEnhancedClipboardHint"),
+  {
+    key: "terminalClipboardUploadDirectory",
+    section: "terminal",
+    label: "settings.terminalClipboardUploadDirectory",
+    hint: "settings.terminalClipboardUploadDirectoryHint",
+    kind: "clipboardDirectory",
+  },
   toggle("recordTerminalHistory", "terminal", "settings.recordTerminalHistoryHint"),
   toggle("filesShowHidden", "files", "settings.filesShowHiddenHint"),
   toggle("transferOptimization", "files", "settings.transferOptimizationHint"),

@@ -76,6 +76,8 @@ const PORTABLE_KEYS: &[&str] = &[
     "terminalCommandSuggestions",
     "terminalCopyOnSelect",
     "terminalApplicationClipboard",
+    "terminalEnhancedClipboard",
+    "terminalClipboardUploadDirectory",
     "terminalRightClick",
     "terminalRenderer",
     "fileIconTheme",

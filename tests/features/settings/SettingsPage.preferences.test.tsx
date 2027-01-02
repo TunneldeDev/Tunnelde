@@ -101,6 +101,47 @@ describe("settings discovery and scoped resets", () => {
     }
   });
 
+  it("configures enhanced clipboard and restores its defaults from the terminal group", async () => {
+    useNavigation.setState({ settingsSection: "terminal" });
+    render(<SettingsPage />);
+    const group = within(document.querySelector<HTMLElement>('[data-settings-group="clipboard"]')!);
+    const toggle = group.getByRole("switch", { name: "Enhanced terminal clipboard" });
+    const path = () => group.getByRole("textbox", { name: "Remote upload directory" });
+    const restorePath = () => group.getByRole("button", { name: "Reset Remote upload directory" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(path()).toHaveProperty("value", "/tmp/tunnelde-clipboard");
+    fireEvent.change(path(), { target: { value: "/tmp/../cache" } });
+    expect(group.getByRole("alert").textContent).toContain("absolute path");
+    expect(path().getAttribute("aria-describedby")).toContain(group.getByRole("alert").id);
+    fireEvent.keyDown(path(), { key: "Enter" });
+    expect(update).not.toHaveBeenCalled();
+    fireEvent.keyDown(path(), { key: "Escape" });
+    expect(group.queryByRole("alert")).toBeNull();
+    expect(path()).toHaveProperty("value", "/tmp/tunnelde-clipboard");
+
+    const uploadedTo = "/缓存/client's files";
+    fireEvent.change(path(), { target: { value: uploadedTo } });
+    fireEvent.keyDown(path(), { key: "Enter", isComposing: true });
+    expect(update).not.toHaveBeenCalled();
+    await act(async () => fireEvent.keyDown(path(), { key: "Enter" }));
+    expect(update).toHaveBeenLastCalledWith({ terminalClipboardUploadDirectory: uploadedTo });
+    fireEvent.click(toggle);
+    expect(update).toHaveBeenLastCalledWith({ terminalEnhancedClipboard: false });
+    fireEvent.click(restorePath());
+    expect(update).toHaveBeenLastCalledWith({
+      terminalClipboardUploadDirectory: "/tmp/tunnelde-clipboard",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+
+    fireEvent.change(path(), { target: { value: "/stale-draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reset category" }));
+    const dialog = useDialogs.getState().dialog;
+    if (dialog.kind !== "confirm") throw new Error("Missing reset confirmation");
+    await act(async () => dialog.onConfirm());
+    expect(path()).toHaveProperty("value", "/tmp/tunnelde-clipboard");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+  });
+
   it("discovers the dedicated shortcuts editor through settings search and navigation", () => {
     render(<SettingsPage />);
     fireEvent.click(screen.getByRole("button", { name: i18n.t("shortcuts.title") }));

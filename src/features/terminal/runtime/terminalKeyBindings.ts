@@ -66,6 +66,13 @@ export function bindTerminalKeys({
         }
         if (isEnded() || checkpointingRef.current) return false;
         if (id === "terminal.paste") {
+          const view = serviceRef.current;
+          if (
+            view.native &&
+            view.settings.read().terminalEnhancedClipboard &&
+            (!event.isTrusted || event.repeat)
+          )
+            return true;
           paste();
           return true;
         }

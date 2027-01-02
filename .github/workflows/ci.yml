@@ -544,6 +544,10 @@ jobs:
       - name: Test platform behavior
         timeout-minutes: 15
         run: node scripts/ci/build/run-platform-tests.mjs platform "$RUNNER_TEMP/platform-tests.json"
+      - name: Read text, screenshots and file lists from the disposable Windows clipboard
+        if: runner.environment == 'github-hosted'
+        timeout-minutes: 2
+        run: TUNNELDE_TEST_ISOLATED_CLIPBOARD=1 node scripts/ci/build/run-platform-tests.mjs ignored "$RUNNER_TEMP/platform-tests.json" platform::clipboard::tests::native_clipboard_reads_text_images_and_files
       - name: Test isolated Windows application credentials
         if: runner.os == 'Windows'
         timeout-minutes: 3

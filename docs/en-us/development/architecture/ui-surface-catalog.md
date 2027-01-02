@@ -536,6 +536,23 @@ Detached groups and floating panels expose it through More. Enter saves, Escape 
 and Reset returns to the current host name. The header keeps the real endpoint visible.
 Quick access searches the alias and host name. Closing the tab drops its alias.
 
+## Enhanced terminal clipboard
+
+Settings → Terminal → Copy and paste contains the switch (on by default) and the remote
+upload directory (default `/tmp/tunnelde-clipboard`). The path field and its actions share
+the content width and wrap in narrow Settings panels. It can be configured while uploads
+are off. Apply or Enter saves a valid path, Escape discards the draft, and Reset restores
+the default. Invalid paths receive an inline error linked to the field. Docked and floating
+Settings share the controls and preserve the draft when moved.
+
+For clipboard attachments, terminal paste shortcuts, context-menu Paste and native paste
+use the same SSH/SFTP flow. A paste uploads an image as PNG or up to 16 regular files
+totaling at most 100 MiB. Each upload gets its own subdirectory and files stay on the SSH
+host. The terminal shows upload
+progress, completion or failure. After success it inserts shell-escaped remote paths
+without submitting a command. If the terminal focus, session or input changed, it reports
+the uploaded location and leaves the input untouched.
+
 ## Terminal command suggestions
 
 Command suggestions are on by default under Settings → Terminal → Input. After a recognized prompt
