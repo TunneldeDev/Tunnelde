@@ -25,6 +25,9 @@ fn host_fields_require_read_permission_and_validate_the_entire_schema() {
 fn pure_theme_package_needs_no_executable_and_supports_many_themes() {
     let dir = temp_dir("theme-many");
     let mut data = theme_manifest();
+    data["themes"][0]["colors"] = serde_json::json!({
+        "borderStrong":"#112233","text":"#AABBCC","updateAvailable":"#abcdef"
+    });
     let mut themes = Vec::new();
     for index in 0..32 {
         let mut theme = data["themes"][0].clone();
@@ -39,6 +42,8 @@ fn pure_theme_package_needs_no_executable_and_supports_many_themes() {
     assert_eq!(loaded.themes.len(), 32);
     assert!(loaded.commands.is_empty());
     assert_eq!(loaded.themes[0].accent.as_deref(), Some("#AABBCC"));
+    assert_eq!(loaded.themes[0].colors["text"], "#AABBCC");
+    assert_eq!(loaded.themes[0].colors["updateAvailable"], "#abcdef");
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -115,6 +120,8 @@ fn rejects_invalid_theme_colors_ids_names_appearances_and_pack_shapes() {
         ("colors", serde_json::json!({})),
         ("colors", serde_json::json!({"unknown":"#123456"})),
         ("colors", serde_json::json!({"background":"red"})),
+        ("colors", serde_json::json!({"updateAvailable":"#12345g"})),
+        ("colors", serde_json::json!({"borderstrong":"#123456"})),
         ("colors", serde_json::json!({"background":"#12345g"})),
         ("colors", serde_json::json!({"background":"#12345678"})),
         ("colors", serde_json::json!({"background":"url(external)"})),

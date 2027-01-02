@@ -408,11 +408,12 @@
     "reset": "Restablecer color",
     "custom": "Personalizado",
     "regions": "Temas y colores",
-    "regionsHint": "Elija un tema integrado o complementario, o expanda colores personalizados para ajustar regiones individuales.",
+    "regionsHint": "Elige un tema integrado o de un complemento. En «Personalizar colores» puedes ajustar cada zona y estado. Por defecto, los avisos de actualización usan el color de acento.",
     "themeDefault": "Seguir tema",
     "nativeTitle": "Este color cambia el área del título de la aplicación. La barra de título del sistema está controlada por el sistema operativo; Elija Barra de título compacta para colorear el área de controles de la ventana.",
     "host": "Color del host",
     "clearHost": "Eliminar color del host",
+    "followAccent": "Usar color de acento",
     "region": {
       "background": "Fondo principal",
       "activityBar": "Barra de actividad",
@@ -424,7 +425,21 @@
       "statusBar": "Barra de estado",
       "terminalBackground": "Antecedentes de la terminal",
       "terminalForeground": "Texto terminal",
-      "terminalCursor": "Cursor terminal"
+      "terminalCursor": "Cursor terminal",
+      "updateAvailable": "Aviso de actualización",
+      "info": "Información",
+      "success": "Éxito",
+      "warning": "Advertencia",
+      "error": "Error",
+      "text": "Texto principal",
+      "muted": "Texto secundario",
+      "faint": "Texto atenuado",
+      "border": "Borde",
+      "borderStrong": "Borde destacado",
+      "elevated": "Fondo de ventanas emergentes",
+      "raised": "Controles elevados",
+      "hover": "Fondo al pasar el cursor",
+      "active": "Fondo de selección"
     }
   },
   "app": {
@@ -2183,10 +2198,12 @@
     "customize": "Personalizar colores",
     "workbench": "Banco de trabajo",
     "terminal": "Terminal",
+    "status": "Estados y avisos",
+    "controls": "Texto y controles",
     "builtIn": "Integrado",
     "pluginSource": "De {{name}}",
     "customized": "Colores personalizados",
-    "hint": "Elige una paleta completa o amplía colores personalizados para áreas individuales. Los paquetes de temas pueden añadir una o más paletas sin Nodo."
+    "hint": "Elige un tema integrado o de un complemento. En «Personalizar colores» puedes ajustar cada zona y estado. Por defecto, los avisos de actualización usan el color de acento. Los paquetes de temas pueden ofrecer varias paletas sin Node.js."
   },
   "pluginSecurity": {
     "operation": {

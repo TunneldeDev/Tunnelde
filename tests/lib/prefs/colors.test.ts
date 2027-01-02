@@ -3,10 +3,12 @@ import { hexToRgb, hsvToRgb, normalizeHex, rgbToHex, rgbToHsv } from "@/lib/pref
 import {
   applyColorPreferences,
   COLOR_PREVIEW_EVENT,
+  COLOR_REGIONS,
   contrastRatio,
   defaultRegionColor,
   deriveRegionPalette,
   effectiveColors,
+  inheritedColors,
   previewColors,
   resolveAccent,
 } from "@/lib/prefs/colors";
@@ -48,6 +50,69 @@ describe("saved and preview colors", () => {
     getPropertyValue: (name: string) =>
       getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
   };
+
+  it("shares color names with the public preferences schema and exposes safe picker defaults", async () => {
+    const schema =
+      await import("../../../src-tauri/src/services/settings/preferences/schema/appearance.json");
+    expect([...COLOR_REGIONS].sort()).toEqual(
+      Object.keys(schema.properties.colors.properties).sort(),
+    );
+    for (const scheme of ["light", "dark"] as const) {
+      const defaults = inheritedColors(scheme, {
+        accent: "#0078D4",
+        colors: { background: "#1f1f1f", statusBar: "#181818" },
+      });
+      expect(defaults.updateAvailable).toBe("#0078d4");
+      expect(defaults.text).toBe(deriveRegionPalette("#1f1f1f").text);
+      for (const key of COLOR_REGIONS) expect(defaults[key]).toMatch(/^#[\da-f]{6}$/);
+    }
+  });
+
+  it("isolates update, status and control overrides across nested regions and previews", () => {
+    const bar = document.createElement("div");
+    bar.className = "statusbar";
+    document.body.append(bar);
+    try {
+      const colors = {
+        statusBar: "#181818",
+        text: "#CCDDEE",
+        border: "#565656",
+        active: "#123abc",
+        success: "#009966",
+        warning: "#ffee00",
+        error: "#330000",
+        info: "#adddef",
+        updateAvailable: "#0088FF",
+      };
+      applyColorPreferences({ accent: "#0078D4", colors }, "dark");
+      const region = getComputedStyle(bar);
+      expect(region.getPropertyValue("--td-text")).toBe("#ccddee");
+      expect(region.getPropertyValue("--td-border")).toBe("#565656");
+      expect(region.getPropertyValue("--td-active")).toBe("#123abc");
+      expect(style.getPropertyValue("--td-green")).toBe("#009966");
+      expect(style.getPropertyValue("--td-orange")).toBe("#ffee00");
+      expect(style.getPropertyValue("--td-red")).toBe("#330000");
+      expect(style.getPropertyValue("--td-cyan")).toBe("#adddef");
+      expect(style.getPropertyValue("--td-red-foreground")).toBe("#ffffff");
+      expect(style.getPropertyValue("--td-update-available")).toBe("#0088ff");
+      expect(style.getPropertyValue("--td-update-available-foreground")).toBe("#000000");
+      previewColors({ colors: { updateAvailable: "#000066" } });
+      expect(style.getPropertyValue("--td-update-available-foreground")).toBe("#ffffff");
+      expect(style.getPropertyValue("--td-green")).toBe("#009966");
+      expect(style.getPropertyValue("--td-accent")).toBe("#0078d4");
+      previewColors(null);
+      expect(style.getPropertyValue("--td-update-available")).toBe("#0088ff");
+      applyColorPreferences(
+        { accent: "#0078d4", colors: { updateAvailable: "url(unsafe)", error: "red" } },
+        "dark",
+      );
+      expect(style.getPropertyValue("--td-red")).toBe("");
+      expect(style.getPropertyValue("--td-update-available")).toBe("");
+      expect(style.getPropertyValue("--td-update-available-foreground")).toBe("");
+    } finally {
+      bar.remove();
+    }
+  });
 
   it("shares overrides across themes and restores theme inheritance when reset", () => {
     const preferences = { accent: "#12EFa0", colors: { sidebar: "#123456" } };

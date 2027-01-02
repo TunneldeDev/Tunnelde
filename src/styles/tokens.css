@@ -27,6 +27,12 @@
   --td-green-foreground: #071611;
   --td-orange: #f2b84b;
   --td-red: #ff5d6c;
+  --td-red-foreground: #000000;
+  --td-orange-foreground: #000000;
+
+  /* Resolve the notification fill at the root before per-region contrast adjustments. */
+  --td-update-available: var(--td-accent);
+  --td-update-available-foreground: var(--td-accent-foreground);
 
   --td-radius: 8px;
   --td-radius-sm: 6px;
@@ -78,6 +84,8 @@
   --td-green-foreground: #ffffff;
   --td-orange: #966000;
   --td-red: #c42d42;
+  --td-red-foreground: #ffffff;
+  --td-orange-foreground: #ffffff;
 
   --td-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
 }

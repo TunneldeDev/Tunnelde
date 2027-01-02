@@ -23,7 +23,7 @@ export function PreferenceRow(props: PreferenceRowProps) {
           useViewState,
           useBusyGuard: useBackgroundGuard,
         }),
-        renderColors: (settings) => <RegionColors settings={settings} />,
+        renderColors: (settings, matches) => <RegionColors settings={settings} matches={matches} />,
         renderFileIcons: (props) => <FileIconThemeSetting {...props} />,
         renderApplicationIcons: (props) => <ApplicationIconSetting {...props} />,
       }}

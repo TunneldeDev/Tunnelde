@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PluginTheme } from "@/lib/api/types";
 import { createDefaultSettings } from "@/lib/prefs/defaults";
-import { COLOR_REGIONS } from "@/lib/prefs/colors";
+import { COLOR_GROUPS } from "@/lib/prefs/colors";
 import { BUILTIN_THEMES, isThemeActive, themePatch, themeSwatches } from "@/lib/prefs/themes";
 
 const defaults = createDefaultSettings("windows");
@@ -20,7 +20,9 @@ describe("theme snapshots", () => {
       const saved = { ...defaults, ...themePatch(preset) };
       expect(BUILTIN_THEMES.filter((other) => isThemeActive(other, saved))).toEqual([preset]);
       if (!["system", "light", "dark"].includes(preset.id))
-        expect(Object.keys(preset.colors).sort()).toEqual([...COLOR_REGIONS].sort());
+        expect(Object.keys(preset.colors).sort()).toEqual(
+          [...COLOR_GROUPS.workbench, ...COLOR_GROUPS.terminal].sort(),
+        );
     }
   });
 
@@ -84,6 +86,9 @@ describe("theme snapshots", () => {
       "#f3f6f8",
       "#526a81",
     ]);
+    expect(
+      themeSwatches({ ...plugin, accent: "constructor", colors: { background: "#1F1F1F" } }),
+    ).toEqual(["#1f1f1f", "#1f1f1f", "#1f1f1f", "#9fb5cc"]);
     const swatches = themeSwatches({
       ...plugin,
       colors: { background: "url(unsafe)", sidebar: "#ABC" },

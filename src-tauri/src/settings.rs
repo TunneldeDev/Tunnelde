@@ -9,7 +9,7 @@ pub const DENSITIES: [&str; 2] = ["comfortable", "compact"];
 pub const MONO_FONTS: [&str; 4] = ["fira-code", "jetbrains-mono", "plex-mono", "system"];
 pub const TITLE_BAR_STYLES: [&str; 2] = ["system", "compact"];
 
-pub const COLOR_REGIONS: [&str; 11] = [
+pub(crate) const LEGACY_COLOR_REGIONS: [&str; 11] = [
     "background",
     "activityBar",
     "sidebar",
@@ -22,6 +22,27 @@ pub const COLOR_REGIONS: [&str; 11] = [
     "terminalForeground",
     "terminalCursor",
 ];
+
+const SEMANTIC_COLOR_REGIONS: [&str; 14] = [
+    "text",
+    "muted",
+    "faint",
+    "border",
+    "borderStrong",
+    "elevated",
+    "raised",
+    "hover",
+    "active",
+    "info",
+    "success",
+    "warning",
+    "error",
+    "updateAvailable",
+];
+
+pub(crate) fn is_color_region(region: &str) -> bool {
+    LEGACY_COLOR_REGIONS.contains(&region) || SEMANTIC_COLOR_REGIONS.contains(&region)
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
@@ -244,7 +265,7 @@ impl Default for Settings {
     }
 }
 
-fn is_hex_color(value: &str) -> bool {
+pub(crate) fn is_hex_color(value: &str) -> bool {
     let bytes = value.as_bytes();
     bytes.len() == 7 && bytes[0] == b'#' && bytes[1..].iter().all(|b| b.is_ascii_hexdigit())
 }
@@ -453,9 +474,8 @@ impl Settings {
         if !ACCENTS.contains(&self.accent.as_str()) && !is_hex_color(&self.accent) {
             self.accent = "blue".into();
         }
-        self.colors.retain(|region, value| {
-            COLOR_REGIONS.contains(&region.as_str()) && is_hex_color(value)
-        });
+        self.colors
+            .retain(|region, value| is_color_region(region) && is_hex_color(value));
         for value in self.colors.values_mut() {
             *value = value.to_ascii_lowercase();
         }

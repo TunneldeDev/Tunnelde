@@ -33,6 +33,23 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("ColorPicker drafts and persistence", () => {
+  it("keeps an untouched inherited color until the user explicitly chooses a value", () => {
+    const onChange = vi.fn();
+    const onPreview = vi.fn();
+    render(
+      <ColorPicker label="Accent" value="#0078d4" onChange={onChange} onPreview={onPreview} />,
+    );
+    openPicker();
+    flushFrame();
+    expect(onPreview).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onChange).not.toHaveBeenCalled();
+    openPicker();
+    fireEvent.change(hexInput(), { target: { value: "0078D4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("#0078d4");
+  });
+
   it("rejects incomplete HEX then commits one normalized color only on Apply", () => {
     const onChange = vi.fn();
     render(<ColorPicker label="Accent" value="#123456" onChange={onChange} />);

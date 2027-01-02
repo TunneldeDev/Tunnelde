@@ -329,7 +329,7 @@
 
 .td-dot--ok {
   background: var(--td-green);
-  box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--td-green) 12%, transparent);
 }
 
 .td-dot--warn {

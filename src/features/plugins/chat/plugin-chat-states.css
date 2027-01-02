@@ -126,7 +126,7 @@
   background: var(--td-active);
 }
 .plugin-chat__send:not(:disabled) {
-  color: var(--td-accent-contrast, #fff);
+  color: var(--td-accent-contrast, var(--chat-foreground, var(--td-accent-foreground)));
   background: var(--chat-accent);
 }
 .plugin-chat__send:disabled {
@@ -199,7 +199,8 @@
   white-space: nowrap;
 }
 .plugin-chat--claude {
-  --chat-accent: var(--td-orange, #c47a58);
+  --chat-accent: var(--td-orange);
+  --chat-foreground: var(--td-orange-foreground);
 }
 .plugin-chat--claude .plugin-chat__brand-header strong,
 .plugin-chat--claude .plugin-chat__empty h2 {
@@ -221,6 +222,7 @@
 }
 .plugin-chat--codex {
   --chat-accent: var(--td-text);
+  --chat-foreground: var(--td-bg);
 }
 .plugin-chat--codex .plugin-chat__brand-mark {
   color: var(--td-muted);

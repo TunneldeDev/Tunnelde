@@ -408,11 +408,12 @@
     "reset": "重設顏色",
     "custom": "定制",
     "regions": "主題與顏色",
-    "regionsHint": "選擇內建或外掛主題，或擴充自訂顏色以調整各個區域。",
+    "regionsHint": "選擇內建或外掛主題，展開「自訂顏色」即可調整各區域與狀態的顏色。更新通知預設使用強調色。",
     "themeDefault": "遵循主題",
     "nativeTitle": "此顏色會變更套用內標題區域。系統標題列由作業系統控制；選擇「緊湊標題列」來為視窗控制區域著色。",
     "host": "主機顏色",
     "clearHost": "刪除主機顏色",
+    "followAccent": "跟隨強調色",
     "region": {
       "background": "主要背景",
       "activityBar": "活動欄",
@@ -424,7 +425,21 @@
       "statusBar": "狀態列",
       "terminalBackground": "終端背景",
       "terminalForeground": "終端文本",
-      "terminalCursor": "終端遊標"
+      "terminalCursor": "終端遊標",
+      "updateAvailable": "更新通知",
+      "info": "資訊",
+      "success": "成功",
+      "warning": "警告",
+      "error": "錯誤",
+      "text": "主要文字",
+      "muted": "次要文字",
+      "faint": "輔助文字",
+      "border": "框線",
+      "borderStrong": "強調框線",
+      "elevated": "彈出視窗背景",
+      "raised": "凸起控制項背景",
+      "hover": "游標停留背景",
+      "active": "選取背景"
     }
   },
   "app": {
@@ -2181,10 +2196,12 @@
     "customize": "自訂顏色",
     "workbench": "工作台",
     "terminal": "終端",
+    "status": "狀態與通知",
+    "controls": "文字與控制項",
     "builtIn": "內置",
     "pluginSource": "來自{{name}}",
     "customized": "自訂顏色",
-    "hint": "選擇完整的調色板，或擴展各個區域的自訂顏色。主題包可以在沒有 Node.js 的情況下添加一個或多個調色板。"
+    "hint": "選擇內建或外掛主題，展開「自訂顏色」即可調整各區域與狀態的顏色。更新通知預設使用強調色。每個主題套件可提供多組配色，無需安裝 Node.js。"
   },
   "pluginSecurity": {
     "operation": {

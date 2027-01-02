@@ -350,7 +350,7 @@
 }
 
 .td-btn--ghost-danger:hover {
-  --td-surface-fill: rgba(255, 93, 108, 0.12);
+  --td-surface-fill: color-mix(in srgb, var(--td-red) 12%, transparent);
   background: var(--td-surface-background, var(--td-surface-fill));
   color: var(--td-red);
 }
@@ -358,7 +358,7 @@
 .td-btn--danger {
   --td-surface-fill: var(--td-red);
   background: var(--td-surface-background, var(--td-surface-fill));
-  color: #fff;
+  color: var(--td-red-foreground);
 }
 
 .td-btn--danger:hover {
@@ -421,7 +421,7 @@
 }
 
 .td-icon-btn.is-danger:hover {
-  --td-surface-fill: rgba(255, 93, 108, 0.12);
+  --td-surface-fill: color-mix(in srgb, var(--td-red) 12%, transparent);
   background: var(--td-surface-background, var(--td-surface-fill));
   color: var(--td-red);
 }

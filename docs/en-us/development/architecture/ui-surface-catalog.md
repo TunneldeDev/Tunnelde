@@ -452,8 +452,11 @@ retains the average baseline; a restart starts a new observation. Update setting
 official history by channel with retry, even without an available update. Arbitrary historical-version
 installation is not offered.
 
-The status bar highlights an available upgrade with the current accent-colored button, an up arrow and
-the target version beside the installed version. The tooltip and accessible name identify
+The status bar highlights an available upgrade with a filled button, an up arrow and
+the target version beside the installed version. The fill follows the configured accent
+unless `colors.updateAvailable` overrides it. Use the same fill and contrasting foreground
+for the Appearance sample, including when the status bar has a custom palette. Success
+indicators use `colors.success` independently. The tooltip and accessible name identify
 the available version. Click or press Enter to open Updates in Settings. Skipped versions
 and results for a different channel or source stay hidden.
 

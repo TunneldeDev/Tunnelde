@@ -7,6 +7,10 @@ pub(in super::super) fn describe() -> crate::services::settings::preferences::co
     // separate plugin adapter and its additional methods remain experimental.
     schema.stability = "stable";
     schema.groups["general"]["properties"]["language"] = super::legacy::language_schema();
+    schema.groups["appearance"]["properties"]["colors"]["properties"]
+        .as_object_mut()
+        .expect("appearance color schema")
+        .retain(|key, _| crate::settings::LEGACY_COLOR_REGIONS.contains(&key.as_str()));
     schema
 }
 

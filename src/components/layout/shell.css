@@ -155,8 +155,8 @@
 
 .statusbar__link.td-update-pill,
 .statusbar__link.td-update-pill:hover {
-  background: var(--td-accent);
-  color: var(--td-accent-foreground);
+  background: var(--td-update-available);
+  color: var(--td-update-available-foreground);
   font-weight: 600;
   white-space: nowrap;
 }

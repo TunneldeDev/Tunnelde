@@ -22,8 +22,8 @@
 }
 
 .key-box.is-danger {
-  border-color: rgba(255, 93, 108, 0.45);
-  background: rgba(255, 93, 108, 0.08);
+  border-color: color-mix(in srgb, var(--td-red) 45%, transparent);
+  background: color-mix(in srgb, var(--td-red) 8%, transparent);
 }
 
 .key-box__head {
@@ -384,7 +384,7 @@
 .panel__error {
   padding: 6px 8px;
   border-radius: var(--td-radius-sm);
-  background: rgba(255, 93, 108, 0.08);
+  background: color-mix(in srgb, var(--td-red) 8%, transparent);
   color: var(--td-red);
   font-size: 11px;
 }

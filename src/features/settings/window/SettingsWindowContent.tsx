@@ -104,8 +104,9 @@ function composition(
           update: method("preference"),
           updatesBusy: data.page.updatesBusy,
           ...capture,
-          renderColors: (settings) => (
+          renderColors: (settings, matches) => (
             <RegionColorsView
+              matches={matches}
               settings={settings}
               plugins={data.plugins}
               services={{
