@@ -23,7 +23,16 @@ async function folderList() {
   const scroll = row.closest<HTMLElement>(".sftp-pane__scroll")!;
   // Of the 900px row, only [100, 400) is visible after horizontal scrolling.
   vi.spyOn(scroll, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 315, 180));
-  Object.defineProperty(scroll, "clientWidth", { value: 300 });
+  Object.defineProperties(scroll, {
+    clientWidth: { value: 300 },
+    clientHeight: { value: 165 },
+  });
+  vi.spyOn(scroll.parentElement!, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(100, 0, 315, 180),
+  );
+  vi.spyOn(scroll.querySelector(".sftp-columns")!, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(-120, 0, 900, 25),
+  );
   vi.spyOn(row, "getBoundingClientRect").mockReturnValue(new DOMRect(-120, 26, 900, 26));
   return { source, row, scroll, pane: row.closest<HTMLElement>(".sftp-pane")! };
 }
@@ -31,7 +40,7 @@ async function folderList() {
 function start(source: Element) {
   const dataTransfer = createInternalTransfer();
   fireEvent.dragStart(source, { dataTransfer });
-  return (element: Element, type: string, clientX: number) =>
+  return (element: Element, type: string, clientX: number, clientY = 35) =>
     fireEvent(
       element,
       createInternalDragEvent(type, {
@@ -39,7 +48,7 @@ function start(source: Element) {
         cancelable: true,
         dataTransfer,
         clientX,
-        clientY: 35,
+        clientY,
       }),
     );
 }
@@ -65,37 +74,76 @@ it("switches the highlighted zone and live destination without leaving the folde
   const status = pane.querySelector('[role="status"]')!;
   drag(row, "dragover", 140);
   expect(status.textContent).toContain("Copy to /srv/app/folder-1");
-  expect(row.querySelector("[data-drop-zone=folder].is-active")).toBeTruthy();
+  expect(pane.querySelector("[data-drop-zone=folder].is-active")).toBeTruthy();
+  const current = pane.querySelector<HTMLElement>(".sftp-drop-current")!;
+  expect(current.textContent).toBe("Current folder");
+  expect(current.dataset.effect).toBe("copy");
+  expect(current.classList.contains("is-active")).toBe(false);
   drag(row, "dragover", 360);
   expect(status.textContent).toBe("Copy to /srv/app");
-  expect(row.querySelector("[data-drop-zone=current].is-active")).toBeTruthy();
+  expect(pane.querySelector("[data-drop-zone=current].is-active")).toBeTruthy();
   fireEvent.dragLeave(row);
   expect(status.textContent).not.toContain("/srv/app");
   fireEvent.dragEnd(source);
   expect(fsMock.transfer).not.toHaveBeenCalled();
 });
 
-it("keeps the current-directory target visible across the full list height and accepts blank space", async () => {
-  const { source, row, pane } = await folderList();
-  const body = row.closest<HTMLElement>("[data-column-path]")!;
-  const list = row.closest<HTMLElement>("[data-virtual-list]")!;
-  const scroll = row.closest<HTMLElement>(".sftp-pane__scroll")!;
-  const bodyRect = new DOMRect(100, 0, 300, 180);
-  vi.spyOn(body, "getBoundingClientRect").mockReturnValue(bodyRect);
-  vi.spyOn(scroll, "getBoundingClientRect").mockReturnValue(bodyRect);
-  Object.defineProperty(scroll, "clientWidth", { value: 300 });
+it.each([140, 350])("copies from either side of real blank space at x=%i", async (x) => {
+  const { source, row, pane, scroll } = await folderList();
+  const blank = row.closest<HTMLElement>("[data-column-path]")!;
   const drag = start(source);
-  const blank = list;
-  drag(blank, "dragover", 350);
-  expect(pane.querySelector('[role="status"]')?.textContent).toBe("Copy to /srv/app");
+  expect(drag(blank, "dragover", x)).toBe(false);
   const overlay = pane.querySelector<HTMLElement>(".sftp-drop-current")!;
   expect(overlay).toBeTruthy();
-  expect(overlay.style.left).toBe("200px");
-  expect(overlay.style.width).toBe("100px");
-  drag(blank, "drop", 350);
+  expect(scroll.contains(overlay)).toBe(false);
+  expect(pane.querySelector<HTMLElement>(".sftp-drop-zones")!.style).toMatchObject({
+    left: "0px",
+    top: "25px",
+    width: "300px",
+    height: "140px",
+  });
+  drag(blank, "drop", x);
   fireEvent.dragEnd(source);
   await waitFor(() => expect(fsMock.transfer).toHaveBeenCalledOnce());
   expect(fsMock.transfer.mock.calls[0]![3]).toBe("/srv/app/notes.txt");
+});
+
+it.each([140, 350])("allows a file row at x=%i in a measured viewport", async (x) => {
+  render(<SftpPage sessionId="session-1" />);
+  const source = (await screen.findByText("notes.txt")).closest(".sftp-row")!;
+  const file = await screen.findByText("readme.md");
+  const body = file.closest("[data-column-path]")!;
+  const scroll = file.closest(".sftp-pane__scroll")!;
+  for (const node of [body, scroll]) {
+    vi.spyOn(node, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 300, 180));
+    Object.defineProperties(node, { clientWidth: { value: 300 }, clientHeight: { value: 180 } });
+  }
+  const drag = start(source);
+  expect(drag(file, "dragover", x)).toBe(false);
+  drag(file, "drop", x);
+  fireEvent.dragEnd(source);
+  await waitFor(() => expect(fsMock.transfer).toHaveBeenCalledOnce());
+  expect(fsMock.transfer.mock.calls[0]![3]).toBe("/srv/app/notes.txt");
+});
+
+it("excludes the sticky heading, scrollbars and positions outside the viewport", async () => {
+  const { source, row, pane } = await folderList();
+  const blank = row.closest("[data-column-path]")!;
+  const drag = start(source);
+  fsMock.list.mockClear();
+  for (const [x, y] of [
+    [99, 35],
+    [400, 35],
+    [415, 35],
+    [380, 24],
+    [380, 165],
+  ] as const) {
+    expect(drag(blank, "dragover", x, y)).toBe(true);
+    expect(pane.querySelector("[data-drop-zone]")).toBeNull();
+    drag(blank, "drop", x, y);
+  }
+  fireEvent.dragEnd(source);
+  expect(fsMock.list).not.toHaveBeenCalled();
 });
 
 it.each([
@@ -119,7 +167,9 @@ it.each([
       fsMock.list.mockClear();
       act(() => hover!({ x, y: 35, paths }));
       expect(pane.querySelector('[role="status"]')!.textContent).toBe("Copy to " + path);
-      expect(row.querySelector(".is-active")?.getAttribute("data-drop-zone")).toBe(zone);
+      expect(pane.querySelector("[data-drop-zone].is-active")?.getAttribute("data-drop-zone")).toBe(
+        zone,
+      );
       act(() => hover!(null));
       expect(pane.querySelector("[data-drop-zone]")).toBeNull();
       hit.mockReturnValueOnce(source);
@@ -154,6 +204,9 @@ it("rejects the source folder and an unchanged directory, then moves to a siblin
   expect(fsMock.rename).not.toHaveBeenCalled();
   expect(drag(row, "dragover", 140)).toBe(false);
   expect(status.textContent).toBe("Move to /srv/app/folder-1");
+  expect(pane.querySelector('[data-drop-zone="folder"]')?.getAttribute("data-effect")).toBe("move");
+  const current = pane.querySelector('.sftp-drop-current[data-effect="none"]');
+  expect(current?.textContent).toContain("Cannot drop here");
   drag(row, "drop", 140);
   fireEvent.dragEnd(source);
   await waitFor(() =>
@@ -173,16 +226,27 @@ it("refuses stale rows, recycled list gaps and stale columns on both sides", asy
   const list = row.closest("[data-virtual-list]")!;
   const body = list.closest("[data-column-path]")!;
   drag(row, "dragover", 140);
+  fsMock.list.mockClear();
+  // The row can remain mounted just outside the virtual window.
+  for (const x of [140, 380]) {
+    expect(drag(row, "dragover", x, 80)).toBe(true);
+    drag(row, "drop", x, 80);
+  }
   row.dataset.path = "/old";
-  drag(row, "drop", 140);
-  drag(row, "drop", 380);
-  drag(list, "drop", 380);
+  for (const invalid of [row, list, row.parentElement!]) {
+    for (const x of [140, 380]) {
+      expect(drag(invalid, "dragover", x)).toBe(true);
+      expect(pane.querySelector("[data-drop-zone]")).toBeNull();
+      drag(invalid, "drop", x);
+    }
+  }
   body.setAttribute("data-column-path", "/previous");
   drag(body, "drop", 140);
+  drag(body, "drop", 380);
   fireEvent.dragEnd(source);
   expect(pane.querySelector("[data-drop-zone]")).toBeNull();
   expect(fsMock.transfer).not.toHaveBeenCalled();
-  expect(fsMock.list).not.toHaveBeenCalledWith(expect.anything(), "/srv/app");
+  expect(fsMock.list).not.toHaveBeenCalled();
 });
 
 it("resolves a clipped ancestor's right third to that column even if its child is open", async () => {
@@ -196,13 +260,18 @@ it("resolves a clipped ancestor's right third to that column even if its child i
   const miller = ancestor.closest<HTMLElement>(".sftp-miller")!;
   vi.spyOn(miller, "getBoundingClientRect").mockReturnValue(new DOMRect(90, 0, 360, 200));
   Object.defineProperty(miller, "clientWidth", { value: 360 });
+  Object.defineProperty(miller, "clientHeight", { value: 190 });
+  vi.spyOn(ancestor, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 25, 255, 165));
+  Object.defineProperties(ancestor, { clientWidth: { value: 240 }, clientHeight: { value: 165 } });
   vi.spyOn(branch, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 26, 240, 26));
   const drag = start(source);
+  expect(drag(ancestor, "dragover", 245)).toBe(true);
+  expect(drag(ancestor, "dragover", 89)).toBe(true);
   drag(branch, "dragover", 189);
   expect(pane.querySelector('[role="status"]')?.textContent).toBe("Copy to /srv/app/folder-1");
   drag(branch, "dragover", 190);
   expect(pane.querySelector('[role="status"]')?.textContent).toBe("Copy to /srv/app");
-  expect(branch.querySelector("[data-drop-zone=current].is-active")).toBeTruthy();
+  expect(pane.querySelector("[data-drop-zone=current].is-active")).toBeTruthy();
   drag(branch, "drop", 190);
   fireEvent.dragEnd(source);
   await waitFor(() => expect(fsMock.transfer).toHaveBeenCalledOnce());

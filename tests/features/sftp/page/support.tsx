@@ -97,6 +97,16 @@ const remoteListing = {
 const listingFor = (source: FsSource) => (source.kind === "local" ? localListing : remoteListing);
 
 beforeEach(() => {
+  // jsdom lacks layout. Give file drop events a client area unless a test
+  // supplies its own scrolled or clipped bounds.
+  const scroll =
+    ".sftp-details .sftp-pane__scroll, .sftp-miller, .sftp-miller__column .sftp-pane__body";
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(function (this: Element) {
+    return this.matches(scroll) ? 1500 : 0;
+  });
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) {
+    return this.matches(scroll) ? 900 : 0;
+  });
   localStorage.clear();
   fsMock.list.mockReset();
   fsMock.history.mockReset().mockResolvedValue([]);

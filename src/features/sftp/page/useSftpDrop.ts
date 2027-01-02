@@ -34,11 +34,16 @@ function unchanged(a: DropPreview | null, b: DropPreview | null) {
   return (
     a?.pane === b?.pane &&
     a?.column === b?.column &&
-    a?.folder === b?.folder &&
+    a?.folder?.name === b?.folder?.name &&
+    a?.folder?.top === b?.folder?.top &&
+    a?.folder?.height === b?.folder?.height &&
     a?.path === b?.path &&
     a?.effect === b?.effect &&
-    a?.left === b?.left &&
-    a?.width === b?.width
+    a?.currentEffect === b?.currentEffect &&
+    a?.bounds.left === b?.bounds.left &&
+    a?.bounds.top === b?.bounds.top &&
+    a?.bounds.width === b?.bounds.width &&
+    a?.bounds.height === b?.bounds.height
   );
 }
 
@@ -56,23 +61,27 @@ export function useSftpDrop(
   };
 
   function resolve(element: Element | null, hover: Hover): DropPreview | null {
-    const target = dropDestination(pageRef.current, panesRef.current, element, hover.x);
+    const target = dropDestination(pageRef.current, panesRef.current, element, hover.x, hover.y);
     if (!target) return null;
     const source = panesRef.current[target.pane].source;
-    const action =
-      hover.payload && resolveDrop(hover.payload, source, target.path, undefined, sameFilesystem);
-    const effect =
-      action?.kind === "noop"
-        ? "none"
-        : !hover.external && action?.kind === "move"
-          ? "move"
-          : "copy";
-    return { ...target, effect };
+    const effectFor = (path: string) => {
+      const action =
+        hover.payload && resolveDrop(hover.payload, source, path, undefined, sameFilesystem);
+      if (action?.kind === "noop") return "none";
+      return !hover.external && action?.kind === "move" ? "move" : "copy";
+    };
+    const currentEffect = effectFor(target.column.path);
+    return {
+      ...target,
+      currentEffect,
+      effect: target.folder ? effectFor(target.path) : currentEffect,
+    };
   }
 
   function show(element: Element | null, hover: Hover) {
     const next = resolve(element, hover);
-    pointer.current = next || element?.matches("[data-virtual-list]") ? hover : null;
+    pointer.current =
+      next || element?.matches("[data-virtual-list], .sftp-virtual-list__row") ? hover : null;
     setPreview((previous) => (unchanged(previous, next) ? previous : next));
     return next;
   }
@@ -105,6 +114,7 @@ export function useSftpDrop(
       panesRef.current,
       event.target as Element,
       event.clientX,
+      event.clientY,
     );
     if (!target) return;
     event.preventDefault();
@@ -134,7 +144,7 @@ export function useSftpDrop(
     clear();
     const page = pageRef.current;
     if (!page?.getClientRects().length) return;
-    const target = dropDestination(page, panesRef.current, document.elementFromPoint(x, y), x);
+    const target = dropDestination(page, panesRef.current, document.elementFromPoint(x, y), x, y);
     if (target) handleNativeDrop(target.pane, target.path, paths);
   });
 
