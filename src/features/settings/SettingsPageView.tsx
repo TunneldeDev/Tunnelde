@@ -62,7 +62,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
     settingsId,
     navigationGroup,
     setNavigationGroup,
-    clearNumberDrafts,
+    clearControlDrafts,
     filtering,
     definitions,
     isModified,
@@ -81,7 +81,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
         hasDraft: cssDraft !== null && cssDraft !== settings.userCss,
         onApplied: () => {
           setCssDraft(null);
-          clearNumberDrafts(definitions.map((definition) => definition.key));
+          clearControlDrafts(definitions.map((definition) => definition.key));
         },
       })}
       <SearchToolbar
@@ -551,7 +551,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                                       confirmLabel: t("common.reset"),
                                       danger: true,
                                       onConfirm: () => {
-                                        clearNumberDrafts(
+                                        clearControlDrafts(
                                           definitions.map((definition) => definition.key),
                                         );
                                         setCssDraft(null);

@@ -109,3 +109,18 @@ describe("portable settings snapshots", () => {
     expect(sameSettings({ keys: ["F1", "F2"] }, { keys: ["F2", "F1"] })).toBe(false);
   });
 });
+
+it("defaults attachment uploads on in legacy profiles without rewriting their snapshots", () => {
+  const settings = createDefaultSettings();
+  const legacy = portableSettings(settings);
+  delete legacy.terminalEnhancedClipboard;
+  delete legacy.terminalClipboardUploadDirectory;
+  const profile = { id: "legacy", name: "Before paste", settings: legacy, updatedAt: 1 };
+  expect(profileMatches(profile, settings)).toBe(true);
+  expect(settings.terminalEnhancedClipboard).toBe(true);
+  expect(profileMatches(profile, { ...settings, terminalEnhancedClipboard: false })).toBe(false);
+  expect(
+    profileMatches(profile, { ...settings, terminalClipboardUploadDirectory: "/elsewhere" }),
+  ).toBe(false);
+  expect(legacy).not.toHaveProperty("terminalEnhancedClipboard");
+});

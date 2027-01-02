@@ -1,6 +1,8 @@
-import { StrictMode } from "react";
+import { StrictMode, type ReactNode } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import i18n from "@/i18n/i18n";
+import { ClipboardDirectoryPreference } from "@/features/settings/components/ClipboardDirectoryPreference";
 import {
   createSettingsControlDrafts,
   isSettingsControlDrafts,
@@ -45,12 +47,12 @@ function fixture(initial?: unknown) {
     request.action === "readSettingsPassword" ? "host-secret" : null,
   );
   const client = { control } as unknown as PanelWindowClient;
-  const mount = () =>
+  const mount = (children: ReactNode = <Controls />) =>
     render(
       <StrictMode>
         <PanelViewStateScope controller={controller}>
           <SettingsDraftScope client={client} record={record}>
-            <Controls />
+            {children}
           </SettingsDraftScope>
         </PanelViewStateScope>
       </StrictMode>,
@@ -113,6 +115,43 @@ describe("settings draft handoff binding", () => {
       value: "new-private-secret",
     });
   });
+  it("restores a clipboard directory draft and its validation in the receiving window", async () => {
+    await i18n.changeLanguage("en-US");
+    const onApply = vi.fn(async () => false);
+    const control = (
+      <ClipboardDirectoryPreference
+        value="/tmp/tunnelde-clipboard"
+        label="Remote upload directory"
+        descriptionId="clipboard-hint"
+        modified={false}
+        resetVersion={0}
+        onReset={vi.fn()}
+        onApply={onApply}
+        useViewState={useSettingsControlState}
+      />
+    );
+    const owner = fixture();
+    const view = owner.mount(control);
+    const draft = "/a/../b";
+    const field = await screen.findByRole("textbox", { name: "Remote upload directory" });
+    fireEvent.change(field, { target: { value: draft } });
+    let captured: unknown;
+    await act(async () => {
+      captured = await owner.controller.captureAsync(undefined, { intent: "move" });
+    });
+    view.unmount();
+    fixture(captured).mount(control);
+    const restored = await screen.findByRole("textbox", { name: "Remote upload directory" });
+    expect(restored).toHaveProperty("value", draft);
+    expect(restored.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("alert").textContent).toContain("absolute path");
+    fireEvent.change(restored, { target: { value: "/safe path" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Apply" })));
+    expect(onApply).toHaveBeenCalledExactlyOnceWith("/safe path");
+    expect(restored).toHaveProperty("value", "/safe path");
+    expect(screen.getByRole("alert").textContent).toContain("Could not save");
+  });
+
   it("does not acknowledge a capture when the private flush fails", async () => {
     const owner = fixture();
     owner.mount();

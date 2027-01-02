@@ -64,6 +64,7 @@ import type {
   SystemStats,
   TabRecord,
   TransferEvent,
+  TerminalPaste,
   FilePreviewInfo,
   UpdateState,
   ReleaseHistory,
@@ -154,6 +155,8 @@ export const api = {
   pluginApplicationIcon: (pluginId: string, iconId: string) =>
     invoke<string>("plugin_application_icon", { pluginId, iconId }),
   clipboardReadText: () => invoke<string>("clipboard_read_text"),
+  clipboardPasteTerminal: (sessionId: string) =>
+    invoke<TerminalPaste>("clipboard_paste_terminal", { sessionId }),
   clipboardWriteText: (text: string) => invoke<void>("clipboard_write_text", { text }),
   windowHabits: () =>
     invoke<{ name: string; current: unknown; saved: unknown }[]>("habits_windows"),

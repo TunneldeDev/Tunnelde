@@ -1,7 +1,7 @@
 import "./support";
 
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n/i18n";
 import { TerminalPage } from "@/features/terminal/components/TerminalPage";
 
@@ -16,12 +16,18 @@ import {
   copyMock,
   eventMock,
   instances,
+  inputs,
   keyboard,
   oscHandlers,
+  pasteGesture,
   selections,
 } from "./support";
 
-describe("terminal clipboard", () => {
+describe("terminal clipboard with attachments disabled", () => {
+  beforeEach(() => {
+    useSettings.setState({ settings: { ...DEFAULT_SETTINGS, terminalEnhancedClipboard: false } });
+  });
+
   it("forwards copy shortcuts to mouse-aware TUIs when their selection is not owned by xterm", async () => {
     render(<TerminalPage sessionId="s1" active />);
     await waitFor(() => expect(keyboard).toHaveLength(1));
@@ -138,7 +144,13 @@ describe("terminal clipboard", () => {
     const host = view.container.querySelector(".terminal-host")!;
     const terminal = instances[0]!;
     act(() =>
-      useSettings.setState({ settings: { ...DEFAULT_SETTINGS, terminalRightClick: "copyPaste" } }),
+      useSettings.setState({
+        settings: {
+          ...DEFAULT_SETTINGS,
+          terminalEnhancedClipboard: false,
+          terminalRightClick: "copyPaste",
+        },
+      }),
     );
     terminal.hasSelection.mockReturnValue(true);
     fireEvent.contextMenu(host);
@@ -158,7 +170,13 @@ describe("terminal clipboard", () => {
     await waitFor(() => expect(instances).toHaveLength(1));
     const host = view.container.querySelector(".terminal-host")!;
     act(() =>
-      useSettings.setState({ settings: { ...DEFAULT_SETTINGS, terminalRightClick: "paste" } }),
+      useSettings.setState({
+        settings: {
+          ...DEFAULT_SETTINGS,
+          terminalEnhancedClipboard: false,
+          terminalRightClick: "paste",
+        },
+      }),
     );
     instances[0]!.hasSelection.mockReturnValue(true);
     fireEvent.contextMenu(host);
@@ -494,5 +512,84 @@ describe("terminal clipboard", () => {
     view.unmount();
     keyboard[0]!(new KeyboardEvent("keydown", { key: "v", ctrlKey: true }));
     expect(apiMock.clipboardReadText).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SSH attachment paste entry points", () => {
+  it("drops a late paste after switching away and back without a DOM focus change", async () => {
+    const view = render(<TerminalPage sessionId="s1" active />);
+    await waitFor(() => expect(keyboard).toHaveLength(1));
+    let finish!: () => void;
+    apiMock.clipboardPasteTerminal.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ kind: "files", value: ["/tmp/late.png"] });
+        }),
+    );
+    keyboard[0]!(new KeyboardEvent("keydown", { key: "v", ctrlKey: true }));
+    keyboard[0]!(pasteGesture({ key: "v", ctrlKey: true, repeat: true }));
+    expect(apiMock.clipboardPasteTerminal).not.toHaveBeenCalled();
+    keyboard[0]!(pasteGesture({ key: "v", ctrlKey: true }));
+    expect(apiMock.clipboardPasteTerminal).toHaveBeenCalledExactlyOnceWith("s1");
+    view.rerender(<TerminalPage sessionId="s1" active={false} />);
+    view.rerender(<TerminalPage sessionId="s1" active />);
+    await act(async () => finish());
+    expect(instances).toHaveLength(1);
+    expect(instances[0]!.paste).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Ctrl+V", { key: "v", ctrlKey: true }],
+    ["Ctrl+Shift+V", { key: "v", ctrlKey: true, shiftKey: true }],
+    ["Shift+Insert", { key: "Insert", shiftKey: true }],
+  ] as const)(
+    "routes %s to the original SSH session and pastes only the acknowledged path",
+    async (_, keys) => {
+      render(<TerminalPage sessionId="s1" active />);
+      await waitFor(() => expect(keyboard).toHaveLength(1));
+      apiMock.clipboardPasteTerminal.mockResolvedValueOnce({
+        kind: "files",
+        value: ["/tmp/image.png"],
+      });
+      const event = pasteGesture(keys);
+      expect(keyboard[0]!(event)).toBe(false);
+      expect(event.defaultPrevented).toBe(true);
+      await waitFor(() =>
+        expect(instances[0]!.paste).toHaveBeenCalledExactlyOnceWith("/tmp/image.png"),
+      );
+      expect(apiMock.clipboardPasteTerminal).toHaveBeenCalledExactlyOnceWith("s1");
+      expect(apiMock.clipboardReadText).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ignores synthetic right-click paste and does not append a menu paste to newer input", async () => {
+    const view = render(<TerminalPage sessionId="s1" active />);
+    await waitFor(() => expect(keyboard).toHaveLength(1));
+    act(() =>
+      useSettings.setState({
+        settings: {
+          ...DEFAULT_SETTINGS,
+          terminalRightClick: "paste",
+        },
+      }),
+    );
+    let finish!: () => void;
+    apiMock.clipboardPasteTerminal.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ kind: "files", value: ["/tmp/late.png"] });
+        }),
+    );
+    const host = view.container.querySelector(".terminal-host")!;
+    fireEvent.contextMenu(host);
+    expect(apiMock.clipboardPasteTerminal).not.toHaveBeenCalled();
+    fireEvent.contextMenu(host, { shiftKey: true });
+    useContextMenu.getState().menu!.items[1]!.onSelect();
+    expect(apiMock.clipboardPasteTerminal).toHaveBeenCalledExactlyOnceWith("s1");
+    await act(async () => {
+      inputs[0]!("new prompt");
+      finish();
+    });
+    expect(instances[0]!.paste).not.toHaveBeenCalled();
   });
 });

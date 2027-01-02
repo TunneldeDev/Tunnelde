@@ -26,6 +26,7 @@ export const terminalPreferenceKeys = [
   "terminalCommandSuggestions",
   "terminalRenderer",
   "terminalApplicationClipboard",
+  "terminalEnhancedClipboard",
   "terminalCopyOnSelect",
   "terminalRightClick",
   "recordTerminalHistory",
@@ -59,6 +60,7 @@ export interface TerminalViewServices {
     | "sshResize"
     | "sshDisconnect"
     | "clipboardReadText"
+    | "clipboardPasteTerminal"
     | "clipboardWriteText"
   >;
   suggestionHistory: typeof localSuggestionHistory;

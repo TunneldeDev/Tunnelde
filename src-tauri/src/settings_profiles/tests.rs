@@ -224,3 +224,31 @@ fn settings_navigation_depth_profiles_round_trip_and_legacy_defaults() {
         assert!(normalize(serde_json::json!({"settingsNavigationDepth":depth})).is_err());
     }
 }
+
+#[test]
+fn terminal_clipboard_defaults_on_for_legacy_profiles_and_preserves_explicit_opt_out() {
+    let legacy = normalize(serde_json::json!({"terminalCopyOnSelect":true})).unwrap();
+    assert_eq!(legacy["terminalEnhancedClipboard"], true);
+    assert_eq!(
+        legacy["terminalClipboardUploadDirectory"],
+        "/tmp/tunnelde-clipboard"
+    );
+    let settings = normalize(serde_json::json!({
+        "terminalEnhancedClipboard":false, "terminalClipboardUploadDirectory":"/home/me/uploads"
+    }))
+    .unwrap();
+    assert_eq!(settings["terminalEnhancedClipboard"], false);
+    let document = SettingsDocument {
+        format: FORMAT.into(),
+        version: 1,
+        name: "Clipboard".into(),
+        settings: settings.clone(),
+    };
+    assert_eq!(
+        parse_document(&serde_json::to_string(&document).unwrap())
+            .unwrap()
+            .settings,
+        settings
+    );
+    assert!(normalize(serde_json::json!({"terminalClipboardUploadDirectory":"../etc"})).is_err());
+}

@@ -23,6 +23,7 @@ const {
     sshDetach: vi.fn(),
     sshDisconnect: vi.fn(),
     clipboardReadText: vi.fn(),
+    clipboardPasteTerminal: vi.fn(),
     clipboardWriteText: vi.fn(),
   },
   eventMock: { onSshData: vi.fn(), onSshClosed: vi.fn() },
@@ -175,6 +176,9 @@ beforeEach(() => {
   apiMock.sshDetach.mockResolvedValue(0);
   apiMock.sshDisconnect.mockResolvedValue(undefined);
   apiMock.clipboardReadText.mockResolvedValue("pasted\ntext");
+  apiMock.clipboardPasteTerminal
+    .mockReset()
+    .mockResolvedValue({ kind: "text", value: "pasted\ntext" });
   apiMock.clipboardWriteText.mockResolvedValue(undefined);
   eventMock.onSshData.mockResolvedValue(vi.fn());
   eventMock.onSshClosed.mockResolvedValue(vi.fn());
@@ -243,3 +247,16 @@ export {
   webglInstances,
   webglState,
 };
+
+// JSDOM cannot construct a trusted OS keyboard event. Keep its native
+// accessors and cancellation state while modeling the browser gesture.
+export function pasteGesture(init: KeyboardEventInit) {
+  const event = new KeyboardEvent("keydown", { ...init, cancelable: true });
+  return new Proxy(event, {
+    get(target, key) {
+      if (key === "isTrusted") return true;
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}

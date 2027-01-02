@@ -210,7 +210,10 @@ application does not establish completion of an unconfirmed transfer.
 
 The private transfer claim can now bind an immutable task ID and operation intent
 in its creation transaction: both endpoint paths, authenticated remote identities,
-copy/move and overwrite options, and plugin ownership. Generated-path extensions,
+copy/move and overwrite options, plugin ownership and clipboard source type. A
+clipboard snapshot can only be copied to a new remote path. Rebuilding the
+application row preserves that restriction, displays the destination filename
+and never offers the temporary source for retry. Generated-path extensions,
 parking and continuation preserve that original intent. A task lookup after
 reopening requires an exact match; historical unbound claims cannot adopt a task
 from application history, and a dispatched claim cannot be replayed. An absent

@@ -84,6 +84,7 @@ impl Record {
         durable::DurableTransfer {
             id: self.task_id.clone(),
             plugin_id: self.plugin_id.clone(),
+            clipboard_upload: false,
             retained_creation: true,
             retained_settlement: Some(
                 match self.settlement {

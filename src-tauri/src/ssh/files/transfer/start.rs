@@ -25,6 +25,34 @@ pub(crate) fn start_panel_transfer(
     )
 }
 
+pub(crate) fn start_clipboard_upload(
+    app: AppHandle,
+    snapshot: tempfile::NamedTempFile,
+    to: Endpoint,
+    origin: crate::services::operations::WorkLifetime,
+) -> AppResult<TransferTask> {
+    origin.with(|| Ok(()))?;
+    let from = Endpoint {
+        session: None,
+        path: snapshot
+            .path()
+            .to_str()
+            .ok_or_else(|| AppError::validation("clipboard.unavailable"))?
+            .into(),
+    };
+    spawn_transfer_impl(
+        app,
+        from,
+        to,
+        false,
+        false,
+        None,
+        Some(origin),
+        None,
+        Some(snapshot),
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 fn spawn_transfer_impl(
     app: AppHandle,
@@ -35,13 +63,18 @@ fn spawn_transfer_impl(
     owner: Option<crate::plugins::security::Lease>,
     origin: Option<crate::services::operations::WorkLifetime>,
     batch: Option<links::Batch>,
+    snapshot: Option<tempfile::NamedTempFile>,
 ) -> AppResult<TransferTask> {
     if from.session == to.session && from.path == to.path {
         return Err(AppError::validation("sftp.samePath"));
     }
 
     let id = uuid::Uuid::new_v4().to_string();
-    let name = file_name_of(&from.path);
+    let name = file_name_of(if snapshot.is_some() {
+        &to.path
+    } else {
+        &from.path
+    });
     let cancel = Arc::new(AtomicBool::new(false));
     let (cancel_sender, mut cancelled) = tokio::sync::watch::channel(false);
     let transfer_owner = owner.as_ref().map(|lease| TransferOwner {
@@ -95,10 +128,11 @@ fn spawn_transfer_impl(
             durable::DurableTransfer {
                 id: id.clone(),
                 plugin_id: owner.as_ref().map(|lease| lease.id.clone()),
+                clipboard_upload: snapshot.is_some(),
                 retained_creation: false,
                 retained_settlement: None,
                 direction: "transfer".into(),
-                name: file_name_of(&from.path),
+                name: name.clone(),
                 from_session: from.session.clone(),
                 from_host_id: host(&from.session),
                 from_address: address(&from.session),
@@ -139,6 +173,8 @@ fn spawn_transfer_impl(
     let receipt_app = app.clone();
     let origin = origin.unwrap_or_default();
     tauri::async_runtime::spawn(origin.scope(async move {
+        // A cancelled IPC reply must not remove a file while the worker still reads it.
+        let _snapshot = snapshot;
         let app_handle = app.clone();
         let operation = links::run(
             &app_handle,
@@ -199,6 +235,7 @@ pub(super) fn spawn_transfer_inner(
         owner,
         origin,
         batch.clone(),
+        None,
     );
     if result.is_err() {
         if let Some(batch) = batch {

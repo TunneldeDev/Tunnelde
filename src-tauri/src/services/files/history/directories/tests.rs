@@ -1,5 +1,8 @@
 use super::*;
-use russh_sftp::{client::RawSftpSession, protocol::*};
+use russh_sftp::{
+    client::{RawSftpSession, SftpSession},
+    protocol::*,
+};
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},

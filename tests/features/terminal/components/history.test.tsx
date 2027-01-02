@@ -18,7 +18,7 @@ import {
   beginTerminalHandoff,
   resumeTerminalCheckpoints,
 } from "@/features/terminal/runtime/terminalCheckpoint";
-import { apiMock, inputs, instances, keyboard } from "./support";
+import { apiMock, inputs, instances, keyboard, pasteGesture } from "./support";
 
 describe("live command history", () => {
   it("refreshes an already mounted history pane only after the terminal command is saved", async () => {
@@ -69,7 +69,7 @@ it("allows per-binding terminal passthrough after accepting a paste", async () =
   });
   render(<TerminalPage sessionId="s1" active />);
   await waitFor(() => expect(keyboard).toHaveLength(1));
-  const event = new KeyboardEvent("keydown", { key: "v", ctrlKey: true, cancelable: true });
+  const event = pasteGesture({ key: "v", ctrlKey: true });
   expect(keyboard[0]!(event)).toBe(true);
   expect(event.defaultPrevented).toBe(false);
   await waitFor(() => expect(instances[0]!.paste).toHaveBeenCalled());
@@ -122,6 +122,9 @@ function scopedServices(): TerminalViewServices {
       sshResize: vi.fn().mockResolvedValue(undefined),
       sshDisconnect: vi.fn().mockResolvedValue(undefined),
       clipboardReadText: vi.fn().mockResolvedValue("scoped clipboard"),
+      clipboardPasteTerminal: vi
+        .fn()
+        .mockResolvedValue({ kind: "text", value: "scoped clipboard" }),
       clipboardWriteText: vi.fn().mockResolvedValue(undefined),
     },
     events: {

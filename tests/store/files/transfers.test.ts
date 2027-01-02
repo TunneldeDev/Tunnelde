@@ -65,6 +65,27 @@ describe("transfer cancellation", () => {
 });
 
 describe("durable transfer controls", () => {
+  it("keeps clipboard snapshots non-resumable across newer progress and failure events", async () => {
+    vi.spyOn(ipc, "isTauri").mockReturnValue(true);
+    const pause = vi.spyOn(transferApi, "pause").mockResolvedValue(undefined);
+    const resume = vi.spyOn(transferApi, "resume").mockResolvedValue(undefined);
+    useTransfers.getState().apply({ ...running, transferred: 25 });
+    vi.spyOn(transferApi, "list").mockResolvedValue([
+      { ...running, clipboardUpload: true, updatedAt: 1, fromHostId: null, toHostId: "host" },
+    ]);
+    await useTransfers.getState().hydrate();
+    expect(useTransfers.getState().items[0]).toMatchObject({
+      durable: true,
+      clipboardUpload: true,
+      transferred: 25,
+    });
+    await useTransfers.getState().pause(running.id);
+    useTransfers.getState().apply({ ...running, status: "failed" });
+    await useTransfers.getState().resume(running.id);
+    expect(pause).not.toHaveBeenCalled();
+    expect(resume).not.toHaveBeenCalled();
+  });
+
   it("retains plugin ownership across events and snapshots and refuses user resume or pause", async () => {
     vi.spyOn(ipc, "isTauri").mockReturnValue(true);
     const pause = vi.spyOn(transferApi, "pause").mockResolvedValue(undefined);

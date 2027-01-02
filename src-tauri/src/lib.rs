@@ -395,6 +395,7 @@ pub fn run() {
             storage::storage_pick,
             commands::clipboard_read_text,
             commands::clipboard_write_text,
+            commands::clipboard_paste_terminal,
             commands::settings_get,
             commands::habits_get,
             commands::habits_windows,
