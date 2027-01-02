@@ -19,8 +19,9 @@ then reopen it. Closing and reopening a hidden window does not run migration.
 
 Only one participating Tunnelde process can own the same application data home.
 Startup acquires an operating-system lease before reading migration metadata or
-opening data, and keeps it while running in the tray. If that home is in use,
-quit its existing process before opening another instance. The inert
+opening data, and keeps it while running in the tray. During a restart the new
+process waits briefly for the previous process to release the data home. If an
+ownership warning persists, fully quit Tunnelde and reopen it. The inert
 `.tunnelde-storage.lock` file remains after exit; do not delete it to bypass the
 check. The OS releases the lease when the process exits, including after a crash.
 

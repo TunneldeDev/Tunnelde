@@ -2,11 +2,11 @@
 //! Allocation is serialized; each immutable claim is held by an OS file lease.
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
-use super::Lease;
+use super::{lock_deadline, retry_busy, Lease};
 use crate::error::{AppError, AppResult};
 use crate::storage::{config::Config, layout, migration, restore};
 
@@ -58,8 +58,14 @@ pub(super) fn pending_roots(paths: &layout::Paths, config: &Config) -> AppResult
 }
 
 impl Claim {
-    pub(super) fn home(path: &Path) -> AppResult<Self> {
-        Self::system(&[path.to_owned()], None)
+    pub(super) fn home(path: &Path, deadline: Instant) -> AppResult<Self> {
+        let roots = [path.to_owned()];
+        let registry = system_registry();
+        // Drop the allocator before waiting and recheck every live claim on retry.
+        retry_busy(deadline, || {
+            Self::reserve(&registry, &roots, None, deadline)
+        })
+        .map_err(claim_error)
     }
 
     pub(super) fn acquire(
@@ -70,33 +76,20 @@ impl Claim {
         let mut roots: Vec<_> = paths.dirs.values().cloned().collect();
         roots.push(paths.home.clone());
         roots.extend_from_slice(extra);
-        Self::system(&roots, own)
-    }
-
-    fn system(roots: &[PathBuf], own: Option<&Self>) -> AppResult<Self> {
-        #[cfg(unix)]
-        let namespace = format!(
-            "tunnelde-storage-ownership-v1-{}",
-            rustix::process::geteuid().as_raw()
-        );
-        #[cfg(not(unix))]
-        let namespace = "tunnelde-storage-ownership-v1";
-        let registry = std::env::temp_dir().join(namespace);
-        Self::reserve(&registry, roots, own).map_err(|error| {
-            if error.kind() == io::ErrorKind::WouldBlock {
-                AppError::internal("Another Tunnelde process is using an overlapping storage location. Quit it before starting this instance.")
-            } else {
-                AppError::internal(format!("Cannot acquire storage location ownership: {error}"))
-            }
-        })
+        Self::reserve(&system_registry(), &roots, own, lock_deadline()).map_err(claim_error)
     }
 
     #[cfg(test)]
     fn in_registry(registry: &Path, roots: &[PathBuf]) -> io::Result<Self> {
-        Self::reserve(registry, roots, None)
+        Self::reserve(registry, roots, None, lock_deadline())
     }
 
-    fn reserve(registry: &Path, roots: &[PathBuf], own: Option<&Self>) -> io::Result<Self> {
+    fn reserve(
+        registry: &Path,
+        roots: &[PathBuf],
+        own: Option<&Self>,
+        deadline: Instant,
+    ) -> io::Result<Self> {
         create_registry(registry)?;
         let registry = normalize(registry)?;
         let mut roots: Vec<_> = roots
@@ -109,18 +102,7 @@ impl Claim {
         {
             return Err(invalid("Storage locations overlap the ownership registry"));
         }
-        let deadline = Instant::now() + Duration::from_secs(2);
-        let _allocator = loop {
-            match Lease::acquire(&registry) {
-                Ok(lease) => break lease,
-                Err(error)
-                    if error.kind() == io::ErrorKind::WouldBlock && Instant::now() < deadline =>
-                {
-                    std::thread::sleep(Duration::from_millis(10));
-                }
-                Err(error) => return Err(error),
-            }
-        };
+        let _allocator = retry_busy(deadline, || Lease::acquire(&registry))?;
         let mut count = 0;
         for entry in std::fs::read_dir(&registry)? {
             let entry = entry?;
@@ -188,6 +170,27 @@ impl Claim {
             _lease: lease,
             path,
         })
+    }
+}
+
+fn system_registry() -> PathBuf {
+    #[cfg(unix)]
+    let namespace = format!(
+        "tunnelde-storage-ownership-v1-{}",
+        rustix::process::geteuid().as_raw()
+    );
+    #[cfg(not(unix))]
+    let namespace = "tunnelde-storage-ownership-v1";
+    std::env::temp_dir().join(namespace)
+}
+
+fn claim_error(error: io::Error) -> AppError {
+    if error.kind() == io::ErrorKind::WouldBlock {
+        AppError::internal("Another Tunnelde process is using an overlapping storage location. Quit it before starting this instance.")
+    } else {
+        AppError::internal(format!(
+            "Cannot acquire storage location ownership: {error}"
+        ))
     }
 }
 

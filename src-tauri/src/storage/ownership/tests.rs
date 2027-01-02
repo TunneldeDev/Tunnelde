@@ -2,7 +2,22 @@ use super::*;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+
+#[test]
+fn startup_wait_does_not_retry_other_errors_or_extend_an_expired_deadline() {
+    for (deadline, kind) in [
+        (lock_deadline(), io::ErrorKind::PermissionDenied),
+        (Instant::now(), io::ErrorKind::WouldBlock),
+    ] {
+        let mut attempts = 0;
+        let result: io::Result<()> = retry_busy(deadline, || {
+            attempts += 1;
+            Err(kind.into())
+        });
+        assert_eq!(result.unwrap_err().kind(), kind);
+        assert_eq!(attempts, 1);
+    }
+}
 
 struct Fixture(PathBuf);
 impl Fixture {
@@ -157,6 +172,27 @@ fn distinct_homes_are_independent_and_non_regular_sentinels_are_rejected() {
     std::fs::remove_file(second.0.join(SENTINEL)).unwrap();
     std::fs::create_dir(second.0.join(SENTINEL)).unwrap();
     assert!(Lease::acquire(&second.0).is_err());
+}
+
+#[test]
+fn restart_waits_for_a_retiring_process_that_only_holds_the_sentinel() {
+    let fixture = Fixture::new();
+    let home = fixture.0.join("home");
+    std::fs::create_dir(&home).unwrap();
+    let mut child = Worker::start(&home, "hold");
+    child.ready(&home, "owned");
+    // A process may already have released the registry claim during shutdown.
+    let startup = std::thread::scope(|scope| {
+        scope.spawn(move || {
+            std::thread::sleep(Duration::from_millis(150));
+            child.finish();
+        });
+        initialize(home.clone(), fixture.0.join("logs"), None)
+    });
+    let (_, owner) = startup.unwrap();
+    assert!(Lease::acquire(&home).is_err_and(|e| e.kind() == io::ErrorKind::WouldBlock));
+    drop(owner);
+    Lease::acquire(&home).unwrap();
 }
 
 #[test]

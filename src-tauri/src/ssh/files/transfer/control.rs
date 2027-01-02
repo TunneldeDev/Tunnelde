@@ -121,7 +121,7 @@ pub(crate) async fn finish(app: &AppHandle, id: &str, name: &str, outcome: &Outc
     }
     if let Ok(mut row) = durable::Journal::get(app, id) {
         event.plugin_id = row.plugin_id.clone();
-        if row.plugin_id.is_some() && event.status == TransferStatus::Paused {
+        if row.requires_live_source() && event.status == TransferStatus::Paused {
             event.status = TransferStatus::Cancelled;
         }
         if let Some(recovery) = recovery {
@@ -131,11 +131,11 @@ pub(crate) async fn finish(app: &AppHandle, id: &str, name: &str, outcome: &Outc
             row.artifact_recovery = Some(path);
         }
         if event.status == TransferStatus::Cancelled
-            || (row.plugin_id.is_some() && event.status == TransferStatus::Failed)
+            || (row.requires_live_source() && event.status == TransferStatus::Failed)
         {
             if let Some(error) = &event.error {
                 tracing::warn!(transfer_id = id, plugin_id = row.plugin_id, %error,
-                    "Plugin transfer failed; disposing its staging files");
+                    "Non-resumable transfer failed; disposing its staging files");
             }
             row.status = "cancelling".into();
             row.error = Some("sftp.cancelCleanupFailed".into());

@@ -141,6 +141,42 @@ fn icon_theme_selection_migrates_sanitizes_and_persists_uninstalled_identities()
 }
 
 #[test]
+fn monitoring_migrates_existing_intervals_and_persists_inactive_choices() {
+    let mut legacy = load_json(r#"{"theme":"dark","monitorIntervalMs":4500}"#);
+    legacy.sanitize();
+    assert_eq!(legacy.theme, "dark");
+    assert_eq!(legacy.monitor_interval_ms, 4500);
+    assert!(legacy.monitor_background);
+    assert_eq!(legacy.monitor_mode, "panel");
+    assert_eq!(legacy.monitor_background_interval_ms, 0);
+    assert_eq!(legacy.monitor_window_minutes, 15);
+    assert_eq!(legacy.monitor_history_minutes, 1440);
+
+    let mut settings = Settings {
+        monitor_background: false,
+        monitor_mode: "keep".into(),
+        monitor_background_interval_ms: 30_000,
+        monitor_window_minutes: 60,
+        monitor_history_minutes: 360,
+        ..legacy
+    };
+    settings.sanitize();
+    let database = Database::in_memory().unwrap();
+    let restored = database
+        .with(|conn| {
+            save(conn, &settings)?;
+            load_checked(conn)
+        })
+        .unwrap();
+    assert!(!restored.monitor_background);
+    assert_eq!(restored.monitor_mode, "keep");
+    assert_eq!(restored.monitor_background_interval_ms, 30_000);
+    assert_eq!(restored.monitor_window_minutes, 60);
+    assert_eq!(restored.monitor_history_minutes, 360);
+    assert_eq!(restored.monitor_interval_ms, 4500);
+}
+
+#[test]
 fn settings_navigation_depth_defaults_sanitizes_and_survives_restart() {
     assert_eq!(
         load_json(r#"{"theme":"dark"}"#).settings_navigation_depth,

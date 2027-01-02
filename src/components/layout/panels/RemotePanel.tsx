@@ -3,12 +3,12 @@ import { useTranslation } from "react-i18next";
 
 import { IconButton } from "@/components/ui/form/Button";
 import { cn, formatPercent } from "@/lib/text/format";
-import { useMonitor } from "@/store/monitor/monitor";
 import { useWorkspace } from "@/store/workspace";
 import { useSsh } from "@/store/session/ssh";
-import { useRemoteMonitor } from "@/features/monitor/runtime/sampling";
+import { useMonitorEntry, useRemoteMonitor } from "@/features/monitor/runtime/sampling";
 import { MonitorSurface } from "@/features/monitor/components/MonitorSurface";
 import { MonitorPanelMetrics } from "@/features/monitor/components/MonitorPanelMetrics";
+import { MonitorControls } from "@/features/monitor/components/MonitorControls";
 import { useMonitorHistory, type MonitorSample } from "@/store/monitor/monitorHistory";
 
 const EMPTY_SAMPLES: MonitorSample[] = [];
@@ -23,11 +23,12 @@ interface RemotePanelProps {
 export function RemotePanel({ sessionId, width, onHide, hidden }: RemotePanelProps) {
   const { t } = useTranslation();
   const session = useSsh((state) => state.sessions.find((item) => item.id === sessionId) ?? null);
-  const entry = useMonitor((state) => state.entries[sessionId]);
-  const samples = useMonitorHistory((state) => state.samples[sessionId] ?? EMPTY_SAMPLES);
+  const visible = useRemoteMonitor(sessionId, !hidden && session !== null, "panel");
+  const entry = useMonitorEntry(sessionId, visible);
+  const fixtureSamples = useMonitorHistory((state) => state.samples[sessionId] ?? EMPTY_SAMPLES);
+  const samples = entry?.recording?.window?.samples ?? fixtureSamples;
   const openProcesses = useWorkspace((state) => state.openProcesses);
   const openMonitor = useWorkspace((state) => state.openMonitor);
-  useRemoteMonitor(sessionId, !hidden && session !== null);
 
   const stats = entry?.stats ?? null;
 
@@ -58,6 +59,13 @@ export function RemotePanel({ sessionId, width, onHide, hidden }: RemotePanelPro
       </header>
 
       <div className="panel__body">
+        {session && (
+          <MonitorControls
+            sessionId={sessionId}
+            entry={entry}
+            count={entry?.recording?.window?.count ?? samples.length}
+          />
+        )}
         {entry?.error ? <p className="panel__error">{entry.error}</p> : null}
 
         {session ? (
@@ -65,7 +73,7 @@ export function RemotePanel({ sessionId, width, onHide, hidden }: RemotePanelPro
             session={session}
             samples={samples}
             entry={entry}
-            visible={!hidden}
+            visible={visible}
             presentation="panel"
           >
             <MonitorPanelMetrics stats={stats} samples={samples} />

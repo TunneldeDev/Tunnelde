@@ -14,13 +14,13 @@
   <a href="https://github.com/TunneldeDev/Tunnelde/releases"><img src="https://img.shields.io/github/downloads/TunneldeDev/Tunnelde/total?style=social" alt="GitHub downloads" /></a>
 </p>
 
-[简体中文](README.zh-cn.md) · [English](README.en-us.md) · [文档 / Documentation](docs/README.md)
+[简体中文](README.zh-cn.md) · [English](README.en-us.md) · [仓库文档 / Repository docs](docs/README.md)
 
 **一个轻量、可扩展的桌面 SSH 与 SFTP 工作台。**
 
 连接主机、操作终端、管理文件，让远程工作在同一个工作区中完成。
 
-[**下载 Tunnelde**](https://github.com/TunneldeDev/Tunnelde/releases) · [使用指南](docs/zh-cn/guide/README.md) · [插件市场](https://github.com/TunneldeDev/Tunnelde-hub)
+[官网](https://tunnelde.dev/zh-cn/) · [**下载 Tunnelde**](https://tunnelde.dev/zh-cn/download/) · [使用指南](https://docs.tunnelde.dev/zh-cn/guide/) · [插件市场](https://plugins.tunnelde.dev/zh-cn/)
 
 [功能亮点](#为远程工作而设计) · [下载与安装](#下载与安装) · [相关项目](#相关项目) · [参与贡献](#参与贡献)
 
@@ -30,7 +30,7 @@
 
 - **熟悉的工作台体验** · 参照 GitHub 与 VS Code 的设计和交互习惯，使用侧栏、标签页和分栏组织远程工作，并提供统一搜索入口。
 - **轻量运行** · 基于 Tauri 和 Rust 构建，内置 SSH、SFTP 和监控无需 Node。轻量模式减少终端渲染、目录预加载和监控采样的开销。
-- **按需扩展** · 通过插件添加命令、面板、主题、文件工具和 AI 助手，支持从市场或本地安装，也提供插件 API 和开发模板。探索 [Tunnelde Hub](https://github.com/TunneldeDev/tunnelde-hub)。
+- **按需扩展** · 通过插件添加命令、面板、主题、文件工具和 AI 助手，支持从市场或本地安装，也提供插件 API 和开发模板。探索 [Tunnelde 插件市场](https://plugins.tunnelde.dev/zh-cn/)。
 - **后台工作不中断** · 关闭到托盘时可释放 WebView，让 SSH 会话和文件传输继续运行，重新打开后恢复工作区和未保存的草稿。
 
 ## 从连接到管理，在一个工作区完成
@@ -68,7 +68,7 @@
 
 ## 下载与安装
 
-从 [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases) 下载适合你系统的安装包。
+在[下载页](https://tunnelde.dev/zh-cn/download/)选择适合你系统的安装包，也可在 [GitHub Releases](https://github.com/TunneldeDev/Tunnelde/releases) 查看各版本的发布文件。
 
 | 系统 | 安装包 |
 | --- | --- |
@@ -82,13 +82,15 @@
 
 - [文件管理](docs/zh-cn/guide/files.md) · [网络、传输与 SSHFS](docs/zh-cn/guide/network-storage.md) · [快捷键](docs/zh-cn/guide/shortcuts.md)
 - [设置与配置方案](docs/zh-cn/guide/settings.md) · [插件概览](docs/zh-cn/guide/plugins.md) · [故障排查](docs/zh-cn/guide/troubleshooting.md)
-- [全部中文文档](docs/zh-cn/README.md) · [English documentation](docs/en-us/README.md)
+- [全部中文文档](https://docs.tunnelde.dev/zh-cn/) · [English documentation](https://docs.tunnelde.dev/en-us/)
 
 ## 相关项目
 
 | 项目 | 用途 |
 | --- | --- |
-| [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) | 插件市场、插件包和开发工具 |
+| [Tunnelde Web](https://github.com/TunneldeDev/Tunnelde-web) | 官网、文档站和插件市场的网站源码 |
+| [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub) | 维护插件目录，审核插件发布信息 |
+| [Tunnelde Plugin SDK](https://docs.tunnelde.dev/zh-cn/sdk/) | 插件 API、开发指南和示例 |
 | [Tunnelde Plugin Template](https://github.com/TunneldeDev/Tunnelde-plugin-template) | 创建 Tunnelde 插件的项目模板 |
 
 ## 参与贡献

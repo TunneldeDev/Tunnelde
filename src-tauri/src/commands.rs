@@ -3,10 +3,12 @@ pub mod forwarding;
 pub mod proxy;
 
 mod app;
+pub(crate) mod clipboard;
 mod plugins;
 mod ssh;
 
 pub use app::*;
+pub use clipboard::*;
 pub use plugins::*;
 pub use ssh::*;
 

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
-  api: { forwardingHostsList: vi.fn() },
+  api: { forwardingHostsSnapshot: vi.fn() },
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 vi.mock("@/lib/api/ipc", () => ({ isTauri: () => true, api: mocks.api }));
@@ -35,7 +35,7 @@ beforeEach(() => {
   habitStorage.removeItem("tunnelde.forwarding.sources");
   habitStorage.removeItem("tunnelde.forwarding.sourceMap");
   useSsh.setState({ sessions: [] });
-  mocks.api.forwardingHostsList.mockReset().mockResolvedValue([host]);
+  mocks.api.forwardingHostsSnapshot.mockReset().mockResolvedValue({ hosts: [host], groups: [] });
   mocks.invoke.mockReset().mockImplementation(async (command) => {
     if (command === "proxy_groups_list" || command === "proxy_runtime_list") return [];
     return [];

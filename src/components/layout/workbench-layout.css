@@ -120,8 +120,8 @@
   color: var(--td-text);
 }
 .window-titlebar__controls > button.is-close:hover {
-  background: #e81123;
-  color: #fff;
+  background: var(--td-red);
+  color: var(--td-red-foreground);
 }
 .pane__header.has-window-controls {
   padding-right: 156px;

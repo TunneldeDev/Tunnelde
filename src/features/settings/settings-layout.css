@@ -411,6 +411,39 @@
 .settings-row__control .td-select {
   width: 208px;
 }
+.settings-row.settings-row--clipboard-directory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.settings-row--clipboard-directory .settings-row__control,
+.settings-clipboard-directory {
+  min-width: 0;
+  width: 100%;
+}
+.settings-clipboard-directory__editor {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-clipboard-directory__editor > .td-input {
+  flex: 1 1 16ch;
+  min-width: 0;
+  font-family: var(--td-mono);
+}
+.settings-clipboard-directory__editor > .td-input[aria-invalid="true"] {
+  border-color: var(--td-red);
+}
+.settings-clipboard-directory .settings-message {
+  display: flex;
+  align-items: start;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.settings-clipboard-directory .settings-message svg {
+  flex: none;
+}
 .settings-reset:disabled {
   opacity: 0;
 }

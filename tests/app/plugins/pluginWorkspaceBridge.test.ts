@@ -27,11 +27,13 @@ import { useQuickAccess } from "@/store/quickAccess";
 import { useStorage } from "@/store/storage";
 
 import { useRestartPrompt } from "@/store/ui/restartPrompt";
+import { useForwardingHosts } from "@/features/forwarding/data/hosts";
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
   listen: vi.fn(),
   hostsSnapshot: vi.fn(),
+  forwardingHostsSnapshot: vi.fn(),
   sshSessions: vi.fn(),
   storageRestartPlan: vi.fn(),
   storageStatus: vi.fn(),
@@ -87,6 +89,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   mocks.invoke.mockReset().mockResolvedValue(undefined);
   mocks.hostsSnapshot.mockReset().mockResolvedValue({ hosts: [host], groups: [] });
+  mocks.forwardingHostsSnapshot.mockReset().mockResolvedValue({ hosts: [], groups: [] });
   mocks.sshSessions.mockReset().mockResolvedValue([session]);
   mocks.storageRestartPlan.mockReset().mockResolvedValue(null);
   mocks.storageStatus.mockReset();
@@ -108,6 +111,7 @@ beforeEach(() => {
     layout: { kind: "pane", paneId: "pane-1" },
   });
   useHosts.setState({ hosts: [], groups: [], loaded: false });
+  useForwardingHosts.setState({ hosts: [], groups: [], loaded: false, loading: false });
   useSsh.setState({ sessions: [] });
   useStorage.setState({ status: null, restartPending: false, loading: false, busy: false });
   useRestartPrompt.setState({ open: false, observed: null });
@@ -308,6 +312,18 @@ describe("plugin workspace bridge authorization and live state", () => {
     expect(useStorage.getState().restartPending).toBe(false);
     expect(useRestartPrompt.getState().open).toBe(false);
     expect(mocks.storageStatus).not.toHaveBeenCalled();
+  });
+
+  it("refreshes an already loaded forwarding sidebar after a satellite import", async () => {
+    const imported = { ...host, id: "forwarding-copy", name: "Imported forwarding host" };
+    useForwardingHosts.setState({ hosts: [], groups: [], loaded: true, loading: false });
+    mocks.forwardingHostsSnapshot.mockResolvedValue({ hosts: [imported], groups: [] });
+    cleanup = await wirePluginWorkspaceBridge();
+
+    emit("plugin://domain-changed", { domain: "forwardingHosts" });
+    await vi.waitFor(() => expect(useForwardingHosts.getState().hosts).toEqual([imported]));
+
+    expect(mocks.forwardingHostsSnapshot).toHaveBeenCalledOnce();
   });
 
   it("opens a query without executing it and applies pane locks idempotently", async () => {

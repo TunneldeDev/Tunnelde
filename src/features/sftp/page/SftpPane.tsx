@@ -1,18 +1,22 @@
+import "./file-drop.css";
 import { Input } from "@/components/ui/form/Field";
-import type { FileEntry } from "@/lib/api/types";
-import {
-  currentDragSource,
-  hasDragPayload,
-  readDragPayload,
-  sameSource,
-  sourceKey,
-} from "@/lib/files/dnd";
+import type { FileEntry, Listing } from "@/lib/api/types";
+import { sameSource, sourceKey } from "@/lib/files/dnd";
 import { DirectoryTree } from "./DirectoryTree";
 import { visibleFiles, type FileColumn } from "@/lib/files/view";
 import { isTextTarget } from "@/lib/keyboard/registry";
 import { fileHighlightSource } from "@/lib/plugins/files/fileHighlights";
 import { cn } from "@/lib/text/format";
-import { ChevronRight, File as FileIcon, Folder } from "lucide-react";
+import {
+  Ban,
+  Check,
+  Copy,
+  FolderInput,
+  FolderOpen,
+  ChevronRight,
+  File as FileIcon,
+  Folder,
+} from "lucide-react";
 import { useMemo } from "react";
 import { FileTypeSelect } from "../components/FileTypeSelect";
 import { columnLayout, SFTP_GROUP_HEIGHT, SFTP_ROW_HEIGHT, type PaneId } from "./model";
@@ -35,7 +39,6 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
     clip,
     collator,
     dateFormatter,
-    dropTarget,
     FileBrowserSurface,
     instanceId,
     load,
@@ -46,21 +49,28 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
     rememberColumnScroll,
     renderedEntries,
     requested,
-    sameFilesystem,
     services,
     setActive,
-    setDropTarget,
     t,
     tabId,
     updateView,
   } = pageModel;
   const { activateColumn, navigate, selectByText, selectEntry } = selection;
-  const { applyEntry, commitCreate, handleDrop, onKeyDown, openEntryMenu, previewEntry } =
-    mutations;
+  const { applyEntry, commitCreate, drop, onKeyDown, openEntryMenu, previewEntry } = mutations;
 
   const model = panes[id];
   const state = model.state;
   const source = model.source;
+  const preview = drop.preview;
+  const target =
+    preview?.pane === id &&
+    !state.busy &&
+    !state.error &&
+    (preview.column === state.listing || state.ancestors.includes(preview.column))
+      ? preview
+      : null;
+  const background = target && !target.folder && target.effect !== "none" ? target.column : null;
+  const DropIcon = target?.effect === "none" ? Ban : target?.effect === "move" ? FolderInput : Copy;
   const view = model.view;
   const fileView = renderedEntries[id];
   const { entries, positions, selectedSet, selected, primary, primaryIndex } = fileView;
@@ -98,7 +108,6 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
   const rowContext = {
     columnView,
     cutSet,
-    dropTarget,
     highlightSource,
     id,
     model: pageModel,
@@ -107,9 +116,38 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
     renaming,
     selectedSet,
     selection,
-    setDropTarget,
     source,
     state,
+  };
+  const renderDropZones = (listing: Listing | null) => {
+    if (!target || target.column !== listing) return null;
+    const { bounds, folder, effect, currentEffect } = target;
+    const FolderIcon = effect === "none" ? Ban : Check;
+    const CurrentIcon = currentEffect === "none" ? Ban : folder ? FolderOpen : Check;
+    return (
+      <div className="sftp-drop-zones" style={bounds} aria-hidden="true">
+        {folder ? (
+          <span
+            className="sftp-drop-folder is-active"
+            style={{ top: folder.top, height: folder.height }}
+            data-drop-zone="folder"
+            data-effect={effect}
+          >
+            <FolderIcon size={14} />
+            <span>{folder.name}</span>
+          </span>
+        ) : null}
+        <span
+          className={cn("sftp-drop-current", !folder && "is-active")}
+          data-drop-zone="current"
+          data-effect={currentEffect}
+        >
+          <CurrentIcon size={18} />
+          <span>{t("sftp.dropCurrent")}</span>
+          {currentEffect === "none" ? <span>{t("sftp.dropBlocked")}</span> : null}
+        </span>
+      </div>
+    );
   };
   const renderRow = (entry: FileEntry, index: number, ancestorIndex?: number) => (
     <SftpRow
@@ -146,7 +184,8 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
       ]),
     [fileView.groups, view.filesGroupBy],
   );
-  const renamingKey = renaming ? `entry:${renaming.path}` : null;
+  const pinnedPaths = [renaming?.path, drop.dragged?.pane === id ? drop.dragged.path : null];
+  const pinnedKeys = pinnedPaths.flatMap((path) => (path ? ["entry:" + path] : []));
   const renderVirtualRow = (row: (typeof rows)[number], index: number, ancestorIndex?: number) =>
     row.kind === "entry" ? (
       renderRow(row.entry, positions.get(row.entry.path) ?? index, ancestorIndex)
@@ -219,7 +258,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
         <div
           className={cn(
             columnView ? "sftp-miller" : "sftp-details",
-            dropTarget?.pane === id && dropTarget.path === "" && "is-drop",
+            background && background === state.listing && "is-drop",
           )}
         >
           {columnView
@@ -229,10 +268,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                     {listing.path}
                   </div>
                   <div
-                    className={cn(
-                      "sftp-pane__body",
-                      dropTarget?.pane === id && dropTarget.path === listing.path && "is-drop",
-                    )}
+                    className={cn("sftp-pane__body", background === listing && "is-drop")}
                     data-column-path={listing.path}
                     data-panel-scroll={`file:${id}:column:${columnIndex}`}
                     onScroll={(event) =>
@@ -278,23 +314,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                       activateColumn(id, columnIndex);
                       openEntryMenu(event, id, null);
                     }}
-                    onDragOver={(event) => {
-                      if (state.busy || !hasDragPayload(event.dataTransfer)) return;
-                      event.preventDefault();
-                      event.stopPropagation();
-                      setDropTarget({ pane: id, path: listing.path });
-                      const dragged = currentDragSource();
-                      event.dataTransfer.dropEffect =
-                        dragged && sameFilesystem(dragged, source) ? "move" : "copy";
-                    }}
-                    onDrop={(event) => {
-                      if (state.busy || !hasDragPayload(event.dataTransfer)) return;
-                      event.preventDefault();
-                      event.stopPropagation();
-                      const payload = readDragPayload(event.dataTransfer);
-                      setDropTarget(null);
-                      if (payload) handleDrop(id, listing.path, payload);
-                    }}
+                    {...drop.handlers}
                   >
                     <FileTypeSelect
                       focusKey={`file:${id}:column:${columnIndex}:type`}
@@ -304,6 +324,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                       }}
                     />
                     <VirtualList
+                      pinnedKeys={pinnedKeys}
                       rows={columnRows[columnIndex] ?? []}
                       rowHeight={SFTP_ROW_HEIGHT}
                       renderRow={(row) =>
@@ -311,6 +332,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                       }
                     />
                   </div>
+                  {renderDropZones(listing)}
                 </div>
               ))
             : null}
@@ -318,7 +340,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
             className={cn(
               "sftp-pane__scroll",
               columnView && "sftp-miller__column",
-              dropTarget?.pane === id && dropTarget.path === "" && "is-drop",
+              background && background === state.listing && "is-drop",
             )}
             key="current"
           >
@@ -338,7 +360,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
               }}
               className={cn(
                 "sftp-pane__body",
-                dropTarget?.pane === id && dropTarget.path === "" && "is-drop",
+                background && background === state.listing && "is-drop",
               )}
               data-column-path={state.listing?.path}
               onScroll={(event) => {
@@ -365,33 +387,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                   openEntryMenu(event, id, null);
                 }
               }}
-              onDragOver={(event) => {
-                if (state.busy || !hasDragPayload(event.dataTransfer)) {
-                  return;
-                }
-                event.preventDefault();
-                const dragged = currentDragSource();
-                event.dataTransfer.dropEffect =
-                  dragged && sameFilesystem(dragged, source) ? "move" : "copy";
-                setDropTarget({ pane: id, path: "" });
-              }}
-              onDragLeave={(event) => {
-                if (
-                  !(event.relatedTarget instanceof Node) ||
-                  !event.currentTarget.contains(event.relatedTarget)
-                )
-                  setDropTarget(null);
-              }}
-              onDrop={(event) => {
-                if (state.busy || !hasDragPayload(event.dataTransfer)) return;
-                event.preventDefault();
-                event.stopPropagation();
-                const payload = readDragPayload(event.dataTransfer);
-                setDropTarget(null);
-                if (payload && state.listing) {
-                  handleDrop(id, state.listing.path, payload);
-                }
-              }}
+              {...drop.handlers}
             >
               <FileTypeSelect
                 focusKey={`file:${id}:type`}
@@ -448,12 +444,14 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
 
               <VirtualList
                 rows={rows}
-                pinnedKeys={renamingKey ? [renamingKey] : undefined}
+                pinnedKeys={pinnedKeys}
                 rowHeight={SFTP_ROW_HEIGHT}
                 renderRow={(row, index) => renderVirtualRow(row, index)}
               />
             </div>
+            {columnView ? renderDropZones(state.listing) : null}
           </div>
+          {!columnView ? renderDropZones(state.listing) : null}
         </div>
       </FileBrowserSurface>
     );
@@ -500,15 +498,33 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
         ) : null}
         <div className="sftp-pane__listing">{renderBrowser()}</div>
       </div>
-      <footer className="sftp-pane__foot">
+      <footer className="sftp-pane__foot" data-drop-effect={target?.effect}>
         <span className="sftp-pane__status" role="status" aria-live="polite" aria-atomic="true">
-          {state.busy
-            ? t("sftp.loading")
-            : state.listing
-              ? t("sftp.itemCount", { count: fileView.total })
-              : "—"}
+          {target ? (
+            <>
+              <DropIcon size={13} aria-hidden="true" />
+              <span>
+                {t(
+                  target.effect === "none"
+                    ? "sftp.dropBlocked"
+                    : target.effect === "move"
+                      ? "sftp.dropMove"
+                      : "sftp.dropCopy",
+                )}{" "}
+              </span>
+              <span className="sftp-drop-path">
+                <bdi dir="ltr">{target.path}</bdi>
+              </span>
+            </>
+          ) : state.busy ? (
+            t("sftp.loading")
+          ) : state.listing ? (
+            t("sftp.itemCount", { count: fileView.total })
+          ) : (
+            "—"
+          )}
         </span>
-        {selectedCount > 1 ? (
+        {target ? null : selectedCount > 1 ? (
           <span className="sftp-pane__selection">
             {t("sftp.selectedCount", { count: selectedCount })}
           </span>

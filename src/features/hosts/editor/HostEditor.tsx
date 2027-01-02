@@ -53,7 +53,8 @@ export function HostEditor({ tabId, edit }: { tabId: string; edit: HostEditState
   const mainGroups = useHosts((state) => state.groups);
   const saveMainHostEditor = useHosts((state) => state.saveHostEditor);
   const saveForwardingHostEditor = useForwardingHosts((state) => state.saveHostEditor);
-  const groups = scope === "forwarding" ? [] : mainGroups;
+  const forwardingGroups = useForwardingHosts((state) => state.groups);
+  const groups = scope === "forwarding" ? forwardingGroups : mainGroups;
   const saveHostEditor = scope === "forwarding" ? saveForwardingHostEditor : saveMainHostEditor;
   const [form, setForm] = useState(baseline);
   const sshHostId = host && !host.source && (host.protocol ?? "ssh") === "ssh" ? host.id : null;

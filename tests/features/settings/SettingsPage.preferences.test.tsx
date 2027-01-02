@@ -1,26 +1,16 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import i18n from "@/i18n/i18n";
 import { applicationLocales } from "@/i18n/locales";
-
 import { SettingsPage } from "@/features/settings/SettingsPage";
-
 import { NumberPreference } from "@/features/settings/NumberPreference";
-
 import { SETTINGS_CATALOG } from "@/features/settings/catalog";
-
 import { createDefaultSettings } from "@/lib/prefs/defaults";
-
+import { MONITOR_WINDOWS, monitorRangeKey } from "@/lib/monitor/ranges";
 import type { AppInfo, SettingsPatch } from "@/lib/api/types";
-
 import { useSettings } from "@/store/preferences/settings";
-
 import { useNavigation } from "@/store/workspace/navigation";
-
 import { useDialogs } from "@/store/ui/dialogs";
-
 import { useToasts } from "@/store/ui/toasts";
 
 vi.mock("@/features/terminal/components/TerminalPreview", () => ({ TerminalPreview: () => null }));
@@ -59,6 +49,42 @@ beforeEach(async () => {
   useDialogs.setState({ dialog: { kind: "none" } });
 });
 describe("settings discovery and scoped resets", () => {
+  it("opens the update color by translated name or API path and restores accent inheritance", async () => {
+    const colors = { statusBar: "#181818", success: "#3ddc97" };
+    useSettings.setState({ settings: { ...defaults, accent: "#0078d4", colors } });
+    render(<SettingsPage />);
+    const search = screen.getByRole("textbox", { name: "Search settings" });
+    const queries = [
+      "更新提示",
+      "颜色 更新提示",
+      "状态与提示 更新提示",
+      "appearance.colors.updateAvailable",
+    ];
+    for (const value of queries) {
+      fireEvent.change(search, { target: { value } });
+      const picker = await screen.findByRole("button", { name: "Update notification" });
+      expect(picker.closest("details")?.open).toBe(true);
+      expect(picker.textContent).toBe("#0078D4");
+      expect(document.querySelector('[data-setting="colors"] .settings-reset')).toBeNull();
+      expect(document.querySelectorAll("[data-color-region]")).toHaveLength(1);
+    }
+    fireEvent.click(row("colors").getByRole("button", { name: "Update notification" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "HEX" }), {
+      target: { value: "#bbedff" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      colors: { ...colors, updateAvailable: "#bbedff" },
+    });
+    const resetLabel = i18n.t("settings.restoreOne", { name: "Update notification" });
+    fireEvent.click(row("colors").getByRole("button", { name: resetLabel }));
+    expect(update).toHaveBeenLastCalledWith({ colors });
+    expect(row("colors").getByText("Follow accent")).toBeTruthy();
+    expect(row("colors").getByRole("button", { name: "Update notification" }).textContent).toBe(
+      "#0078D4",
+    );
+  });
+
   it("searches group names in every application language and retains each matching setting once", () => {
     render(<SettingsPage />);
     const search = screen.getByRole("textbox", { name: "Search settings" });
@@ -98,6 +124,47 @@ describe("settings discovery and scoped resets", () => {
         }
       }
     }
+  });
+
+  it("configures enhanced clipboard and restores its defaults from the terminal group", async () => {
+    useNavigation.setState({ settingsSection: "terminal" });
+    render(<SettingsPage />);
+    const group = within(document.querySelector<HTMLElement>('[data-settings-group="clipboard"]')!);
+    const toggle = group.getByRole("switch", { name: "Enhanced terminal clipboard" });
+    const path = () => group.getByRole("textbox", { name: "Remote upload directory" });
+    const restorePath = () => group.getByRole("button", { name: "Reset Remote upload directory" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(path()).toHaveProperty("value", "/tmp/tunnelde-clipboard");
+    fireEvent.change(path(), { target: { value: "/tmp/../cache" } });
+    expect(group.getByRole("alert").textContent).toContain("absolute path");
+    expect(path().getAttribute("aria-describedby")).toContain(group.getByRole("alert").id);
+    fireEvent.keyDown(path(), { key: "Enter" });
+    expect(update).not.toHaveBeenCalled();
+    fireEvent.keyDown(path(), { key: "Escape" });
+    expect(group.queryByRole("alert")).toBeNull();
+    expect(path()).toHaveProperty("value", "/tmp/tunnelde-clipboard");
+
+    const uploadedTo = "/缓存/client's files";
+    fireEvent.change(path(), { target: { value: uploadedTo } });
+    fireEvent.keyDown(path(), { key: "Enter", isComposing: true });
+    expect(update).not.toHaveBeenCalled();
+    await act(async () => fireEvent.keyDown(path(), { key: "Enter" }));
+    expect(update).toHaveBeenLastCalledWith({ terminalClipboardUploadDirectory: uploadedTo });
+    fireEvent.click(toggle);
+    expect(update).toHaveBeenLastCalledWith({ terminalEnhancedClipboard: false });
+    fireEvent.click(restorePath());
+    expect(update).toHaveBeenLastCalledWith({
+      terminalClipboardUploadDirectory: "/tmp/tunnelde-clipboard",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+
+    fireEvent.change(path(), { target: { value: "/stale-draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reset category" }));
+    const dialog = useDialogs.getState().dialog;
+    if (dialog.kind !== "confirm") throw new Error("Missing reset confirmation");
+    await act(async () => dialog.onConfirm());
+    expect(path()).toHaveProperty("value", "/tmp/tunnelde-clipboard");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
   });
 
   it("discovers the dedicated shortcuts editor through settings search and navigation", () => {
@@ -379,6 +446,92 @@ describe("numeric preference drafts", () => {
     fireEvent.change(input, { target: { value: "1.5" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onChange).toHaveBeenCalledWith(1.5);
+  });
+});
+
+describe("monitoring preferences", () => {
+  const select = (
+    key:
+      | "monitorMode"
+      | "monitorBackgroundIntervalMs"
+      | "monitorWindowMinutes"
+      | "monitorHistoryMinutes",
+  ) => row(key).getByRole<HTMLButtonElement>("button", { name: i18n.t(`settings.${key}`) });
+
+  it("keeps the mode and interval while background sampling is disabled", () => {
+    useNavigation.setState({ settingsSection: "monitor" });
+    render(<SettingsPage />);
+    const toggle = row("monitorBackground").getByRole("switch");
+    const mode = select("monitorMode");
+    const interval = select("monitorBackgroundIntervalMs");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(mode.textContent).toBe(i18n.t("settings.monitorModePanel"));
+    expect(interval.textContent).toBe(i18n.t("settings.monitorFollowForeground"));
+    for (const [value, label] of [
+      ["keep", "settings.monitorModeKeep"],
+      ["connection", "settings.monitorModeConnection"],
+    ] as const) {
+      fireEvent.click(mode);
+      fireEvent.click(screen.getByRole("option", { name: i18n.t(label) }));
+      expect(update).toHaveBeenLastCalledWith({ monitorMode: value });
+    }
+    fireEvent.click(interval);
+    expect(screen.getAllByRole("option").map((item) => item.textContent)).toEqual([
+      i18n.t("settings.monitorFollowForeground"),
+      "5 seconds",
+      "10 seconds",
+      "30 seconds",
+      "1 minute",
+    ]);
+    fireEvent.click(screen.getByRole("option", { name: "30 seconds" }));
+    expect(update).toHaveBeenLastCalledWith({ monitorBackgroundIntervalMs: 30000 });
+    fireEvent.click(toggle);
+    expect(update).toHaveBeenLastCalledWith({ monitorBackground: false });
+    expect(mode.disabled).toBe(true);
+    expect(interval.disabled).toBe(true);
+    expect(select("monitorWindowMinutes").disabled).toBe(false);
+    fireEvent.click(toggle);
+    expect(mode.disabled).toBe(false);
+    expect(interval.disabled).toBe(false);
+    expect(mode.textContent).toBe(i18n.t("settings.monitorModeConnection"));
+    expect(interval.textContent).toBe("30 seconds");
+  });
+
+  it("uses the panel ranges and only offers windows covered by in-memory history", () => {
+    useNavigation.setState({ settingsSection: "monitor" });
+    render(<SettingsPage />);
+    const windowRange = select("monitorWindowMinutes");
+    const history = select("monitorHistoryMinutes");
+    const labels = () => screen.getAllByRole("option").map((option) => option.textContent);
+    expect(windowRange.textContent).toBe("15 minutes");
+    expect(history.textContent).toBe("24 hours");
+    expect(MONITOR_WINDOWS).toEqual([1, 5, 15, 30, 60, 360, 720, 1440]);
+    fireEvent.click(windowRange);
+    expect(labels()).toEqual(MONITOR_WINDOWS.map((value) => i18n.t(monitorRangeKey(value))));
+    fireEvent.click(screen.getByRole("option", { name: "30 minutes" }));
+    expect(update).toHaveBeenLastCalledWith({ monitorWindowMinutes: 30 });
+    fireEvent.click(history);
+    expect(labels()).toEqual(["1 hour", "6 hours", "24 hours"]);
+    fireEvent.click(screen.getByRole("option", { name: "1 hour" }));
+    expect(update).toHaveBeenLastCalledWith({ monitorHistoryMinutes: 60 });
+    fireEvent.click(windowRange);
+    expect(labels()).toEqual(["1 minute", "5 minutes", "15 minutes", "30 minutes", "1 hour"]);
+  });
+
+  it("finds monitoring options and groups in other languages and by setting ID", async () => {
+    render(<SettingsPage />);
+    const search = screen.getByRole("textbox", { name: "Search settings" });
+    const translate = i18n.getFixedT("zh-CN");
+    fireEvent.change(search, { target: { value: translate("settings.monitorModeConnection") } });
+    await waitFor(() => expect(select("monitorMode")).toBeTruthy());
+    fireEvent.change(search, {
+      target: { value: `@section:monitor ${translate("settings.monitorCharts")}` },
+    });
+    expect(select("monitorWindowMinutes")).toBeTruthy();
+    expect(select("monitorHistoryMinutes")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "monitorBackgroundIntervalMs" } });
+    expect(select("monitorBackgroundIntervalMs")).toBeTruthy();
+    expect(document.querySelector('[data-setting="monitorMode"]')).toBeNull();
   });
 });
 

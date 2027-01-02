@@ -76,10 +76,15 @@ fn restored(task: &TransferTask) -> durable::DurableTransfer {
     durable::DurableTransfer {
         id: task.id.clone(),
         plugin_id: task.plugin_id.clone(),
+        clipboard_upload: task.clipboard_upload,
         retained_creation: false,
         retained_settlement: None,
         direction: "transfer".into(),
-        name: file_name_of(&task.source.path),
+        name: file_name_of(if task.clipboard_upload {
+            &task.destination.path
+        } else {
+            &task.source.path
+        }),
         from_session: None,
         from_host_id: host(&task.source),
         from_address: address(&task.source),

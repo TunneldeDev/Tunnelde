@@ -2,7 +2,7 @@ import { Fragment, type Dispatch, type SetStateAction, type ReactNode } from "re
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
 import { IconButton } from "@/components/ui/form/Button";
-import type { Settings } from "@/lib/api/types";
+import type { ColorRegion, Settings } from "@/lib/api/types";
 import type { ResolvedTheme } from "@/lib/prefs/appearance";
 import type { SettingsSection } from "@/store/workspace/navigation";
 import { groupSettings, type SettingDefinition } from "../catalog";
@@ -25,6 +25,7 @@ export function PreferenceFieldsView({
   settings,
   defaults,
   filtering,
+  colorMatches,
   settingsId,
   resetVersions,
   theme,
@@ -39,6 +40,7 @@ export function PreferenceFieldsView({
   settings: Settings;
   defaults: Settings;
   filtering: boolean;
+  colorMatches?: readonly ColorRegion[];
   settingsId: string;
   resetVersions: Record<string, number>;
   theme: ResolvedTheme;
@@ -120,6 +122,7 @@ export function PreferenceFieldsView({
                 <Fragment key={definition.key}>
                   {services.renderRow({
                     definition,
+                    colorMatches: definition.kind === "colors" ? colorMatches : undefined,
                     settings,
                     defaults,
                     onReset: () => onReset(definition),

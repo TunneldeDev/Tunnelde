@@ -70,6 +70,28 @@ describe("portable settings snapshots", () => {
     expect(settings.hostList!.widths.name).toBeUndefined();
   });
 
+  it("compares legacy monitoring preferences with activation defaults without rewriting them", () => {
+    const current = { ...createDefaultSettings(), monitorIntervalMs: 4500 };
+    const legacy = portableSettings(current);
+    delete legacy.monitorBackground;
+    delete legacy.monitorMode;
+    delete legacy.monitorBackgroundIntervalMs;
+    delete legacy.monitorWindowMinutes;
+    delete legacy.monitorHistoryMinutes;
+    const profile = { id: "old", name: "Old", settings: legacy, updatedAt: 1 };
+    expect(profileMatches(profile, current)).toBe(true);
+    expect(profileMatches(profile, { ...current, monitorBackground: false })).toBe(false);
+    expect(legacy).not.toHaveProperty("monitorBackground");
+    const choices = {
+      monitorBackground: false,
+      monitorMode: "keep" as const,
+      monitorBackgroundIntervalMs: 10000,
+      monitorWindowMinutes: 60,
+      monitorHistoryMinutes: 360,
+    };
+    expect(portableSettings({ ...current, ...choices })).toMatchObject(choices);
+  });
+
   it("ignores JSON object ordering and runtime changes when matching a profile", () => {
     const settings = createDefaultSettings();
     const snapshot = portableSettings(settings);
@@ -86,4 +108,19 @@ describe("portable settings snapshots", () => {
     expect(sameSettings({ "app.settings": [] }, {})).toBe(false);
     expect(sameSettings({ keys: ["F1", "F2"] }, { keys: ["F2", "F1"] })).toBe(false);
   });
+});
+
+it("defaults attachment uploads on in legacy profiles without rewriting their snapshots", () => {
+  const settings = createDefaultSettings();
+  const legacy = portableSettings(settings);
+  delete legacy.terminalEnhancedClipboard;
+  delete legacy.terminalClipboardUploadDirectory;
+  const profile = { id: "legacy", name: "Before paste", settings: legacy, updatedAt: 1 };
+  expect(profileMatches(profile, settings)).toBe(true);
+  expect(settings.terminalEnhancedClipboard).toBe(true);
+  expect(profileMatches(profile, { ...settings, terminalEnhancedClipboard: false })).toBe(false);
+  expect(
+    profileMatches(profile, { ...settings, terminalClipboardUploadDirectory: "/elsewhere" }),
+  ).toBe(false);
+  expect(legacy).not.toHaveProperty("terminalEnhancedClipboard");
 });

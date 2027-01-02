@@ -21,7 +21,13 @@ export interface ConfirmOptions {
 export type DialogState =
   | { kind: "none" }
   | { kind: "connectionMethods" }
-  | { kind: "group"; group: Group | null }
+  | {
+      kind: "group";
+      group: Group | null;
+      scope?: "forwarding";
+      parentId?: string;
+      onCreated?: () => void;
+    }
   | {
       kind: "connect";
       host: Host;
@@ -36,6 +42,7 @@ interface DialogStore {
   dialog: DialogState;
   openConnectionMethods: () => void;
   openGroup: (group?: Group | null) => void;
+  openForwardingGroup: (group?: Group | null, parentId?: string, onCreated?: () => void) => void;
   openConnect: (
     host: Host,
     after?: "terminal" | "sftp" | "monitor" | "processes" | "background",
@@ -57,6 +64,8 @@ export const useDialogs = create<DialogStore>((set, get) => {
     dialog: { kind: "none" },
     openConnectionMethods: () => replace({ kind: "connectionMethods" }),
     openGroup: (group = null) => replace({ kind: "group", group }),
+    openForwardingGroup: (group = null, parentId, onCreated) =>
+      replace({ kind: "group", group, scope: "forwarding", parentId, onCreated }),
     openConnect: (host, after = "terminal", intent = "connect", error, onClosed) =>
       replace({ kind: "connect", host, after, intent, error, ...(onClosed ? { onClosed } : {}) }),
     confirm: (options) => replace({ kind: "confirm", ...options }),

@@ -38,6 +38,7 @@ export interface DisplayHostColumn {
   label: string;
   source?: string;
   width: number;
+  minWidth?: number;
   type: HostColumn["type"];
   values: ReadonlyMap<string, { value: string | number | boolean; tooltip?: string }>;
 }
@@ -69,13 +70,18 @@ export function indexHostColumns(items: HostColumnContribution[]): DisplayHostCo
       ),
     }));
 }
+const builtinColumnKeys = ["name", "address", "protocol", "user", "port", "group"];
+
+export type HostColumnSource = Pick<Host, "id" | "name"> &
+  Partial<Pick<Host, "host" | "username" | "protocol" | "groupId" | "port">>;
+
 export function builtinHostColumns(
-  hosts: Host[],
-  groups: Group[],
+  hosts: readonly HostColumnSource[],
+  groups: readonly Group[],
   labels: Record<string, string>,
 ): DisplayHostColumn[] {
   const names = new Map(groups.map((group) => [group.id, group.name]));
-  return ["name", "address", "protocol", "user", "port", "group"].map((key) => ({
+  return builtinColumnKeys.map((key) => ({
     key,
     label: labels[key] ?? key,
     width: key === "name" ? 200 : key === "address" ? 180 : 100,
@@ -86,9 +92,9 @@ export function builtinHostColumns(
         {
           value:
             key === "address"
-              ? host.host
+              ? (host.host ?? "")
               : key === "user"
-                ? host.username
+                ? (host.username ?? "")
                 : key === "protocol"
                   ? (host.protocol ?? "ssh").toUpperCase()
                   : key === "group"
@@ -96,7 +102,7 @@ export function builtinHostColumns(
                     : key === "port"
                       ? host.protocol === "serial"
                         ? ""
-                        : host.port
+                        : (host.port ?? "")
                       : host.name,
         },
       ]),
@@ -118,7 +124,10 @@ export function visibleHostColumns(
       : [
           {
             ...column,
-            width: Math.max(64, Math.min(480, preferences.widths[key] ?? column.width)),
+            width: Math.max(
+              column.minWidth ?? 64,
+              Math.min(480, preferences.widths[key] ?? column.width),
+            ),
           },
         ];
   });
@@ -135,17 +144,18 @@ export function hostTableLayout(
       minimum += column.width;
       return `${column.width}px`;
     }
-    const min = column.key === "name" ? 120 : column.key === "address" ? 140 : 96;
+    const min =
+      column.minWidth ?? (column.key === "name" ? 120 : column.key === "address" ? 140 : 96);
     minimum += min;
     return `minmax(${min}px, ${column.width}fr)`;
   });
   return { columns: tracks.join(" "), minimum };
 }
-export function sortHostRows(
-  hosts: Host[],
+export function sortHostRows<T extends { id: string }>(
+  hosts: T[],
   columns: DisplayHostColumn[],
   sort: HostListPreferences["sort"],
-): Host[] {
+): T[] {
   const column = sort && columns.find((column) => column.key === sort.key);
   if (!column || !sort) return hosts;
   return [...hosts].sort((a, b) => {
@@ -173,4 +183,70 @@ export function moveHostColumn(order: readonly string[], from: string, to: strin
   const result = order.filter((key) => key !== from);
   result.splice(order.indexOf(to), 0, from);
   return result;
+}
+
+export type HostColumnCommand =
+  | { operation: "view"; view: "tree" | "table" }
+  | { operation: "column"; key: string; command: "toggle" | "sort" }
+  | { operation: "resizeColumn"; key: string; width: number }
+  | { operation: "moveColumn"; from: string; to: string }
+  | { operation: "resetColumns" };
+
+/** Keep view, sort, order and size changes independent of the storage owner. */
+export function changeHostColumns(
+  prefs: HostListPreferences,
+  command: HostColumnCommand,
+  extraColumns: () => string[] = () => [],
+): HostListPreferences {
+  switch (command.operation) {
+    case "view":
+      return { ...prefs, view: command.view };
+    case "resetColumns":
+      return { ...defaultHostListPreferences(), view: prefs.view };
+    case "column":
+    case "resizeColumn":
+    case "moveColumn": {
+      const columns = [...builtinColumnKeys, ...extraColumns()];
+      if (command.operation === "moveColumn") {
+        if (!columns.includes(command.from) || !columns.includes(command.to))
+          throw new Error("pluginView.hostChanged");
+        return {
+          ...prefs,
+          order: moveHostColumn(
+            [...new Set([...prefs.order, ...columns])],
+            command.from,
+            command.to,
+          ),
+        };
+      }
+      if (!columns.includes(command.key)) throw new Error("pluginView.hostChanged");
+      if (command.operation === "resizeColumn")
+        return {
+          ...prefs,
+          widths: { ...prefs.widths, [command.key]: Math.max(64, Math.min(480, command.width)) },
+        };
+      if (command.command === "toggle")
+        return command.key === "name"
+          ? prefs
+          : {
+              ...prefs,
+              hidden: prefs.hidden.includes(command.key)
+                ? prefs.hidden.filter((k) => k !== command.key)
+                : [...prefs.hidden, command.key],
+            };
+      return {
+        ...prefs,
+        sort:
+          prefs.sort?.key === command.key && prefs.sort.direction === "desc"
+            ? null
+            : {
+                key: command.key,
+                direction:
+                  prefs.sort?.key === command.key && prefs.sort.direction === "asc"
+                    ? "desc"
+                    : "asc",
+              },
+      };
+    }
+  }
 }

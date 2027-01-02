@@ -52,10 +52,10 @@ pub(crate) async fn on_reconnect(app: &AppHandle) {
         let Ok(row) = Journal::get(app, &row.id) else {
             continue;
         };
-        let row = if row.plugin_id.is_some() {
+        let row = if row.requires_live_source() {
             // Re-read under the registry lock: an old running snapshot must not
             // retire a just-completed task. New tasks claim this lock before
-            // publishing their journal; plugin tasks can never be resumed.
+            // publishing their journal; temporary sources cannot be resumed.
             let state = app.state::<AppState>();
             let Ok(registry) = state.transfers.inner.lock() else {
                 continue;
@@ -63,7 +63,7 @@ pub(crate) async fn on_reconnect(app: &AppHandle) {
             let Ok(mut current) = Journal::get(app, &row.id) else {
                 continue;
             };
-            if current.retire_plugin_runtime(registry.active.contains_key(&row.id))
+            if current.retire_inactive_source(registry.active.contains_key(&row.id))
                 && Journal::upsert(app, current.clone()).is_err()
             {
                 continue;

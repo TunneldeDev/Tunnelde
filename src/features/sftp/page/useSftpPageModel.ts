@@ -164,7 +164,6 @@ export function useSftpPageModel({
   }, [tabId, single, active, sourceA, sourceB, services.workspace]);
   useBackgroundGuard(panes.a.state.busy || panes.b.state.busy);
   const [remotePane, setRemotePane] = useState<PaneId | null>(null);
-  const [dropTarget, setDropTarget] = useState<{ pane: PaneId; path: string } | null>(null);
   const instanceId = useId();
   useEffect(() => {
     services.searchRoots.publish(
@@ -189,7 +188,6 @@ export function useSftpPageModel({
     [instanceId, services.searchRoots],
   );
   const pageRef = useRef<HTMLDivElement>(null);
-  const nativeDrop = useRef<(paths: string[], x: number, y: number) => void>(() => undefined);
   const panesRef = useRef(panes);
   const bodies = useRef<Record<PaneId, HTMLDivElement | null>>({ a: null, b: null });
   const columnScroll = useRef(new Map<string, number>());
@@ -496,7 +494,6 @@ export function useSftpPageModel({
     dateFormatter,
     directoryFavorites,
     discoverMountedFileActions,
-    dropTarget,
     fileMenuCommands,
     FileBrowserSurface,
     FileRemoteDialog,
@@ -515,7 +512,6 @@ export function useSftpPageModel({
     locale,
     mounted,
     mutations,
-    nativeDropRef: nativeDrop,
     openConnect,
     openEditor,
     openMenu,
@@ -546,7 +542,6 @@ export function useSftpPageModel({
     sessions,
     setActive,
     setClip,
-    setDropTarget,
     setInitialized,
     setPanes,
     setRemotePane,

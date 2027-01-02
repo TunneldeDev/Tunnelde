@@ -130,6 +130,15 @@ pub struct SshManager {
 
 impl SshManager {
     pub(crate) fn user_managed(&self, id: &str) -> bool {
+        self.managed_session(id, |_| true)
+    }
+
+    /// Dedicated transports must never acquire a background command loop.
+    pub(crate) fn monitor_eligible(&self, id: &str) -> bool {
+        self.managed_session(id, |info| info.purpose.is_none())
+    }
+
+    fn managed_session(&self, id: &str, matches: impl FnOnce(&SessionInfo) -> bool) -> bool {
         self.sessions
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -137,6 +146,7 @@ impl SshManager {
             .is_some_and(|session| {
                 session.published
                     && session.user_managed
+                    && matches(&session.info)
                     && !session.handle.is_closed()
                     && !session.task.is_finished()
             })
@@ -444,8 +454,7 @@ const SSH_RECEIVE_WINDOW_SIZE: u32 = 16 * 1024 * 1024;
 fn client_config() -> Arc<client::Config> {
     Arc::new(client::Config {
         window_size: SSH_RECEIVE_WINDOW_SIZE,
-        // Hidden WebViews stop monitor polling. Keep each SSH hop alive at
-        // the transport layer, independent of PTY input and window lifetime.
+        // Keep every hop alive independently of PTY input, monitoring and window lifetime.
         keepalive_interval: Some(Duration::from_secs(15)),
         ..Default::default()
     })

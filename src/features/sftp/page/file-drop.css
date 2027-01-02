@@ -1,0 +1,114 @@
+/* Keep blank space hittable all the way across a horizontally scrolled table. */
+.sftp-details .sftp-pane__body {
+  min-width: var(--sftp-min-width);
+}
+
+.sftp-miller__column {
+  position: relative;
+}
+
+/* Sibling of the scroll container, clipped to its visible client area. */
+.sftp-drop-zones {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  overflow: hidden;
+  pointer-events: none;
+  container-type: inline-size;
+  color: var(--td-text);
+  font: 600 12px/1.35 var(--td-ui-font);
+}
+
+.sftp-drop-zones > span {
+  --drop-color: var(--td-accent);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  padding-inline: 8px;
+  background: color-mix(in srgb, var(--drop-color) 12%, var(--td-panel));
+}
+.sftp-drop-zones > [data-effect="none"] {
+  --drop-color: var(--td-red);
+}
+.sftp-drop-zones .is-active {
+  background: color-mix(in srgb, var(--drop-color) 23%, var(--td-panel));
+  box-shadow: inset 0 0 0 2px var(--drop-color);
+}
+.sftp-drop-zones svg,
+.sftp-pane__foot[data-drop-effect] svg {
+  flex-shrink: 0;
+  color: var(--drop-color);
+}
+.sftp-drop-folder {
+  position: absolute;
+  grid-column: 1 / 2;
+  inset-inline: 0;
+}
+.sftp-drop-folder > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sftp-drop-current {
+  grid-column: 2;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sftp-drop-current:not(.is-active) {
+  outline: 1px dashed var(--drop-color);
+  outline-offset: -1px;
+}
+.sftp-drop-current > span + span {
+  font-weight: 400;
+}
+@container (max-width: 380px) {
+  .sftp-drop-zones > span {
+    gap: 3px;
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+}
+
+/* Changing the status must not resize the viewport during a drag. */
+.sftp-pane__foot {
+  line-height: 15px;
+}
+.sftp-pane__foot[data-drop-effect] {
+  --drop-color: var(--td-accent);
+  background: var(--td-accent-soft);
+  border-color: var(--drop-color);
+  color: var(--td-text);
+}
+.sftp-pane__foot[data-drop-effect="none"] {
+  --drop-color: var(--td-red);
+  background: color-mix(in srgb, var(--td-red) 12%, var(--td-panel));
+}
+.sftp-pane__foot[data-drop-effect] .sftp-pane__status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 11.5px/15px var(--td-ui-font);
+}
+.sftp-pane__foot[data-drop-effect] .sftp-pane__status > span:not(.sftp-drop-path) {
+  flex: none;
+}
+.sftp-drop-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 500 11px/15px var(--td-mono);
+  direction: rtl;
+  text-align: left;
+}
+
+/* The pointer preview is a clone outside the pane's grid variables. */
+.sftp-row[data-drag-preview] {
+  grid-template-columns: 18px minmax(0, 1fr);
+  max-width: max-content;
+}
+.sftp-row[data-drag-preview] > :not(.sftp-row__icon, .sftp-row__name) {
+  display: none;
+}

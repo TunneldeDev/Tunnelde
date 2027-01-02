@@ -54,7 +54,7 @@ export function startPanelActions(client: PanelWindowClient, failure: (error: un
         case "moveForwardingHost":
           useForwardingHosts
             .getState()
-            .moveHost(request.dragId, request.targetId, request.position);
+            .moveHost(request.dragId, request.targetId, request.position, "flat");
           return null;
         case "transfer":
         case "transferResume":

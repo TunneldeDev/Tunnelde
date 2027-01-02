@@ -33,6 +33,18 @@ export function hasField(tree, label) {
   );
 }
 
+export function newHostSelection(tree) {
+  assert.equal(tree.traversalCompleted, true, "AX traversal hit its time, depth or node limit");
+  // Older builds expose a labeled toolbar action alongside the empty-state
+  // button. Recent builds can expose only the latter, with an empty description.
+  const buttons = tree.nodes.filter((node) => node.role === "AXButton" && node.AXEnabled === true);
+  const described = buttons.filter((node) => node.AXDescription === "New host");
+  const titled = buttons.filter((node) => node.AXTitle === "New host" && node.AXDescription === "");
+  const candidates = described.length ? described : titled;
+  assert.equal(candidates.length, 1, "Expected a unique enabled New host action");
+  return described.length ? "described" : "title-only";
+}
+
 export function verifySeedHost(host) {
   // hosts.list exposes the stable public DTO, not the internal saved Host.
   for (const [key, value] of Object.entries({
@@ -46,9 +58,16 @@ export function verifySeedHost(host) {
 
 export function credentialCommand(identity) {
   assert(identity && ["legacy", "immutable"].includes(identity.kind));
-  assert.equal(typeof identity.id, "string");
-  assert.match(identity.id, /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
-  assert.equal(identity.id.length, 36);
+  const uuid = (value) => {
+    assert.equal(typeof value, "string");
+    assert.match(value, /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
+    assert.equal(value.length, 36);
+  };
+  uuid(identity.id);
+  if (Object.hasOwn(identity, "vaultId")) {
+    uuid(identity.vaultId);
+    return ["credential-device", identity.vaultId];
+  }
   return [identity.kind === "immutable" ? "credential-item" : "credential", identity.id];
 }
 
@@ -88,11 +107,12 @@ export async function upgrade(runtime) {
     });
     await delay(150);
   };
-  const profile = async (host) =>
+  const profile = async (host, ...flags) =>
     JSON.parse(
       await command("read-synthetic-profile", "/usr/bin/python3", [
         join(source, "profile.py"),
         host,
+        ...flags,
       ]),
     );
 
@@ -144,7 +164,7 @@ export async function upgrade(runtime) {
   await fill("Profile name", "OTA preserved profile 升级保留");
   await native("press", pid, "Save");
   await waitUntil("profile dialog close", async () => !hasText(await tree(pid), "Profile name"));
-  await native("press", pid, "New host", "described");
+  await native("press", pid, "New host", newHostSelection(await tree(pid)));
   await waitUntil("new host form", async () => hasField(await tree(pid), "Password"));
   await tree(pid, "host-form");
   for (const [label, value] of [
@@ -167,7 +187,9 @@ export async function upgrade(runtime) {
   });
   report.seedHost = host;
   verifySeedHost(host);
-  const initialProfile = await profile(host.id);
+  // The retention package is installed later. Both full snapshots still
+  // require its manifest and module to be present and unchanged.
+  const initialProfile = await profile(host.id, "--identity-only");
   report.credentialBefore = await native(...credentialCommand(initialProfile.credentialIdentity));
   assert.equal(
     report.credentialBefore.status,

@@ -16,6 +16,25 @@ const sample = (at: number, cpu: number): MonitorSample => ({
 });
 
 describe("monitor timeline", () => {
+  it("breaks real gaps but keeps the next observation and does not infer gaps from zoom", () => {
+    const samples: MonitorSample[] = [
+      sample(1000, 30),
+      sample(4000, 45),
+      { ...sample(800000, 44), breaks: ["cpu", "memory", "rx"] },
+      sample(803000, 39),
+    ];
+    const view = render(<MonitorChart samples={samples} kind="memory" label="Memory" />);
+    expect(view.container.querySelectorAll("polyline")).toHaveLength(2);
+    view.rerender(<MonitorChart samples={samples} kind="network" label="Network" />);
+    expect(view.container.querySelectorAll(".is-accent polyline")).toHaveLength(2);
+    expect(view.container.querySelectorAll(".is-orange polyline")).toHaveLength(1);
+    fireEvent.focus(screen.getByRole("slider"));
+    fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
+    expect(screen.getByRole("tooltip").querySelector("time")?.dateTime).toBe(
+      new Date(800000).toISOString(),
+    );
+  });
+
   it("positions samples by elapsed time and exposes labeled horizontal scales", () => {
     const view = render(
       <MonitorChart

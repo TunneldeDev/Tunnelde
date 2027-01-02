@@ -24,7 +24,7 @@ async fn snapshot_database_wait_keeps_the_runtime_heartbeat_responsive() {
     });
     let caller = tokio::spawn(async move {
         budget
-            .blocking(move |cancel| capture(&db, || cancel.check(), || Ok(())))
+            .blocking(move |cancel| capture(&db, HostScope::Main, || cancel.check(), || Ok(())))
             .await
     });
     let elapsed = heartbeat.await.unwrap();
@@ -56,6 +56,7 @@ async fn cancelled_database_waiter_exits_without_unlock_or_late_sql() {
                 let entered = std::sync::Mutex::new(Some(entered));
                 let result = capture(
                     &db,
+                    HostScope::Main,
                     || cancel.check(),
                     || {
                         if let Some(entered) = entered.lock().unwrap().take() {
@@ -99,6 +100,7 @@ async fn revoked_waiter_exits_before_database_unlock() {
                 let entered = std::sync::Mutex::new(Some(entered));
                 capture(
                     &db,
+                    HostScope::Main,
                     || cancel.check(),
                     || {
                         if !check_allowed.load(Ordering::Acquire) {
@@ -139,6 +141,7 @@ async fn cancelled_caller_keeps_actual_worker_capacity_and_owner_until_exit() {
                 let entered = std::sync::Mutex::new(Some(entered));
                 capture(
                     &db,
+                    HostScope::Main,
                     || cancel.check(),
                     || {
                         if let Some(entered) = entered.lock().unwrap().take() {
@@ -172,6 +175,7 @@ fn authorization_runs_outside_database_and_rejects_post_read_revocation() {
     let checks = AtomicUsize::new(0);
     let result = capture(
         &db,
+        HostScope::Main,
         || Ok(()),
         || {
             assert!(db.try_with(|_| Ok(())).unwrap().is_some());
@@ -197,6 +201,7 @@ fn cancellation_between_table_reads_prevents_late_host_query() {
     let checks = AtomicUsize::new(0);
     let result = capture(
         &db,
+        HostScope::Main,
         || {
             if checks.fetch_add(1, Ordering::SeqCst) == 2 {
                 Err(AppError::validation(ERRORS.cancelled))
@@ -224,7 +229,8 @@ fn snapshot_preserves_native_and_plugin_fields_and_original_database_errors() {
         Ok(())
     })
     .unwrap();
-    let actual = serde_json::to_value(capture(&db, || Ok(()), || Ok(())).unwrap()).unwrap();
+    let actual =
+        serde_json::to_value(capture(&db, HostScope::Main, || Ok(()), || Ok(())).unwrap()).unwrap();
     let expected = serde_json::to_value(super::super::snapshot(&db).unwrap()).unwrap();
     assert_eq!(actual, expected);
     assert_eq!(actual["hosts"][0]["keyPath"], "/isolated/key");
@@ -235,7 +241,7 @@ fn snapshot_preserves_native_and_plugin_fields_and_original_database_errors() {
         Ok(())
     })
     .unwrap();
-    let failure = capture(&db, || Ok(()), || Ok(())).unwrap_err();
+    let failure = capture(&db, HostScope::Main, || Ok(()), || Ok(())).unwrap_err();
     assert!(matches!(failure, AppError::Db(_)));
     assert!(failure.to_string().contains("no such table"));
 }

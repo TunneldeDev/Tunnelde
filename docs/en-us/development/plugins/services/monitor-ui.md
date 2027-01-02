@@ -26,10 +26,11 @@ start new work through a retained handle.
 `monitor.Charts` optionally mounts the existing native charts/cards, at most once
 per provider instance. Omitting it allows custom rendering from the bounded data.
 Sampling belongs to the host, so omission does not pause a visible monitor. The
-page and panel share one completion-based loop per connection. Closing the last
-consumer retires its in-flight result; reopening waits for that transport before
-sampling again. Existing history remains available. Application visibility and
-lightweight-mode intervals still apply.
+page and panel share one completion-based native recorder per connection. Background
+recording follows the user's monitoring preferences. Hiding a provider releases its
+live view and refresh access even when the native recorder continues. Stopping the
+recorder invalidates in-flight results. A new visible provider receives up to 240
+recent raw samples independently of the built-in chart range and downsampling.
 
 The host keeps titles, connection errors, process controls and recovery access.
 Provider failure or duplicate chart mounts recover the native interface. Restoring

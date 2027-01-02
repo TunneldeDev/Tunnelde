@@ -10,7 +10,7 @@ pub(crate) struct Authorization {
     pub current: Arc<dyn Fn() -> bool + Send + Sync>,
     // The native broker's effect fence survives a dropped IPC receiver and
     // stays alive through the *actual* actor operation, not just its admission.
-    pub retention: Box<dyn Send>,
+    pub retention: Box<dyn Send + Sync>,
 }
 pub(crate) enum Operation {
     Attach(Output),

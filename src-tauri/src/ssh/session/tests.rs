@@ -260,8 +260,30 @@ async fn disconnect_closes_owned_transport_and_jumps_even_with_live_channels() {
     assert!(manager.identity("target").is_err());
     manager.publish("target").unwrap();
     assert!(!manager.user_managed("target"));
+    assert!(!manager.monitor_eligible("target"));
     manager.publish_user_managed("target").unwrap();
     assert!(manager.user_managed("target"));
+    assert!(manager.monitor_eligible("target"));
+    for purpose in ["proxy", "forwarding", "mounts"] {
+        manager
+            .sessions
+            .lock()
+            .unwrap()
+            .get_mut("target")
+            .unwrap()
+            .info
+            .purpose = Some(purpose.into());
+        assert!(manager.user_managed("target"));
+        assert!(!manager.monitor_eligible("target"));
+    }
+    manager
+        .sessions
+        .lock()
+        .unwrap()
+        .get_mut("target")
+        .unwrap()
+        .info
+        .purpose = None;
     assert_eq!(
         manager.identity("target").unwrap(),
         SessionIdentity {

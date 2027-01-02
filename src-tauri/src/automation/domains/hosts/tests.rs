@@ -46,9 +46,21 @@ fn saved_host_projection_does_not_expose_private_native_fields() {
     let input: crate::models::HostInput = serde_json::from_value(json!({
         "name":"QA", "host":"example.test", "username":"user", "keyPath":"/private/key", "note":"private note"
     })).unwrap();
-    db.with(|conn| crate::db::hosts::create_host(conn, &input.validate()?))
-        .unwrap();
+    db.with(|conn| {
+        use crate::db::hosts;
+        let mut draft = input.validate()?;
+        hosts::create_host(conn, &draft)?;
+        let group =
+            hosts::create_group_in_scope(conn, "Private", None, hosts::HostScope::Forwarding)?;
+        draft.group_id = Some(group.id);
+        draft.favorite = true;
+        hosts::create_forwarding_host(conn, &draft)?;
+        Ok(())
+    })
+    .unwrap();
     let value = project(&db, || Ok(())).unwrap();
+    assert_eq!(value["hosts"].as_array().unwrap().len(), 1);
+    assert!(value["hosts"][0]["groupId"].is_null());
     let host = &value["hosts"][0];
     assert_eq!(host["address"], "example.test");
     assert_eq!(host.as_object().unwrap().len(), 8);

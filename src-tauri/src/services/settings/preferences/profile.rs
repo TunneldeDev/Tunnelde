@@ -15,7 +15,8 @@ pub(super) fn definition() -> &'static Value {
 }
 
 pub(super) fn values(settings: &Settings) -> AppResult<Value> {
-    let current = projection::values(settings)?;
+    let mut current = projection::values(settings)?;
+    super::project_legacy_colors(&mut current);
     let mut values = Map::new();
     for (group, definition) in definition()["properties"].as_object().unwrap() {
         let fields = definition["properties"]
@@ -35,5 +36,7 @@ pub(super) fn apply(previous: &Settings, values: Value) -> AppResult<Settings> {
     schema::check(definition(), &values, "values")?;
     // The profile domain owns its body bound. Applying frozen fields also retains
     // native preferences introduced after this public profile version.
-    update::apply_fields(previous, values)
+    let mut next = update::apply_fields(previous, values)?;
+    update::preserve_unpublished_colors(previous, &mut next);
+    Ok(next)
 }

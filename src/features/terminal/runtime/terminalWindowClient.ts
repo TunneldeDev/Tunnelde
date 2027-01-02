@@ -1,3 +1,4 @@
+import type { TerminalPaste } from "@/lib/api/types";
 import { Channel } from "@tauri-apps/api/core";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import type { NativePanelIdentity, PanelLease } from "@/lib/panels/native/windowProtocol";
@@ -11,6 +12,7 @@ export type TerminalWindowRequest =
   | { action: "unbind"; panelId: string }
   | { action: "configure"; panelId: string; allowMove: boolean }
   | { action: "detach"; lease: PanelLease }
+  | { action: "paste"; lease: PanelLease }
   | { action: "write"; lease: PanelLease; data: string }
   | { action: "resize"; lease: PanelLease; cols: number; rows: number };
 
@@ -38,6 +40,7 @@ export function createTerminalWindowClient(identity: NativePanelIdentity) {
     configure: (panelId: string, allowMove: boolean) =>
       request<void>({ action: "configure", panelId, allowMove }),
     unbind: (panelId: string) => request<void>({ action: "unbind", panelId }),
+    paste: (lease: PanelLease) => request<TerminalPaste>({ action: "paste", lease }),
     detach: (lease: PanelLease) => request<number>({ action: "detach", lease }),
     write: (lease: PanelLease, data: string) => request<void>({ action: "write", lease, data }),
     resize: (lease: PanelLease, cols: number, rows: number) =>

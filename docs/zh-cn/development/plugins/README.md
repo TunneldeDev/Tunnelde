@@ -54,8 +54,8 @@ AI 视图按用户轮次折叠中间消息、原生思考摘要和工具活动�
 按文本或 Markdown 渲染，不执行任意 HTML。不能直接安装任意 VSIX：VS Code 扩展依赖其扩展宿主、
 工作区服务、WebView 和认证接口，仅解包无法提供这些能力。独立编码扩展通过结构化协议调用其实际 agent 二进制。
 
-[独立插件市场](https://github.com/TunneldeDev/Tunnelde-hub)包含可分别安装的扩展；
-安装前查看各自的功能、兼容要求和权限。可执行插件在独立进程中通过 stdio JSON-RPC 2.0 通信；
+可在[插件市场](https://plugins.tunnelde.dev/zh-cn/)浏览扩展，安装前查看各自的源码链接、兼容要求和权限。
+[Hub 仓库](https://github.com/TunneldeDev/Tunnelde-hub)维护目录索引。可执行插件在独立进程中通过 stdio JSON-RPC 2.0 通信；
 纯主题包只含清单与配色，不启动进程，也不需要 Node。
 
 ## SSHFS 与声明式插件（0.27.0 起）
@@ -175,6 +175,10 @@ Node 引擎要求，不声明命令、视图或权限：
 最多 32 个主题，ID 唯一且名称非空。`appearance` 为 `light` 或 `dark`，可选强调色为 `#RRGGBB`。
 `colors` 至少包含一个设置中认可的区域，值为六位 HEX；拒绝未知字段、CSS、脚本及无效颜色。
 同一包可包含亮色和暗色主题。
+
+[偏好设置的颜色映射](storage/preferences.md)列出了文字、控件和状态的可选颜色键。
+省略 `colors.updateAvailable` 时，更新提示使用主题的 `accent`。成功状态可通过
+`colors.success` 独立设置。旧版宿主会拒绝未知键，发布带有新颜色的主题包前请确认宿主支持这些键。
 
 主题显示于**设置 → 外观**及插件详情。应用时一次保存基础外观、强调色和完整配色；省略区域跟随基础外观。
 安装不会自动改变当前主题；更新或移除插件后保留已应用颜色，直到用户另选主题。可执行插件提供的配色无需启动代码。
@@ -564,10 +568,9 @@ Node 以用户操作系统权限运行；清单权限保护宿主 API，**不限
 安装/更新后插件保持停止。本地插件不能被同 ID 的远端索引静默接管。
 来源和运行时配置独立于外观及一般偏好重置。
 
-向独立市场提交源码、清单、README 和重新生成的 `registry.json`。确定性归档包含根 LICENSE。
-`npm run verify` 校验目录、验证器、算法及真实 JSON-RPC 进程，`npm run package` 在
-`artifacts/plugins/` 生成 ZIP、SHA256SUMS 和索引。Push/PR 检查与每周已发布包审计独立于桌面发布。
-先发布并验证版本化归档，再合并索引。
+插件和主题在各自的仓库构建、测试。按[发布指南](https://plugins.tunnelde.dev/zh-cn/publish/)发布带版本号的 ZIP、
+`marketplace.json` 和 `SHA256SUMS`。验证已发布的安装包后，按 [Hub 贡献指南](https://github.com/TunneldeDev/Tunnelde-hub/blob/main/CONTRIBUTING.zh-cn.md)
+提交包含目录条目和重新生成的 `registry.json` 的 PR。Hub 独立于桌面端发布流程检查目录并审计已发布的包。
 
 <a id="rule-plugin-marketplace"></a>
 
@@ -585,7 +588,7 @@ Node 以用户操作系统权限运行；清单权限保护宿主 API，**不限
 - 可选择文件夹、压缩包，或在安装对话框打开时拖入。
 - **重新加载**先停止正在运行的宿主，再扫描目录。
 - **卸载**停止宿主并移除安装文件夹。
-- 开发示例统一维护在 [Tunnelde Hub](https://github.com/TunneldeDev/Tunnelde-hub/tree/main/examples)。`tests/fixtures/plugin-compat/` 内的历史协议样例是冻结测试材料，不是持续维护的开发模板。
+- 开发示例统一维护在[插件 SDK 仓库](https://github.com/TunneldeDev/Tunnelde-plugin-sdk/tree/main/examples)。`tests/fixtures/plugin-compat/` 内的历史协议样例是冻结测试材料，不是持续维护的开发模板。
 
 ## 文件预览提供者
 

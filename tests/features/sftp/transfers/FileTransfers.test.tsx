@@ -135,6 +135,22 @@ it("explains preserved retained directory contents without misidentifying it as 
   expect(screen.queryByRole("button", { name: "Resume transfer" })).toBeNull();
 });
 
+it("keeps cancellation and cleanup available for non-resumable clipboard uploads", () => {
+  useTransfers.setState((state) => ({
+    items: state.items.map((item) => ({ ...item, clipboardUpload: true })),
+  }));
+  render(<FileTransfers />);
+  expect(screen.queryByRole("button", { name: "Pause transfer" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Cancel transfer" })).toBeTruthy();
+  act(() =>
+    useTransfers.getState().apply({ ...useTransfers.getState().items[0]!, status: "failed" }),
+  );
+  expect(screen.queryByRole("button", { name: "Resume transfer" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Remove transfer and clean temporary files" }),
+  ).toBeTruthy();
+});
+
 it("shows plugin attribution and cancellation without offering pause or unauthorized retry", () => {
   useTransfers.setState((state) => ({
     items: state.items.map((item) => ({ ...item, pluginId: "uploader" })),

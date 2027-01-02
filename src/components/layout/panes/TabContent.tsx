@@ -93,7 +93,14 @@ function TabBody({
   const body = (() => {
     switch (tab.kind) {
       case "vnc":
-        return tab.vnc ? <VncDesktopPage sessionId={tab.id.slice(4)} target={tab.vnc} active={active} visible={visible} /> : null;
+        return tab.vnc ? (
+          <VncDesktopPage
+            sessionId={tab.id.slice(4)}
+            target={tab.vnc}
+            active={active}
+            visible={visible}
+          />
+        ) : null;
       case "sidebar": {
         const view = sidebarViewOf(tab.id);
         return view ? <SidebarMount view={view} docked /> : null;
@@ -103,7 +110,7 @@ function TabBody({
       case "host":
         return <MainNativeHostPage tabId={tab.id} hostId={tab.hostId} />;
       case "forwardingHost":
-        return <ForwardingHostPage hostId={tab.forwardingHostId ?? null} tabId={tab.id} />;
+        return <ForwardingHostPage hostId={tab.forwardingHostId ?? null} />;
       case "settings":
         return <MainNativeSettingsPage tabId={tab.id} visible={visible} />;
       case "knownHosts":

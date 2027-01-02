@@ -91,6 +91,15 @@ Unknown fields, wrong types and invalid values fail without silent truncation,
 clamping or normalization. `preferences.invalidValue:<public-field-path>` identifies
 the field without echoing arbitrary values, map keys or credentials.
 
+Theme packs and `appearance.colors` share the same optional color names. Besides the
+workbench and terminal regions, the map supports `text`, `muted`, `faint`, `border`,
+`borderStrong`, `elevated`, `raised`, `hover`, `active`, `info`, `success`, `warning`,
+`error` and `updateAvailable`. Check `preferences.schema` for support on the current host.
+Use lowercase six-digit hex strings such as `#0078d4` for preference writes. To restore
+accent inheritance, copy the latest color map, remove `updateAvailable` and submit the
+complete map with the original revision. Frozen local API and public profile v1 maps
+expose only the original regions and preserve newer keys when replacing that map.
+
 All native, legacy and new preference writers, including update-check metadata,
 share one serialized commit boundary. Every successful save atomically rotates a
 persistent UUID revision with the settings, even if values do not change. A stale

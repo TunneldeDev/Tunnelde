@@ -50,6 +50,113 @@ after(async () => {
   if (output) await rm(output, { recursive: true, force: true });
 });
 
+function contrast(first, second) {
+  const luminance = (color) => {
+    assert.match(color, /^rgb\(/, "Expected an opaque color");
+    const [r, g, b] = color.match(/\d+/g).map((channel) => {
+      const value = Number(channel) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const a = luminance(first);
+  const b = luminance(second);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+test("the available update stands out from the installed version in both themes", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 840, height: 180 } });
+    await page.goto(`${server.resolvedUrls.local[0]}${scene}?updates`);
+    await page.addStyleTag({ content: "* { transition: none !important }" });
+    const update = page.locator(".td-update-pill");
+    const installed = page.getByText("v2.15.0-beta.7", { exact: true });
+    for (const theme of ["dark", "light"]) {
+      await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+      await page.mouse.move(0, 0);
+      const background = (node) => getComputedStyle(node).backgroundColor;
+      const color = (node) => getComputedStyle(node).color;
+      const fill = await update.evaluate(background);
+      const ink = await update.evaluate(color);
+      assert.notEqual(fill, await installed.evaluate(background), `${theme} update background`);
+      assert.ok(contrast(fill, await page.locator(".statusbar").evaluate(background)) >= 3);
+      assert.ok(contrast(ink, fill) >= 4.5);
+      assert.equal(await update.locator("svg").evaluate(color), ink);
+      await update.hover();
+      assert.equal(await update.evaluate(color), ink);
+      assert.equal(await update.evaluate(background), fill);
+      await installed.focus();
+      await page.keyboard.press("Shift+Tab");
+      assert.ok(await update.evaluate((node) => node.matches(":focus-visible")));
+      assert.equal(await update.evaluate((node) => getComputedStyle(node).outlineColor), ink);
+    }
+
+    await page.evaluate(() => (document.documentElement.dataset.accent = "violet"));
+    assert.equal(
+      await update.evaluate((node) => getComputedStyle(node).backgroundColor),
+      "rgb(123, 107, 240)",
+    );
+    assert.equal(await update.evaluate((node) => getComputedStyle(node).color), "rgb(16, 13, 36)");
+  } finally {
+    await browser.close();
+  }
+});
+
+test("the update button and its preview inherit the exact theme accent until overridden", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1080, height: 800 } });
+    page.setDefaultTimeout(10000);
+    await page.goto(`${server.resolvedUrls.local[0]}${scene}?updates&custom`);
+    await page.addStyleTag({ content: "* { transition: none !important }" });
+    const update = page.locator(".td-update-pill");
+    const row = page.locator('[data-color-region="updateAvailable"]');
+    const sample = row.locator(".settings-color-update");
+    await page.locator(".settings-color-customize summary").click();
+    const fill = (node) => getComputedStyle(node).backgroundColor;
+    const verify = async (expected) => {
+      await page.waitForFunction(
+        (value) =>
+          getComputedStyle(document.querySelector(".td-update-pill")).backgroundColor === value,
+        expected,
+      );
+      const ink = await update.evaluate((node) => getComputedStyle(node).color);
+      assert.equal(await update.evaluate(fill), expected);
+      assert.equal(await sample.evaluate(fill), expected);
+      assert.equal(await sample.evaluate((node) => getComputedStyle(node).color), ink);
+      assert.ok(contrast(ink, expected) >= 4.5);
+    };
+    const blue = "rgb(0, 120, 212)";
+    assert.equal(await page.locator(".statusbar").evaluate(fill), "rgb(24, 24, 24)");
+    await verify(blue);
+    assert.equal(await row.locator(".td-color-trigger").textContent(), "#0078D4");
+    await row.locator(".td-color-trigger").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Apply" }).click();
+    assert.ok(
+      await row.locator("button").last().isDisabled(),
+      "Untouched row still follows accent",
+    );
+    const edit = async (hex) => {
+      await row.locator(".td-color-trigger").click();
+      await page.getByRole("textbox", { name: "HEX" }).fill(hex);
+    };
+    await edit("#ffdc74");
+    await verify("rgb(255, 220, 116)");
+    await page.keyboard.press("Escape");
+    await verify(blue);
+    await edit("#482195");
+    await page.getByRole("dialog").getByRole("button", { name: "Apply" }).click();
+    await verify("rgb(72, 33, 149)");
+    await row.locator("button").last().click();
+    await verify(blue);
+    await page.getByRole("button", { name: "Catppuccin Latte", exact: true }).click();
+    await verify("rgb(136, 57, 239)");
+  } finally {
+    await browser.close();
+  }
+});
+
 test("theme cards keep long plugin names inside their bounds", async () => {
   const browser = await chromium.launch();
   try {
@@ -131,6 +238,19 @@ test("theme cards keep long plugin names inside their bounds", async () => {
           `Long theme name is truncated instead of expanding its card. ${JSON.stringify(long)}`,
         );
         assert.deepEqual(errors, []);
+        await page.locator(".settings-color-customize summary").click();
+        const overflows = await page
+          .locator(".settings-color-region")
+          .evaluateAll((rows) =>
+            rows
+              .filter(
+                (row) =>
+                  row.scrollWidth > row.clientWidth + 1 ||
+                  row.getBoundingClientRect().right > innerWidth,
+              )
+              .map((row) => row.dataset.colorRegion),
+          );
+        assert.deepEqual(overflows, [], `${theme} color controls at ${viewport.width}px`);
         await page.close();
       }
     }

@@ -67,6 +67,13 @@ const after = await host.call("preferences.update", {
 `workspace.hostList` 字段，修改后整体提交。未知字段、类型错误和无效值会被拒绝，不静默截断、
 限幅或归一化。`preferences.invalidValue:<公开字段路径>` 指明错误字段，不回显任意值、映射键或凭据。
 
+主题包和 `appearance.colors` 使用相同的可选颜色键。除工作台和终端区域外，支持
+`text`、`muted`、`faint`、`border`、`borderStrong`、`elevated`、`raised`、`hover`、
+`active`、`info`、`success`、`warning`、`error` 和 `updateAvailable`。可通过
+`preferences.schema` 确认宿主支持的字段。写入偏好时使用小写六位十六进制颜色（如
+`#0078d4`）。要让更新提示恢复跟随强调色，请复制最新颜色映射，删除 `updateAvailable`，
+再用原修订号提交完整映射。本地 API 和公开配置方案的 v1 契约仅公开原有区域，替换颜色映射时保留新增键。
+
 原生界面、旧插件接口、新接口以及更新检查元数据共用有序提交边界。
 每次成功保存都在同一事务中更新设置和持久 UUID 修订，即使字段值未变也会轮换修订。
 过期修订在产生副作用或持久化之前返回 `preferences.staleRevision`；应重新读取快照，

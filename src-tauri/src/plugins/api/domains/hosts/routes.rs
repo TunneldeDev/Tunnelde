@@ -36,7 +36,7 @@ fn revision_is_valid(revision: &str) -> bool {
 }
 
 fn snapshot(conn: &Connection, host_id: &str) -> AppResult<Snapshot> {
-    db::hosts::find_host(conn, host_id)?;
+    db::hosts::find_host_in_scope(conn, host_id, Some(db::hosts::HostScope::Main))?;
     let incarnation = host_incarnation(conn, host_id)?;
     let route = network::route_at(conn, host_id)?;
     let data = serde_json::to_vec(&("tunnelde.host-route.v1", host_id, incarnation, &route))?;

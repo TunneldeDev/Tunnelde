@@ -2,15 +2,33 @@ import { useTranslation } from "react-i18next";
 import { useLayoutEffect, useRef } from "react";
 import { Menu } from "@/components/ui/overlay/Menu";
 import { Columns3 } from "lucide-react";
-import { hostTableLayout, visibleHostColumns, type DisplayHostColumn } from "@/lib/hosts/columns";
+import {
+  hostTableLayout,
+  visibleHostColumns,
+  type DisplayHostColumn,
+  type HostColumnCommand,
+  type HostListPreferences,
+} from "@/lib/hosts/columns";
 import { DataColumnHeader } from "@/components/ui/display/DataColumnHeader";
 import { useHostPanel } from "@/features/hosts/panel/context";
 import "./hostTable.css";
 
+export interface HostColumnControls {
+  preferences: HostListPreferences;
+  run: (command: HostColumnCommand) => Promise<boolean>;
+}
+
 export function HostListViewMenu({ columns }: { columns: DisplayHostColumn[] }) {
-  const { t } = useTranslation();
   const { data, run } = useHostPanel();
-  const preferences = data.preferences;
+  return <HostColumnMenu columns={columns} preferences={data.preferences} run={run} />;
+}
+
+export function HostColumnMenu({
+  columns,
+  preferences,
+  run,
+}: HostColumnControls & { columns: DisplayHostColumn[] }) {
+  const { t } = useTranslation();
   return (
     <Menu
       label={t("hostColumns.view")}
@@ -47,21 +65,29 @@ export function HostListViewMenu({ columns }: { columns: DisplayHostColumn[] }) 
   );
 }
 
-export function HostTableHeader({
-  columns,
-  allColumns,
-}: {
+interface HeaderColumns {
   columns: DisplayHostColumn[];
   allColumns: DisplayHostColumn[];
-}) {
+}
+
+export function HostTableHeader(props: HeaderColumns) {
+  const { data, run } = useHostPanel();
+  return <HostColumnHeader {...props} preferences={data.preferences} run={run} scope="hosts" />;
+}
+
+export function HostColumnHeader({
+  columns,
+  allColumns,
+  preferences,
+  run,
+  scope,
+}: HeaderColumns & HostColumnControls & { scope: string }) {
   const header = useRef<HTMLDivElement>(null);
   const latestColumns = useRef(allColumns);
   useLayoutEffect(() => {
     latestColumns.current = allColumns;
   }, [allColumns]);
   const { t } = useTranslation();
-  const { data, run } = useHostPanel();
-  const preferences = data.preferences;
   return (
     <div ref={header} className="host-table__header" role="row">
       {columns.map((column) => (
@@ -71,7 +97,8 @@ export function HostTableHeader({
           label={column.label}
           source={column.source}
           width={column.width}
-          scope="hosts"
+          minWidth={column.minWidth}
+          scope={scope}
           sort={preferences.sort?.key === column.key ? preferences.sort.direction : undefined}
           moveHint={t("hostColumns.moveHint")}
           resizeLabel={t("hostColumns.resize", { name: column.label })}
@@ -91,7 +118,7 @@ export function HostTableHeader({
                 if (ok || !root?.isConnected) return;
                 // React may not rewrite an unchanged style after an optimistic
                 // update rolls back; restore the current widths explicitly.
-                const saved = data.preferences;
+                const saved = preferences;
                 const layout = hostTableLayout(
                   visibleHostColumns(latestColumns.current, saved),
                   saved.widths,

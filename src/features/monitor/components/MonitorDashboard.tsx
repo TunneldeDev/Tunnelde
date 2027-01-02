@@ -23,6 +23,7 @@ import { habitStorage, subscribeHabits } from "@/lib/habits/storage";
 import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
 import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import type { RemoteStats } from "@/lib/api/types";
+import type { ChartSummaries } from "@/lib/api/monitor";
 import type { MonitorSample } from "@/store/monitor/monitorHistory";
 import {
   defaultDashboardLayout,
@@ -41,10 +42,12 @@ export function MonitorDashboard({
   hostId,
   stats,
   samples,
+  summaries,
 }: {
   hostId: string;
   stats: RemoteStats | null;
   samples: MonitorSample[];
+  summaries?: ChartSummaries;
 }) {
   const { t } = useTranslation();
   const storageKey = `tunnelde.panels.monitor-dashboard.${encodeURIComponent(hostId)}.layout`;
@@ -155,7 +158,9 @@ export function MonitorDashboard({
               setDragging(null);
             }}
           >
-            {widget.id !== "gpu" && <MonitorMetric kind={widget.id} samples={samples} />}
+            {widget.id !== "gpu" && (
+              <MonitorMetric kind={widget.id} samples={samples} summary={summaries?.[widget.id]} />
+            )}
             <PerformanceDetails kind={widget.id} stats={stats} />
           </DashboardWidget>
         ))}

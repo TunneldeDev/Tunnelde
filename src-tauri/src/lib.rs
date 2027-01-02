@@ -115,12 +115,19 @@ pub fn run() {
                 && matches!(payload.event(), tauri::webview::PageLoadEvent::Started)
             {
                 platform::rdp::reset(webview.app_handle());
+                platform::panel_windows::monitor::detach(webview.app_handle());
                 platform::window::close::reset(webview.app_handle());
                 platform::application_actions::reset(webview.app_handle());
             }
         })
         .on_window_event(|window, event| {
             use tauri::Manager;
+            #[cfg(target_os = "macos")]
+            diagnostics::failure::observe_tauri(
+                "window",
+                "finderDrop",
+                window::emit_finder_drop(window, event),
+            );
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Focused(_)) {
                 platform::panel_windows::native::native_event(
                     window.app_handle(),
@@ -130,6 +137,7 @@ pub fn run() {
             }
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
                 platform::rdp::reset(window.app_handle());
+                platform::panel_windows::monitor::detach(window.app_handle());
                 platform::application_actions::reset(window.app_handle());
                 window.state::<preview::Registry>().clear();
                 window
@@ -302,8 +310,16 @@ pub fn run() {
             plugins::forwarding::connection::forwarding_provider_disconnect,
             commands::forwarding::forwarding_list,
             commands::forwarding::forwarding_hosts_list,
+            commands::forwarding::forwarding_hosts_snapshot,
             commands::forwarding::forwarding_hosts_reorder,
             commands::forwarding::forwarding_host_import,
+            commands::forwarding::forwarding_host_delete,
+            commands::forwarding::forwarding_host_move,
+            commands::forwarding::forwarding_host_favorite,
+            commands::forwarding::forwarding_host_group_create,
+            commands::forwarding::forwarding_host_group_update,
+            commands::forwarding::forwarding_host_group_delete,
+            commands::forwarding::forwarding_host_groups_reorder,
             commands::forwarding::forwarding_groups_list,
             commands::forwarding::forwarding_group_save,
             commands::forwarding::forwarding_group_remove,
@@ -379,6 +395,7 @@ pub fn run() {
             storage::storage_pick,
             commands::clipboard_read_text,
             commands::clipboard_write_text,
+            commands::clipboard_paste_terminal,
             commands::settings_get,
             commands::habits_get,
             commands::habits_windows,
@@ -493,6 +510,8 @@ pub fn run() {
             commands::local_home,
             commands::transfer_cancel,
             commands::remote_stats,
+            platform::panel_windows::monitor::monitor_control,
+            platform::panel_windows::monitor::monitor_frame,
             commands::remote_processes,
             commands::remote_kill,
             commands::remote_kill_tree,

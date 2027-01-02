@@ -14,7 +14,7 @@ import { useTranslation } from "react-i18next";
 import { IconButton } from "@/components/ui/form/Button";
 import { ConfirmDialog } from "@/components/ui/overlay/ConfirmDialog";
 import { durationParts, transferProgress } from "@/lib/files/transferProgress";
-import { transferNeedsReview } from "@/lib/files/transferRecovery";
+import { transferNeedsReview, transferRequiresLiveSource } from "@/lib/files/transferRecovery";
 import { cn, formatBytes } from "@/lib/text/format";
 import { presentError, translateError } from "@/lib/api/errors";
 import type { TransferItem } from "@/store/files/transfers";
@@ -171,7 +171,7 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
               >
                 <Gauge size={13} />
               </IconButton>
-              {item.durable && !item.pluginId ? (
+              {item.durable && !transferRequiresLiveSource(item) ? (
                 <IconButton
                   label={t("sftp.pauseTransfer")}
                   size="sm"
@@ -193,7 +193,7 @@ function TransferTaskContent({ item, now, onResume }: TransferTaskProps) {
           ) : (
             <>
               {item.durable &&
-              !item.pluginId &&
+              !transferRequiresLiveSource(item) &&
               !reviewRequired &&
               ["paused", "failed"].includes(item.status) ? (
                 <IconButton

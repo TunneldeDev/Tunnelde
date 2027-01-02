@@ -6,21 +6,23 @@ import { IconButton } from "@/components/ui/form/Button";
 import { Switch } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
 import { ColorPicker } from "@/components/ui/form/ColorPicker";
-import type { Settings, SettingsPatch } from "@/lib/api/types";
+import type { ColorRegion, Settings, SettingsPatch } from "@/lib/api/types";
 import { ACCENT_SWATCHES } from "@/lib/prefs/defaults";
 import { previewColors, resolveAccent } from "@/lib/prefs/colors";
 import type { ResolvedTheme } from "@/lib/prefs/appearance";
 import { cn } from "@/lib/text/format";
 import type { SettingDefinition, SettingOption } from "../catalog";
+import { ClipboardDirectoryPreference } from "./ClipboardDirectoryPreference";
 import { NumericChoice } from "./NumericChoice";
 import { NumberPreference } from "../NumberPreference";
 import type { SettingsControlState } from "./controlState";
 
 export interface PreferenceRowServices {
   useViewState?: SettingsControlState;
+  useBusyGuard?(busy: boolean): void;
   update(patch: SettingsPatch): Promise<boolean>;
   updatesBusy: boolean;
-  renderColors(settings: Settings): ReactNode;
+  renderColors(settings: Settings, matches?: readonly ColorRegion[]): ReactNode;
   renderFileIcons(props: {
     value: string;
     descriptionId: string;
@@ -34,6 +36,7 @@ export interface PreferenceRowServices {
 }
 export function PreferenceRowView({
   definition,
+  colorMatches,
   settings,
   defaults,
   onReset,
@@ -42,6 +45,7 @@ export function PreferenceRowView({
   services,
 }: {
   definition: SettingDefinition;
+  colorMatches?: readonly ColorRegion[];
   settings: Settings;
   defaults: Settings;
   onReset: () => void;
@@ -62,6 +66,12 @@ export function PreferenceRowView({
   const setValue = (next: string | number | boolean) =>
     void update({ [definition.key]: next } as SettingsPatch);
   const optionLabel = (option: SettingOption) => (option.literal ? option.label : t(option.label));
+  const options =
+    definition.key === "monitorWindowMinutes"
+      ? definition.options?.filter(
+          (option) => Number(option.value) <= settings.monitorHistoryMinutes,
+        )
+      : definition.options;
   const formatValue = (next: Settings[typeof definition.key]) => {
     if (typeof next === "boolean") return t(next ? "settings.enabled" : "settings.disabled");
     if (definition.kind === "colors") return t("color.themeDefault");
@@ -78,6 +88,7 @@ export function PreferenceRowView({
       className={cn(
         "settings-row",
         definition.kind === "colors" && "settings-row--colors",
+        definition.kind === "clipboardDirectory" && "settings-row--clipboard-directory",
         modified && "is-modified",
         disabled && "is-disabled",
       )}
@@ -113,6 +124,22 @@ export function PreferenceRowView({
             disabled={disabled}
             onChange={setValue}
             descriptionId={descriptionId}
+          />
+        ) : null}
+        {definition.kind === "clipboardDirectory" ? (
+          <ClipboardDirectoryPreference
+            key={resetVersion}
+            value={settings.terminalClipboardUploadDirectory}
+            label={label}
+            descriptionId={descriptionId}
+            modified={modified}
+            resetVersion={resetVersion}
+            onReset={onReset}
+            onApply={(terminalClipboardUploadDirectory) =>
+              update({ terminalClipboardUploadDirectory })
+            }
+            useViewState={services.useViewState}
+            useBusyGuard={services.useBusyGuard}
           />
         ) : null}
         {definition.customNumeric || definition.numericUnits ? (
@@ -156,7 +183,7 @@ export function PreferenceRowView({
             descriptionId={descriptionId}
             value={String(value)}
             disabled={disabled}
-            options={definition.options!.map((option) => ({
+            options={options!.map((option) => ({
               value: String(option.value),
               label: optionLabel(option),
             }))}
@@ -187,17 +214,19 @@ export function PreferenceRowView({
             onPreview={(accent) => previewColors(accent ? { accent } : null)}
           />
         ) : null}
-        <IconButton
-          className="settings-reset"
-          size="sm"
-          label={t("settings.restoreOne", { name: label })}
-          disabled={!modified || (definition.section === "updates" && updatesBusy)}
-          onClick={onReset}
-        >
-          <RotateCcw size={13} />
-        </IconButton>
+        {definition.kind !== "clipboardDirectory" && !colorMatches ? (
+          <IconButton
+            className="settings-reset"
+            size="sm"
+            label={t("settings.restoreOne", { name: label })}
+            disabled={!modified || (definition.section === "updates" && updatesBusy)}
+            onClick={onReset}
+          >
+            <RotateCcw size={13} />
+          </IconButton>
+        ) : null}
       </div>
-      {definition.kind === "colors" ? services.renderColors(settings) : null}
+      {definition.kind === "colors" ? services.renderColors(settings, colorMatches) : null}
     </div>
   );
 }

@@ -61,6 +61,62 @@
         "terminalCursor": {
           "type": "string",
           "maxLength": 7
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "muted": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "faint": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "border": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "borderStrong": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "elevated": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "raised": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "hover": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "active": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "info": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "success": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "warning": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "error": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "updateAvailable": {
+          "type": "string",
+          "maxLength": 7
         }
       },
       "additionalProperties": false

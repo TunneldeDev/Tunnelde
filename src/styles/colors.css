@@ -413,11 +413,34 @@
 .settings-colors-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 0 24px;
+  gap: 16px 24px;
   padding: 4px 0 4px 16px;
   border-inline-start: 1px solid var(--td-border);
   margin: 0 0 8px 10px;
   width: calc(100% - 10px);
+}
+.settings-color-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.settings-color-column:empty {
+  display: none;
+}
+.settings-color-update {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 5px;
+  background: var(--td-update-available);
+  color: var(--td-update-available-foreground);
+  font-weight: 600;
+  border-radius: var(--td-radius-xs);
+}
+.settings-color-update svg {
+  flex: none;
 }
 .settings-color-group {
   min-width: 0;
@@ -435,20 +458,24 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 0 9px 10px;
+  min-height: 54px;
+  padding: 8px 0 8px 10px;
   border-top: 1px solid var(--td-border);
 }
 .settings-color-region > div:first-child {
   min-width: 0;
+  overflow-wrap: anywhere;
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 3px;
   font-size: 12px;
+  line-height: 16px;
 }
 .settings-color-region small {
   color: var(--td-faint);
   font-size: 10px;
+  line-height: 13px;
 }
 .settings-color-customize .td-color-trigger {
   min-width: 106px;

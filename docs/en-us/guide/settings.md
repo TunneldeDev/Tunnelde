@@ -143,7 +143,9 @@ results and remain intact when navigating to a matching line.
 
 Appearance starts with compact built-in palette choices and installed plugin themes. One plugin
 can supply multiple named palettes; pure theme packs need no Node. Detailed region controls live
-under the initially collapsed Customize colors disclosure, grouped into workbench and terminal.
+under **Appearance → Customize colors**, grouped by workbench, terminal, status and notifications,
+and text and controls. Search for a color by name or by its API path, such as
+`appearance.colors.updateAvailable`, to open its picker row directly.
 Nested headings, indentation and guide lines distinguish the theme preference from its region
 groups and individual colors. A custom main background also derives the global popup, dialog,
 border and native-control palette; changing only one region leaves the global palette intact.
@@ -153,8 +155,13 @@ changes show the current custom state; uninstalling a theme provider preserves a
 Appearance includes a full HSV/HEX/RGB picker for the accent and individual backgrounds: main
 workspace, activity bar, sidebar, compact title bar, tab bar, editor, panel and status bar. Terminal
 background, foreground and cursor have separate controls, and host dialogs offer the same picker
-for host markers. Saved overrides are shared across light and dark themes; untouched/reset colors
-inherit the active theme. System title bars remain controlled by the OS.
+for host markers. The **Update notification** sample shows the status bar button colors even when
+no update is pending. Its fill follows the accent until you set a separate color. Reset this row
+to follow the accent again. The arrow and version number use a contrasting foreground.
+Information, success, warning and error colors are independent. You can also adjust text,
+borders, popups, raised controls, hover and selection backgrounds. These choices apply across
+light and dark themes. Reset individual colors to inherit the theme. System title bars remain
+controlled by the OS, and terminal ANSI colors are independent of workbench status colors.
 
 Dragging previews colors without saving; Apply persists once, while Cancel/Escape restores the
 latest saved preference. Terminal previews update existing instances and preserve output and
@@ -230,8 +237,8 @@ their defaults without overwriting existing choices.
 | Advanced           | Custom CSS, individual/batch storage relocation, full preference reset                                          |
 
 Host-specific proxies and ordered jump hosts live in the host editor's collapsed
-**Proxy & jump hosts** section. Port forwards can be managed from the host detail page or the independent forwarding workspace. See
-[network and storage](network-storage.md) for route precedence, process-environment
+**Proxy & jump hosts** section. Open a forwarding host from the forwarding
+sidebar to manage its port forwards. See [network and storage](network-storage.md) for route precedence, process-environment
 behavior, transfer recovery and SSHFS dependencies.
 
 A single click opens host details by default. **Workspace → Host activation** can change

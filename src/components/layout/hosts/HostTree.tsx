@@ -1,13 +1,6 @@
 import { HostPanelScope, useHostPanel } from "@/features/hosts/panel/context";
 import { usePanelViewState } from "@/lib/panels/state/viewState";
-import {
-  FileInput,
-  FileOutput,
-  LayoutDashboard,
-  FolderPlus,
-  Plus,
-  Server,
-} from "lucide-react";
+import { FileInput, FileOutput, LayoutDashboard, FolderPlus, Plus, Server } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -27,6 +20,7 @@ import { matchesHostQuery, parseHostQuery } from "@/lib/hosts/query";
 import { buildHostTree, type HostGroupNode } from "@/lib/hosts/tree";
 import { cn } from "@/lib/text/format";
 import { HOST_MIME, HostRow, type HostRowClick } from "./HostRow";
+import { useHostTreeFilter } from "./useHostTreeFilter";
 import { GroupRow } from "./HostGroupRow";
 import { HostListViewMenu, HostTableHeader } from "./HostTable";
 
@@ -83,29 +77,7 @@ function HostTreeView() {
       group: groupTarget(groupId),
       favorite,
     });
-  const [query, setQuery] = usePanelViewState(
-    "hosts.query",
-    "",
-    (v): v is string => typeof v === "string",
-  );
-  const [collapsed, setCollapsed] = usePanelViewState<string[]>(
-    "hosts.collapsed",
-    [],
-    (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string"),
-  );
-  const [searchCollapse, setSearchCollapse] = usePanelViewState(
-    "hosts.searchCollapse",
-    { query: "", ids: [] as string[] },
-    (v): v is { query: string; ids: string[] } =>
-      !!v &&
-      typeof v === "object" &&
-      "query" in v &&
-      typeof v.query === "string" &&
-      "ids" in v &&
-      Array.isArray(v.ids) &&
-      v.ids.every((x) => typeof x === "string"),
-  );
-
+  const { query, onQueryChange, searching, isGroupCollapsed, toggle } = useHostTreeFilter("hosts");
   const tree = useMemo(
     () =>
       table
@@ -113,7 +85,6 @@ function HostTreeView() {
         : buildHostTree(groups, sortHostRows(hosts, allColumns, preferences.sort), query.trim()),
     [table, groups, hosts, query, allColumns, preferences.sort],
   );
-  const searching = query.trim().length > 0;
   const canReorder = !searching && !table && !preferences.sort;
   const tableHosts = useMemo(() => {
     if (!table) return [];
@@ -124,27 +95,6 @@ function HostTreeView() {
       preferences.sort,
     );
   }, [table, hosts, query, allColumns, preferences.sort]);
-
-  const toggle = (id: string) => {
-    if (searching) {
-      setSearchCollapse((current) => {
-        const ids = new Set(current.query === query ? current.ids : []);
-        if (ids.has(id)) ids.delete(id);
-        else ids.add(id);
-        return { query, ids: [...ids] };
-      });
-      return;
-    }
-    setCollapsed((current) => {
-      const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return [...next];
-    });
-  };
 
   const isEmpty = hosts.length === 0;
 
@@ -160,7 +110,7 @@ function HostTreeView() {
     const row = rows.find((item) => item.dataset.hostId === focusId);
     row?.scrollIntoView?.({ block: "nearest" });
     if (focusId && !row) setFocusId(null);
-  }, [focusId, query, collapsed, searchCollapse, hosts, groups, table, tableHosts, setFocusId]);
+  }, [focusId, query, isGroupCollapsed, hosts, groups, table, tableHosts, setFocusId]);
 
   const dropHandlers = (groupId: string | null, favorite = false) => ({
     onDragOver: (event: React.DragEvent<HTMLElement>) => {
@@ -250,9 +200,7 @@ function HostTreeView() {
     depth = 0,
     readOnly = false,
   ): React.ReactNode => {
-    const isCollapsed = searching
-      ? searchCollapse.query === query && searchCollapse.ids.includes(group.id)
-      : collapsed.includes(group.id);
+    const isCollapsed = isGroupCollapsed(group.id);
     return (
       <div key={group.id} role="group">
         <GroupRow
@@ -342,13 +290,7 @@ function HostTreeView() {
         <HostListViewMenu columns={allColumns} />
       </PanelHeader>
       <div className="sidebar__search">
-        <HostSearch
-          query={query}
-          onChange={(value) => {
-            setQuery(value);
-            setSearchCollapse({ query: value, ids: [] });
-          }}
-        />
+        <HostSearch query={query} onChange={onQueryChange} />
       </div>
 
       <div

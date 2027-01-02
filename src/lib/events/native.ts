@@ -24,6 +24,7 @@ import type { FrontendActivation } from "@/lib/plugins/activation/contracts";
 import type { RdpSessionSnapshot } from "@/lib/api/rdp";
 
 export interface NativeEvents {
+  "monitor://changed": string;
   "mounts://changed": null;
   "mounts://operation-changed": { id: string; revision: string };
   "plugin://activate-frontend": FrontendActivation;

@@ -14,6 +14,7 @@ pub(crate) mod archive;
 pub(crate) mod artifacts;
 pub mod bandwidth;
 pub(crate) mod batch;
+pub(crate) mod clipboard;
 pub(crate) mod compressed;
 pub(crate) mod directory;
 pub mod durable;

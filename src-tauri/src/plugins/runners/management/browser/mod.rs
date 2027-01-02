@@ -95,6 +95,7 @@ pub async fn runner_recovery_browser_open(app: AppHandle, id: String) -> AppResu
     }
     if let Ok(target) = &result {
         if target.acquired {
+            crate::ssh::monitor::recording::connected(&app, &target.session.id);
             session::announce_connection(&app);
             crate::logs::record(&state.db, "ssh.connect", Some(&target.session.host_id));
         }

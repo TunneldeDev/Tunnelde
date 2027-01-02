@@ -23,7 +23,8 @@ async fn terminal_projection_failure_survives_reopen_and_retirement_never_author
         None,
     )
     .await;
-    let task = task(&destination);
+    let mut task = task(&destination);
+    task.clipboard_upload = true;
     let paths = vec!["/requested".into()];
     let targets = [MutationTarget {
         destination: &destination,
@@ -95,6 +96,9 @@ async fn terminal_projection_failure_survives_reopen_and_retirement_never_author
         serde_json::from_str(&raw).unwrap();
     assert_eq!(projected.status, "cancelled");
     assert_eq!(projected.to_path, task.destination.path);
+    assert!(projected.clipboard_upload);
+    assert_eq!(projected.name, "requested");
+    assert!(projected.require_user_control().is_err());
     assert!(journal(&fixture).legacy_claims().unwrap().is_empty());
     manager
         .writable(&destination, &sftp, &["/requested"])
@@ -154,6 +158,18 @@ async fn terminal_projection_is_atomic_and_preserves_original_intent_on_conflict
     );
     assert!(journal(&fixture).legacy_claims().unwrap()[0].phase == Phase::Terminal);
     conn.execute_batch("DROP TRIGGER fail_projection").unwrap();
+    project(&conn, &terminal).unwrap();
+    conn.execute(
+        "UPDATE settings SET value=json_set(value,'$.clipboardUpload',json('true')) WHERE key=?1",
+        [format!("transfer:{}", task.id)],
+    )
+    .unwrap();
+    assert!(project(&conn, &terminal).is_err());
+    conn.execute(
+        "UPDATE settings SET value=json_remove(value,'$.clipboardUpload') WHERE key=?1",
+        [format!("transfer:{}", task.id)],
+    )
+    .unwrap();
     project(&conn, &terminal).unwrap();
     conn.execute(
         "UPDATE settings SET value=json_set(value,'$.toPath','/different') WHERE key=?1",

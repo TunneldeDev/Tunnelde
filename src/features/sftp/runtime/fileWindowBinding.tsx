@@ -1,6 +1,5 @@
 import { useEffect, useRef, useLayoutEffect, useMemo, type ReactNode } from "react";
 import { createStore, useStore } from "zustand";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { events } from "@/lib/api/ipc";
 import {
   bindShortcutProvider,
@@ -14,6 +13,7 @@ import { createFileIconResolver } from "@/lib/files/icons";
 import { previewKind, matchesPreview } from "@/lib/files/preview";
 import { sameSource } from "@/lib/files/dnd";
 import { nativeEvents } from "@/lib/events/native";
+import { onNativeFileDrop } from "@/lib/events/nativeDrop";
 import { domainEvents } from "@/lib/events/domain";
 import type { FileViewPreferences } from "@/lib/files/view";
 import type { FilePaneOptions } from "@/store/workspace";
@@ -434,17 +434,23 @@ export function createFileWindowBinding(
     async revealLocalPath(path) {
       await action({ operation: "reveal", data: { path } });
     },
-    async onNativeDrop(receive) {
-      return getCurrentWebview().onDragDropEvent((e) => {
-        if (e.payload.type !== "drop") return;
+    onNativeDrop(receive, hover) {
+      const canDrop = () => {
         try {
           owned();
-          const scale = window.devicePixelRatio || 1;
-          receive(e.payload.paths, e.payload.position.x / scale, e.payload.position.y / scale);
+          return true;
         } catch {
-          /* Frozen/staged owner is not an OS drop target. */
+          return false;
         }
-      });
+      };
+      return onNativeFileDrop(
+        store.getState().model.platform,
+        (paths, x, y) => {
+          if (canDrop()) receive(paths, x, y);
+          else hover?.(null);
+        },
+        hover && ((point) => hover(canDrop() ? point : null)),
+      );
     },
     FileBrowserSurface:
       client.windowId === "main" ? mainFilePageServices.FileBrowserSurface : BuiltinSurface,

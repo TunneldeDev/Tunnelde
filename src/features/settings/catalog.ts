@@ -10,6 +10,8 @@ import {
   UI_FONT_SIZE_MIN,
 } from "@/lib/prefs/defaults";
 import type { SettingsSection } from "@/store/workspace/navigation";
+import { MONITOR_GROUPS, MONITOR_SETTINGS } from "./data/monitoring";
+import { TERMINAL_GROUPS } from "./data/terminal";
 
 export type SettingKey = Exclude<keyof Settings, "lastUpdateCheck" | "skippedVersion">;
 export type MessageKey = ParseKeys;
@@ -36,7 +38,8 @@ export interface SettingDefinition {
     | "uiProviders"
     | "mountHostDetails"
     | "hostList"
-    | "updateUrl";
+    | "updateUrl"
+    | "clipboardDirectory";
   hint?: MessageKey;
   options?: SettingOption[];
   customNumeric?: { min: number; max: number };
@@ -45,7 +48,7 @@ export interface SettingDefinition {
   max?: number;
   step?: number;
   unit?: string;
-  dependsOn?: "preloadDirs" | "autoCheckUpdates" | "transferOptimization";
+  dependsOn?: "preloadDirs" | "autoCheckUpdates" | "transferOptimization" | "monitorBackground";
   hideOnMac?: boolean;
   macOnly?: boolean;
 }
@@ -94,6 +97,7 @@ export interface SettingsGroup {
 
 /** Navigation and inline headings share the same groups; no extra settings pages. */
 export const SETTINGS_GROUPS: Partial<Record<SettingsSection, readonly SettingsGroup[]>> = {
+  monitor: MONITOR_GROUPS,
   network: [{ id: "connection-clients", label: "connectionClients.title", keys: [] }],
   advanced: [{ id: "storage", label: "storage.title", keys: [] }],
   updates: [
@@ -130,40 +134,7 @@ export const SETTINGS_GROUPS: Partial<Record<SettingsSection, readonly SettingsG
       keys: ["restoreWorkspace", "hostActivation", "hostDirectConnect", "disconnectOnPanelClose"],
     },
   ],
-  terminal: [
-    {
-      id: "rendering",
-      label: "settings.groups.rendering",
-      keys: ["terminalLineHeight", "terminalRenderer"],
-      preview: "terminal",
-    },
-    {
-      id: "cursor",
-      label: "settings.groups.cursor",
-      keys: ["terminalCursorStyle", "terminalCursorBlink", "terminalInactiveCursorStyle"],
-    },
-    {
-      id: "scrolling",
-      label: "settings.groups.scrolling",
-      keys: [
-        "terminalScrollback",
-        "terminalScrollSensitivity",
-        "terminalSmoothScrolling",
-        "terminalScrollOnInput",
-      ],
-    },
-    {
-      id: "input",
-      label: "settings.groups.input",
-      keys: ["terminalCommandSuggestions"],
-    },
-    {
-      id: "clipboard",
-      label: "settings.groups.clipboard",
-      keys: ["terminalCopyOnSelect", "terminalApplicationClipboard", "terminalRightClick"],
-    },
-    { id: "history", label: "settings.groups.history", keys: ["recordTerminalHistory"] },
-  ],
+  terminal: TERMINAL_GROUPS,
   files: [
     {
       id: "transfers",
@@ -438,6 +409,14 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
     [choice("auto", "settings.rendererAuto"), choice("dom", "settings.rendererDom")],
     "settings.terminalRendererHint",
   ),
+  toggle("terminalEnhancedClipboard", "terminal", "settings.terminalEnhancedClipboardHint"),
+  {
+    key: "terminalClipboardUploadDirectory",
+    section: "terminal",
+    label: "settings.terminalClipboardUploadDirectory",
+    hint: "settings.terminalClipboardUploadDirectoryHint",
+    kind: "clipboardDirectory",
+  },
   toggle("recordTerminalHistory", "terminal", "settings.recordTerminalHistoryHint"),
   toggle("filesShowHidden", "files", "settings.filesShowHiddenHint"),
   toggle("transferOptimization", "files", "settings.transferOptimizationHint"),
@@ -533,14 +512,7 @@ export const SETTINGS_CATALOG: SettingDefinition[] = [
   },
   toggle("editorSpellCheck", "editor"),
   toggle("editorDraftRecovery", "editor", "settings.editorDraftRecoveryHint"),
-  {
-    ...numeric("monitorIntervalMs", "monitor", 1000, 30000),
-    hint: "settings.monitorIntervalMsHint",
-    numericUnits: [
-      { label: "s", factor: 1000 },
-      { label: "ms", factor: 1 },
-    ],
-  },
+  ...MONITOR_SETTINGS,
   { ...toggle("autoCheckUpdates", "updates"), label: "settings.autoCheck" },
   {
     ...select("updateCheckInterval", "updates", [
