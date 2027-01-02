@@ -53,17 +53,38 @@ it.each([
         new DOMRect(0, 0, 1200, 800),
       ] as unknown as DOMRectList);
       const payload = { paths: [file.path], position };
+      const status = remoteFolder.closest(".sftp-pane")!.querySelector('[role="status"]')!;
+      const expectPreview = () => {
+        expect(status.textContent).toBe("Copy to /srv/app/logs");
+        expect(fsMock.list).not.toHaveBeenCalledWith({ kind: "local" }, "/inbox");
+      };
       if (os === "macos") {
         expect(onDragDropEvent).not.toHaveBeenCalled();
         expect(listen).toHaveBeenCalledWith("ui://finder-drop", expect.any(Function));
+        const hover = listen.mock.calls.find(([name]) => name === "ui://finder-hover")![1];
+        const point = { ...payload, webviewHeight: 800 + inset };
+        act(() => hover({ payload: point }));
+        expectPreview();
+        act(() => hover({ payload: null }));
+        expect(status.textContent).not.toContain("/srv/app");
+        act(() => hover({ payload: { ...point, paths: [] } }));
+        expectPreview();
         await act(async () =>
           listen.mock.calls[0]![1]({ payload: { ...payload, webviewHeight: 800 + inset } }),
         );
       } else {
+        const dispatch = onDragDropEvent.mock.calls[0]![0];
+        act(() => dispatch({ payload: { type: "enter", ...payload } }));
+        expectPreview();
+        act(() => dispatch({ payload: { type: "leave" } }));
+        expect(status.textContent).not.toContain("/srv/app");
+        act(() => dispatch({ payload: { type: "over", position } }));
+        expectPreview();
         await act(async () =>
           onDragDropEvent.mock.calls[0]![0]({ payload: { type: "drop", ...payload } }),
         );
       }
+      expect(status.textContent).not.toContain("/srv/app");
       expect(fsMock.transfer).toHaveBeenCalledExactlyOnceWith(
         { kind: "local" },
         file.path,

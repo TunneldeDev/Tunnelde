@@ -1,3 +1,4 @@
+import { useSftpDrop } from "./useSftpDrop";
 import { presentError } from "@/lib/api/errors";
 import type { FileEntry, FsSource } from "@/lib/api/types";
 import { parentOf, sameSource, validName } from "@/lib/files/dnd";
@@ -27,7 +28,6 @@ export function useSftpPageMutations(
     invalidate,
     load,
     mutations,
-    nativeDropRef,
     openEditor,
     openMenu,
     pageRef,
@@ -71,6 +71,7 @@ export function useSftpPageMutations(
     pasteInto,
     transferSelected,
     handleDrop,
+    handleNativeDrop,
   } = useSftpTransferActions({
     fs,
     watchCutCompletion,
@@ -87,9 +88,10 @@ export function useSftpPageMutations(
     selectedEntries,
     setClip,
     clip,
-    nativeDropRef,
     pageRef,
   });
+
+  const drop = useSftpDrop(model, handleDrop, handleNativeDrop);
 
   const startRename = (id: PaneId, entry: FileEntry) => {
     if (panesRef.current[id].state.busy) return;
@@ -414,7 +416,7 @@ export function useSftpPageMutations(
     commitRename,
     copyPath,
     filePaneOptions,
-    handleDrop,
+    drop,
     onKeyDown,
     openEntryMenu,
     pasteInto,

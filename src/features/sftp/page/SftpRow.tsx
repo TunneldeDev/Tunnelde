@@ -1,19 +1,17 @@
-import { ChevronRight } from "lucide-react";
+import { Ban, ChevronRight, Folder, FolderOpen, Check } from "lucide-react";
 
 import { FileTypeIcon } from "@/components/ui/display/FileTypeIcon";
 import { Input } from "@/components/ui/form/Field";
 import type { FileEntry } from "@/lib/api/types";
-import {
-  clearDragSource,
-  currentDragSource,
-  hasDragPayload,
-  readDragPayload,
-  setDragPayload,
-} from "@/lib/files/dnd";
+import { setDragPayload } from "@/lib/files/dnd";
 import { fileExtension } from "@/lib/files/view";
-import { matchingFileHighlightLabels, resolveFileHighlight } from "@/lib/plugins/files/fileHighlights";
+import {
+  matchingFileHighlightLabels,
+  resolveFileHighlight,
+} from "@/lib/plugins/files/fileHighlights";
 import { cn, formatBytes } from "@/lib/text/format";
 import type { FsSource } from "@/lib/api/types";
+import type { DropPreview } from "./dropDestination";
 import type { PaneId, PaneState } from "./model";
 import type { useSftpPageModel } from "./useSftpPageModel";
 import type { useSftpPageMutations } from "./useSftpPageMutations";
@@ -22,7 +20,7 @@ import type { useSftpPageSelection } from "./useSftpPageSelection";
 export interface SftpRowContext {
   columnView: boolean;
   cutSet: Set<string>;
-  dropTarget: { pane: PaneId; path: string } | null;
+  target: DropPreview | null;
   highlightSource: string;
   id: PaneId;
   model: ReturnType<typeof useSftpPageModel>;
@@ -31,7 +29,6 @@ export interface SftpRowContext {
   renaming: PaneState["renaming"];
   selectedSet: Set<string>;
   selection: ReturnType<typeof useSftpPageSelection>;
-  setDropTarget: (target: { pane: PaneId; path: string } | null) => void;
   source: FsSource;
   state: PaneState;
 }
@@ -50,7 +47,7 @@ export function SftpRow({
   const {
     columnView,
     cutSet,
-    dropTarget,
+    target,
     highlightSource,
     id,
     model,
@@ -59,7 +56,6 @@ export function SftpRow({
     renaming,
     selectedSet,
     selection,
-    setDropTarget,
     source,
     state,
   } = context;
@@ -72,22 +68,20 @@ export function SftpRow({
     panesRef,
     patch,
     resolveFileIcon,
-    sameFilesystem,
     services,
     t,
   } = model;
   const { activateColumn, navigate, selectEntry, selectedEntries } = selection;
-  const { applyEntry, commitRename, handleDrop, openEntryMenu } = mutations;
+  const { applyEntry, commitRename, openEntryMenu } = mutations;
 
+  const column = ancestorIndex === undefined ? state.listing : state.ancestors[ancestorIndex];
   const highlight = resolveFileHighlight(
     highlights,
     highlightSource,
     entry.path,
     entry.name,
     entry.isDir,
-    ancestorIndex === undefined
-      ? (state.listing?.path ?? null)
-      : (state.ancestors[ancestorIndex]?.path ?? null),
+    column?.path ?? null,
   );
   const highlightLabel = matchingFileHighlightLabels(
     highlights,
@@ -95,10 +89,9 @@ export function SftpRow({
     entry.path,
     entry.name,
     entry.isDir,
-    ancestorIndex === undefined
-      ? (state.listing?.path ?? null)
-      : (state.ancestors[ancestorIndex]?.path ?? null),
+    column?.path ?? null,
   ).join("\n");
+  const zones = target?.column === column && target?.folder === entry.path ? target : null;
   const title = highlightLabel || entry.name;
   const branchPath =
     ancestorIndex === undefined
@@ -120,9 +113,9 @@ export function SftpRow({
       }
       className={cn(
         "sftp-row",
+        zones && "has-drop-zones",
         ancestorIndex === undefined && selectedSet.has(entry.path) && "is-selected",
         branchPath === entry.path && "is-branch",
-        dropTarget?.pane === id && dropTarget.path === entry.path && "is-drop",
         cutSet.has(entry.path) && "is-cut",
         highlight && `is-highlighted is-highlight-${highlight.tone}`,
       )}
@@ -132,10 +125,12 @@ export function SftpRow({
           event.preventDefault();
           return;
         }
-        if (ancestorIndex !== undefined) activateColumn(id, ancestorIndex);
-        const chosen = selectedEntries(id);
-        const items = chosen.some((item) => item.path === entry.path) ? chosen : [entry];
-        if (!chosen.some((item) => item.path === entry.path)) {
+        // Activating an ancestor would unmount the drag source and its child columns.
+        mutations.drop.setDragged({ pane: id, path: entry.path });
+        const chosen = ancestorIndex === undefined ? selectedEntries(id) : [];
+        const selected = chosen.some((item) => item.path === entry.path);
+        const items = selected ? chosen : [entry];
+        if (ancestorIndex === undefined && !selected) {
           patch(id, {
             selectedPaths: [entry.path],
             anchor: entry.path,
@@ -151,33 +146,6 @@ export function SftpRow({
             isDir: item.isDir,
           })),
         });
-      }}
-      onDragEnd={() => {
-        clearDragSource();
-        setDropTarget(null);
-      }}
-      onDragOver={(event) => {
-        if (state.busy || !entry.isDir || !hasDragPayload(event.dataTransfer)) {
-          return;
-        }
-        event.preventDefault();
-        event.stopPropagation();
-        const dragged = currentDragSource();
-        event.dataTransfer.dropEffect =
-          dragged && sameFilesystem(dragged, source) ? "move" : "copy";
-        setDropTarget({ pane: id, path: entry.path });
-      }}
-      onDrop={(event) => {
-        if (state.busy || !entry.isDir || !hasDragPayload(event.dataTransfer)) {
-          return;
-        }
-        event.preventDefault();
-        event.stopPropagation();
-        const payload = readDragPayload(event.dataTransfer);
-        setDropTarget(null);
-        if (payload) {
-          handleDrop(id, entry.path, payload);
-        }
       }}
       onClick={(event) => {
         if (state.busy || renaming?.path === entry.path) return;
@@ -205,6 +173,31 @@ export function SftpRow({
         openEntryMenu(event, id, entry);
       }}
     >
+      {zones ? (
+        <span
+          className="sftp-drop-zones"
+          style={{ left: zones.left, width: zones.width }}
+          aria-hidden="true"
+          data-effect={zones.effect}
+        >
+          {(["folder", "current"] as const).map((zone) => {
+            const active = (zone === "folder") === (zones.path === entry.path);
+            const Icon = active
+              ? zones.effect === "none"
+                ? Ban
+                : Check
+              : zone === "folder"
+                ? Folder
+                : FolderOpen;
+            return (
+              <span key={zone} data-drop-zone={zone} className={active ? "is-active" : undefined}>
+                <Icon size={14} />
+                <span>{zone === "folder" ? entry.name : t("sftp.dropCurrent")}</span>
+              </span>
+            );
+          })}
+        </span>
+      ) : null}
       <span className={cn("sftp-row__icon", entry.isDir && "is-dir")} title={highlightLabel}>
         <FileTypeIcon
           isDir={entry.isDir}

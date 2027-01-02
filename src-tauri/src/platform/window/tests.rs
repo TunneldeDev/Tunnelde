@@ -34,3 +34,32 @@ fn finder_drop_keeps_appkit_points_and_reports_the_full_webview_in_points() {
         );
     }
 }
+
+#[test]
+fn finder_hover_uses_drop_coordinates_without_triggering_drop_consumers() {
+    use tauri::DragDropEvent::{Drop, Enter, Leave, Over};
+    let position = tauri::PhysicalPosition::new(838.0, 177.0);
+    let paths = vec![std::path::PathBuf::from("/inbox/note.txt")];
+    let frame = tauri::Size::Physical(tauri::PhysicalSize::new(2420, 1470));
+    let enter = Enter {
+        paths: paths.clone(),
+        position,
+    };
+    let over = Over { position };
+    let drop = Drop { paths, position };
+    for (event, channel, count) in [
+        (&enter, "ui://finder-hover", 1),
+        (&over, "ui://finder-hover", 0),
+        (&drop, "ui://finder-drop", 1),
+    ] {
+        let (name, payload) = super::finder_event(event, frame, 2.0);
+        assert_eq!(name, channel);
+        let payload = payload.unwrap();
+        assert_eq!(payload.position, position);
+        assert_eq!(payload.webview_height, 735.0);
+        assert_eq!(payload.paths.len(), count);
+    }
+    let (name, payload) = super::finder_event(&Leave, frame, 2.0);
+    assert_eq!(name, "ui://finder-hover");
+    assert!(payload.is_none());
+}

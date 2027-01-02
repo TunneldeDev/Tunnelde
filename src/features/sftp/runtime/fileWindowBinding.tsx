@@ -434,15 +434,23 @@ export function createFileWindowBinding(
     async revealLocalPath(path) {
       await action({ operation: "reveal", data: { path } });
     },
-    async onNativeDrop(receive) {
-      return onNativeFileDrop(store.getState().model.platform, (paths, x, y) => {
+    onNativeDrop(receive, hover) {
+      const canDrop = () => {
         try {
           owned();
-          receive(paths, x, y);
+          return true;
         } catch {
-          /* Frozen/staged owner is not an OS drop target. */
+          return false;
         }
-      });
+      };
+      return onNativeFileDrop(
+        store.getState().model.platform,
+        (paths, x, y) => {
+          if (canDrop()) receive(paths, x, y);
+          else hover?.(null);
+        },
+        hover && ((point) => hover(canDrop() ? point : null)),
+      );
     },
     FileBrowserSurface:
       client.windowId === "main" ? mainFilePageServices.FileBrowserSurface : BuiltinSurface,

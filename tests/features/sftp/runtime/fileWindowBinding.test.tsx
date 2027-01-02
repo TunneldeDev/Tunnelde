@@ -170,17 +170,28 @@ it("accounts for the file window's title bar only while it owns the page", async
   vi.stubGlobal("devicePixelRatio", 2);
   vi.stubGlobal("innerHeight", 492);
   try {
-    const unlisten = await f.binding.services.onNativeDrop(receive);
+    const hover = vi.fn();
+    const unlisten = await f.binding.services.onNativeDrop(receive, hover);
+    const move = () =>
+      listen.mock.calls.find(([name]) => name === "ui://finder-hover")![1]({
+        payload: { paths: ["/inbox/drop.txt"], position: { x: 720, y: 308 }, webviewHeight: 520 },
+      });
     const drop = () =>
       listen.mock.calls[0]![1]({
         payload: { paths: ["/inbox/drop.txt"], position: { x: 720, y: 308 }, webviewHeight: 520 },
       });
+    move();
+    expect(hover).toHaveBeenLastCalledWith(null);
     drop();
     expect(receive).not.toHaveBeenCalled();
     f.replace({ staged: false, lease: f.lease });
+    move();
+    expect(hover).toHaveBeenLastCalledWith({ paths: ["/inbox/drop.txt"], x: 720, y: 280 });
     drop();
     expect(receive).toHaveBeenCalledExactlyOnceWith(["/inbox/drop.txt"], 720, 280);
     f.replace({ moving: true });
+    move();
+    expect(hover).toHaveBeenLastCalledWith(null);
     drop();
     expect(receive).toHaveBeenCalledOnce();
     unlisten();
