@@ -1,6 +1,7 @@
 import "virtual:production-styles";
 import i18n from "@/i18n/i18n";
 import { createRoot } from "react-dom/client";
+import { ContextMenuHost } from "@/components/ui/overlay/ContextMenu";
 import { WorkbenchPanel } from "@/components/layout/panels/WorkbenchPanel";
 import { ForwardingHostPage } from "@/features/forwarding/ForwardingHostPage";
 import { ForwardingPanel } from "@/features/forwarding/ForwardingPanel";
@@ -12,9 +13,16 @@ import type { ForwardInfo } from "@/features/forwarding/model/contract";
 
 const params = new URLSearchParams(location.search);
 const sidebar = params.has("sidebar");
+const menuHostName = params.get("menu-host");
 const hosts = [
   { id: "bastion", name: "Bastion", host: "192.0.2.10", favorite: true },
-  { id: "web", name: "Edge gateway", host: "edge.example", groupId: "alpha", color: "#2da56a" },
+  {
+    id: "web",
+    name: menuHostName ?? "Edge gateway",
+    host: "edge.example",
+    groupId: "alpha",
+    color: "#2da56a",
+  },
   { id: "assets", name: "Asset server", host: "192.0.2.12", groupId: "alpha" },
   { id: "data", name: "Database", host: "db.example", groupId: "child", username: "dbadmin" },
   { id: "staging", name: "Staging", host: "192.0.2.15", groupId: "beta" },
@@ -56,6 +64,16 @@ const rules = hosts.slice(0, 5).map(({ id }, i): ForwardInfo => ({
   targetPort: 443,
   mode: "local",
 }));
+if (menuHostName) {
+  rules.push({
+    ...rules[1]!,
+    id: "rule-web-stopped",
+    active: false,
+    sessionId: null,
+    runtimeId: null,
+    bindPort: 5501,
+  });
+}
 useHosts.setState({ loaded: true, hosts: [{ ...hosts[0]!, id: "source", name: "Source host" }] });
 useForwardingHosts.setState({
   loaded: true,
@@ -84,8 +102,10 @@ function mount() {
       ) : (
         <ForwardingHostPage hostId="layout-host" />
       )}
+      <ContextMenuHost />
     </div>,
   );
 }
-if (params.has("zh")) void i18n.changeLanguage("zh-CN").then(mount);
+const locale = params.get("locale") ?? (params.has("zh") ? "zh-CN" : null);
+if (locale) void i18n.changeLanguage(locale).then(mount);
 else mount();

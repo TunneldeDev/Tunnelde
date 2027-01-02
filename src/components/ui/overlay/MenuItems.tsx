@@ -28,7 +28,7 @@ export function MenuItems({
               ? "menuitemcheckbox"
               : "menuitemradio"
         }
-        aria-label={item.label}
+        aria-label={item.ariaLabel ?? item.label}
         aria-describedby={item.description ? `${id}-description-${index}` : undefined}
         aria-checked={item.checked}
         disabled={item.disabled}
@@ -36,6 +36,7 @@ export function MenuItems({
         className={cn(
           "td-menu__item",
           item.description && "td-menu__item--description",
+          item.wrapLabel && "td-menu__item--wrap",
           item.danger && "is-danger",
         )}
         onClick={(event) => {

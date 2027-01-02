@@ -763,7 +763,9 @@ The Port forwarding toolbar in the main detail tab also offers these actions.
 Users switch hosts from the sidebar list. Editing opens the forwarding-scoped
 host editor. Confirmed deletion removes the copy, closes its detail tab and
 clears the source mapping so the host can be imported again. Menus remain
-available in narrow panels. Failed deletion preserves the host and its mapping.
+available in narrow panels. Both row menus use short action labels that wrap
+at narrow widths. Port forwarding and proxy actions include the host name in
+their accessible names. Failed deletion preserves the host and its mapping.
 
 The native window keeps list switching, search and import available. The host
 list sits beside a selected detail in wide windows and above it in narrow

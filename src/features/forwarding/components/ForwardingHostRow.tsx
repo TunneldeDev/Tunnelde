@@ -54,7 +54,11 @@ export function ForwardingHostRow<H extends ForwardingListHost>({
   const buttonId = useId();
   const detailsId = useId();
   const commands = batchCommands(batch, [host.id], t, host.name);
-  const actions: MenuAction[] = [...commands];
+  const actions: MenuAction[] = commands.map(({ rowLabel, ...command }) => ({
+    ...command,
+    label: rowLabel,
+    ariaLabel: `${rowLabel} · ${host.name}`,
+  }));
   if (organize) {
     actions.push(
       {
@@ -89,6 +93,7 @@ export function ForwardingHostRow<H extends ForwardingListHost>({
     );
   }
   actions.push(...(hostActions?.(host) ?? []));
+  const menuActions = actions.map((action) => ({ ...action, wrapLabel: true }));
   const running = (status?.runningCount ?? 0) + (status?.proxyRunningCount ?? 0);
   const pending = !!(status?.startingCount || status?.retryingCount);
   const summary = running ? `${running} ${t("forward.running")}` : "";
@@ -142,7 +147,7 @@ export function ForwardingHostRow<H extends ForwardingListHost>({
       <BatchButton action={commands[0]} />
       {actions.length > 0 && (
         <span className="host-row__actions">
-          <Menu label={`${t("common.more")} · ${host.name}`} items={actions} />
+          <Menu label={`${t("common.more")} · ${host.name}`} items={menuActions} />
         </span>
       )}
     </>
@@ -206,7 +211,7 @@ export function ForwardingHostRow<H extends ForwardingListHost>({
         openMenu(
           event.clientX,
           event.clientY,
-          actions,
+          menuActions,
           event.currentTarget.querySelector("button"),
         );
       }}

@@ -18,8 +18,9 @@ function enabledItems(menu: HTMLElement): HTMLButtonElement[] {
 export function focusMenuItem(menu: HTMLElement | null, last = false): void {
   if (!menu) return;
   const items = enabledItems(menu);
-  (last ? items.at(-1) : items[0])?.focus({ preventScroll: true });
-  if (!items.length) menu.focus({ preventScroll: true });
+  const item = last ? items.at(-1) : items[0];
+  (item ?? menu).focus({ preventScroll: true });
+  item?.scrollIntoView?.({ block: "nearest" });
 }
 
 /** Separators and disabled actions never participate in keyboard navigation. */
