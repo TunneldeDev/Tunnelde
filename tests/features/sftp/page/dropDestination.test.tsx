@@ -75,6 +75,29 @@ it("switches the highlighted zone and live destination without leaving the folde
   expect(fsMock.transfer).not.toHaveBeenCalled();
 });
 
+it("keeps the current-directory target visible across the full list height and accepts blank space", async () => {
+  const { source, row, pane } = await folderList();
+  const body = row.closest<HTMLElement>("[data-column-path]")!;
+  const list = row.closest<HTMLElement>("[data-virtual-list]")!;
+  const scroll = row.closest<HTMLElement>(".sftp-pane__scroll")!;
+  const bodyRect = new DOMRect(100, 0, 300, 180);
+  vi.spyOn(body, "getBoundingClientRect").mockReturnValue(bodyRect);
+  vi.spyOn(scroll, "getBoundingClientRect").mockReturnValue(bodyRect);
+  Object.defineProperty(scroll, "clientWidth", { value: 300 });
+  const drag = start(source);
+  const blank = list;
+  drag(blank, "dragover", 350);
+  expect(pane.querySelector('[role="status"]')?.textContent).toBe("Copy to /srv/app");
+  const overlay = pane.querySelector<HTMLElement>(".sftp-drop-current")!;
+  expect(overlay).toBeTruthy();
+  expect(overlay.style.left).toBe("200px");
+  expect(overlay.style.width).toBe("100px");
+  drag(blank, "drop", 350);
+  fireEvent.dragEnd(source);
+  await waitFor(() => expect(fsMock.transfer).toHaveBeenCalledOnce());
+  expect(fsMock.transfer.mock.calls[0]![3]).toBe("/srv/app/notes.txt");
+});
+
 it.each([
   ["folder", 220],
   ["current", 355],

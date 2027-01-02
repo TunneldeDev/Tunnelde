@@ -1,13 +1,21 @@
 import "./file-drop.css";
 import { Input } from "@/components/ui/form/Field";
-import type { FileEntry } from "@/lib/api/types";
+import type { FileEntry, Listing } from "@/lib/api/types";
 import { sameSource, sourceKey } from "@/lib/files/dnd";
 import { DirectoryTree } from "./DirectoryTree";
 import { visibleFiles, type FileColumn } from "@/lib/files/view";
 import { isTextTarget } from "@/lib/keyboard/registry";
 import { fileHighlightSource } from "@/lib/plugins/files/fileHighlights";
 import { cn } from "@/lib/text/format";
-import { Ban, Copy, FolderInput, ChevronRight, File as FileIcon, Folder } from "lucide-react";
+import {
+  Ban,
+  Check,
+  Copy,
+  FolderInput,
+  ChevronRight,
+  File as FileIcon,
+  Folder,
+} from "lucide-react";
 import { useMemo } from "react";
 import { FileTypeSelect } from "../components/FileTypeSelect";
 import { columnLayout, SFTP_GROUP_HEIGHT, SFTP_ROW_HEIGHT, type PaneId } from "./model";
@@ -110,6 +118,22 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
     selection,
     source,
     state,
+  };
+  const renderCurrentDropOverlay = (listing: Listing | null) => {
+    if (!target || target.zone !== "current" || target.column !== listing) return null;
+    const Icon = target.effect === "none" ? Ban : Check;
+    return (
+      <div
+        className="sftp-drop-current"
+        style={{ left: target.left, width: target.width }}
+        aria-hidden="true"
+        data-drop-zone="current"
+        data-effect={target.effect}
+      >
+        <Icon size={16} />
+        <span>{t("sftp.dropCurrent")}</span>
+      </div>
+    );
   };
   const renderRow = (entry: FileEntry, index: number, ancestorIndex?: number) => (
     <SftpRow
@@ -285,6 +309,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                         selectByText(id, text, at);
                       }}
                     />
+                    {renderCurrentDropOverlay(listing)}
                     <VirtualList
                       pinnedKeys={pinnedKeys}
                       rows={columnRows[columnIndex] ?? []}
@@ -354,6 +379,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                 focusKey={`file:${id}:type`}
                 onText={(text, at) => selectByText(id, text, at)}
               />
+              {renderCurrentDropOverlay(state.listing)}
               {state.error ? <p className="sftp-pane__error">{state.error}</p> : null}
               {!state.busy && state.listing && fileView.total === 0 && !creating ? (
                 <p className="sftp-pane__empty">

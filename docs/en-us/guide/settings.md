@@ -153,7 +153,8 @@ changes show the current custom state; uninstalling a theme provider preserves a
 Appearance includes a full HSV/HEX/RGB picker for the accent and individual backgrounds: main
 workspace, activity bar, sidebar, compact title bar, tab bar, editor, panel and status bar. Terminal
 background, foreground and cursor have separate controls, and host dialogs offer the same picker
-for host markers. Saved overrides are shared across light and dark themes; untouched/reset colors
+for host markers. The update notification uses the same accent token, so built-in accents, custom HEX
+accents and theme-provided accents remain consistent across the workbench. Saved overrides are shared across light and dark themes; untouched/reset colors
 inherit the active theme. System title bars remain controlled by the OS.
 
 Dragging previews colors without saving; Apply persists once, while Cancel/Escape restores the
