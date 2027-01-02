@@ -15,6 +15,7 @@ import {
 import { subscribeHabits } from "@/lib/habits/storage";
 import { matchesPreview, previewKind, previewProviders } from "@/lib/files/preview";
 import { domainEvents } from "@/lib/events/domain";
+import { onNativeFileDrop } from "@/lib/events/nativeDrop";
 import { fileMenuCommands, runFileMenuCommand } from "@/lib/plugins/files/fileMenu";
 import { discoverMountedFileActions, revealMountedFile } from "@/lib/plugins/files/mountFileMenu";
 import { copyText } from "@/lib/session/clipboard";
@@ -124,15 +125,7 @@ export const mainFilePageServices: FilePageServices = {
   revealLocalPath: (path) => api.revealLocalPath(path),
   async onNativeDrop(receive) {
     if (!isTauri()) return () => {};
-    return getCurrentWebview().onDragDropEvent((event) => {
-      if (event.payload.type !== "drop") return;
-      const scale = window.devicePixelRatio || 1;
-      receive(
-        event.payload.paths,
-        event.payload.position.x / scale,
-        event.payload.position.y / scale,
-      );
-    });
+    return onNativeFileDrop(useSettings.getState().info?.os, receive);
   },
   FileBrowserSurface,
   FileRemoteDialog,

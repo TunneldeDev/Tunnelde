@@ -311,18 +311,23 @@ export function useSftpTransferActions({
       const page = pageRef.current;
       if (!page || page.getClientRects().length === 0) return;
       const element = document.elementFromPoint(x, y);
-      // The tree is navigation only. A drop there must not target the current list.
-      if (element?.closest(".sftp-tree")) return;
-      const paneElement = element?.closest<HTMLElement>("[data-pane]");
-      if (!paneElement || !page.contains(paneElement)) return;
+      // Only a live listing is a drop target. Never guess the current path
+      // for navigation controls, column headers or a stale column/row.
+      const column = element?.closest<HTMLElement>("[data-column-path]");
+      const paneElement = column?.closest<HTMLElement>("[data-pane]");
+      if (!column || !paneElement || !page.contains(paneElement)) return;
       const id = paneElement.dataset.pane as PaneId;
       const model = panesRef.current[id];
       if (!model || model.state.busy || !model.state.listing) return;
-      const columnPath = element?.closest<HTMLElement>("[data-column-path]")?.dataset.columnPath;
+      const columnPath = column.dataset.columnPath;
       const listing =
-        model.state.ancestors.find((item) => item.path === columnPath) ?? model.state.listing;
+        model.state.listing.path === columnPath
+          ? model.state.listing
+          : model.state.ancestors.find((item) => item.path === columnPath);
+      if (!listing) return;
       const rowPath = element?.closest<HTMLElement>("[data-path]")?.dataset.path;
       const row = listing.entries.find((entry) => entry.path === rowPath);
+      if (rowPath !== undefined && !row) return;
       const directory = row?.isDir ? row.path : listing.path;
       const targetValid = () => {
         const current = panesRef.current[id];
