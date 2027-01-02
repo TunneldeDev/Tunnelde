@@ -49,6 +49,17 @@
   text-overflow: ellipsis;
 }
 
+.td-menu__item--wrap {
+  height: auto;
+  min-height: 28px;
+  padding-block: 5px;
+  white-space: normal;
+}
+
+.td-menu__item--wrap .td-menu__item-label {
+  overflow-wrap: anywhere;
+}
+
 .td-menu__item:hover {
   background: var(--td-hover);
 }

@@ -1,8 +1,8 @@
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, MouseEvent, requestAnimationFrame */
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URLSearchParams } from "node:url";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
@@ -201,6 +201,103 @@ for (const [width, theme] of [
         "ascending",
       );
       assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  });
+}
+
+for (const { width, height, scale, theme, locale, hostName, startLabel } of [
+  {
+    width: 418,
+    height: 480,
+    scale: 1,
+    theme: "dark",
+    locale: "zh-CN",
+    hostName: "示例服务器",
+    startLabel: "启动端口转发",
+  },
+  {
+    width: 200,
+    height: 180,
+    scale: 2,
+    theme: "light",
+    locale: "ru-RU",
+    hostName: "ForwardingHost".repeat(12),
+    startLabel: "Запустить переадресацию портов",
+  },
+]) {
+  test(`forwarding host row menus stay readable at ${width}×${height} in ${locale}`, async () => {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      deviceScaleFactor: scale,
+    });
+    page.setDefaultTimeout(5000);
+    try {
+      const params = new URLSearchParams({ sidebar: "", locale, "menu-host": hostName });
+      await page.goto(`${server.resolvedUrls.local[0]}${scene}?${params}`);
+      await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+      const row = page.locator('[data-forwarding-host-id="web"]');
+      const host = row.locator(".forwarding-panel__host-button");
+      const trigger = row.getByRole("button", { name: new RegExp(` · ${hostName}$`) });
+      const menu = page.getByRole("menu");
+
+      async function checkMenu() {
+        const start = menu.getByRole("menuitem").first();
+        await start.waitFor();
+        const labels = await menu.locator(".td-menu__item-label").evaluateAll((items) =>
+          items.map((item) => ({
+            text: item.textContent,
+            clipped:
+              item.scrollWidth > item.clientWidth + 1 || item.scrollHeight > item.clientHeight + 1,
+          })),
+        );
+        assert.ok(labels.length > 1);
+        assert.ok(
+          labels.every(({ text, clipped }) => !clipped && !text.includes(hostName)),
+          JSON.stringify(labels),
+        );
+        assert.equal(labels[0].text, startLabel);
+        assert.equal(await start.getAttribute("aria-label"), `${startLabel} · ${hostName}`);
+        assert.equal(await start.evaluate((item) => item === document.activeElement), true);
+        const box = await menu.boundingBox();
+        assert.ok(box.x >= 7 && box.x + box.width <= width - 7, JSON.stringify(box));
+        assert.ok(box.y >= 7 && box.y + box.height <= height - 7, JSON.stringify(box));
+        await page.keyboard.press("End");
+        const last = menu.getByRole("menuitem").last();
+        assert.equal(await last.evaluate((item) => item === document.activeElement), true);
+        const lastBox = await last.boundingBox();
+        assert.ok(lastBox.y + lastBox.height <= box.y + box.height + 1);
+        await page.keyboard.press("Escape");
+        await menu.waitFor({ state: "hidden" });
+      }
+
+      await trigger.scrollIntoViewIfNeeded();
+      await trigger.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      await trigger.press("ArrowDown");
+      await checkMenu();
+      assert.equal(await trigger.evaluate((button) => button === document.activeElement), true);
+
+      await trigger.press("ArrowUp");
+      const last = menu.getByRole("menuitem").last();
+      await last.waitFor();
+      assert.equal(await last.evaluate((item) => item === document.activeElement), true);
+      const menuBox = await menu.boundingBox();
+      const lastBox = await last.boundingBox();
+      assert.ok(lastBox.y + lastBox.height <= menuBox.y + menuBox.height + 1);
+      await page.keyboard.press("Escape");
+
+      await host.evaluate(
+        (button, point) =>
+          button.dispatchEvent(
+            new MouseEvent("contextmenu", { bubbles: true, cancelable: true, ...point }),
+          ),
+        { clientX: width - 2, clientY: height - 2 },
+      );
+      await checkMenu();
+      assert.equal(await host.evaluate((button) => button === document.activeElement), true);
     } finally {
       await page.close();
     }

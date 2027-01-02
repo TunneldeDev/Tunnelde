@@ -1,5 +1,5 @@
 import "@/i18n/i18n";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Host, HostsSnapshot } from "@/lib/api/types";
 import { forwardingHostActions } from "@/features/forwarding/hostActions";
@@ -80,6 +80,74 @@ it("exposes edit and delete through the row overflow and right click", () => {
   fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   expect(useDialogs.getState().dialog.kind).toBe("confirm");
   expect(mocks.forwardingHostDelete).not.toHaveBeenCalled();
+});
+
+it("keeps port forwarding and proxy commands distinct in both row menus", () => {
+  const start = vi.fn();
+  const stop = vi.fn();
+  const runProxies = vi.fn();
+  const onOpenHost = vi.fn();
+  render(
+    <>
+      <ForwardingPanelView
+        hosts={[host]}
+        hostsLoading={false}
+        sessions={[]}
+        rules={[]}
+        error={null}
+        onOpenHost={onOpenHost}
+        hostActions={forwardingHostActions}
+        batch={{
+          start,
+          stop,
+          runProxies,
+          busy: false,
+          failures: [],
+          dismissFailures: vi.fn(),
+          proxiesByHost: new Map(),
+          statusByHostId: new Map([
+            [
+              host.id,
+              {
+                startableCount: 1,
+                stoppableCount: 1,
+                runningCount: 1,
+                startingCount: 0,
+                retryingCount: 0,
+                proxyStoppedCount: 1,
+                proxyRunningCount: 1,
+              },
+            ],
+          ]),
+        }}
+      />
+      <ContextMenuHost />
+    </>,
+  );
+
+  const overflow = screen.getByRole("button", { name: `More · ${host.name}` });
+  const rowHost = screen.getByRole("button", { name: new RegExp(`^${host.name}`) });
+  const commands = [
+    ["Start port forwarding", start, [host.id]],
+    ["Stop port forwarding", stop, [host.id]],
+    ["Start proxy groups", runProxies, [host.id], "start"],
+    ["Stop proxy groups", runProxies, [host.id], "stop"],
+  ] as const;
+  for (const openMenu of [() => fireEvent.click(overflow), () => fireEvent.contextMenu(rowHost)]) {
+    for (const [label, action, ids, ...args] of commands) {
+      openMenu();
+      const item = within(screen.getByRole("menu")).getByRole("menuitem", {
+        name: `${label} · ${host.name}`,
+      });
+      expect(item.textContent).toBe(label);
+      fireEvent.click(item);
+      expect(action).toHaveBeenLastCalledWith(ids, ...args);
+    }
+  }
+  expect(start).toHaveBeenCalledTimes(2);
+  expect(stop).toHaveBeenCalledTimes(2);
+  expect(runProxies).toHaveBeenCalledTimes(4);
+  expect(onOpenHost).not.toHaveBeenCalled();
 });
 
 it("moves forwarding hosts and persists the resulting order", async () => {

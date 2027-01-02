@@ -161,7 +161,7 @@ it("expands matches temporarily and applies each action only to its visible host
   expect(batch.start).toHaveBeenLastCalledWith(["two"]);
   expect(batch.runProxies).not.toHaveBeenCalled();
   fireEvent.click(button("More · Analytics"));
-  fireEvent.click(item("Stop proxy group · Analytics"));
+  fireEvent.click(item("Stop proxy groups · Analytics"));
   expect(batch.runProxies).toHaveBeenCalledWith(["two"], "stop");
   expect(open).not.toHaveBeenCalled();
   query("");

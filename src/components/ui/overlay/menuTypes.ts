@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 export interface MenuAction {
   label: string;
+  ariaLabel?: string;
+  wrapLabel?: boolean;
   icon?: ReactNode;
   danger?: boolean;
   disabled?: boolean;

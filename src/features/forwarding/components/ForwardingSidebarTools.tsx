@@ -88,19 +88,28 @@ export function batchCommands(
     if (status?.proxyRunningCount) proxyStop = true;
     if (startable && stoppable && proxyStart && proxyStop) break;
   }
-  const result: MenuAction[] = [];
-  const add = (label: string, start: boolean, onSelect: () => void) => {
+  const result: (MenuAction & { rowLabel: string })[] = [];
+  const add = (label: string, rowLabel: string, start: boolean, onSelect: () => void) => {
     result.push({
       label,
+      rowLabel,
       icon: start ? <Play size={14} /> : <Square size={13} />,
       disabled: batch.busy,
       onSelect,
     });
   };
-  if (startable) add(t("forward.startHosts", { name }), true, () => batch.start(ids));
-  if (stoppable) add(t("forward.stopHosts", { name }), false, () => batch.stop(ids));
-  if (proxyStart) add(t("proxy.start") + " · " + name, true, () => batch.runProxies(ids, "start"));
-  if (proxyStop) add(t("proxy.stop") + " · " + name, false, () => batch.runProxies(ids, "stop"));
+  if (startable)
+    add(t("forward.startHosts", { name }), t("forward.startPorts"), true, () => batch.start(ids));
+  if (stoppable)
+    add(t("forward.stopHosts", { name }), t("forward.stopPorts"), false, () => batch.stop(ids));
+  if (proxyStart)
+    add(t("proxy.start") + " · " + name, t("forward.startProxies"), true, () =>
+      batch.runProxies(ids, "start"),
+    );
+  if (proxyStop)
+    add(t("proxy.stop") + " · " + name, t("forward.stopProxies"), false, () =>
+      batch.runProxies(ids, "stop"),
+    );
   return result;
 }
 
