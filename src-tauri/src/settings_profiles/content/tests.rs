@@ -313,6 +313,7 @@ fn large_public_body_emits_actual_segmented_sdk_interoperability_fixture() {
         Settings {
             user_css: format!("{}{}", "\u{0001}".repeat(196_000), "中😀".repeat(500)),
             settings_navigation_depth: "full".into(),
+            colors: [("text".into(), "#123456".into())].into(),
             ..Settings::default()
         },
     );
@@ -321,11 +322,14 @@ fn large_public_body_emits_actual_segmented_sdk_interoperability_fixture() {
     assert!(pages.len() > 1);
     let values: Value = serde_json::from_str(&text).unwrap();
     assert!(values["general"].get("settingsNavigationDepth").is_none());
+    assert_eq!(values["appearance"]["colors"], json!({}));
     db.with(|conn| {
+        let saved = repository::read(conn)?;
         assert_eq!(
-            repository::read(conn)?.profiles[0].settings["settingsNavigationDepth"],
+            saved.profiles[0].settings["settingsNavigationDepth"],
             "full"
         );
+        assert_eq!(saved.profiles[0].settings["colors"]["text"], "#123456");
         Ok(())
     })
     .unwrap();

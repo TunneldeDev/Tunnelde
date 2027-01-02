@@ -109,12 +109,12 @@ export type AccentLabelKey =
   | "settings.accentOrange"
   | "settings.accentViolet";
 
-export const ACCENT_SWATCHES: Array<{ id: string; color: string; labelKey: AccentLabelKey }> = [
-  { id: "blue", color: "#9fb5cc", labelKey: "settings.accentBlue" },
-  { id: "cyan", color: "#35e0ff", labelKey: "settings.accentCyan" },
-  { id: "green", color: "#3ddc97", labelKey: "settings.accentGreen" },
-  { id: "orange", color: "#f2b84b", labelKey: "settings.accentOrange" },
-  { id: "violet", color: "#8b7cf6", labelKey: "settings.accentViolet" },
+export const ACCENT_SWATCHES: Array<{ id: string; labelKey: AccentLabelKey }> = [
+  { id: "blue", labelKey: "settings.accentBlue" },
+  { id: "cyan", labelKey: "settings.accentCyan" },
+  { id: "green", labelKey: "settings.accentGreen" },
+  { id: "orange", labelKey: "settings.accentOrange" },
+  { id: "violet", labelKey: "settings.accentViolet" },
 ];
 
 /** Font families ship with the app, so the names stay untranslated. */

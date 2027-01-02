@@ -6,6 +6,7 @@ fn full_profile_preserves_terminal_clipboard_and_advanced_shortcut_preferences()
     let settings: Settings = serde_json::from_value(serde_json::json!({
         "terminalApplicationClipboard": false,
         "terminalCommandSuggestions": true,
+        "colors": {"sidebar":"#123456","borderStrong":"#aabbcc","updateAvailable":"#99aabb"},
         "shortcutRules": {"terminal.paste":{"Mod+V":{"priority":300,"propagation":"continue"}}},
         "showShortcutDetails": true
     }))
@@ -15,6 +16,10 @@ fn full_profile_preserves_terminal_clipboard_and_advanced_shortcut_preferences()
     assert_eq!(parsed, snapshot);
     assert_eq!(parsed["terminalApplicationClipboard"], false);
     assert_eq!(parsed["terminalCommandSuggestions"], true);
+    assert_eq!(
+        parsed["colors"],
+        serde_json::json!({"sidebar":"#123456","borderStrong":"#aabbcc","updateAvailable":"#99aabb"})
+    );
     assert_eq!(
         parsed["shortcutRules"]["terminal.paste"]["Mod+V"]["priority"],
         300
@@ -82,6 +87,8 @@ fn rejects_unsupported_invalid_and_secret_fields() {
         serde_json::json!({"password":"secret"}),
         serde_json::json!({"theme":"unknown"}),
         serde_json::json!({"uiFontSize":900}),
+        serde_json::json!({"colors":{"updateAvailable":"#abcdef00"}}),
+        serde_json::json!({"colors":{"unknown":"#abcdef"}}),
         serde_json::json!({"rightPanel":"false"}),
         serde_json::json!({"lastUpdateCheck": 1}),
     ] {

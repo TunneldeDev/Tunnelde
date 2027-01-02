@@ -500,11 +500,12 @@
     "reset": "重置颜色",
     "custom": "自定义",
     "regions": "主题与配色",
-    "regionsHint": "选择内置或插件主题，也可以展开自定义颜色，单独调整各个区域。",
+    "regionsHint": "选择内置或插件主题，展开“自定义颜色”可调整各区域和状态颜色。更新提示默认跟随强调色。",
     "themeDefault": "跟随主题",
     "nativeTitle": "此颜色用于软件内的标题区域。系统标题栏由操作系统控制；切换至紧凑标题栏可为窗口控制区域着色。",
     "host": "主机颜色",
     "clearHost": "清除主机颜色",
+    "followAccent": "跟随强调色",
     "region": {
       "background": "主背景",
       "activityBar": "活动栏",
@@ -516,7 +517,21 @@
       "statusBar": "状态栏",
       "terminalBackground": "终端背景",
       "terminalForeground": "终端文字",
-      "terminalCursor": "终端光标"
+      "terminalCursor": "终端光标",
+      "updateAvailable": "更新提示",
+      "info": "信息",
+      "success": "成功",
+      "warning": "警告",
+      "error": "错误",
+      "text": "主要文字",
+      "muted": "次要文字",
+      "faint": "辅助文字",
+      "border": "边框",
+      "borderStrong": "强调边框",
+      "elevated": "弹出层背景",
+      "raised": "浮起控件背景",
+      "hover": "悬停背景",
+      "active": "选中背景"
     }
   },
   "app": {
@@ -2273,10 +2288,12 @@
     "customize": "自定义颜色",
     "workbench": "工作台",
     "terminal": "终端",
+    "status": "状态与提示",
+    "controls": "文字与控件",
     "builtIn": "内置",
     "pluginSource": "来自 {{name}}",
     "customized": "自定义配色",
-    "hint": "选择整套配色，或展开自定义颜色逐项调整。更新提示沿用强调色。主题插件可以提供一种或多种配色，无需 Node。"
+    "hint": "选择内置或插件主题，展开“自定义颜色”可调整各区域和状态颜色。更新提示默认跟随强调色。每个主题包可提供多套配色，无需安装 Node.js。"
   },
   "pluginSecurity": {
     "operation": {

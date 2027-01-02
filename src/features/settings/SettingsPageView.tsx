@@ -5,10 +5,9 @@ import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
 import { DiagnosticNotice } from "@/components/ui/overlay/DiagnosticNotice";
 import { matchPluginConfigurations } from "@/features/plugins/configuration/data/search";
 import { PanelViewBoundary } from "@/lib/panels/state/viewBoundary";
-import { COLOR_REGIONS } from "@/lib/prefs/colors";
 import { matchesSearch, toggleSearchFilter } from "@/lib/search/query";
 import { ChevronRight, RotateCcw, Search } from "lucide-react";
-import { Fragment, type CSSProperties } from "react";
+import { Fragment, useMemo, type CSSProperties } from "react";
 import {
   SECTION_LABELS,
   SETTINGS_GROUPS,
@@ -19,6 +18,7 @@ import { PreferenceFieldsView } from "./components/PreferenceFieldsView";
 import { SettingsJsonButton } from "./components/SettingsJsonButton";
 import { SettingsNavigation } from "./components/SettingsNavigation";
 import { SettingsResults } from "./components/SettingsResults";
+import { createColorSearch } from "./data/colorSearch";
 import { matchesPluginSecuritySettings, matchesSecuritySettings } from "./data/securitySearch";
 import { specialSettingsNavigation } from "./data/specialNavigation";
 import { pluginNavigation } from "./data/pluginNavigation";
@@ -32,6 +32,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
     services,
     t,
     i18n,
+    cataloguesReady,
     staged,
     plugins,
     pluginSources,
@@ -74,6 +75,11 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
     showSection,
     showPluginAnchor,
   } = useSettingsPage(props);
+  const colorIndex = useMemo(
+    () => (cataloguesReady ? createColorSearch(i18n) : null),
+    [cataloguesReady, i18n],
+  );
+  const colors = search.text.length ? (colorIndex ?? createColorSearch(i18n))(search.text) : null;
 
   return (
     <div className="page settings">
@@ -306,6 +312,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                   if (modifiedOnly && !isModified(item)) return false;
                   const text = [
                     item.key,
+                    item.key === "colors" ? (colors?.text ?? "") : "",
                     ...applicationLocales.flatMap((language) => {
                       const translate = i18n.getFixedT(language);
                       return [
@@ -315,9 +322,6 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                           .filter((group) => group.keys.includes(item.key))
                           .map((group) => translate(group.label)),
                         item.hint ? translate(item.hint) : "",
-                        ...(item.key === "colors"
-                          ? COLOR_REGIONS.map((region) => translate(`color.region.${region}`))
-                          : []),
                         ...(item.options ?? []).map((option) =>
                           option.literal ? option.label : translate(option.label),
                         ),
@@ -490,6 +494,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                                 children: (
                                   <PreferenceFieldsView
                                     services={services.fields}
+                                    colorMatches={colors?.matches}
                                     section={item}
                                     definitions={visible.filter(
                                       (definition) =>

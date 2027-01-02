@@ -3,9 +3,32 @@ use super::*;
 fn local_stability_does_not_promote_the_plugin_adapter() {
     assert_eq!(describe().stability, "stable");
     assert_eq!(preferences::describe().stability, "experimental");
-    let mut expanded = preferences::describe().groups;
-    expanded["general"]["properties"]["language"] = legacy::language_schema();
-    assert_eq!(describe().groups, expanded);
+}
+
+#[test]
+fn local_v1_projects_only_legacy_colors_in_values_and_defaults() {
+    let snapshot = serde_json::json!({
+        "version": 1,
+        "revision": "current",
+        "values": {
+            "general": {"language":"en-US"},
+            "appearance": {"colors":{"sidebar":"#123456","text":"#abcdef"}}
+        },
+        "defaults": {
+            "general": {"language":"system"},
+            "appearance": {"colors":{"editor":"#123456","updateAvailable":"#abcdef"}}
+        }
+    });
+    let projected = legacy::snapshot(snapshot).unwrap();
+    assert_eq!(projected["revision"], "current");
+    assert_eq!(
+        projected["values"]["appearance"]["colors"],
+        serde_json::json!({"sidebar":"#123456"})
+    );
+    assert_eq!(
+        projected["defaults"]["appearance"]["colors"],
+        serde_json::json!({"editor":"#123456"})
+    );
 }
 
 #[test]

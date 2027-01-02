@@ -34,7 +34,7 @@ pub(super) async fn call(app: &AppHandle, method: &str, params: Value) -> Result
                     &worker.state::<crate::state::AppState>().settings().language,
                     &request.changes,
                 )?;
-                let mut prepared = writer.prepare_preferences(request)?;
+                let mut prepared = writer.prepare_local_v1_preferences(request)?;
                 prepared.persist()?;
                 prepared.finish_preferences()
             })

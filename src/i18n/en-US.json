@@ -500,11 +500,12 @@
     "reset": "Reset color",
     "custom": "Custom",
     "regions": "Themes and colors",
-    "regionsHint": "Choose a built-in or plugin theme, or expand custom colors to adjust individual regions.",
+    "regionsHint": "Choose a built-in or plugin theme. Expand Customize colors to adjust individual areas and states. Update notifications use the accent by default.",
     "themeDefault": "Follow theme",
     "nativeTitle": "This color changes the in-app title area. The system title bar is controlled by the operating system; choose Compact title bar to color the window controls area.",
     "host": "Host color",
     "clearHost": "Remove host color",
+    "followAccent": "Follow accent",
     "region": {
       "background": "Main background",
       "activityBar": "Activity bar",
@@ -516,7 +517,21 @@
       "statusBar": "Status bar",
       "terminalBackground": "Terminal background",
       "terminalForeground": "Terminal text",
-      "terminalCursor": "Terminal cursor"
+      "terminalCursor": "Terminal cursor",
+      "updateAvailable": "Update notification",
+      "info": "Information",
+      "success": "Success",
+      "warning": "Warning",
+      "error": "Error",
+      "text": "Primary text",
+      "muted": "Secondary text",
+      "faint": "Subtle text",
+      "border": "Border",
+      "borderStrong": "Strong border",
+      "elevated": "Popup background",
+      "raised": "Raised controls",
+      "hover": "Hover background",
+      "active": "Selected background"
     }
   },
   "app": {
@@ -2273,10 +2288,12 @@
     "customize": "Customize colors",
     "workbench": "Workbench",
     "terminal": "Terminal",
+    "status": "Status and notifications",
+    "controls": "Text and controls",
     "builtIn": "Built-in",
     "pluginSource": "From {{name}}",
     "customized": "Custom colors",
-    "hint": "Choose a complete palette, or expand custom colors for individual areas. The update notification follows the accent color. Theme packs can add one or more palettes without Node."
+    "hint": "Choose a built-in or plugin theme. Expand Customize colors to adjust individual areas and states. Update notifications use the accent by default. Theme packs can provide multiple palettes without Node.js."
   },
   "pluginSecurity": {
     "operation": {

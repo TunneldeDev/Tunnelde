@@ -408,11 +408,12 @@
     "reset": "Farbe zurücksetzen",
     "custom": "Benutzerdefiniert",
     "regions": "Themen und Farben",
-    "regionsHint": "Wählen Sie ein integriertes oder Plugin-Design oder erweitern Sie benutzerdefinierte Farben, um einzelne Regionen anzupassen.",
+    "regionsHint": "Wählen Sie ein integriertes oder ein Plugin-Design. Unter „Farben anpassen“ können Sie Bereiche und Zustände einzeln ändern. Update-Hinweise verwenden standardmäßig die Akzentfarbe.",
     "themeDefault": "Thema folgen",
     "nativeTitle": "Diese Farbe ändert den In-App-Titelbereich. Die Titelleiste des Systems wird vom Betriebssystem gesteuert; Wählen Sie „Titelleiste komprimieren“, um den Bereich der Fenstersteuerungen einzufärben.",
     "host": "Hostfarbe",
     "clearHost": "Hostfarbe entfernen",
+    "followAccent": "Akzentfarbe verwenden",
     "region": {
       "background": "Haupthintergrund",
       "activityBar": "Aktivitätsleiste",
@@ -424,7 +425,21 @@
       "statusBar": "Statusleiste",
       "terminalBackground": "Terminalhintergrund",
       "terminalForeground": "Terminaltext",
-      "terminalCursor": "Terminal-Cursor"
+      "terminalCursor": "Terminal-Cursor",
+      "updateAvailable": "Update-Hinweis",
+      "info": "Information",
+      "success": "Erfolg",
+      "warning": "Warnung",
+      "error": "Fehler",
+      "text": "Primärtext",
+      "muted": "Sekundärtext",
+      "faint": "Dezenter Text",
+      "border": "Rahmen",
+      "borderStrong": "Betonter Rahmen",
+      "elevated": "Popup-Hintergrund",
+      "raised": "Erhöhte Bedienelemente",
+      "hover": "Hintergrund bei Mauszeigerkontakt",
+      "active": "Auswahlhintergrund"
     }
   },
   "app": {
@@ -2180,10 +2195,12 @@
     "customize": "Farben anpassen",
     "workbench": "Werkbank",
     "terminal": "Terminal",
+    "status": "Status und Hinweise",
+    "controls": "Text und Bedienelemente",
     "builtIn": "Eingebaut",
     "pluginSource": "Von {{name}}",
     "customized": "Benutzerdefinierte Farben",
-    "hint": "Wählen Sie eine vollständige Palette oder erweitern Sie benutzerdefinierte Farben für einzelne Bereiche. Theme-Pakete können eine oder mehrere Paletten ohne Node hinzufügen."
+    "hint": "Wählen Sie ein integriertes oder ein Plugin-Design. Unter „Farben anpassen“ können Sie Bereiche und Zustände einzeln ändern. Update-Hinweise verwenden standardmäßig die Akzentfarbe. Designpakete können ohne Node.js mehrere Farbpaletten bereitstellen."
   },
   "pluginSecurity": {
     "operation": {

@@ -1,27 +1,16 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import i18n from "@/i18n/i18n";
 import { applicationLocales } from "@/i18n/locales";
-
 import { SettingsPage } from "@/features/settings/SettingsPage";
-
 import { NumberPreference } from "@/features/settings/NumberPreference";
-
 import { SETTINGS_CATALOG } from "@/features/settings/catalog";
-
 import { createDefaultSettings } from "@/lib/prefs/defaults";
 import { MONITOR_WINDOWS, monitorRangeKey } from "@/lib/monitor/ranges";
-
 import type { AppInfo, SettingsPatch } from "@/lib/api/types";
-
 import { useSettings } from "@/store/preferences/settings";
-
 import { useNavigation } from "@/store/workspace/navigation";
-
 import { useDialogs } from "@/store/ui/dialogs";
-
 import { useToasts } from "@/store/ui/toasts";
 
 vi.mock("@/features/terminal/components/TerminalPreview", () => ({ TerminalPreview: () => null }));
@@ -60,6 +49,42 @@ beforeEach(async () => {
   useDialogs.setState({ dialog: { kind: "none" } });
 });
 describe("settings discovery and scoped resets", () => {
+  it("opens the update color by translated name or API path and restores accent inheritance", async () => {
+    const colors = { statusBar: "#181818", success: "#3ddc97" };
+    useSettings.setState({ settings: { ...defaults, accent: "#0078d4", colors } });
+    render(<SettingsPage />);
+    const search = screen.getByRole("textbox", { name: "Search settings" });
+    const queries = [
+      "更新提示",
+      "颜色 更新提示",
+      "状态与提示 更新提示",
+      "appearance.colors.updateAvailable",
+    ];
+    for (const value of queries) {
+      fireEvent.change(search, { target: { value } });
+      const picker = await screen.findByRole("button", { name: "Update notification" });
+      expect(picker.closest("details")?.open).toBe(true);
+      expect(picker.textContent).toBe("#0078D4");
+      expect(document.querySelector('[data-setting="colors"] .settings-reset')).toBeNull();
+      expect(document.querySelectorAll("[data-color-region]")).toHaveLength(1);
+    }
+    fireEvent.click(row("colors").getByRole("button", { name: "Update notification" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "HEX" }), {
+      target: { value: "#bbedff" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      colors: { ...colors, updateAvailable: "#bbedff" },
+    });
+    const resetLabel = i18n.t("settings.restoreOne", { name: "Update notification" });
+    fireEvent.click(row("colors").getByRole("button", { name: resetLabel }));
+    expect(update).toHaveBeenLastCalledWith({ colors });
+    expect(row("colors").getByText("Follow accent")).toBeTruthy();
+    expect(row("colors").getByRole("button", { name: "Update notification" }).textContent).toBe(
+      "#0078D4",
+    );
+  });
+
   it("searches group names in every application language and retains each matching setting once", () => {
     render(<SettingsPage />);
     const search = screen.getByRole("textbox", { name: "Search settings" });

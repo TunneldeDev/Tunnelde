@@ -30,7 +30,21 @@ export type ColorRegion =
   | "statusBar"
   | "terminalBackground"
   | "terminalForeground"
-  | "terminalCursor";
+  | "terminalCursor"
+  | "text"
+  | "muted"
+  | "faint"
+  | "border"
+  | "borderStrong"
+  | "elevated"
+  | "raised"
+  | "hover"
+  | "active"
+  | "info"
+  | "success"
+  | "warning"
+  | "error"
+  | "updateAvailable";
 export type ColorOverrides = Partial<Record<ColorRegion, string>>;
 
 export type TerminalPaste =

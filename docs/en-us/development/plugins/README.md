@@ -230,6 +230,11 @@ recognized region from the settings color map, with `#RRGGBB` values. Unknown ke
 scripts and invalid colors are rejected. A single non-executable pack can contain both
 dark and light themes.
 
+The [preference color map](storage/preferences.md#updating-a-snapshot) lists the optional
+text, control and status colors. Omit `colors.updateAvailable` to use the theme's `accent`
+for update notifications. Set `colors.success` independently for successful operations.
+Older hosts reject unknown keys, so check host support before distributing a pack with new colors.
+
 Installed palettes appear in Settings → Appearance and in the plugin detail page. Applying
 one changes the base appearance, accent and full color map in one settings save; omitted
 regions follow the base appearance. Installing a theme pack does not change the current

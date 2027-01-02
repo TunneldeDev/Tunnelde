@@ -6,7 +6,7 @@ import { IconButton } from "@/components/ui/form/Button";
 import { Switch } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
 import { ColorPicker } from "@/components/ui/form/ColorPicker";
-import type { Settings, SettingsPatch } from "@/lib/api/types";
+import type { ColorRegion, Settings, SettingsPatch } from "@/lib/api/types";
 import { ACCENT_SWATCHES } from "@/lib/prefs/defaults";
 import { previewColors, resolveAccent } from "@/lib/prefs/colors";
 import type { ResolvedTheme } from "@/lib/prefs/appearance";
@@ -22,7 +22,7 @@ export interface PreferenceRowServices {
   useBusyGuard?(busy: boolean): void;
   update(patch: SettingsPatch): Promise<boolean>;
   updatesBusy: boolean;
-  renderColors(settings: Settings): ReactNode;
+  renderColors(settings: Settings, matches?: readonly ColorRegion[]): ReactNode;
   renderFileIcons(props: {
     value: string;
     descriptionId: string;
@@ -36,6 +36,7 @@ export interface PreferenceRowServices {
 }
 export function PreferenceRowView({
   definition,
+  colorMatches,
   settings,
   defaults,
   onReset,
@@ -44,6 +45,7 @@ export function PreferenceRowView({
   services,
 }: {
   definition: SettingDefinition;
+  colorMatches?: readonly ColorRegion[];
   settings: Settings;
   defaults: Settings;
   onReset: () => void;
@@ -212,7 +214,7 @@ export function PreferenceRowView({
             onPreview={(accent) => previewColors(accent ? { accent } : null)}
           />
         ) : null}
-        {definition.kind !== "clipboardDirectory" ? (
+        {definition.kind !== "clipboardDirectory" && !colorMatches ? (
           <IconButton
             className="settings-reset"
             size="sm"
@@ -224,7 +226,7 @@ export function PreferenceRowView({
           </IconButton>
         ) : null}
       </div>
-      {definition.kind === "colors" ? services.renderColors(settings) : null}
+      {definition.kind === "colors" ? services.renderColors(settings, colorMatches) : null}
     </div>
   );
 }

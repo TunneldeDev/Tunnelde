@@ -408,11 +408,12 @@
     "reset": "Réinitialiser la couleur",
     "custom": "Personnalisé",
     "regions": "Thèmes et couleurs",
-    "regionsHint": "Choisissez un thème intégré ou plug-in, ou développez les couleurs personnalisées pour ajuster les régions individuelles.",
+    "regionsHint": "Choisissez un thème intégré ou fourni par une extension. Personnalisez les couleurs par zone et par état. Par défaut, les notifications de mise à jour utilisent la couleur d’accentuation.",
     "themeDefault": "Suivre le thème",
     "nativeTitle": "Cette couleur modifie la zone de titre de l'application. La barre de titre du système est contrôlée par le système d'exploitation ; choisissez Barre de titre compacte pour colorer la zone des contrôles de la fenêtre.",
     "host": "Couleur hôte",
     "clearHost": "Supprimer la couleur hôte",
+    "followAccent": "Couleur d’accentuation",
     "region": {
       "background": "Contexte principal",
       "activityBar": "Barre d'activité",
@@ -424,7 +425,21 @@
       "statusBar": "Barre d'état",
       "terminalBackground": "Contexte du terminal",
       "terminalForeground": "Texte du terminal",
-      "terminalCursor": "Curseur de terminal"
+      "terminalCursor": "Curseur de terminal",
+      "updateAvailable": "Notification de mise à jour",
+      "info": "Information",
+      "success": "Succès",
+      "warning": "Avertissement",
+      "error": "Erreur",
+      "text": "Texte principal",
+      "muted": "Texte secondaire",
+      "faint": "Texte discret",
+      "border": "Bordure",
+      "borderStrong": "Bordure renforcée",
+      "elevated": "Fond des fenêtres contextuelles",
+      "raised": "Contrôles en relief",
+      "hover": "Fond au survol",
+      "active": "Fond de sélection"
     }
   },
   "app": {
@@ -2182,11 +2197,13 @@
     "paper": "Papier",
     "customize": "Personnaliser les couleurs",
     "workbench": "Établi",
-    "terminal": "Borne",
+    "terminal": "Terminal",
+    "status": "États et notifications",
+    "controls": "Texte et contrôles",
     "builtIn": "Intégré",
     "pluginSource": "De {{name}}",
     "customized": "Couleurs personnalisées",
-    "hint": "Choisissez une palette complète ou développez des couleurs personnalisées pour des zones individuelles. Les packs de thèmes peuvent ajouter une ou plusieurs palettes sans Node."
+    "hint": "Choisissez un thème intégré ou fourni par une extension. Personnalisez les couleurs par zone et par état. Par défaut, les notifications de mise à jour utilisent la couleur d’accentuation. Un pack de thèmes peut fournir plusieurs palettes sans Node.js."
   },
   "pluginSecurity": {
     "operation": {

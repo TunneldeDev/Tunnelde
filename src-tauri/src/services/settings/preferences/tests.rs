@@ -136,6 +136,123 @@ fn only_supplied_fields_change_and_collections_replace() {
 }
 
 #[test]
+fn semantic_colors_round_trip_through_experimental_preferences_and_sqlite() {
+    let mut colors = serde_json::Map::new();
+    for key in [
+        "text",
+        "muted",
+        "faint",
+        "border",
+        "borderStrong",
+        "elevated",
+        "raised",
+        "hover",
+        "active",
+        "info",
+        "success",
+        "warning",
+        "error",
+        "updateAvailable",
+    ] {
+        colors.insert(key.into(), json!("#a1b2c3"));
+    }
+    let published = describe().groups["appearance"]["properties"]["colors"]["properties"]
+        .as_object()
+        .unwrap()
+        .clone();
+    let published_new: Vec<_> = published
+        .keys()
+        .filter(|key| !LEGACY_COLOR_REGIONS.contains(&key.as_str()))
+        .collect();
+    assert_eq!(published_new, colors.keys().collect::<Vec<_>>());
+
+    let before = Settings::default();
+    let changes = json!({"appearance":{"colors":colors}});
+    let next = update::apply(&before, changes.clone()).unwrap();
+    let db = crate::db::Database::in_memory().unwrap();
+    let (loaded, revision) = db
+        .with(|conn| {
+            let saved = super::super::repository::save(conn, &next)?;
+            let loaded = crate::db::settings::load(conn)?;
+            assert_eq!(super::super::repository::revision(conn, &loaded)?, saved);
+            Ok((loaded, saved))
+        })
+        .unwrap();
+    let snapshot = projection::snapshot(&loaded, revision).unwrap();
+    assert_eq!(snapshot.values["appearance"]["colors"], json!(colors));
+    assert_eq!(snapshot.defaults["appearance"]["colors"], json!({}));
+    assert!(update::apply_local_v1(&before, changes).is_err());
+
+    for invalid in [
+        json!("#fff"),
+        json!("#12345g"),
+        json!("red"),
+        json!(null),
+        json!(0),
+    ] {
+        assert!(update::apply(&before, json!({"appearance":{"colors":{"text":invalid}}})).is_err());
+    }
+    assert!(update::apply(
+        &before,
+        json!({"appearance":{"colors":{"unknown":"#123456"}}})
+    )
+    .is_err());
+}
+
+#[test]
+fn frozen_writes_replace_legacy_colors_and_preserve_semantic_colors() {
+    let current = update::apply(
+        &Settings::default(),
+        json!({"appearance":{"colors":{"background":"#deadbe","text":"#abcdef"}}}),
+    )
+    .unwrap();
+    let replacement = json!({"sidebar":"#123456"});
+    let changes = json!({"appearance":{"colors":replacement}});
+    assert_eq!(
+        json!(update::apply_local_v1(&current, changes).unwrap().colors),
+        json!({"sidebar":"#123456","text":"#abcdef"})
+    );
+    let cleared = json!({"appearance":{"colors":{}}});
+    assert_eq!(
+        json!(
+            update::apply_local_v1(&current, cleared.clone())
+                .unwrap()
+                .colors
+        ),
+        json!({"text":"#abcdef"})
+    );
+    assert!(update::apply(&current, cleared).unwrap().colors.is_empty());
+    assert_eq!(
+        update::apply_local_v1(&current, json!({"appearance":{"theme":"dark"}}))
+            .unwrap()
+            .colors,
+        current.colors
+    );
+    assert!(update::apply_local_v1(
+        &current,
+        json!({"appearance":{"colors":{"text":"#abcdef"}}}),
+    )
+    .is_err());
+
+    let mut profile = profile_values(&current).unwrap();
+    assert_eq!(
+        profile["appearance"]["colors"],
+        json!({"background":"#deadbe"})
+    );
+    profile["appearance"]["colors"] = replacement;
+    assert_eq!(
+        json!(
+            apply_profile_values(&current, profile.clone())
+                .unwrap()
+                .colors
+        ),
+        json!({"sidebar":"#123456","text":"#abcdef"})
+    );
+    profile["appearance"]["colors"]["text"] = json!("#123456");
+    assert!(apply_profile_values(&current, profile).is_err());
+}
+
+#[test]
 fn invalid_values_unknown_fields_and_silent_normalization_are_rejected() {
     for changes in [
         json!({"uiProviders":{}}),

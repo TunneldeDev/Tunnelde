@@ -408,11 +408,12 @@
     "reset": "Redefinir cor",
     "custom": "Personalizado",
     "regions": "Temas e cores",
-    "regionsHint": "Escolha um tema integrado ou de plug-in ou expanda cores personalizadas para ajustar regiões individuais.",
+    "regionsHint": "Escolha um tema integrado ou de um plugin. Em Personalizar cores, ajuste as cores de cada área e estado. Por padrão, os avisos de atualização usam a cor de destaque.",
     "themeDefault": "Seguir tema",
     "nativeTitle": "Esta cor altera a área de título do aplicativo. A barra de título do sistema é controlada pelo sistema operacional; escolha Barra de título compacta para colorir a área de controles da janela.",
     "host": "Cor do hospedeiro",
     "clearHost": "Remover cor do host",
+    "followAccent": "Usar cor de destaque",
     "region": {
       "background": "Plano de fundo principal",
       "activityBar": "Barra de atividades",
@@ -424,7 +425,21 @@
       "statusBar": "Barra de status",
       "terminalBackground": "Plano de fundo do terminal",
       "terminalForeground": "Texto do terminal",
-      "terminalCursor": "Cursor terminal"
+      "terminalCursor": "Cursor terminal",
+      "updateAvailable": "Aviso de atualização",
+      "info": "Informação",
+      "success": "Sucesso",
+      "warning": "Aviso",
+      "error": "Erro",
+      "text": "Texto principal",
+      "muted": "Texto secundário",
+      "faint": "Texto atenuado",
+      "border": "Borda",
+      "borderStrong": "Borda destacada",
+      "elevated": "Fundo de pop-ups",
+      "raised": "Controles elevados",
+      "hover": "Fundo ao passar o cursor",
+      "active": "Fundo de seleção"
     }
   },
   "app": {
@@ -2184,10 +2199,12 @@
     "customize": "Personalizar cores",
     "workbench": "Ambiente de trabalho",
     "terminal": "Terminal",
+    "status": "Estados e notificações",
+    "controls": "Texto e controles",
     "builtIn": "Embutido",
     "pluginSource": "De {{name}}",
     "customized": "Cores personalizadas",
-    "hint": "Escolha uma paleta completa ou expanda cores personalizadas para áreas individuais. Pacotes de temas podem adicionar uma ou mais paletas sem Node."
+    "hint": "Escolha um tema integrado ou de um plugin. Em Personalizar cores, ajuste as cores de cada área e estado. Por padrão, os avisos de atualização usam a cor de destaque. Os pacotes de temas podem oferecer várias paletas sem Node.js."
   },
   "pluginSecurity": {
     "operation": {

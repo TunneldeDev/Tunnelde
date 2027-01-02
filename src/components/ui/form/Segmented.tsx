@@ -3,6 +3,8 @@ import { useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "@/components/ui/form/Button";
+import type { ResolvedTheme } from "@/lib/prefs/appearance";
+import { resolveAccent } from "@/lib/prefs/colors";
 import { ACCENT_SWATCHES } from "@/lib/prefs/defaults";
 import { cn } from "@/lib/text/format";
 
@@ -131,11 +133,12 @@ export function Stepper({ value, min, max, label, suffix, onChange }: StepperPro
 }
 
 interface SwatchPickerProps {
+  theme?: ResolvedTheme;
   value: string;
   onChange: (id: string) => void;
 }
 
-export function SwatchPicker({ value, onChange }: SwatchPickerProps) {
+export function SwatchPicker({ value, onChange, theme = "dark" }: SwatchPickerProps) {
   const { t } = useTranslation();
   return (
     <div className="td-swatches" role="radiogroup" aria-label={t("settings.accent")}>
@@ -148,7 +151,7 @@ export function SwatchPicker({ value, onChange }: SwatchPickerProps) {
           aria-label={t(swatch.labelKey)}
           title={t(swatch.labelKey)}
           className={cn("td-swatch", value === swatch.id && "is-active")}
-          style={{ "--td-swatch": swatch.color } as CSSProperties}
+          style={{ "--td-swatch": resolveAccent(swatch.id, theme) } as CSSProperties}
           onClick={() => onChange(swatch.id)}
         />
       ))}

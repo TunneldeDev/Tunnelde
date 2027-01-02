@@ -343,7 +343,7 @@
 }
 
 .welcome__mark {
-  filter: drop-shadow(0 12px 28px rgba(159, 181, 204, 0.16));
+  filter: drop-shadow(0 12px 28px color-mix(in srgb, var(--td-accent) 16%, transparent));
 }
 
 .welcome__title {
